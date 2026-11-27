@@ -5,10 +5,7 @@
 import { getLangifyUserFirstName } from '@/lib/langifyRead';
 import { fillNameSlot } from '@/lib/v2/convo/free';
 import {
-  buildGoalFreePrompt,
   estimateConvoPromptTokens,
-  formatCurrentGoalLine,
-  freePromptPartsToMessages,
   pickGoalAskLines,
 } from '@/lib/v2/convo/prompt';
 import {
@@ -50,12 +47,7 @@ import {
   messageCompletesGoal,
   openGoalsFromSession,
   pendingFrameFromGoal,
-  recastFromExample,
   refillSessionGoals,
-  steerActionForTurns,
-  stuckHelpForGoal,
-  type ConvoGoal,
-  type ConvoGoalBank,
 } from '@/lib/v2/convo/goals';
 import {
   checkSceneGoals,
@@ -64,18 +56,12 @@ import {
   isSceneRepeatRequest,
   loadSceneBank,
   reactionInventedNumbers,
-  sceneCharacterPersonaJson,
   stripRepeatedOpener,
 } from '@/lib/v2/convo/scenes';
 import {
   CORE_DONE_COACH_EG,
   allTierDone,
 } from '@/lib/v2/convo/goals/tiers';
-import {
-  emitAuthoredAsk,
-  emitTeachSequence,
-  shouldShowTeachForGoal,
-} from '@/lib/v2/convo/goals/teach';
 import { checkReplyLevel } from '@/lib/v2/convo/guard/levelGuard';
 import { loadSuggestedSurfacesForUser } from '@/lib/v2/convo/session/suggestedWords';
 import { getCharacter } from '@/lib/v2/characters/registry';
@@ -124,6 +110,7 @@ import { callTutorModel } from '@/lib/v2/convo/tutor/callTutorModel';
 import { FREE_TALK_PERSONA_ID } from '@/lib/v2/convo/tutor/types';
 import type { TutorSegment } from '@/lib/v2/convo/tutor/types';
 import {
+  activeTutorThread,
   answersPausedPendingPoint,
   createTutorThread,
   ensureTutorThreadFields,
@@ -135,6 +122,18 @@ import {
   setThreadPendingPoint,
 } from '@/lib/v2/convo/tutor/threadStack';
 import type { TutorThread } from '@/lib/v2/convo/tutor/threadTypes';
+import {
+  afterTeachShown,
+  currentRhythmGoal,
+  formatNowLine,
+  goalsUsedInMessage,
+  isPlanDone,
+  markAssistedAndAdvance,
+  nudgeKind,
+  recordCorrectUse,
+  recordOffPlan,
+  recordOnPlan,
+} from '@/lib/v2/convo/tutor/rhythm';
 
 function pushExchange(
   session: ConvoSession,
@@ -456,110 +455,6 @@ export async function runTutorTurn(
   const flushCorrectionAuthored = () =>
     flushCorrection(FREE_TEXT_TIMEOUT_MS + 500);
 
-  const emitFrameIfAny = () => {
-    if (!session.pending_frame) return;
-    emit({
-      type: 'free_frame',
-      tl: session.pending_frame.tl,
-      eg: session.pending_frame.eg,
-      chips: session.pending_frame.chips,
-    });
-  };
-
-  /** After a teaching goal closes: code recast + next teach, or free-flow refill. */
-  const advanceTeachingAfterGoal = async (
-    bank: ConvoGoalBank,
-    completedGoal: ConvoGoal | undefined,
-  ): Promise<boolean> => {
-    const recastTl = recastFromExample(completedGoal?.examples_tl[0]);
-    const nextDef = bank.goals.find((g) => g.id === session.current_goal);
-
-    if (session.goal_tier === 'core' && allTierDone(session.goals, bank.goals, 'core')) {
-      const coachId = 'core_goals_done';
-      if (session.coach_recent_ids.at(-1) !== coachId) {
-        session.coach_recent_ids = [...session.coach_recent_ids, coachId].slice(-8);
-        // v5: no yellow coach note — Egyptian line inside the persona bubble.
-        emit({
-          type: 'bubble_ar',
-          ar: '',
-          pt: '',
-          segments: [{ type: 'eg', text: CORE_DONE_COACH_EG }],
-        });
-      }
-      session.goal_tier = 'extended';
-      const nextExt = bank.goals.find(
-        (g) =>
-          g.tier === 'extended' &&
-          session.goals.some((s) => s.id === g.id && s.status === 'open'),
-      );
-      if (nextExt) {
-        session.current_goal = nextExt.id;
-        session.turns_on_goal = 0;
-      } else {
-        session.goal_tier = 'free';
-      }
-    }
-
-    const next =
-      bank.goals.find((g) => g.id === session.current_goal) ?? nextDef;
-
-    if (shouldShowTeachForGoal(session, next) && next) {
-      await flushCorrectionAuthored();
-      session.pending_frame = pendingFrameFromGoal(next);
-      emitTeachSequence({
-        goal: next,
-        session,
-        emit,
-        recastTl,
-      });
-      emitFrameIfAny();
-      return true;
-    }
-    if (next && next.id !== completedGoal?.id) {
-      await flushCorrectionAuthored();
-      if (recastTl) {
-        emit({ type: 'bubble_ar', ar: '', pt: recastTl });
-      }
-      session.pending_frame = pendingFrameFromGoal(next);
-      emitAuthoredAsk({ goal: next, session, emit });
-      emitFrameIfAny();
-      return true;
-    }
-
-    await flushCorrectionAuthored();
-    if (recastTl) {
-      emit({ type: 'bubble_ar', ar: '', pt: recastTl });
-    }
-    if (isSceneBank(bank)) {
-      return true;
-    }
-    session.goal_tier = 'free';
-    const weak =
-      session.suggested_words.length > 0
-        ? session.suggested_words
-        : await loadSuggestedSurfacesForUser(session.user_id, 8);
-    const defaults = ['esquerda', 'ao lado de', 'em frente'];
-    const refill = refillSessionGoals({
-      existingStates: session.goals,
-      existingDefs: bank.goals,
-      weakSurfaces: weak.length ? weak : defaults,
-      topicSlug: session.topic_id ?? 'direcoes',
-    });
-    if (refill.newGoals.length) {
-      session.goals = refill.states;
-      session.current_goal = refill.current_goal;
-      session.turns_on_goal = 0;
-      bank.goals.push(...refill.newGoals);
-      const askGoal = refill.newGoals.find((g) => g.id === refill.current_goal);
-      if (askGoal) {
-        session.pending_frame = pendingFrameFromGoal(askGoal);
-        emitAuthoredAsk({ goal: askGoal, session, emit });
-        emitFrameIfAny();
-      }
-    }
-    return true;
-  };
-
   const finish = async (ok: boolean, error?: string) => {
     await flushCorrection(
       longCorrectionFlush ? FREE_TEXT_TIMEOUT_MS + 500 : undefined,
@@ -731,8 +626,7 @@ export async function runTutorTurn(
     }
   }
 
-  // V5: stuck help for goal sessions before Arabic side-channel handling.
-  // Empty opening turn (no exchanges yet) is not "stuck" — the model must ask.
+  // v5 rhythm: «مش عارف» → re-teach differently; second time → give + assisted.
   const silenceIsStuck =
     input.learnerText.trim().length === 0 &&
     (session.turns_on_goal > 0 || session.last_exchanges.length > 0);
@@ -747,39 +641,77 @@ export async function runTutorTurn(
       lessonDay: session.lesson_day,
       timeOfDay: session.scene?.time_of_day,
     });
-    const currentDefEarly = bank?.goals.find(
-      (g) => g.id === session.current_goal,
-    );
-    if (currentDefEarly) {
-      const help = stuckHelpForGoal(
-        currentDefEarly,
-        input.learnerGender ?? 'm',
-      );
-      const chips = help.chips.slice(0, 2);
-      session.pending_frame = {
-        tl: help.frame_tl,
-        eg: help.eg,
-        chips,
-      };
-      const coachId = `goal_help:${currentDefEarly.id}`;
-      if (session.coach_recent_ids.at(-1) !== coachId) {
-        session.coach_recent_ids = [
-          ...session.coach_recent_ids,
-          coachId,
-        ].slice(-8);
+    const thread = activeTutorThread(session);
+    const cur = thread ? currentRhythmGoal(thread) : null;
+    const currentDefEarly =
+      bank?.goals.find((g) => g.id === (cur?.id ?? session.current_goal)) ??
+      bank?.goals.find((g) => g.id === session.current_goal);
+    if (currentDefEarly && thread && cur) {
+      cur.stuck = (cur.stuck ?? 0) + 1;
+      if (cur.stuck >= 2) {
+        const example =
+          currentDefEarly.examples_tl[0]?.trim() ||
+          currentDefEarly.teach?.tl?.trim() ||
+          '';
         emit({
-          type: 'coach',
-          id: coachId,
-          eg: help.eg,
-          moment: 'help',
+          type: 'bubble_ar',
+          ar: '',
+          pt: example,
+          segments: [
+            {
+              type: 'eg',
+              text: `خلاص قولّها معايا: **${example}** — كرّرها.`,
+            },
+            ...(example
+              ? [{ type: 'tl' as const, text: example }]
+              : []),
+          ],
+        });
+        markAssistedAndAdvance(thread, cur.id);
+        applyCompletedGoals(session, bank!, [cur.id], {
+          assisted: true,
+          learnerGender: input.learnerGender ?? 'm',
+        });
+        const next = currentRhythmGoal(thread);
+        if (next) session.current_goal = next.id;
+        session.turns_on_goal = 0;
+        return finish(true);
+      }
+      // First stuck: re-teach with a different example, simpler try.
+      const alt =
+        currentDefEarly.examples_tl[1]?.trim() ||
+        currentDefEarly.examples_tl[0]?.trim() ||
+        currentDefEarly.teach?.tl ||
+        '';
+      const teachEg =
+        currentDefEarly.teach?.meaning_eg?.trim() ||
+        currentDefEarly.help.eg;
+      emit({
+        type: 'bubble_ar',
+        ar: '',
+        pt: alt,
+        segments: [
+          {
+            type: 'eg',
+            text: `طيب خليني أقولها بطريقة تانية: ${teachEg}`,
+          },
+          ...(alt ? [{ type: 'tl' as const, text: alt }] : []),
+          {
+            type: 'eg',
+            text: 'جرّب تقولها في جملة قصيرة.',
+          },
+        ],
+      });
+      afterTeachShown(thread, cur.id);
+      session.pending_frame = pendingFrameFromGoal(currentDefEarly);
+      if (session.pending_frame) {
+        emit({
+          type: 'free_frame',
+          tl: session.pending_frame.tl,
+          eg: session.pending_frame.eg,
+          chips: session.pending_frame.chips,
         });
       }
-      emit({
-        type: 'free_frame',
-        tl: help.frame_tl,
-        eg: help.eg,
-        chips,
-      });
       return finish(true);
     }
   }
@@ -912,19 +844,20 @@ export async function runTutorTurn(
       }
       // Snapshot main goal moves from session.goals
       if (session.threads[0] && session.goals.length) {
-        session.threads[0]!.goals = session.goals.map((g) => ({
-          id: g.id,
-          move:
-            g.status === 'done'
-              ? ('done' as const)
-              : g.status === 'assisted'
-                ? ('assisted' as const)
-                : session.threads[0]!.goals.find((x) => x.id === g.id)?.move ??
-                  ('teach' as const),
-          correct_uses:
-            session.threads[0]!.goals.find((x) => x.id === g.id)
-              ?.correct_uses ?? 0,
-        }));
+        session.threads[0]!.goals = session.goals.map((g) => {
+          const prev = session.threads[0]!.goals.find((x) => x.id === g.id);
+          return {
+            id: g.id,
+            move:
+              g.status === 'done'
+                ? ('done' as const)
+                : g.status === 'assisted'
+                  ? ('assisted' as const)
+                  : prev?.move ?? ('teach' as const),
+            correct_uses: prev?.correct_uses ?? 0,
+            stuck: prev?.stuck ?? 0,
+          };
+        });
         const curIdx = session.threads[0]!.goals.findIndex(
           (g) => g.id === session.current_goal,
         );
@@ -963,6 +896,7 @@ export async function runTutorTurn(
     session.current_goal = firstOpenGoalId(session.goals);
     session.turns_on_goal = 0;
     session.teach_shown_for = null;
+    session.teaching_mode = false;
     session.scene = bank.scene ?? session.scene;
     session.suggested_words = bank.suggested_words?.length
       ? bank.suggested_words
@@ -972,7 +906,7 @@ export async function runTutorTurn(
       topic_id: decision.topic_id,
       title_tl: titleTl,
       title_ar: titleAr,
-      teaching_mode: session.teaching_mode,
+      teaching_mode: false,
     });
     const currentDef = bank.goals.find((g) => g.id === session.current_goal);
     if (currentDef) {
@@ -984,33 +918,30 @@ export async function runTutorTurn(
       learnerText,
     );
     const introEg = bank.intro_eg?.trim() || lockedTopic?.intro_eg || null;
-    if (currentDef && session.teaching_mode) {
-      if (
-        emitTeachSequence({
-          goal: currentDef,
-          session,
-          emit,
-          introEg,
-        })
-      ) {
-        if (session.pending_frame) {
-          emit({
-            type: 'free_frame',
-            tl: session.pending_frame.tl,
-            eg: session.pending_frame.eg,
-            chips: session.pending_frame.chips,
-          });
-        }
-        return finish(true);
-      }
-    }
+    const thread = activeTutorThread(session);
     if (currentDef) {
-      emitAuthoredAsk({
-        goal: currentDef,
-        session,
-        emit,
-        introEg,
+      const teachTl = currentDef.teach?.tl?.trim() || currentDef.examples_tl[0] || '';
+      const teachEg =
+        currentDef.teach?.meaning_eg?.trim() ||
+        introEg ||
+        currentDef.help.eg;
+      emit({
+        type: 'bubble_ar',
+        ar: '',
+        pt: teachTl,
+        segments: [
+          ...(introEg
+            ? [{ type: 'eg' as const, text: introEg }]
+            : []),
+          { type: 'eg', text: teachEg },
+          ...(teachTl ? [{ type: 'tl' as const, text: teachTl }] : []),
+          {
+            type: 'eg',
+            text: 'جرّب تقولها في جملة قصيرة.',
+          },
+        ],
       });
+      if (thread) afterTeachShown(thread, currentDef.id);
       if (session.pending_frame) {
         emit({
           type: 'free_frame',
@@ -1400,139 +1331,34 @@ export async function runTutorTurn(
       return finish(true);
     }
 
-    // v4 teaching mode: authored teach → coach → ask (once per goal via teach_shown_for).
-    if (shouldShowTeachForGoal(session, currentDefEarly)) {
-      if (
-        currentDefEarly &&
-        emitTeachSequence({
-          goal: currentDefEarly,
-          session,
-          emit,
-        })
-      ) {
-        session.pending_frame = pendingFrameFromGoal(currentDefEarly);
-        emitFrameIfAny();
-        return finish(true);
-      }
-    }
+    // v5: teach→try→talk via NOW line (no yellow coach / teaching_mode path).
+    session.teaching_mode = false;
+    session.teach_shown_for = null;
 
-    // Teaching: wrong / incomplete → 1st miss: frame + model; 2nd miss: assisted + next.
-    if (
-      session.teaching_mode &&
-      learnerText &&
-      currentDefEarly &&
-      session.teach_shown_for === currentDefEarly.id &&
-      !codeCompleted.includes(currentDefEarly.id)
-    ) {
-      const turnsBeforeWrong = session.turns_on_goal ?? 0;
-
-      if (turnsBeforeWrong >= 1) {
-        // 2nd miss → assisted, then code recast + next teach.
-        session.turns_on_goal = turnsBeforeWrong + 1;
-        pushExchange(session, 'learner', learnerText);
-        session.learner_lines = pushLearnerLine(
-          session.learner_lines ?? [],
-          learnerText,
-        );
-        const help = stuckHelpForGoal(currentDefEarly, gender);
-        emit({
-          type: 'coach',
-          id: `goal_steer_give:${currentDefEarly.id}`,
-          eg: `قولها كده: ${help.chips[0] ?? help.frame_tl}`,
-          moment: 'help',
-        });
-        applyCompletedGoals(session, bank, [currentDefEarly.id], {
-          assisted: true,
-          learnerGender: gender,
-        });
-        await advanceTeachingAfterGoal(bank, currentDefEarly);
-        return finish(true);
-      }
-
-      // 1st miss → frame chip, then fall through for one model reply.
-      // turns_on_goal bumps later via applyCompletedGoals (empty completedIds).
-      const help = stuckHelpForGoal(currentDefEarly, gender);
-      emit({
-        type: 'coach',
-        id: `goal_steer_frame:${currentDefEarly.id}`,
-        eg: help.eg,
-        moment: 'help',
-      });
-      session.pending_frame = {
-        tl: help.frame_tl,
-        eg: help.eg,
-        chips: help.chips,
-      };
-      emitFrameIfAny();
-      // Fall through to model (reaction + recast + ask_tl).
-    } else if (
-      // Teaching: correct answer → code recast + next teach; no model.
-      session.teaching_mode &&
-      learnerText &&
-      currentDefEarly &&
-      session.teach_shown_for === currentDefEarly.id &&
-      codeCompleted.includes(currentDefEarly.id)
-    ) {
-      pushExchange(session, 'learner', learnerText);
-      session.learner_lines = pushLearnerLine(
-        session.learner_lines ?? [],
+    // v5 rhythm: no turn-count escalation. Soft/plain nudge via NOW line only.
+    const rhythmThread = activeTutorThread(session);
+    let softNudge = false;
+    let plainNudge = false;
+    if (rhythmThread && learnerText) {
+      const used = goalsUsedInMessage(
         learnerText,
+        bank.goals,
+        rhythmThread.goals,
       );
-      applyCompletedGoals(session, bank, codeCompleted, {
-        learnerGender: gender,
-      });
-      await advanceTeachingAfterGoal(bank, currentDefEarly);
-      return finish(true);
-    }
-
-    // V5 escalation before the model call (based on prior stuck turns).
-    const turnsBefore = session.turns_on_goal ?? 0;
-    const steer = steerActionForTurns(turnsBefore, currentDefEarly, gender);
-    if (steer.kind === 'coach_frame') {
-      const coachId = `goal_steer_frame:${currentDefEarly?.id ?? ''}`;
-      if (session.coach_recent_ids.at(-1) !== coachId) {
-        session.coach_recent_ids = [
-          ...session.coach_recent_ids,
-          coachId,
-        ].slice(-8);
-        emit({
-          type: 'coach',
-          id: coachId,
-          eg: steer.eg,
-          moment: 'help',
-        });
+      if (used.length) {
+        for (const id of used) recordCorrectUse(rhythmThread, id);
+        recordOnPlan(rhythmThread);
+        const next = currentRhythmGoal(rhythmThread);
+        if (next) session.current_goal = next.id;
+        if (isPlanDone(rhythmThread)) {
+          eventLine = 'plan finished — celebrate briefly, then continue or offer 2 chips';
+        }
+      } else {
+        const off = recordOffPlan(rhythmThread);
+        const nk = nudgeKind(off);
+        softNudge = nk === 'soft';
+        plainNudge = nk === 'plain';
       }
-      session.pending_frame = {
-        tl: steer.frame_tl,
-        eg: steer.eg,
-        chips: steer.chips,
-      };
-    } else if (steer.kind === 'coach_give_answer' && currentDefEarly) {
-      const coachId = `goal_steer_give:${currentDefEarly.id}`;
-      if (session.coach_recent_ids.at(-1) !== coachId) {
-        session.coach_recent_ids = [
-          ...session.coach_recent_ids,
-          coachId,
-        ].slice(-8);
-        emit({
-          type: 'coach',
-          id: coachId,
-          eg: steer.eg,
-          moment: 'help',
-        });
-      }
-      applyCompletedGoals(session, bank, [currentDefEarly.id], {
-        assisted: true,
-        learnerGender: gender,
-      });
-      session.coach_phrase = setCoachPhrase(steer.sentence_tl);
-      emit({
-        type: 'free_frame',
-        tl: steer.sentence_tl,
-        eg: steer.eg,
-        chips: [steer.sentence_tl],
-      });
-      // Character still replies so the chat continues toward the next goal.
     }
 
     if (learnerText) {
@@ -1581,26 +1407,12 @@ export async function runTutorTurn(
       : null;
     // Prompt reacts to the goal just answered when we advanced; ask_tl is still
     // the next open goal's line (currentDef / askLines above).
-    const reactedGoalId =
-      sceneMode && sceneAppliedEarly.length
-        ? sceneAppliedEarly[sceneAppliedEarly.length - 1]!
-        : session.current_goal;
-    const reactedDef =
-      bank.goals.find((g) => g.id === reactedGoalId) ?? currentDef;
-    const currentGoalLine = reactedDef
-      ? formatCurrentGoalLine({
-          intentEn:
-            reactedDef.intent_en ??
-            `get the learner to say: ${reactedDef.examples_tl[0] ?? ''}`,
-          seedTl: reactedDef.seed_tl,
-          askTl: askLines?.tl,
-          goalId: reactedDef.id,
-          turnsOnGoal: session.turns_on_goal ?? 0,
-          openGoalIds: openGoalsFromSession(session, bank).map((g) => g.id),
-          sceneMode,
-          factsTl: reactedDef.facts_tl,
-        })
-      : '(no open goal — keep chatting naturally)';
+    const nowLine = formatNowLine({
+      thread: activeTutorThread(session),
+      defs: bank.goals,
+      softNudge,
+      plainNudge,
+    });
 
     const characterId = FREE_TALK_PERSONA_ID;
     const topicTitle =
@@ -1611,7 +1423,7 @@ export async function runTutorTurn(
       place: session.scene?.place,
       facts: session.facts,
       eventLine,
-      nowLine: currentGoalLine,
+      nowLine,
       lastExchanges: session.last_exchanges,
       learnerAnswer: learnerText || '(ready)',
     });

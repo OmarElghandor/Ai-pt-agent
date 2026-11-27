@@ -285,7 +285,7 @@ export function goalsFromIds(
   ids: string[],
   move: TutorThreadGoal['move'] = 'teach',
 ): TutorThreadGoal[] {
-  return ids.map((id) => ({ id, move, correct_uses: 0 }));
+  return ids.map((id) => ({ id, move, correct_uses: 0, stuck: 0 }));
 }
 
 /** Clamp stack size after load (corrupt / old docs). */

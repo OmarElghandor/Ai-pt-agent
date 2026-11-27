@@ -9,6 +9,8 @@ export type TutorThreadGoal = {
   move: TutorItemMove;
   /** Correct uses in the learner's own messages; done at 2 (V4). */
   correct_uses: number;
+  /** «مش عارف» count on this item (assisted at 2). */
+  stuck: number;
 };
 
 /** Last question the persona asked in this thread. */
