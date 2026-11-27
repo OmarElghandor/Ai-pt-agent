@@ -750,6 +750,16 @@ export function FreeTalkSession({
                       : undefined
                   }
                   hintDisabled={busy}
+                  explain={sceneMode ? undefined : b.explain}
+                  onExplainTry={
+                    sceneMode || !b.explain
+                      ? undefined
+                      : () => {
+                          setComposeFill(
+                            b.explain?.try_eg?.trim() || 'نجرّبها',
+                          );
+                        }
+                  }
                   autoPlay={
                     !b.typing &&
                     !b.streaming &&

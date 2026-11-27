@@ -82,7 +82,13 @@ import {
   collectFreeContextCandidates,
   detectExplainRequest,
   isTopicRequestText,
+  normalizeAr,
 } from '@/lib/v2/convo/sideChannel';
+import {
+  recordExplainedId,
+  runExplain,
+  stubExplainCaller,
+} from '@/lib/v2/convo/explain';
 import {
   consumeCoachPhraseOnLearnerTurn,
   extractFreeFact,
@@ -956,6 +962,55 @@ export async function runTutorTurn(
     return finish(false, 'no current goal after lock');
   };
 
+  // «نجرّبها؟» after an explain → push howto/rule side thread (2–3 tries).
+  if (
+    learnerText &&
+    /نجربها|نجرّبها|نجربها\؟/.test(normalizeAr(learnerText))
+  ) {
+    const lastExplain = session.explained?.[0];
+    const sideKind =
+      lastExplain?.startsWith('rule:') || lastExplain?.includes('rule')
+        ? ('rule' as const)
+        : ('howto' as const);
+    const lastChar = [...session.last_exchanges]
+      .reverse()
+      .find((e) => e.role === 'character');
+    const pendingTl =
+      session.pending_frame?.tl?.trim() || lastChar?.tl?.trim() || '';
+    if (pendingTl && session.threads?.[0]) {
+      session.threads[0]!.pending_point = {
+        tl: pendingTl,
+        eg: session.pending_frame?.eg,
+        goal_id: session.current_goal,
+      };
+    }
+    const tryGoals = goalsFromIds(
+      ['explain.try.1', 'explain.try.2', 'explain.try.3'],
+      'try',
+    );
+    pushOrReplaceSideThread(
+      session,
+      createTutorThread({
+        type: sideKind,
+        topic_slug: lastExplain || 'explain',
+        title: sideKind === 'rule' ? 'قاعدة' : 'جملة',
+        goals: tryGoals,
+      }),
+    );
+    emit({
+      type: 'bubble_ar',
+      ar: '',
+      pt: '',
+      segments: [
+        {
+          type: 'eg',
+          text: 'يلا نجربها — قول الجملة في سياق بسيط.',
+        },
+      ],
+    });
+    return finish(true);
+  }
+
   // v5: explain detection before topic router (howto / why / rule / unknown).
   // meaning falls through to the existing model-free item path.
   const explainReq = learnerText ? detectExplainRequest(learnerText) : null;
@@ -978,18 +1033,47 @@ export async function runTutorTurn(
         goal_id: session.current_goal,
       });
     }
-    // V5 stub — V6 replaces with explain call + ExplainCard.
+    const last3 = session.last_exchanges.slice(-3).map(
+      (e) => `${e.role}: ${e.tl}`,
+    );
+    const { card } = await runExplain({
+      question: explainReq.text,
+      kind: explainReq.kind,
+      level: session.learner_level ?? 1,
+      last3,
+      grounding: '',
+      caller:
+        process.env.NODE_ENV === 'test' || process.env.V2_EXPLAIN_STUB === '1'
+          ? stubExplainCaller(
+              explainReq.kind === 'rule' || /estar/i.test(explainReq.text)
+                ? { lemma: 'estar', sentence_tl: 'Como estás?' }
+                : undefined,
+            )
+          : undefined,
+    });
+    const explainedId =
+      card.lemma || card.audio_key || `${explainReq.kind}:${explainReq.focus || explainReq.text.slice(0, 24)}`;
+    session.explained = recordExplainedId(
+      session.explained ?? [],
+      `${explainReq.kind}:${explainedId}`,
+    );
+    // Never write a learner error via answers API from explain.
     emit({
       type: 'bubble_ar',
       ar: '',
-      pt: '',
+      pt: card.sentence_tl || '',
       segments: [
         {
           type: 'eg',
-          text: `هشرحلك (${explainReq.kind}) — استنى ثانية.`,
+          text: card.meaning_eg || 'هشرحهالك',
         },
+        ...(card.sentence_tl
+          ? [{ type: 'tl' as const, text: card.sentence_tl }]
+          : []),
       ],
+      explain: card,
     });
+    emit({ type: 'explain_card', card });
     return finish(true);
   }
 

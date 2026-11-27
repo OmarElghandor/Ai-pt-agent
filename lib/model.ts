@@ -131,3 +131,13 @@ export function getCoachModel(): LanguageModel {
     'Qwen/Qwen3.5-35B-A3B';
   return deepinfra(modelId);
 }
+
+/**
+ * Explain-card model (v5). Accuracy over cost — default Haiku.
+ * Override with `V2_EXPLAIN_MODEL` (`anthropic:…` / `haiku` / DeepInfra id).
+ */
+export function getExplainModel(override?: string | null): LanguageModel {
+  const raw =
+    (override ?? process.env.V2_EXPLAIN_MODEL ?? 'haiku').trim() || 'haiku';
+  return getConvoModel(raw);
+}

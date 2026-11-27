@@ -2,6 +2,7 @@ import type {
   ConvoItemSurface,
   ConvoVisual,
 } from '@/lib/v2/convo/pack';
+import type { ExplainCardData } from '@/lib/v2/convo/explain/types';
 
 export type TalkBubble =
   | {
@@ -37,6 +38,8 @@ export type TalkBubble =
       suggest?: string[];
       /** Format 3: 💡 words (client toggles). */
       hintWords?: string;
+      /** v5 explain card nested in the persona bubble. */
+      explain?: ExplainCardData;
     }
   | {
       id: string;

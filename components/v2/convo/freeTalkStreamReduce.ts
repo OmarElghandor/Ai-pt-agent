@@ -137,6 +137,7 @@ export function reduceFreeTalkStream(
       // Coach strip starts hidden when paced; FreeTalkSession reveals it.
       ...(event.coach_eg ? { coachRevealed: false } : {}),
       ...(event.playback === 'slow' ? { playbackRate: 0.85 } : {}),
+      ...(event.explain ? { explain: event.explain } : {}),
       ...segmentFields,
     };
     const suggestFields = event.suggest?.length
@@ -323,6 +324,46 @@ export function reduceFreeTalkStream(
       };
     }
     return state;
+  }
+
+  if (event.type === 'explain_card') {
+    const sid = streamBubbleId;
+    if (sid) {
+      return {
+        bubbles: bubbles.map((b) =>
+          b.id === sid && b.role === 'character'
+            ? { ...b, explain: event.card }
+            : b,
+        ),
+        streamBubbleId,
+        correctionIndex,
+      };
+    }
+    const nid = mk('char');
+    return {
+      bubbles: [
+        ...bubbles,
+        {
+          id: nid,
+          role: 'character',
+          tl: event.card.sentence_tl || '',
+          streaming: false,
+          final: true,
+          explain: event.card,
+          segments: [
+            {
+              type: 'eg',
+              text: event.card.meaning_eg || 'شرح',
+            },
+            ...(event.card.sentence_tl
+              ? [{ type: 'tl' as const, text: event.card.sentence_tl }]
+              : []),
+          ],
+        },
+      ],
+      streamBubbleId: null,
+      correctionIndex,
+    };
   }
 
   if (event.type === 'correction') {

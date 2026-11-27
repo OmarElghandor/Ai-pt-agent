@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { AudioButton } from '@/components/v2/AudioButton';
+import { ExplainCard } from '@/components/v2/convo/ExplainCard';
 import { isolatePtInText } from '@/lib/v2/convo/ui/isolatePt';
+import type { ExplainCardData } from '@/lib/v2/convo/explain/types';
 
 /** @deprecated Warm Editorial removed — Calm Kit is global. Kept for call-site compat. */
 export type BubbleTone = 'warm' | 'calm';
@@ -48,6 +50,9 @@ type Props = {
   hintWords?: string;
   /** Disable the hint button while a turn is in flight. */
   hintDisabled?: boolean;
+  /** v5 explain card nested in this bubble. */
+  explain?: ExplainCardData;
+  onExplainTry?: () => void;
 };
 
 function MeaningToggle({
@@ -136,6 +141,8 @@ export function CharacterBubble({
   onSuggestChip,
   hintWords,
   hintDisabled = false,
+  explain,
+  onExplainTry,
 }: Props) {
   const [showMeaning, setShowMeaning] = useState(alwaysShowMeaning);
   const [showHintWords, setShowHintWords] = useState(false);
@@ -356,6 +363,9 @@ export function CharacterBubble({
             ) : null}
 
             {coachEg && coachRevealed ? <CoachStrip eg={coachEg} /> : null}
+            {explain ? (
+              <ExplainCard card={explain} onTry={onExplainTry} />
+            ) : null}
 
             <div className="mt-2.5 flex items-center justify-between gap-2">
               {ptText ? (
