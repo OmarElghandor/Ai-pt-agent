@@ -36,6 +36,12 @@ export {
   drainMemoryTopicRequests,
 } from './topicRequest';
 export {
+  detectExplainRequest,
+  isExplainBeforeTopic,
+  type ExplainKind,
+  type ExplainRequest,
+} from './explainRequest';
+export {
   collectFreeContextCandidates,
   contextMatchCoachEg,
   contextMatchCoachSegments,

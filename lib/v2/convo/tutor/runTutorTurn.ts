@@ -80,6 +80,7 @@ import {
 import {
   classifySideChannel,
   collectFreeContextCandidates,
+  detectExplainRequest,
   isTopicRequestText,
 } from '@/lib/v2/convo/sideChannel';
 import {
@@ -954,6 +955,43 @@ export async function runTutorTurn(
     }
     return finish(false, 'no current goal after lock');
   };
+
+  // v5: explain detection before topic router (howto / why / rule / unknown).
+  // meaning falls through to the existing model-free item path.
+  const explainReq = learnerText ? detectExplainRequest(learnerText) : null;
+  if (
+    explainReq &&
+    (explainReq.kind === 'howto' ||
+      explainReq.kind === 'why' ||
+      explainReq.kind === 'rule' ||
+      explainReq.kind === 'unknown')
+  ) {
+    const lastChar = [...session.last_exchanges]
+      .reverse()
+      .find((e) => e.role === 'character');
+    const pendingTl =
+      session.pending_frame?.tl?.trim() || lastChar?.tl?.trim() || '';
+    if (pendingTl) {
+      setThreadPendingPoint(session, {
+        tl: pendingTl,
+        eg: session.pending_frame?.eg,
+        goal_id: session.current_goal,
+      });
+    }
+    // V5 stub — V6 replaces with explain call + ExplainCard.
+    emit({
+      type: 'bubble_ar',
+      ar: '',
+      pt: '',
+      segments: [
+        {
+          type: 'eg',
+          text: `هشرحلك (${explainReq.kind}) — استنى ثانية.`,
+        },
+      ],
+    });
+    return finish(true);
+  }
 
   // Topic requests go to the v4 router before the Arabic side channel
   // (and re-run when already locked = switch topic). Scenes never re-route.
