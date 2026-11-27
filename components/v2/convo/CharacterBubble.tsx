@@ -7,14 +7,18 @@ import { isolatePtInText } from '@/lib/v2/convo/ui/isolatePt';
 /** @deprecated Warm Editorial removed — Calm Kit is global. Kept for call-site compat. */
 export type BubbleTone = 'warm' | 'calm';
 
+export type BubbleSegment = { type: 'eg' | 'tl'; text: string };
+
 type Props = {
   tl: string;
   /** @deprecated Unused in talk UI — pronunciation-in-Arabic is no longer shown. */
   say?: string;
+  /** v5 tutor: EG + PT segments in one bubble. */
+  segments?: BubbleSegment[];
   streaming?: boolean;
   /** Egyptian / MSA meaning — revealed via translate icon (or always in sceneMode). */
   meaningEg?: string;
-  /** Teach coach strip inside the bubble. */
+  /** Teach coach strip inside the bubble (role-play). */
   coachEg?: string;
   /** Whether the coach strip is visible (paced reveal). */
   coachRevealed?: boolean;
@@ -90,8 +94,31 @@ function CoachStrip({ eg }: { eg: string }) {
   );
 }
 
+async function fetchTtsBlob(
+  text: string,
+  lang: 'pt' | 'ar',
+  voice?: string,
+): Promise<Blob | null> {
+  try {
+    const res = await fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text,
+        lang,
+        ...(lang === 'pt' && voice ? { voice } : {}),
+      }),
+    });
+    if (!res.ok) return null;
+    return await res.blob();
+  } catch {
+    return null;
+  }
+}
+
 export function CharacterBubble({
   tl,
+  segments,
   streaming,
   meaningEg,
   coachEg,
@@ -116,6 +143,22 @@ export function CharacterBubble({
   const playedRef = useRef<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
+  const activeSegments =
+    segments?.filter((s) => s.text.trim()).map((s) => ({
+      type: s.type,
+      text: s.text.trim(),
+    })) ?? [];
+  const hasSegments = activeSegments.length > 0;
+  const ptText = hasSegments
+    ? activeSegments
+        .filter((s) => s.type === 'tl')
+        .map((s) => s.text)
+        .join(' ')
+    : tl.trim();
+  const playKey = hasSegments
+    ? activeSegments.map((s) => `${s.type}:${s.text}`).join('|')
+    : tl;
+
   useEffect(() => {
     audioRef.current?.pause();
     audioRef.current = null;
@@ -125,28 +168,37 @@ export function CharacterBubble({
 
   useEffect(() => {
     if (typing) return;
-    if (!autoPlay || streaming || !tl.trim()) return;
-    if (playedRef.current === tl) return;
-    playedRef.current = tl;
+    if (!autoPlay || streaming) return;
+    if (!ptText && !hasSegments) return;
+    if (playedRef.current === playKey) return;
+    playedRef.current = playKey;
     let cancelled = false;
+
     (async () => {
       try {
         onPlayStart?.();
         setPlaying(true);
-        const res = await fetch('/api/tts', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            text: tl,
-            lang: 'pt',
-            ...(voice ? { voice } : {}),
-          }),
-        });
-        if (!res.ok || cancelled) {
+
+        // Prefetch Egyptian (OmniTTS) in parallel — never blocks PT audio (§3.1).
+        const egTexts = activeSegments
+          .filter((s) => s.type === 'eg')
+          .map((s) => s.text);
+        for (const eg of egTexts) {
+          void fetchTtsBlob(eg, 'ar');
+        }
+
+        const toPlay = ptText || activeSegments[0]?.text || '';
+        if (!toPlay) {
           setPlaying(false);
+          onPlayEnd?.();
           return;
         }
-        const blob = await res.blob();
+        const blob = await fetchTtsBlob(toPlay, 'pt', voice);
+        if (!blob || cancelled) {
+          setPlaying(false);
+          onPlayEnd?.();
+          return;
+        }
         const url = URL.createObjectURL(blob);
         const audio = new Audio(url);
         audio.playbackRate = playbackRate;
@@ -166,10 +218,22 @@ export function CharacterBubble({
       cancelled = true;
       audioRef.current?.pause();
     };
-  }, [autoPlay, streaming, tl, playbackRate, onPlayStart, onPlayEnd, typing, voice]);
+  }, [
+    autoPlay,
+    streaming,
+    playKey,
+    ptText,
+    hasSegments,
+    playbackRate,
+    onPlayStart,
+    onPlayEnd,
+    typing,
+    voice,
+  ]);
 
-  // v4 V1: never render a character bubble with empty PT (unless still streaming/typing).
-  if (!tl.trim() && !streaming && !typing) {
+  const hasContent =
+    Boolean(tl.trim()) || hasSegments || streaming || typing;
+  if (!hasContent) {
     return null;
   }
 
@@ -195,7 +259,7 @@ export function CharacterBubble({
               ) : null}
             </div>
           </div>
-          {(streaming || playing) && tl.trim() && !typing ? (
+          {(streaming || playing) && (ptText || hasSegments) && !typing ? (
             <div
               className="flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--ft-mist)_30%,transparent)] px-2.5 py-1"
               aria-hidden
@@ -225,16 +289,55 @@ export function CharacterBubble({
           </p>
         ) : (
           <>
-            <p
-              dir="ltr"
-              lang="pt"
-              className="text-start font-[family-name:var(--font-ft-pt)] text-[16px] font-semibold leading-snug tracking-tight text-[var(--ft-ink)]"
-            >
-              {tl}
-              {streaming ? (
-                <span className="ms-0.5 inline-block h-3 w-1 animate-pulse rounded-sm bg-[var(--ft-sage)] align-middle" />
-              ) : null}
-            </p>
+            {hasSegments ? (
+              <div className="flex flex-col gap-2">
+                {activeSegments.map((seg, i) =>
+                  seg.type === 'eg' ? (
+                    <div
+                      key={`eg-${i}`}
+                      className="flex items-start justify-between gap-2"
+                    >
+                      <p
+                        dir="rtl"
+                        lang="ar"
+                        className="flex-1 text-end font-[family-name:var(--font-ft-ar)] text-[15px] leading-snug text-[var(--ft-ink)]"
+                      >
+                        {isolatePtInText(seg.text)}
+                      </p>
+                      <AudioButton
+                        text={seg.text}
+                        lang="ar"
+                        size="chip"
+                        label="استمع"
+                      />
+                    </div>
+                  ) : (
+                    <p
+                      key={`tl-${i}`}
+                      dir="ltr"
+                      lang="pt"
+                      className="text-start font-[family-name:var(--font-ft-pt)] text-[16px] font-semibold leading-snug tracking-tight text-[var(--ft-ink)]"
+                    >
+                      {seg.text}
+                      {streaming && i === activeSegments.length - 1 ? (
+                        <span className="ms-0.5 inline-block h-3 w-1 animate-pulse rounded-sm bg-[var(--ft-sage)] align-middle" />
+                      ) : null}
+                    </p>
+                  ),
+                )}
+              </div>
+            ) : (
+              <p
+                dir="ltr"
+                lang="pt"
+                className="text-start font-[family-name:var(--font-ft-pt)] text-[16px] font-semibold leading-snug tracking-tight text-[var(--ft-ink)]"
+              >
+                {tl}
+                {streaming ? (
+                  <span className="ms-0.5 inline-block h-3 w-1 animate-pulse rounded-sm bg-[var(--ft-sage)] align-middle" />
+                ) : null}
+              </p>
+            )}
 
             {alwaysShowMeaning && meaningEg ? (
               <p
@@ -255,12 +358,12 @@ export function CharacterBubble({
             {coachEg && coachRevealed ? <CoachStrip eg={coachEg} /> : null}
 
             <div className="mt-2.5 flex items-center justify-between gap-2">
-              {tl.trim() ? (
-                <AudioButton text={tl} lang="pt" size="chip" label="استمع" />
+              {ptText ? (
+                <AudioButton text={ptText} lang="pt" size="chip" label="استمع" />
               ) : (
                 <span />
               )}
-              {alwaysShowMeaning ? (
+              {alwaysShowMeaning || hasSegments ? (
                 <span />
               ) : (
                 <MeaningToggle

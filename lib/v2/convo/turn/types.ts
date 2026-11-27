@@ -69,6 +69,11 @@ export type ConvoTurnStreamEvent =
       say?: string;
       /** Authoritative PT — replaces streamed preview (G3). */
       pt?: string;
+      /**
+       * v5 tutor: bilingual segments in one bubble (EG + PT).
+       * Egyptian audio via /api/tts lang:'ar'; PT via persona voice.
+       */
+      segments?: Array<{ type: 'eg' | 'tl'; text: string }>;
       /** Teach meaning — client nests as coach strip inside the character bubble. */
       coach_eg?: string;
       /** Goal id when this bubble is a v4 teach+ask beat. */

@@ -276,7 +276,7 @@ export function createFreeConvoSessionDoc(opts: {
       module: 'free',
       pack_id: freePackId(opts.topic.id, lesson_day),
       topic_id: opts.topic.id,
-      character_id: opts.topic.character_id,
+      character_id: 'nour',
       thread_index: 0,
       free_step: { kind: 'open' },
       threads_done: [],
@@ -344,7 +344,11 @@ export function createFreeConvoSessionDoc(opts: {
     module: 'free',
     pack_id: freePackId(opts.topic.id, lesson_day),
     topic_id: opts.topic.id,
-    character_id: scene.character_id || opts.topic.character_id,
+    // Free talk always Nour (batch-v5). Scenes keep the scene cast.
+    character_id:
+      bank && isSceneBank(bank)
+        ? scene.character_id || opts.topic.character_id
+        : 'nour',
     thread_index: 0,
     free_step: { kind: 'open' },
     threads_done: [],

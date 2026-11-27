@@ -11,6 +11,8 @@ export type TalkBubble =
       say?: string;
       /** Arabic meaning for معناها؟ */
       ar?: string;
+      /** v5 tutor: EG + PT segments in one bubble. */
+      segments?: Array<{ type: 'eg' | 'tl'; text: string }>;
       streaming?: boolean;
       /** Bumps on reaction_reset to stop in-flight TTS (G2). */
       ttsEpoch?: number;

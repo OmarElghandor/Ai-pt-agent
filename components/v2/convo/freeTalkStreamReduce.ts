@@ -128,12 +128,16 @@ export function reduceFreeTalkStream(
   }
 
   if (event.type === 'bubble_ar') {
+    const segmentFields = event.segments?.length
+      ? { segments: event.segments.map((s) => ({ ...s })) }
+      : {};
     const teachFields = {
       ...(event.coach_eg ? { coachEg: event.coach_eg } : {}),
       ...(event.teach_goal_id ? { teachGoalId: event.teach_goal_id } : {}),
       // Coach strip starts hidden when paced; FreeTalkSession reveals it.
       ...(event.coach_eg ? { coachRevealed: false } : {}),
       ...(event.playback === 'slow' ? { playbackRate: 0.85 } : {}),
+      ...segmentFields,
     };
     const suggestFields = event.suggest?.length
       ? { suggest: [...event.suggest] }
@@ -151,8 +155,21 @@ export function reduceFreeTalkStream(
         : list;
     const sid = streamBubbleId;
     const pt = event.pt?.trim() ? event.pt : '';
+    const hasEgOnly =
+      !pt &&
+      Boolean(
+        event.segments?.some((s) => s.type === 'eg' && s.text.trim()),
+      );
+    const displayTl =
+      pt ||
+      (hasEgOnly
+        ? (event.segments ?? [])
+            .map((s) => s.text.trim())
+            .filter(Boolean)
+            .join(' ')
+        : '');
     if (sid) {
-      if (!pt) {
+      if (!displayTl) {
         // AR-only with no PT: drop empty shells; keep bubbles that already have text.
         const next: TalkBubble[] = [];
         for (const b of clearOldSuggest(bubbles)) {
@@ -160,7 +177,7 @@ export function reduceFreeTalkStream(
             next.push(b);
             continue;
           }
-          if (!b.tl.trim()) continue;
+          if (!b.tl.trim() && !b.segments?.length) continue;
           next.push({
             ...b,
             ar: event.ar,
@@ -178,7 +195,7 @@ export function reduceFreeTalkStream(
         b.id === sid && b.role === 'character'
           ? {
               ...b,
-              tl: pt,
+              tl: displayTl,
               final: true,
               ar: event.ar,
               streaming: false,
@@ -195,7 +212,7 @@ export function reduceFreeTalkStream(
         correctionIndex,
       };
     }
-    if (pt) {
+    if (displayTl) {
       const nid = mk('char');
       return {
         bubbles: [
@@ -203,7 +220,7 @@ export function reduceFreeTalkStream(
           {
             id: nid,
             role: 'character',
-            tl: pt,
+            tl: displayTl,
             ar: event.ar,
             streaming: false,
             final: true,
