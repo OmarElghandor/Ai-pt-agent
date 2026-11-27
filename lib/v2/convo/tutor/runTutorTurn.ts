@@ -114,6 +114,10 @@ import {
   tutorPromptPartsToMessages,
 } from '@/lib/v2/convo/tutor/buildTutorPrompt';
 import { callTutorModel } from '@/lib/v2/convo/tutor/callTutorModel';
+import {
+  applyHumanFeel,
+  replyHasPraise,
+} from '@/lib/v2/convo/tutor/humanFeel';
 import { FREE_TALK_PERSONA_ID } from '@/lib/v2/convo/tutor/types';
 import type { TutorSegment } from '@/lib/v2/convo/tutor/types';
 import {
@@ -1691,6 +1695,45 @@ export async function runTutorTurn(
               replySegments = [{ type: 'tl', text: replyPt }];
               emit({ type: 'reaction_reset', text: replyPt });
             }
+          }
+        }
+
+        // v5 V7: anti-robot opener / stock / praise checks.
+        if (replyPt.trim()) {
+          const lastCharReplies = session.last_exchanges
+            .filter((e) => e.role === 'character')
+            .slice(-3)
+            .map((e) => e.tl);
+          const prevPraise = lastCharReplies.length
+            ? replyHasPraise(lastCharReplies[lastCharReplies.length - 1]!)
+            : false;
+          const felt = await applyHumanFeel({
+            replyPt,
+            lastCharacterReplies: lastCharReplies,
+            prevHadPraise: prevPraise,
+            regenerate: async (reason) => {
+              const regen = await callTutorModel({
+                model: input.model,
+                system: `${system}\n\nHUMAN FEEL: ${reason}`,
+                prompt,
+                emit,
+                fallbackAsk: askLines,
+              });
+              metrics = { ...metrics, ...regen.metricsPartial };
+              replyAr = regen.ar || replyAr;
+              replySegments = regen.segments;
+              return regen.pt;
+            },
+          });
+          if (felt.text !== replyPt.trim()) {
+            replyPt = felt.text;
+            // Keep EG segments; replace last TL segment or append.
+            const egOnly = replySegments.filter((s) => s.type === 'eg');
+            replySegments = [
+              ...egOnly,
+              ...(replyPt ? [{ type: 'tl' as const, text: replyPt }] : []),
+            ];
+            emit({ type: 'reaction_reset', text: replyPt });
           }
         }
       }
