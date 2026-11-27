@@ -45,3 +45,11 @@ export {
   sideTutorThread,
   emptyTutorThreadFields,
 } from './threadStack';
+export {
+  checkPlannerGoal,
+  filterPlannerGoals,
+  ensureTeachBeat,
+  ensureTeachOnGoals,
+  findWrongTableVerbForm,
+  resetPlannerVerbIndexCache,
+} from './plannerChecks';

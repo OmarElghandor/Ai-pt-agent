@@ -117,6 +117,9 @@ export {
   resetMemoryGoalBanks,
   stubGenerateGoals,
   topicSlugFromLabel,
+  planGoalsWithChecks,
+  chatFallbackBank,
+  PLANNER_MIN_GOALS,
   type GoalGenerator,
 } from './generate';
 export {

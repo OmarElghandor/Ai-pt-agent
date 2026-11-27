@@ -67,6 +67,11 @@ function phraseGoal(
       eg: item.eg || 'قولها كده',
       chips: examples.slice(0, 4),
     },
+    teach: {
+      tl: `${examples[0] ?? item.tl} 👉`,
+      ar: item.eg || item.tl,
+      meaning_eg: item.eg || item.tl,
+    },
   };
 }
 
