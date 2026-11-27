@@ -23,6 +23,12 @@ import {
 import { loadAuthoredTopicBank } from '@/lib/v2/convo/goals/loadTopicBank';
 import { isSceneBank, loadSceneBank } from '@/lib/v2/convo/scenes';
 import { oneChatOpeningFrame } from '@/lib/v2/convo/topics/openingChips';
+import { FREE_TALK_PERSONA_ID } from '@/lib/v2/convo/tutor/types';
+import {
+  createTutorThread,
+  emptyTutorThreadFields,
+  goalsFromIds,
+} from '@/lib/v2/convo/tutor/threadStack';
 import type { ConvoOpeningBubbles, ConvoSession } from './types';
 
 /**
@@ -323,6 +329,7 @@ export function createFreeConvoSessionDoc(opts: {
       coach_phrase: null,
       open_turns: 0,
       open_fallbacks: 0,
+      ...emptyTutorThreadFields(),
       created_at: now,
       updated_at: now,
     };
@@ -404,6 +411,24 @@ export function createFreeConvoSessionDoc(opts: {
     coach_phrase: null,
     open_turns: 0,
     open_fallbacks: 0,
+    ...(bank && isSceneBank(bank)
+      ? emptyTutorThreadFields()
+      : {
+          threads: [
+            createTutorThread({
+              type: 'topic',
+              topic_slug: opts.topic.id,
+              title: bank?.title_tl?.trim() || opts.topic.title_tl,
+              goals: goalsFromIds(
+                goals.map((g) => g.id),
+                'teach',
+              ),
+            }),
+          ],
+          active_thread: 0,
+          explained: [],
+          persona_id: FREE_TALK_PERSONA_ID,
+        }),
     created_at: now,
     updated_at: now,
   };

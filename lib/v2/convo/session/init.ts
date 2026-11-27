@@ -129,6 +129,10 @@ export function createConvoSessionDoc(opts: {
     coach_phrase: null,
     open_turns: 0,
     open_fallbacks: 0,
+    threads: [],
+    active_thread: 0,
+    explained: [],
+    persona_id: null,
     created_at: now,
     updated_at: now,
   };

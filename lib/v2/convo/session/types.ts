@@ -3,8 +3,10 @@ import type {
   ConvoGoalState,
   ConvoScene,
 } from '@/lib/v2/convo/goals';
+import type { TutorThread } from '@/lib/v2/convo/tutor/threadTypes';
 
 export type { FreeThreadStep };
+export type { TutorThread };
 
 /** Item ladder rungs (09 §3). */
 export type ConvoRung =
@@ -159,6 +161,17 @@ export type ConvoSession = {
   open_fallbacks: number;
   /** Last pack correct-reaction tl (rotate; avoid back-to-back). */
   last_pack_reaction_tl?: string | null;
+  /**
+   * v5 tutor: stack of at most 2 threads (main + one side).
+   * Each keeps plan pointer, item moves, and pending point (§3.4 / §4).
+   */
+  threads: TutorThread[];
+  /** Index into `threads` (0 = main, 1 = side). */
+  active_thread: number;
+  /** Item / rule ids explained this session (max 10, oldest dropped). */
+  explained: string[];
+  /** Free-talk persona (always nour for v5). */
+  persona_id: string | null;
   created_at: string;
   updated_at: string;
 };

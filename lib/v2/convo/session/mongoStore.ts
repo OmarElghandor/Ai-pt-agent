@@ -63,6 +63,10 @@ type ConvoSessionDocLean = {
   teaching_mode?: boolean;
   teach_shown_for?: string | null;
   goal_tier?: ConvoSession['goal_tier'];
+  threads?: ConvoSession['threads'];
+  active_thread?: number;
+  explained?: string[];
+  persona_id?: string | null;
   createdAt?: Date;
   updatedAt?: Date;
 };
@@ -122,6 +126,10 @@ function sessionFields(session: ConvoSession) {
     teaching_mode: session.teaching_mode ?? false,
     teach_shown_for: session.teach_shown_for ?? null,
     goal_tier: session.goal_tier ?? 'core',
+    threads: session.threads ?? [],
+    active_thread: session.active_thread ?? 0,
+    explained: session.explained ?? [],
+    persona_id: session.persona_id ?? null,
   };
 }
 
@@ -147,6 +155,10 @@ function fromDoc(doc: ConvoSessionDocLean): ConvoSession {
     teaching_mode: doc.teaching_mode ?? false,
     teach_shown_for: doc.teach_shown_for ?? null,
     goal_tier: doc.goal_tier ?? 'core',
+    threads: Array.isArray(doc.threads) ? doc.threads : [],
+    active_thread: doc.active_thread ?? 0,
+    explained: Array.isArray(doc.explained) ? doc.explained : [],
+    persona_id: doc.persona_id ?? null,
     assisted: doc.assisted ?? false,
     off_topic_streak: doc.off_topic_streak ?? 0,
     paused_for_pack_id: doc.paused_for_pack_id ?? null,

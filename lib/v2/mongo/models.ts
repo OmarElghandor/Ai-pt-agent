@@ -913,6 +913,11 @@ const v2ConvoSessionSchema = new Schema(
       enum: ['core', 'extended', 'free'],
       default: 'core',
     },
+    /** v5 tutor thread stack (max 2). */
+    threads: { type: Schema.Types.Mixed, required: false, default: [] },
+    active_thread: { type: Number, required: false, default: 0 },
+    explained: { type: [String], required: false, default: [] },
+    persona_id: { type: String, required: false, default: null },
   },
   { timestamps: true, collection: 'v2_convo_sessions', _id: false },
 );

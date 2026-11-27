@@ -25,7 +25,8 @@ export class MemoryConvoSessionStore implements ConvoSessionStore {
   private byId = new Map<string, ConvoSession>();
 
   async findById(id: string): Promise<ConvoSession | null> {
-    return this.byId.get(id) ?? null;
+    const s = this.byId.get(id);
+    return s ? structuredClone(s) : null;
   }
 
   async findOpen(

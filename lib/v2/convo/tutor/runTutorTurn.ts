@@ -123,6 +123,18 @@ import {
 import { callTutorModel } from '@/lib/v2/convo/tutor/callTutorModel';
 import { FREE_TALK_PERSONA_ID } from '@/lib/v2/convo/tutor/types';
 import type { TutorSegment } from '@/lib/v2/convo/tutor/types';
+import {
+  answersPausedPendingPoint,
+  createTutorThread,
+  ensureTutorThreadFields,
+  goalsFromIds,
+  isReturnToMainRequest,
+  normalizeThreadStack,
+  popSideThread,
+  pushOrReplaceSideThread,
+  setThreadPendingPoint,
+} from '@/lib/v2/convo/tutor/threadStack';
+import type { TutorThread } from '@/lib/v2/convo/tutor/threadTypes';
 
 function pushExchange(
   session: ConvoSession,
@@ -391,6 +403,9 @@ export async function runTutorTurn(
 
   // Free talk always uses Nour (batch-v5 §3.1).
   session.character_id = FREE_TALK_PERSONA_ID;
+  session.persona_id = FREE_TALK_PERSONA_ID;
+  ensureTutorThreadFields(session);
+  normalizeThreadStack(session);
 
   const hasGoals = sessionHasGoals(session);
 
@@ -576,6 +591,98 @@ export async function runTutorTurn(
     return { session, metrics };
   };
 
+
+  const emitSidePopReopen = (
+    reopen: { eg: string; tl: string },
+    main: TutorThread,
+  ) => {
+    const segments: TutorSegment[] = [
+      { type: 'eg', text: reopen.eg },
+      ...(reopen.tl.trim()
+        ? [{ type: 'tl' as const, text: reopen.tl.trim() }]
+        : []),
+    ];
+    const pt = reopen.tl.trim();
+    emit({
+      type: 'bubble_ar',
+      ar: '',
+      pt: pt || reopen.eg,
+      segments,
+    });
+    if (pt) {
+      pushExchange(session, 'character', pt);
+      setThreadPendingPoint(session, {
+        tl: pt,
+        eg: reopen.eg,
+        goal_id: main.goals[main.plan_pointer]?.id ?? session.current_goal,
+      });
+      session.pending_question = {
+        id: main.goals[main.plan_pointer]?.id ?? 'reopen',
+        kind: 'open',
+        item_id: main.goals[main.plan_pointer]?.id ?? 'reopen',
+      };
+    }
+  };
+
+  const restoreMainAfterPop = (main: TutorThread) => {
+    session.topic_id = main.topic_slug;
+    session.topic_locked = main.type !== 'chat';
+    const bank =
+      main.topic_slug === 'day-1'
+        ? loadGoalsForDay(1)
+        : (loadAuthoredTopicBank(main.topic_slug) ??
+          (() => {
+            try {
+              return loadGoalsForTopic(main.topic_slug);
+            } catch {
+              return null;
+            }
+          })());
+    if (bank) {
+      session.goals = bank.goals.map((g) => {
+        const tg = main.goals.find((x) => x.id === g.id);
+        if (tg?.move === 'done') return { id: g.id, status: 'done' as const };
+        if (tg?.move === 'assisted')
+          return { id: g.id, status: 'assisted' as const };
+        return { id: g.id, status: 'open' as const };
+      });
+      const ptr = main.goals[main.plan_pointer]?.id;
+      session.current_goal =
+        ptr && session.goals.some((g) => g.id === ptr && g.status === 'open')
+          ? ptr
+          : firstOpenGoalId(session.goals);
+      session.turns_on_goal = 0;
+      session.pending_frame =
+        pendingFrameFromGoal(
+          bank.goals.find((g) => g.id === session.current_goal),
+        ) ?? session.pending_frame;
+    }
+  };
+
+  // —— v5: pop side thread (نرجع / كمّل / answer old pending) ——
+  {
+    const text = input.learnerText.trim();
+    if (
+      text &&
+      (session.threads?.length ?? 0) >= 2 &&
+      (isReturnToMainRequest(text) ||
+        answersPausedPendingPoint(session, text))
+    ) {
+      const popped = popSideThread(session);
+      if (popped) {
+        if (text) {
+          pushExchange(session, 'learner', text);
+          session.learner_lines = pushLearnerLine(
+            session.learner_lines ?? [],
+            text,
+          );
+        }
+        restoreMainAfterPop(popped.main);
+        emitSidePopReopen(popped.reopen, popped.main);
+        return finish(true);
+      }
+    }
+  }
 
   // —— v4 exit: خلّص / كفاية (before Arabic side-channel) ——
   {
@@ -777,6 +884,77 @@ export async function runTutorTurn(
     if (!bank) {
       return finish(false, `goal bank missing for ${decision.topic_id}`);
     }
+
+    const lockedTopic = freeTopicById(decision.topic_id);
+    const titleTl =
+      bank.title_tl?.trim() || lockedTopic?.title_tl || decision.topic_id;
+    const titleAr =
+      bank.title_ar?.trim() || lockedTopic?.title_ar || decision.topic_id;
+
+    // v5: mid-chat topic request → push/replace side thread; keep main + pending.
+    const alreadyInThread =
+      (session.threads?.length ?? 0) >= 1 &&
+      Boolean(session.topic_locked || session.threads[0]?.type === 'topic');
+    if (alreadyInThread) {
+      const lastChar = [...session.last_exchanges]
+        .reverse()
+        .find((e) => e.role === 'character');
+      const pendingTl =
+        session.pending_frame?.tl?.trim() ||
+        lastChar?.tl?.trim() ||
+        '';
+      if (pendingTl && session.threads[0]) {
+        session.threads[0]!.pending_point = {
+          tl: pendingTl,
+          eg: session.pending_frame?.eg,
+          goal_id: session.current_goal,
+        };
+      }
+      // Snapshot main goal moves from session.goals
+      if (session.threads[0] && session.goals.length) {
+        session.threads[0]!.goals = session.goals.map((g) => ({
+          id: g.id,
+          move:
+            g.status === 'done'
+              ? ('done' as const)
+              : g.status === 'assisted'
+                ? ('assisted' as const)
+                : session.threads[0]!.goals.find((x) => x.id === g.id)?.move ??
+                  ('teach' as const),
+          correct_uses:
+            session.threads[0]!.goals.find((x) => x.id === g.id)
+              ?.correct_uses ?? 0,
+        }));
+        const curIdx = session.threads[0]!.goals.findIndex(
+          (g) => g.id === session.current_goal,
+        );
+        if (curIdx >= 0) session.threads[0]!.plan_pointer = curIdx;
+      }
+      const side = createTutorThread({
+        type: 'topic',
+        topic_slug: decision.topic_id,
+        title: titleTl,
+        goals: goalsFromIds(
+          bank.goals.map((g) => g.id),
+          'teach',
+        ),
+      });
+      pushOrReplaceSideThread(session, side);
+    } else {
+      session.threads = [
+        createTutorThread({
+          type: 'topic',
+          topic_slug: decision.topic_id,
+          title: titleTl,
+          goals: goalsFromIds(
+            bank.goals.map((g) => g.id),
+            'teach',
+          ),
+        }),
+      ];
+      session.active_thread = 0;
+    }
+
     session.topic_id = decision.topic_id;
     if (decision.topic_id === 'day-1') {
       session.lesson_day = 1;
@@ -789,11 +967,6 @@ export async function runTutorTurn(
     session.suggested_words = bank.suggested_words?.length
       ? bank.suggested_words
       : session.suggested_words;
-    const lockedTopic = freeTopicById(decision.topic_id);
-    const titleTl =
-      bank.title_tl?.trim() || lockedTopic?.title_tl || decision.topic_id;
-    const titleAr =
-      bank.title_ar?.trim() || lockedTopic?.title_ar || decision.topic_id;
     emit({
       type: 'topic_lock',
       topic_id: decision.topic_id,
@@ -1742,10 +1915,17 @@ export async function runTutorTurn(
           session.recasts = [...(session.recasts ?? []), pair].slice(-8);
         }
       }
+      // v5: pending point on the active thread (for side-thread return).
+      if (/[?؟]/.test(replyPt) || session.pending_frame?.tl) {
+        setThreadPendingPoint(session, {
+          tl: session.pending_frame?.tl?.trim() || replyPt,
+          eg: session.pending_frame?.eg,
+          goal_id: session.current_goal,
+        });
+      }
     }
 
     const lineId = session.current_goal ?? `${topic.id}.goal`;
-    const cueGoal = bank.goals.find((g) => g.id === session.current_goal);
     if (!replySegments.length && replyPt) {
       replySegments = [{ type: 'tl', text: replyPt }];
     }
