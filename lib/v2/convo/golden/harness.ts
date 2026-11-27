@@ -27,6 +27,16 @@ export type GoldenTurnCheck = {
   expectTeachShownFor?: string;
   /** Goal id must be done after this turn. */
   expectGoalDone?: string;
+  /** v5: explain_card kind present. */
+  expectExplainKind?: string;
+  /** v5: bilingual segments on a bubble. */
+  expectSegments?: boolean;
+  /** v5: at least this many threads (main + side). */
+  expectMinThreads?: number;
+  /** v5: main thread still has a pending point. */
+  expectPendingPoint?: boolean;
+  /** v5: estar present table forms in explain card. */
+  expectEstarTable?: boolean;
 };
 
 export type GoldenScript = {
@@ -102,6 +112,8 @@ export async function playGolden(
     learnerLevel: script.level,
     newId: () => `golden-${script.id}`,
     learnerName: 'Omar',
+    // Avoid Mongo weak-item lookup in unit/golden runs.
+    suggestedWords: [],
   });
   let session = started.session;
   const results: GoldenTurnResult[] = [];
@@ -209,6 +221,7 @@ export async function playGolden(
           text: tl,
           level: script.level,
           extraAllowed: session.suggested_words,
+          mode: 'free',
         });
         if (!g.ok) {
           failures.push(`off-level words: ${g.offLevel.join(', ')}`);
@@ -219,6 +232,51 @@ export async function playGolden(
       const joined = tls.join(' ').toLowerCase();
       if (joined.includes(bad.toLowerCase())) {
         failures.push(`topic drift: found «${bad}»`);
+      }
+    }
+    if (check.expectExplainKind) {
+      const card = events.find((e) => e.type === 'explain_card');
+      if (!card || card.type !== 'explain_card') {
+        failures.push('missing explain_card');
+      } else if (card.card.kind !== check.expectExplainKind) {
+        failures.push(
+          `explain kind expected ${check.expectExplainKind}, got ${card.card.kind}`,
+        );
+      }
+    }
+    if (check.expectEstarTable) {
+      const card = events.find((e) => e.type === 'explain_card');
+      if (!card || card.type !== 'explain_card' || !card.card.table) {
+        failures.push('missing estar table on explain_card');
+      } else {
+        const forms = card.card.table.map((r) => r.tl);
+        const expected = ['estou', 'estás', 'está', 'estamos', 'estão'];
+        if (forms.join('|') !== expected.join('|')) {
+          failures.push(`estar table got [${forms.join(', ')}]`);
+        }
+      }
+    }
+    if (check.expectSegments) {
+      const has = events.some(
+        (e) =>
+          e.type === 'bubble_ar' &&
+          Array.isArray(e.segments) &&
+          e.segments.length > 0,
+      );
+      if (!has) failures.push('missing bilingual segments');
+    }
+    if (
+      check.expectMinThreads != null &&
+      (session.threads?.length ?? 0) < check.expectMinThreads
+    ) {
+      failures.push(
+        `expected ≥${check.expectMinThreads} threads, got ${session.threads?.length ?? 0}`,
+      );
+    }
+    if (check.expectPendingPoint) {
+      const main = session.threads?.[0];
+      if (!main?.pending_point?.tl) {
+        failures.push('main thread missing pending_point');
       }
     }
 
@@ -240,4 +298,21 @@ export async function playGolden(
   }
 
   return results;
+}
+
+/** Print a compact transcript for A/B model comparison. */
+export function formatGoldenTranscript(
+  scriptId: string,
+  rows: GoldenTurnResult[],
+): string {
+  const lines = [`# Golden ${scriptId}`];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i]!;
+    lines.push(`T${i + 1} learner: ${r.learner}`);
+    for (const tl of r.character_tls) {
+      lines.push(`     char: ${tl}`);
+    }
+    if (!r.ok) lines.push(`     FAIL: ${r.failures.join('; ')}`);
+  }
+  return lines.join('\n');
 }

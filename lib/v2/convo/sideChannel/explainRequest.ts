@@ -40,9 +40,9 @@ const WHY_RE = /ليه/;
 const RULE_RE =
   /(المضارع|الماضي|المستقبل|بتاع\s+\w+|امتي\s*(استخدم|اقول|نقول)|الفرق\s*بين|قاعده|قاعده|قاعدة|conjug|ser\s+vs\s+estar|vs\s+estar)/i;
 
-/** «إزاي أقول …» / how do I say. */
+/** «إزاي أقول …» / how do I say / ask the price. */
 const HOWTO_RE =
-  /(ازاي|ازاى|كيف)\s*(اقول|نقول|بيقولوا|بقول)|how\s+(do\s+i|can\s+i|to)\s+say|how\s+do\s+you\s+say/i;
+  /(ازاي|ازاى|كيف)\s*(اقول|نقول|بيقولوا|بقول)|عايزه?\s*اسال|اسال\s*.*بكام|دي\s*بكام|بكام\s*\؟?|how\s+(do\s+i|can\s+i|to)\s+say|how\s+do\s+you\s+say|how\s+much\s+is/i;
 
 /** Question-ish Arabic that didn't match a kind. */
 const QUESTIONISH_RE =

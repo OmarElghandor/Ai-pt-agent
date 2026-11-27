@@ -15,6 +15,7 @@ describe('conversations v5 V5 · explain detection', () => {
       : null;
   }> = [
     { text: 'إزاي أقول دي بكام؟', kind: 'howto' },
+    { text: 'طب لو في محل وعايز أسأل دي بكام؟', kind: 'howto' },
     { text: 'ازاي اقول انا تعبان', kind: 'howto' },
     { text: 'يعني إيه esquina؟', kind: 'meaning' },
     { text: 'ليه à مش a؟', kind: 'why' },
