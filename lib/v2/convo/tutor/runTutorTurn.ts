@@ -1664,13 +1664,19 @@ export async function runTutorTurn(
           ]),
           ...session.suggested_words,
         ];
+        const egFromSegments = replySegments
+          .filter((s) => s.type === 'eg')
+          .map((s) => s.text)
+          .join(' ');
         let levelGuard = checkReplyLevel({
           text: replyPt,
           level,
           extraAllowed,
+          mode: 'free',
+          egText: egFromSegments || replyAr,
         });
         if (!levelGuard.ok && replyPt.trim()) {
-          const regenSystem = `${system}\n\nLEVEL GUARD: do not use these words: ${levelGuard.offLevel.join(', ')}. Stay within the learner's level.`;
+          const regenSystem = `${system}\n\nLEVEL GUARD: gloss or drop these unglossed words (max 3 unglossed): ${levelGuard.offLevel.join(', ')}. Or add معناها؟ / an Egyptian gloss in the same reply.`;
           const regen = await callTutorModel({
             model: input.model,
             system: regenSystem,
@@ -1682,10 +1688,16 @@ export async function runTutorTurn(
           replyPt = regen.pt;
           replyAr = regen.ar;
           replySegments = regen.segments;
+          const eg2 = replySegments
+            .filter((s) => s.type === 'eg')
+            .map((s) => s.text)
+            .join(' ');
           levelGuard = checkReplyLevel({
             text: replyPt,
             level,
             extraAllowed,
+            mode: 'free',
+            egText: eg2 || replyAr,
           });
           if (!levelGuard.ok) {
             const fb = askLines?.tl?.trim() || currentDefEarly?.ask_tl || '';
