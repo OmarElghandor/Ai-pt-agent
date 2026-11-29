@@ -2,10 +2,15 @@ import { NextResponse } from 'next/server';
 import { getV2ChatCorrectModel } from '@/lib/model';
 import { getCurrentV2UserId } from '@/lib/v2/auth/session';
 import { isV2Enabled } from '@/lib/v2/flags';
-import { gradeFreeText } from '@/lib/v2/grader';
+import { gradeFreeTextDetailed } from '@/lib/v2/grader';
 import { shouldFireFreeTextCorrection } from '@/lib/v2/convo/correction/shouldFire';
 import { learnerCurrentDay } from '@/lib/v2/progress/learnerDay';
-import { getChatSession, lastAssistantText, writeChatMistake } from '@/lib/v2/chat';
+import {
+  extractPtOnly,
+  getChatSession,
+  lastAssistantText,
+  writeChatMistake,
+} from '@/lib/v2/chat';
 
 export const runtime = 'nodejs';
 
@@ -38,7 +43,7 @@ export async function POST(req: Request) {
   }
 
   if (!shouldFireFreeTextCorrection({ learnerText: text })) {
-    return NextResponse.json({ correction: null });
+    return NextResponse.json({ correction: null, raw: '' });
   }
 
   const session = await getChatSession(sessionId, userId);
@@ -46,22 +51,28 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'session not found' }, { status: 404 });
   }
 
+  // Detagged PT-only context — never dump Arabic + <pt> tags into CHARACTER_LAST_TL.
+  const fromBody = body?.character_tl?.trim();
+  const fromSession = lastAssistantText(session);
   const character_tl =
-    body?.character_tl?.trim() || lastAssistantText(session) || undefined;
+    fromBody ||
+    (fromSession ? extractPtOnly(fromSession) : undefined) ||
+    undefined;
 
   try {
-    const correction = await gradeFreeText({
+    const { correction, raw } = await gradeFreeTextDetailed({
       answer: text,
       character_tl,
       level: 'A1',
       model: getV2ChatCorrectModel(),
+      chatLenient: true,
     });
 
     if (
       !correction.has_error ||
       (correction.severity !== 'accent' && correction.severity !== 'error')
     ) {
-      return NextResponse.json({ correction: null });
+      return NextResponse.json({ correction: null, raw });
     }
 
     if (correction.severity === 'error') {
@@ -83,10 +94,12 @@ export async function POST(req: Request) {
         note_eg: correction.note_eg,
         ar: correction.ar,
         original: text,
+        main_error: correction.main_error,
       },
+      raw,
     });
   } catch (err) {
     console.error('[api/v2/chat/correct]', err);
-    return NextResponse.json({ correction: null });
+    return NextResponse.json({ correction: null, raw: '' });
   }
 }

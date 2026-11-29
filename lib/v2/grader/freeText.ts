@@ -52,6 +52,16 @@ export type FreeTextRequest = {
   level?: string;
   /** Optional model override (free-chat uses `getV2ChatCorrectModel`). */
   model?: LanguageModel;
+  /**
+   * Free-chat leniency: still surface a card when corrected_tl differs
+   * even if note_eg is thin / missing_main_error.
+   */
+  chatLenient?: boolean;
+};
+
+export type FreeTextGradeResult = {
+  correction: FreeTextCorrection;
+  raw: string;
 };
 
 const FreeTextChangeSchema = z.object({
@@ -229,12 +239,14 @@ export type FreeTextValidation =
 export function validateFreeTextCorrection(
   raw: unknown,
   originalAnswer: string,
+  opts?: { chatLenient?: boolean },
 ): FreeTextValidation {
   const parsed = FreeTextResponseSchema.safeParse(raw);
   if (!parsed.success) {
     return { ok: false, reason: 'schema' };
   }
   const data = parsed.data;
+  const lenient = opts?.chatLenient === true;
 
   if (!data.has_error || data.severity === 'none') {
     return { ok: true, value: noFreeTextCorrection() };
@@ -259,32 +271,56 @@ export function validateFreeTextCorrection(
     return { ok: true, value: noFreeTextCorrection() };
   }
 
+  let noteEg = data.note_eg.trim();
   // note_eg may mix Arabic + Latin PT words — forbid CJK/Cyrillic only.
-  if (data.note_eg.trim()) {
-    const forbidden = findForbiddenScript(data.note_eg);
+  if (noteEg) {
+    const forbidden = findForbiddenScript(noteEg);
     if (forbidden === 'cjk' || forbidden === 'cyrillic') {
       return { ok: false, reason: 'note_script' };
     }
-    if (!/[\u0600-\u06FF]/.test(data.note_eg)) {
-      return { ok: false, reason: 'note_not_arabic' };
+    if (!/[\u0600-\u06FF]/.test(noteEg)) {
+      if (lenient) {
+        // Chat: keep the card; drop a thin non-Arabic note.
+        noteEg = '';
+      } else {
+        return { ok: false, reason: 'note_not_arabic' };
+      }
     }
   }
 
-  if (data.ar.trim()) {
-    if (!/[\u0600-\u06FF]/.test(data.ar)) {
-      return { ok: false, reason: 'ar_script' };
+  let ar = data.ar.trim();
+  if (ar) {
+    if (!/[\u0600-\u06FF]/.test(ar)) {
+      if (lenient) {
+        ar = '';
+      } else {
+        return { ok: false, reason: 'ar_script' };
+      }
+    } else {
+      const arForbidden = findForbiddenScript(ar);
+      if (arForbidden === 'cjk' || arForbidden === 'cyrillic') {
+        if (lenient) {
+          ar = '';
+        } else {
+          return { ok: false, reason: 'ar_script' };
+        }
+      }
     }
-    const arForbidden = findForbiddenScript(data.ar);
-    if (arForbidden === 'cjk' || arForbidden === 'cyrillic') {
-      return { ok: false, reason: 'ar_script' };
-    }
-  }
-
-  if (data.severity === 'error' && !data.main_error) {
-    return { ok: false, reason: 'missing_main_error' };
   }
 
   let mainError = data.main_error;
+  if (data.severity === 'error' && !mainError) {
+    if (lenient) {
+      mainError = {
+        from: originalAnswer,
+        to: corrected,
+        type: 'spelling/spelling',
+      };
+    } else {
+      return { ok: false, reason: 'missing_main_error' };
+    }
+  }
+
   if (data.severity === 'accent' && mainError) {
     mainError = { ...mainError, type: 'spelling/accent' };
   }
@@ -292,6 +328,9 @@ export function validateFreeTextCorrection(
   const changes = data.changes.slice(0, 3).filter((c) => c.from || c.to);
   if (changes.length === 0 && mainError) {
     changes.push({ from: mainError.from, to: mainError.to });
+  }
+  if (changes.length === 0 && lenient) {
+    changes.push({ from: originalAnswer, to: corrected });
   }
 
   return {
@@ -302,8 +341,8 @@ export function validateFreeTextCorrection(
       corrected_tl: corrected,
       changes,
       main_error: mainError,
-      note_eg: data.note_eg.trim(),
-      ar: data.ar.trim(),
+      note_eg: noteEg,
+      ar,
     },
   };
 }
@@ -312,10 +351,11 @@ export function validateFreeTextCorrection(
 export function parseFreeTextCorrection(
   text: string,
   originalAnswer: string,
+  opts?: { chatLenient?: boolean },
 ): FreeTextValidation {
   try {
     const json = extractJson(text);
-    return validateFreeTextCorrection(json, originalAnswer);
+    return validateFreeTextCorrection(json, originalAnswer, opts);
   } catch {
     return { ok: false, reason: 'json' };
   }
@@ -375,11 +415,15 @@ function preferChipExpansion(
   return always;
 }
 
-export async function gradeFreeText(
+export async function gradeFreeTextDetailed(
   req: FreeTextRequest,
-): Promise<FreeTextCorrection> {
+): Promise<FreeTextGradeResult> {
   const answer = req.answer.trim();
-  if (!answer) return noFreeTextCorrection();
+  if (!answer) {
+    return { correction: noFreeTextCorrection(), raw: '' };
+  }
+
+  const opts = req.chatLenient ? { chatLenient: true } : undefined;
 
   // Spec §3E / §8.4: spelling table is a fallback only — call the model so
   // every mistake is fixed, not just the first spelling hit (e.g. con→com).
@@ -390,20 +434,28 @@ export async function gradeFreeText(
 
   try {
     let raw = await callFreeTextModel(req);
-    let check = parseFreeTextCorrection(raw, answer);
+    let check = parseFreeTextCorrection(raw, answer, opts);
     if (!check.ok) {
       raw = await callFreeTextModel(req, check.reason);
-      check = parseFreeTextCorrection(raw, answer);
+      check = parseFreeTextCorrection(raw, answer, opts);
     }
-    if (check.ok && check.value.has_error) return check.value;
+    if (check.ok && check.value.has_error) {
+      return { correction: check.value, raw };
+    }
     if (check.ok && !check.value.has_error) {
-      // Model says fine — still surface deterministic spelling if any.
-      return always ?? check.value;
+      return { correction: always ?? check.value, raw };
     }
-    return always ?? noFreeTextCorrection();
+    return { correction: always ?? noFreeTextCorrection(), raw };
   } catch {
-    return always ?? noFreeTextCorrection();
+    return { correction: always ?? noFreeTextCorrection(), raw: '' };
   }
+}
+
+export async function gradeFreeText(
+  req: FreeTextRequest,
+): Promise<FreeTextCorrection> {
+  const { correction } = await gradeFreeTextDetailed(req);
+  return correction;
 }
 
 /** Test helper: inject a deterministic correction without a model. */
