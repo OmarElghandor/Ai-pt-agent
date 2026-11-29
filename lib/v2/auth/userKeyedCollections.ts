@@ -7,6 +7,7 @@ export const USER_KEYED_V2_COLLECTIONS = [
   'v2_item_state',
   'v2_sessions',
   'v2_convo_sessions',
+  'v2_chat_sessions',
   'v2_errors',
   'v2_answer_idempotency',
   'v2_answers',

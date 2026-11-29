@@ -150,3 +150,26 @@ export function getExplainModel(override?: string | null): LanguageModel {
     (override ?? process.env.V2_EXPLAIN_MODEL ?? 'haiku').trim() || 'haiku';
   return getConvoModel(raw);
 }
+
+/**
+ * Free-chat v6 model. Default Claude Haiku via `V2_CHAT_MODEL`.
+ * Qwen is not used for free chat. Accepts same shorthand as parseConvoModelSpec
+ * (`haiku` / `anthropic:…` / bare claude id); empty → Haiku.
+ */
+export function parseV2ChatModelSpec(raw?: string | null): ConvoModelSpec {
+  const s = (raw ?? process.env.V2_CHAT_MODEL ?? 'haiku').trim() || 'haiku';
+  return parseConvoModelSpec(s);
+}
+
+export function getV2ChatModel(override?: string | null): LanguageModel {
+  const spec = parseV2ChatModelSpec(override);
+  if (spec.provider === 'anthropic') {
+    const anthropic = createAnthropic({
+      apiKey: process.env.ANTHROPIC_API_KEY ?? '',
+    });
+    return anthropic(spec.modelId) as LanguageModel;
+  }
+  // Still allow an explicit deepinfra override via env for emergencies,
+  // but the product default path is Anthropic Haiku.
+  return deepinfra(spec.modelId);
+}

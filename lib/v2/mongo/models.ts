@@ -965,6 +965,55 @@ export function V2ConvoSessionModel(): Model<V2ConvoSessionDoc> {
   );
 }
 
+/** Free-chat v6 sessions (natural Nour chat — separate from tutor/role-play). */
+const v2ChatSessionSchema = new Schema(
+  {
+    _id: { type: String, required: true },
+    user_id: { type: String, required: true, index: true },
+    status: {
+      type: String,
+      required: true,
+      enum: ['open', 'closed'],
+      default: 'open',
+      index: true,
+    },
+    messages: {
+      type: [
+        {
+          role: { type: String, required: true, enum: ['user', 'assistant'] },
+          text: { type: String, required: true },
+          at: { type: String, required: true },
+        },
+      ],
+      required: true,
+      default: [],
+    },
+    /** UTC YYYY-MM-DD for the daily learner-message counter. */
+    day_key: { type: String, required: true, index: true },
+    day_learner_count: { type: Number, required: true, default: 0 },
+  },
+  { timestamps: true, collection: 'v2_chat_sessions', _id: false },
+);
+
+v2ChatSessionSchema.index(
+  { user_id: 1, status: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { status: 'open' },
+  },
+);
+
+export type V2ChatSessionDoc = InferSchemaType<typeof v2ChatSessionSchema> & {
+  _id: string;
+};
+
+export function V2ChatSessionModel(): Model<V2ChatSessionDoc> {
+  return (
+    (mongoose.models.V2ChatSession as Model<V2ChatSessionDoc>) ||
+    mongoose.model<V2ChatSessionDoc>('V2ChatSession', v2ChatSessionSchema)
+  );
+}
+
 /** Cached generated free-talk goals per language × topic slug (v3 V7 + F5 lesson.day-N). */
 const v2ConvoGoalBankSchema = new Schema(
   {
