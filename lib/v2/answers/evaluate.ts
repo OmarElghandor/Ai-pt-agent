@@ -156,6 +156,10 @@ export async function evaluateAnswer(
     throw new Error('scene_mistake answers use processSceneMistake');
   }
 
+  if (payload.kind === 'chat_mistake') {
+    throw new Error('chat_mistake answers use handleChatMistake in answers/handle');
+  }
+
   if (
     payload.kind === 'micro_clip_finish' ||
     payload.kind === 'micro_clip_save_line'

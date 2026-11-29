@@ -7,3 +7,4 @@ export * from './sse';
 export * from './splitSentences';
 export * from './voices';
 export * from './translate';
+export * from './writeMistake';

@@ -9,6 +9,10 @@ import {
 } from '@/lib/v2/chat/splitSentences';
 import type { ChatMessage, ChatTurnMetrics } from '@/lib/v2/chat/types';
 import { ChatBubble } from './ChatBubble';
+import {
+  ChatCorrectionCard,
+  type ChatCorrectionData,
+} from './ChatCorrectionCard';
 import { ChatVoiceBar } from './ChatVoiceBar';
 
 const STARTERS = [
@@ -19,7 +23,12 @@ const STARTERS = [
 ];
 
 type UiMessage =
-  | { id: string; kind: 'user'; text: string }
+  | {
+      id: string;
+      kind: 'user';
+      text: string;
+      correction?: ChatCorrectionData | null;
+    }
   | {
       id: string;
       kind: 'assistant';
@@ -141,6 +150,42 @@ export function ChatSession() {
 
     const splitter = createIncrementalSentenceSplitter();
     let raw = '';
+
+    // Correction runs in parallel and never delays the reply.
+    const lastAsst = [...messages]
+      .reverse()
+      .find((m) => m.kind === 'assistant');
+    const character_tl =
+      lastAsst && lastAsst.kind === 'assistant'
+        ? lastAsst.sentences
+            .filter((s) => s.lang === 'tl')
+            .map((s) => s.text)
+            .join(' ')
+        : undefined;
+    void fetch('/api/v2/chat/correct', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        session_id: sessionId,
+        text: userText,
+        character_tl,
+      }),
+    })
+      .then(async (r) => {
+        if (!r.ok) return;
+        const data = (await r.json()) as {
+          correction?: ChatCorrectionData | null;
+        };
+        if (!data.correction) return;
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === userId && m.kind === 'user'
+              ? { ...m, correction: data.correction }
+              : m,
+          ),
+        );
+      })
+      .catch(() => undefined);
 
     try {
       const res = await fetch('/api/v2/chat/turn', {
@@ -359,13 +404,15 @@ export function ChatSession() {
 
         {messages.map((m) =>
           m.kind === 'user' ? (
-            <div
-              key={m.id}
-              className="max-w-[85%] self-end rounded-[20px] rounded-se-md bg-[var(--ft-sage)] px-3.5 py-2.5 text-[var(--ft-on-sage,#fff)]"
-            >
-              <p dir="auto" className="text-[15px] leading-snug">
-                {m.text}
-              </p>
+            <div key={m.id} className="flex flex-col items-end gap-0 self-end">
+              <div className="max-w-[85%] rounded-[20px] rounded-se-md bg-[var(--ft-sage)] px-3.5 py-2.5 text-[var(--ft-on-sage,#fff)]">
+                <p dir="auto" className="text-[15px] leading-snug">
+                  {m.text}
+                </p>
+              </div>
+              {m.correction ? (
+                <ChatCorrectionCard data={m.correction} day={1} />
+              ) : null}
             </div>
           ) : (
             <ChatBubble

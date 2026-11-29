@@ -40,6 +40,7 @@ import {
   type BeatAnswerPayload,
   type MicroClipFinishPayload,
   type MicroClipSaveLinePayload,
+  type ChatMistakePayload,
   type SceneMistakePayload,
 } from './payload';
 import {
@@ -458,6 +459,12 @@ export type MicroClipAnswerBody = {
   duplicate?: boolean;
 };
 
+export type ChatMistakeBody = {
+  ok: true;
+  kind: 'chat_mistake';
+  error_id: string;
+};
+
 export type HandleAnswerResult =
   | { status: 400 | 401 | 403 | 404 | 503; error: string }
   | {
@@ -466,6 +473,7 @@ export type HandleAnswerResult =
         | AnswerVerdict
         | BeatAnswerBody
         | SceneMistakeBody
+        | ChatMistakeBody
         | MicroClipAnswerBody;
     };
 
@@ -623,6 +631,43 @@ async function handleMicroClipSaveLine(
   };
 }
 
+async function handleChatMistake(
+  payload: ChatMistakePayload,
+  userId: string,
+  tz: string,
+): Promise<HandleAnswerResult> {
+  const at = new Date();
+  const created = await V2ErrorModel().create({
+    user_id: userId,
+    tool_id: 'chat_free',
+    skill: 'speaking',
+    category: payload.category,
+    scope: payload.scope,
+    wrong: payload.wrong,
+    right: payload.right,
+    at,
+    source: 'free_chat',
+    learner_tl: payload.learner_tl,
+    corrected_tl: payload.corrected_tl,
+  });
+  const localDate = localDateString(at, tz);
+  await recordAnswerLog({
+    payload,
+    user_id: userId,
+    local_date: localDate,
+    verdict: 'wrong',
+    first_try: true,
+    attempt: 1,
+    hint_used: false,
+    error_id: String(created._id),
+    session_id: payload.session_id,
+  });
+  return {
+    status: 200,
+    body: { ok: true, kind: 'chat_mistake', error_id: String(created._id) },
+  };
+}
+
 export async function handleAnswerRequest(
   body: unknown,
   opts?: {
@@ -657,6 +702,10 @@ export async function handleAnswerRequest(
     await connectMongo();
   }
   const tz = opts?.timeZone ?? 'UTC';
+
+  if (payload.kind === 'chat_mistake') {
+    return handleChatMistake(payload, userId, tz);
+  }
 
   if (payload.kind === 'scene_mistake') {
     const store = {

@@ -116,6 +116,20 @@ export type SceneMistakePayload = {
   stopped: boolean;
 } & AnswerLogMeta;
 
+/** Free-chat v6 grader error (severity=error only). */
+export type ChatMistakePayload = {
+  kind: 'chat_mistake';
+  answer_id: string;
+  day: number;
+  session_id: string;
+  learner_tl: string;
+  corrected_tl: string;
+  wrong: string;
+  right: string;
+  category: string;
+  scope: string;
+} & AnswerLogMeta;
+
 /** Finish a micro clip: mark lines seen once and attach to series deck (19 M5). */
 export type MicroClipFinishPayload = {
   kind: 'micro_clip_finish';
@@ -145,6 +159,7 @@ export type AnswerPayload =
   | ConvoAnswerPayload
   | CardReviewPayload
   | SceneMistakePayload
+  | ChatMistakePayload
   | MicroClipFinishPayload
   | MicroClipSaveLinePayload;
 
@@ -423,6 +438,44 @@ export function parseAnswerPayload(body: unknown): AnswerPayload | null {
       wrong,
       right,
       stopped: body.stopped === true,
+      ...logMeta(body),
+    };
+  }
+
+  if (body.kind === 'chat_mistake') {
+    const str = (v: unknown) =>
+      typeof v === 'string' && v.trim() ? v : null;
+    const session_id = str(body.session_id);
+    const learner_tl =
+      typeof body.learner_tl === 'string' ? body.learner_tl : null;
+    const corrected_tl =
+      typeof body.corrected_tl === 'string' ? body.corrected_tl : null;
+    const wrong = str(body.wrong);
+    const right = str(body.right);
+    const category = str(body.category);
+    const scope = str(body.scope);
+    if (
+      !session_id ||
+      learner_tl === null ||
+      corrected_tl === null ||
+      !wrong ||
+      !right ||
+      !category ||
+      !scope
+    ) {
+      return null;
+    }
+    return {
+      kind: 'chat_mistake',
+      answer_id,
+      day,
+      session_id,
+      learner_tl,
+      corrected_tl,
+      wrong,
+      right,
+      category,
+      scope,
       ...logMeta(body),
     };
   }

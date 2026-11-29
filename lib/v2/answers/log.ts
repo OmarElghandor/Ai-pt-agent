@@ -11,7 +11,8 @@ export type AnswerLogSource =
   | 'find_image'
   | 'cards'
   | 'roleplay'
-  | 'convo';
+  | 'convo'
+  | 'free_chat';
 
 export type AnswerLogVerdict =
   | 'correct'
@@ -82,6 +83,8 @@ export function mapAnswerSource(payload: AnswerPayload): AnswerLogSource {
     case 'beat':
     case 'scene_mistake':
       return 'roleplay';
+    case 'chat_mistake':
+      return 'free_chat';
     case 'card_review':
       return 'cards';
     case 'convo':
@@ -136,6 +139,12 @@ function questionRef(payload: AnswerPayload): {
       question_version: '1',
     };
   }
+  if (payload.kind === 'chat_mistake') {
+    return {
+      question_id: `chat_mistake:${payload.session_id}`,
+      question_version: '1',
+    };
+  }
   if (payload.kind === 'beat') {
     return {
       question_id: `beat:${payload.day}:${payload.beat_id}`,
@@ -185,6 +194,13 @@ function answerGiven(payload: AnswerPayload): unknown {
         wrong: payload.wrong,
         right: payload.right,
         stopped: payload.stopped,
+      };
+    case 'chat_mistake':
+      return {
+        learner_tl: payload.learner_tl,
+        wrong: payload.wrong,
+        right: payload.right,
+        corrected_tl: payload.corrected_tl,
       };
     case 'micro_clip_finish':
       return { clip_id: payload.clip_id, item_ids: payload.item_ids };
