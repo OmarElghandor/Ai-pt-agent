@@ -11,6 +11,7 @@ import {
   getChatSession,
   loadNourSystemPrompt,
   streamChatTurn,
+  stripPtTransliteration,
   type ChatStreamEvent,
 } from '@/lib/v2/chat';
 
@@ -87,7 +88,8 @@ export async function POST(req: Request) {
           onDelta: (chunk) => emit({ type: 'delta', text: chunk }),
         });
 
-        const trimmed = reply.trim();
+        // Strip Arabic-letter PT transliteration before save + final UI.
+        const trimmed = stripPtTransliteration(reply).trim();
         if (!trimmed) {
           emit({ type: 'error', message: 'empty_reply' });
           controller.close();

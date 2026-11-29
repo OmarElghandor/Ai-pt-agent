@@ -4,7 +4,7 @@ export * from './dailyCap';
 export * from './session';
 export * from './stream';
 export * from './sse';
-export * from './splitSentences';
+export * from './parsePtSpans';
 export * from './voices';
 export * from './translate';
 export * from './writeMistake';

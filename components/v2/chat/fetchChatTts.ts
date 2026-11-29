@@ -1,5 +1,5 @@
 import { NOUR_OMNI_SPEAKER, NOUR_PT_VOICE } from '@/lib/v2/chat/voices';
-import type { ChatSentenceLang } from '@/lib/v2/chat/splitSentences';
+import type { ChatSentenceLang } from '@/lib/v2/chat/parsePtSpans';
 
 export async function fetchChatTtsBlob(
   text: string,

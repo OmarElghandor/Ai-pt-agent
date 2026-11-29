@@ -5,6 +5,7 @@ import {
   parseV2ChatModelSpec,
 } from '@/lib/model';
 import { estimateUsd } from '@/lib/v2/generation/lesson/prices';
+import { stripPtTransliteration } from './parsePtSpans';
 import type { ChatMessage, ChatTurnMetrics } from './types';
 
 const HISTORY_LIMIT = 30;
@@ -93,7 +94,7 @@ export async function streamChatTurn(
   );
 
   return {
-    text,
+    text: stripPtTransliteration(text),
     metrics: {
       ttft_ms: ttftMs,
       total_ms: totalMs,

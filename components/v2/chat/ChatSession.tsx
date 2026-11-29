@@ -3,10 +3,11 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  createIncrementalSentenceSplitter,
-  splitReplyIntoSentences,
-  type ChatSentence,
-} from '@/lib/v2/chat/splitSentences';
+  createIncrementalPtParser,
+  extractPtOnly,
+  parsePtReply,
+  type ChatLine,
+} from '@/lib/v2/chat/parsePtSpans';
 import type { ChatMessage, ChatTurnMetrics } from '@/lib/v2/chat/types';
 import { ChatBubble } from './ChatBubble';
 import {
@@ -32,7 +33,7 @@ type UiMessage =
   | {
       id: string;
       kind: 'assistant';
-      sentences: ChatSentence[];
+      lines: ChatLine[];
       streaming?: boolean;
       autoPlay?: boolean;
     };
@@ -105,7 +106,7 @@ export function ChatSession() {
           : {
               id: `h-a-${i}`,
               kind: 'assistant',
-              sentences: splitReplyIntoSentences(m.text),
+              lines: parsePtReply(m.text),
               autoPlay: false,
             },
       );
@@ -140,7 +141,7 @@ export function ChatSession() {
       {
         id: asstId,
         kind: 'assistant',
-        sentences: [],
+        lines: [],
         streaming: true,
         autoPlay: true,
       },
@@ -148,7 +149,7 @@ export function ChatSession() {
     setBusy(true);
     setHint(null);
 
-    const splitter = createIncrementalSentenceSplitter();
+    const splitter = createIncrementalPtParser();
     let raw = '';
 
     // Correction runs in parallel and never delays the reply.
@@ -157,10 +158,10 @@ export function ChatSession() {
       .find((m) => m.kind === 'assistant');
     const character_tl =
       lastAsst && lastAsst.kind === 'assistant'
-        ? lastAsst.sentences
-            .filter((s) => s.lang === 'tl')
-            .map((s) => s.text)
+        ? lastAsst.lines
+            .flatMap((l) => l.spans.filter((s) => s.kind === 'pt').map((s) => s.text))
             .join(' ')
+            .trim() || extractPtOnly(lastAsst.lines.map((l) => l.text).join('\n'))
         : undefined;
     void fetch('/api/v2/chat/correct', {
       method: 'POST',
@@ -230,7 +231,7 @@ export function ChatSession() {
                   m.id === asstId && m.kind === 'assistant'
                     ? {
                         ...m,
-                        sentences: [...m.sentences, ...finished],
+                        lines: [...m.lines, ...finished],
                         streaming: true,
                         autoPlay: true,
                       }
@@ -240,16 +241,14 @@ export function ChatSession() {
             }
           } else if (e.type === 'done') {
             const tail = splitter.flush();
-            const finalSentences =
-              e.reply != null
-                ? splitReplyIntoSentences(e.reply)
-                : undefined;
+            const finalLines =
+              e.reply != null ? parsePtReply(e.reply) : undefined;
             setMessages((prev) =>
               prev.map((m) =>
                 m.id === asstId && m.kind === 'assistant'
                   ? {
                       ...m,
-                      sentences: finalSentences ?? [...m.sentences, ...tail],
+                      lines: finalLines ?? [...m.lines, ...tail],
                       streaming: false,
                       autoPlay: true,
                     }
@@ -269,10 +268,16 @@ export function ChatSession() {
           m.id === asstId && m.kind === 'assistant'
             ? {
                 ...m,
-                sentences:
-                  m.sentences.length > 0
-                    ? m.sentences
-                    : [{ text: '…', lang: 'eg' as const }],
+                lines:
+                  m.lines.length > 0
+                    ? m.lines
+                    : [
+                        {
+                          kind: 'eg' as const,
+                          spans: [{ kind: 'eg' as const, text: '…' }],
+                          text: '…',
+                        },
+                      ],
                 streaming: false,
               }
             : m,
@@ -417,7 +422,7 @@ export function ChatSession() {
           ) : (
             <ChatBubble
               key={m.id}
-              sentences={m.sentences}
+              lines={m.lines}
               streaming={m.streaming}
               autoPlay={m.autoPlay}
               onTapTranslate={onTapTranslate}
