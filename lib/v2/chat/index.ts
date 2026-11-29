@@ -6,3 +6,4 @@ export * from './stream';
 export * from './sse';
 export * from './splitSentences';
 export * from './voices';
+export * from './translate';
