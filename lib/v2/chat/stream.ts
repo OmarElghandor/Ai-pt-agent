@@ -50,7 +50,7 @@ export async function streamChatTurn(
     model,
     system,
     messages: history,
-    maxOutputTokens: 280,
+    maxOutputTokens: 220,
     ...(spec.provider === 'anthropic'
       ? { providerOptions: ANTHROPIC_NO_THINKING }
       : { temperature: 0.6 }),

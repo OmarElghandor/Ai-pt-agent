@@ -23,9 +23,17 @@ const PRICES: Record<string, PriceRow> = {
     cache_read: 0.1,
     cache_write: 1.25,
   },
-  // OpenAI-compatible / DeepInfra Qwen (ballpark)
-  'Qwen/Qwen3-32B': { input: 0.1, output: 0.3 },
-  'Qwen/Qwen3.5-35B-A3B': { input: 0.1, output: 0.3 },
+  // OpenAI-compatible / DeepInfra Qwen (USD / MTok; cache_read when reported)
+  'Qwen/Qwen3-32B': { input: 0.08, output: 0.24, cache_read: 0.04 },
+  'Qwen/Qwen3.5-35B-A3B': { input: 0.1, output: 0.3, cache_read: 0.05 },
+  'Qwen/Qwen3-235B-A22B-Instruct': {
+    input: 0.2,
+    output: 0.6,
+    cache_read: 0.1,
+  },
+  'Qwen/Qwen3-235B-A22B': { input: 0.2, output: 0.6, cache_read: 0.1 },
+  'Qwen/Qwen3-30B-A3B': { input: 0.08, output: 0.24, cache_read: 0.04 },
+  'Qwen/Qwen3-14B': { input: 0.06, output: 0.18, cache_read: 0.03 },
   // DeepInfra Kimi K3 — https://deepinfra.com/moonshotai/Kimi-K3
   'moonshotai/Kimi-K3': {
     input: 2.85,

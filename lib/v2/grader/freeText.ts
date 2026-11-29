@@ -1,4 +1,4 @@
-import { generateText } from 'ai';
+import { generateText, type LanguageModel } from 'ai';
 import { extractJson } from '@/lib/generation/claudeClient';
 import { getClassifierModel } from '@/lib/model';
 import { findBrazilianLeak } from '@/lib/v2/convo/output/checks';
@@ -50,6 +50,8 @@ export type FreeTextRequest = {
   frame_tl?: string;
   frame_chips?: string[];
   level?: string;
+  /** Optional model override (free-chat uses `getV2ChatCorrectModel`). */
+  model?: LanguageModel;
 };
 
 const FreeTextChangeSchema = z.object({
@@ -209,7 +211,8 @@ function buildFreeTextUserMessage(req: FreeTextRequest): string {
   ].join('\n');
 }
 
-function resolveGraderModel() {
+function resolveGraderModel(req: FreeTextRequest) {
+  if (req.model) return req.model;
   const spec = process.env.V2_GRADER_MODEL?.trim();
   void spec;
   return getClassifierModel();
@@ -327,7 +330,7 @@ async function callFreeTextModel(
     : buildFreeTextUserMessage(req);
   const result = await Promise.race([
     generateText({
-      model: resolveGraderModel(),
+      model: resolveGraderModel(req),
       system: FREE_TEXT_SYSTEM,
       prompt,
       temperature: 0.2,

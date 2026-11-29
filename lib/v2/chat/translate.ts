@@ -1,6 +1,10 @@
 import { createHash } from 'node:crypto';
 import { generateText } from 'ai';
-import { ANTHROPIC_NO_THINKING, getV2ChatModel } from '@/lib/model';
+import {
+  ANTHROPIC_NO_THINKING,
+  getV2ChatTranslateModel,
+  parseV2ChatTranslateModelSpec,
+} from '@/lib/model';
 
 type CacheEntry = { ar: string; at: number };
 
@@ -36,13 +40,16 @@ export async function translatePtToAr(text: string): Promise<string> {
   const hit = memory.get(key);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.ar;
 
+  const spec = parseV2ChatTranslateModelSpec();
   const result = await generateText({
-    model: getV2ChatModel(),
+    model: getV2ChatTranslateModel(),
     system:
       'You translate European Portuguese into simple Modern Standard Arabic for Egyptian learners. Reply with ONLY the Arabic meaning, one short line, no quotes.',
     prompt: trimmed,
     maxOutputTokens: 80,
-    providerOptions: ANTHROPIC_NO_THINKING,
+    ...(spec.provider === 'anthropic'
+      ? { providerOptions: ANTHROPIC_NO_THINKING }
+      : {}),
   });
 
   const ar = (result.text ?? '').trim();

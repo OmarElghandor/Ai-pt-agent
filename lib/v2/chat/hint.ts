@@ -1,7 +1,11 @@
 import { generateText } from 'ai';
 import { z } from 'zod';
 import { extractJson } from '@/lib/generation/claudeClient';
-import { ANTHROPIC_NO_THINKING, getV2ChatModel } from '@/lib/model';
+import {
+  ANTHROPIC_NO_THINKING,
+  getV2ChatHintModel,
+  parseV2ChatHintModelSpec,
+} from '@/lib/model';
 
 const HintSchema = z.object({
   tl: z.string().min(1),
@@ -23,8 +27,9 @@ export async function generateChatHint(opts: {
 
   const level = opts.level?.trim() || 'A1';
   try {
+    const spec = parseV2ChatHintModelSpec();
     const result = await generateText({
-      model: getV2ChatModel(),
+      model: getV2ChatHintModel(),
       system: `You help an Egyptian A1 learner reply in European Portuguese (tu form, pt-PT only).
 Return ONLY JSON: {"tl":"...","ar":"..."}.
 tl = one short natural reply they could say next (pt-PT).
@@ -32,7 +37,9 @@ ar = its meaning in simple Arabic.
 No pronunciation in Arabic letters. No Brazilian você.`,
       prompt: `Level: ${level}\nNour just said:\n${last}\n\nSuggest one short reply.`,
       maxOutputTokens: 120,
-      providerOptions: ANTHROPIC_NO_THINKING,
+      ...(spec.provider === 'anthropic'
+        ? { providerOptions: ANTHROPIC_NO_THINKING }
+        : {}),
     });
     const parsed = extractJson(result.text ?? '');
     const data = HintSchema.safeParse(parsed);

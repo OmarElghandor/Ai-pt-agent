@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getV2ChatCorrectModel } from '@/lib/model';
 import { getCurrentV2UserId } from '@/lib/v2/auth/session';
 import { isV2Enabled } from '@/lib/v2/flags';
 import { gradeFreeText } from '@/lib/v2/grader';
@@ -53,6 +54,7 @@ export async function POST(req: Request) {
       answer: text,
       character_tl,
       level: 'A1',
+      model: getV2ChatCorrectModel(),
     });
 
     if (

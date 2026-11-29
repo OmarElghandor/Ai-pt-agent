@@ -151,25 +151,88 @@ export function getExplainModel(override?: string | null): LanguageModel {
   return getConvoModel(raw);
 }
 
+/** Temporary free-chat default until Omar picks after the dialogue-6 A/B. */
+export const DEFAULT_CHAT_QWEN = 'Qwen/Qwen3.5-35B-A3B';
+
 /**
- * Free-chat v6 model. Default Claude Haiku via `V2_CHAT_MODEL`.
- * Qwen is not used for free chat. Accepts same shorthand as parseConvoModelSpec
- * (`haiku` / `anthropic:…` / bare claude id); empty → Haiku.
+ * Free-chat v6 model specs. Default Qwen on DeepInfra (instruct / non-thinking).
+ * Never defaults to Qwen2.5-7B. Claude still possible via env (`haiku` / `anthropic:…`).
  */
-export function parseV2ChatModelSpec(raw?: string | null): ConvoModelSpec {
-  const s = (raw ?? process.env.V2_CHAT_MODEL ?? 'haiku').trim() || 'haiku';
+export function parseV2ChatModelSpec(
+  raw?: string | null,
+  envFallback: string | null | undefined = process.env.V2_CHAT_MODEL,
+): ConvoModelSpec {
+  const s = (raw ?? envFallback ?? '').trim();
+  if (!s) {
+    return {
+      provider: 'deepinfra',
+      modelId: DEFAULT_CHAT_QWEN,
+      label: 'qwen',
+    };
+  }
+  // Reject accidental 7B defaults even if set in env shorthand.
+  if (/qwen2\.5-7b/i.test(s)) {
+    return {
+      provider: 'deepinfra',
+      modelId: DEFAULT_CHAT_QWEN,
+      label: 'qwen',
+    };
+  }
   return parseConvoModelSpec(s);
 }
 
-export function getV2ChatModel(override?: string | null): LanguageModel {
-  const spec = parseV2ChatModelSpec(override);
+function languageModelFromSpec(spec: ConvoModelSpec): LanguageModel {
   if (spec.provider === 'anthropic') {
     const anthropic = createAnthropic({
       apiKey: process.env.ANTHROPIC_API_KEY ?? '',
     });
     return anthropic(spec.modelId) as LanguageModel;
   }
-  // Still allow an explicit deepinfra override via env for emergencies,
-  // but the product default path is Anthropic Haiku.
   return deepinfra(spec.modelId);
+}
+
+/** Chat turn model — `V2_CHAT_MODEL`, default Qwen DeepInfra. */
+export function getV2ChatModel(override?: string | null): LanguageModel {
+  return languageModelFromSpec(
+    parseV2ChatModelSpec(override, process.env.V2_CHAT_MODEL),
+  );
+}
+
+/** Correction grader — `V2_CHAT_CORRECT_MODEL`. */
+export function getV2ChatCorrectModel(override?: string | null): LanguageModel {
+  return languageModelFromSpec(
+    parseV2ChatModelSpec(override, process.env.V2_CHAT_CORRECT_MODEL),
+  );
+}
+
+/** Hint («ساعدني أرد») — `V2_CHAT_HINT_MODEL`. */
+export function getV2ChatHintModel(override?: string | null): LanguageModel {
+  return languageModelFromSpec(
+    parseV2ChatModelSpec(override, process.env.V2_CHAT_HINT_MODEL),
+  );
+}
+
+/** Translate-on-tap — `V2_CHAT_TRANSLATE_MODEL`. */
+export function getV2ChatTranslateModel(
+  override?: string | null,
+): LanguageModel {
+  return languageModelFromSpec(
+    parseV2ChatModelSpec(override, process.env.V2_CHAT_TRANSLATE_MODEL),
+  );
+}
+
+export function parseV2ChatCorrectModelSpec(
+  raw?: string | null,
+): ConvoModelSpec {
+  return parseV2ChatModelSpec(raw, process.env.V2_CHAT_CORRECT_MODEL);
+}
+
+export function parseV2ChatHintModelSpec(raw?: string | null): ConvoModelSpec {
+  return parseV2ChatModelSpec(raw, process.env.V2_CHAT_HINT_MODEL);
+}
+
+export function parseV2ChatTranslateModelSpec(
+  raw?: string | null,
+): ConvoModelSpec {
+  return parseV2ChatModelSpec(raw, process.env.V2_CHAT_TRANSLATE_MODEL);
 }
