@@ -1138,7 +1138,10 @@ export async function runQuestionsJob(opts: {
     }))
   ).map((row) => ({
     ...row,
-    role: digestRole(row.id, row.role),
+    role: digestRole(
+      row.id,
+      'role' in row && typeof row.role === 'string' ? row.role : undefined,
+    ),
   }));
 
   const user = `STAGE: DAY QUESTIONS (slot fill)

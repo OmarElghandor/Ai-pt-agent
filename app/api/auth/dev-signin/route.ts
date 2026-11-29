@@ -35,12 +35,15 @@ export async function POST(req: Request) {
     let user = userRecord?.user ?? null;
 
     if (!user) {
-      user = await ctx.internalAdapter.createUser({
-        email,
-        name,
-        emailVerified: true,
-        role,
-      });
+      user = await ctx.internalAdapter.createUser(
+        {
+          email,
+          name,
+          emailVerified: true,
+          role,
+        },
+        { method: 'test' },
+      );
     }
 
     if (!user?.id) {

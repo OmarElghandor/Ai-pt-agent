@@ -550,7 +550,7 @@ export async function importWorkDeck(
     key: WORK_DECK_KEY,
     // Published so the «الشغل» tab can open sessions; excluded from مواضيع via tab.
     status: 'published' as const,
-    source: 'work_deck',
+    source: 'work_deck' as const,
   };
 
   let before: DeckListEntry[] = [];

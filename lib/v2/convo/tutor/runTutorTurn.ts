@@ -1103,7 +1103,9 @@ export async function runTutorTurn(
         {
           type: 'eg',
           text:
-            card.why_eg ||
+            (card.why_rt?.length
+              ? card.why_rt.map((s) => s.text).join('')
+              : '') ||
             card.meaning_eg ||
             (explainReq.kind === 'why' ? 'هشرحلك ليه' : 'هشرحهالك'),
         },
