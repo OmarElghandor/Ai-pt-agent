@@ -23,17 +23,30 @@ const PRICES: Record<string, PriceRow> = {
     cache_read: 0.1,
     cache_write: 1.25,
   },
-  // OpenAI-compatible / DeepInfra Qwen (USD / MTok; cache_read when reported)
-  'Qwen/Qwen3-32B': { input: 0.08, output: 0.24, cache_read: 0.04 },
-  'Qwen/Qwen3.5-35B-A3B': { input: 0.1, output: 0.3, cache_read: 0.05 },
-  'Qwen/Qwen3-235B-A22B-Instruct': {
-    input: 0.2,
-    output: 0.6,
-    cache_read: 0.1,
+  // OpenAI-compatible / DeepInfra Qwen (USD / MTok; from DeepInfra list 2026-11-29)
+  'Qwen/Qwen3-32B': { input: 0.08, output: 0.28, cache_read: 0.04 },
+  'Qwen/Qwen3.5-35B-A3B': { input: 0.14, output: 1.0, cache_read: 0.07 },
+  'Qwen/Qwen3.6-35B-A3B': { input: 0.1, output: 0.95, cache_read: 0.05 },
+  'Qwen/Qwen3-235B-A22B-Instruct-2507': {
+    input: 0.09,
+    output: 0.55,
+    cache_read: 0.045,
   },
-  'Qwen/Qwen3-235B-A22B': { input: 0.2, output: 0.6, cache_read: 0.1 },
-  'Qwen/Qwen3-30B-A3B': { input: 0.08, output: 0.24, cache_read: 0.04 },
-  'Qwen/Qwen3-14B': { input: 0.06, output: 0.18, cache_read: 0.03 },
+  'Qwen/Qwen3-235B-A22B-Instruct': {
+    input: 0.09,
+    output: 0.55,
+    cache_read: 0.045,
+  },
+  'Qwen/Qwen3-235B-A22B': { input: 0.09, output: 0.55, cache_read: 0.045 },
+  'Qwen/Qwen3-Next-80B-A3B-Instruct': {
+    input: 0.09,
+    output: 1.1,
+    cache_read: 0.045,
+  },
+  'Qwen/Qwen3-30B-A3B': { input: 0.12, output: 0.5, cache_read: 0.06 },
+  'Qwen/Qwen3-14B': { input: 0.12, output: 0.24, cache_read: 0.06 },
+  'Qwen/Qwen3.5-27B': { input: 0.26, output: 2.6, cache_read: 0.13 },
+  'Qwen/Qwen2.5-72B-Instruct': { input: 0.36, output: 0.4, cache_read: 0.18 },
   // DeepInfra Kimi K3 — https://deepinfra.com/moonshotai/Kimi-K3
   'moonshotai/Kimi-K3': {
     input: 2.85,
