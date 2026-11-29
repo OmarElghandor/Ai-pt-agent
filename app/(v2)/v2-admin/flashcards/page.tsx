@@ -28,6 +28,9 @@ type OfficialDeck = {
   status: string;
   word_count: number;
   source_deck: string | null;
+  tab?: string | null;
+  key?: string | null;
+  source?: string | null;
   missing_images: number;
   images_status: string;
 };
@@ -757,6 +760,7 @@ function AdminFlashcardsInner() {
                   />
                 </th>
                 <th className="px-3 py-2">title</th>
+                <th className="px-3 py-2">tab</th>
                 <th className="px-3 py-2">status</th>
                 <th className="px-3 py-2 text-right">words</th>
                 <th className="px-3 py-2">images</th>
@@ -777,7 +781,11 @@ function AdminFlashcardsInner() {
                   <td className="px-3 py-2">
                     <div>{d.title_ar}</div>
                     <div className="text-xs text-v2-ink-muted">{d.title_tl}</div>
+                    {d.key ? (
+                      <div className="text-xs text-v2-ink-muted">key: {d.key}</div>
+                    ) : null}
                   </td>
+                  <td className="px-3 py-2">{d.tab || '—'}</td>
                   <td className="px-3 py-2">{d.status}</td>
                   <td className="px-3 py-2 text-right">{d.word_count}</td>
                   <td className="px-3 py-2">{d.images_status}</td>

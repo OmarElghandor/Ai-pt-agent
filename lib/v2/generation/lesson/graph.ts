@@ -625,14 +625,24 @@ async function tryClaimJob(
   workerId: string,
   lease: Date,
 ): Promise<JobView | null> {
+  const now = new Date();
   const updated = await V2JobModel().findOneAndUpdate(
-    { _id: jobId, status: 'queued' },
+    {
+      _id: jobId,
+      status: 'queued',
+      $or: [
+        { not_before: { $exists: false } },
+        { not_before: null },
+        { not_before: { $lte: now } },
+      ],
+    },
     {
       $set: {
         status: 'running',
         worker_id: workerId,
         lease_expires_at: lease,
       },
+      $unset: { not_before: 1 },
     },
     { returnDocument: 'after' },
   );
@@ -651,10 +661,16 @@ async function depsReady(
   );
 }
 
+/** Image jobs — only claimed when `filter.kinds` includes them (admin images button). */
+export const IMAGE_JOB_KINDS: readonly V2JobKind[] = ['image_specs', 'image'];
+
 /**
  * Claim up to `limit` ready queued jobs.
  * Prefer zero-dep roots first so new day `items` jobs are not starved behind
  * a long FIFO window of blocked page/outline jobs from older versions.
+ *
+ * Default (no `kinds` filter): **skips image / image_specs**. Lesson text never
+ * waits on images (`00` §10); image drains pass `kinds` explicitly.
  */
 export type ClaimJobsFilter = {
   day?: number;
@@ -679,7 +695,11 @@ export async function claimReadyJobs(
   if (filter?.day != null) scope.day = filter.day;
   if (filter?.version != null) scope.version = filter.version;
   if (filter?.targetLang) scope.target_lang = filter.targetLang;
-  if (filter?.kinds?.length) scope.kind = { $in: filter.kinds };
+  if (filter?.kinds?.length) {
+    scope.kind = { $in: filter.kinds };
+  } else {
+    scope.kind = { $nin: [...IMAGE_JOB_KINDS] };
+  }
 
   // Reclaim expired
   await V2JobModel().updateMany(
@@ -687,16 +707,30 @@ export async function claimReadyJobs(
     { $set: { status: 'queued' }, $unset: { worker_id: 1, lease_expires_at: 1 } },
   );
 
+  const now = new Date();
+  const notBeforeReady = {
+    $or: [
+      { not_before: { $exists: false } },
+      { not_before: null },
+      { not_before: { $lte: now } },
+    ],
+  };
+
   // 1) Zero-dep roots (items, and any other job with empty depends_on)
   const roots = await V2JobModel()
     .find({
       status: 'queued',
       kind: { $exists: true },
       ...scope,
-      $or: [
-        { depends_on: { $exists: false } },
-        { depends_on: { $size: 0 } },
-        { depends_on: [] },
+      $and: [
+        notBeforeReady,
+        {
+          $or: [
+            { depends_on: { $exists: false } },
+            { depends_on: { $size: 0 } },
+            { depends_on: [] },
+          ],
+        },
       ],
     })
     .sort({ createdAt: 1 })
@@ -715,7 +749,12 @@ export async function claimReadyJobs(
   // 2) Fill remaining from oldest queued window (deps must be done)
   if (claimed.length < limit) {
     const queued = await V2JobModel()
-      .find({ status: 'queued', kind: { $exists: true }, ...scope })
+      .find({
+        status: 'queued',
+        kind: { $exists: true },
+        ...scope,
+        ...notBeforeReady,
+      })
       .sort({ createdAt: 1 })
       .limit(CLAIM_WINDOW);
 

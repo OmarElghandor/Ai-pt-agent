@@ -30,6 +30,10 @@ export type TutorThread = {
   /** Off-plan learner messages since last on-plan use. */
   nudge_off_plan: number;
   pending_point: TutorPendingPoint | null;
+  /** Goals marked done/assisted since the last inserted talk turn (§3.3). */
+  items_done_since_talk?: number;
+  /** When true, next model turn is free talk (no plan beat appended). */
+  pending_talk_turn?: boolean;
 };
 
 export const TUTOR_THREAD_STACK_MAX = 2;

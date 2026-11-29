@@ -83,4 +83,9 @@ The existing variables stay. New ones:
 - `CLAUDE_MODEL_FAST` (Haiku, used for the grader and vision QA)
 - `OPENAI_API_KEY`
 - `OPENAI_IMAGE_MODEL=gpt-image-2.5-flare-2026-09-08`
+- `CUSTOM_DECK_IMAGE_MODEL` / `CUSTOM_DECK_IMAGE_QUALITY` / `CUSTOM_DECK_IMAGE_DAILY_LIMIT`
+- `LESSON_IMAGE_DAILY_LIMIT` (default 80)
+- `IMAGE_QUALITY_TIERS` (optional JSON override of kind→quality)
+- `IMAGE_REF_WIDTH` (default 512; set `0` to send full-res refs)
+- `IMAGE_USE_BATCH=1` (optional; Batch edits for 2.5-flare)
 - `V2_ENABLED`

@@ -101,6 +101,15 @@ function jobStatusMark(s: string | undefined): string {
   return '—';
 }
 
+/** Prefer a zero-dep queued root (e.g. items) over alphabetical first (assemble). */
+function nextQueuedJob(jobs: JobRow[]): JobRow | undefined {
+  return (
+    jobs.find(
+      (j) => j.status === 'queued' && (j.depends_on?.length ?? 0) === 0,
+    ) ?? jobs.find((j) => j.status === 'queued')
+  );
+}
+
 export default function V2AdminPage() {
   const [days, setDays] = useState<DayRow[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -679,7 +688,7 @@ export default function V2AdminPage() {
                   cp?.model ? ` (${cp.model})` : ''
                 }`;
               }
-              const queued = jobGraph.find((j) => j.status === 'queued');
+              const queued = nextQueuedJob(jobGraph);
               if (queued) {
                 return ` · waiting: next queued ${queued.kind}${
                   queued.page_id ? `:${queued.page_id}` : ''

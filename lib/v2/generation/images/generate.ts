@@ -135,13 +135,13 @@ export async function generatePackImages(
 
     try {
       const references = refPaths.map((p) => ({ path: p }));
-      let buffer = await editImage({ prompt, references, size });
-      let outPath = saveGeneratedImage(key, buffer);
+      let result = await editImage({ prompt, references, size });
+      let outPath = saveGeneratedImage(key, result.buffer);
       let qa = await visionQa(outPath, spec);
 
       if (!qa.ok) {
-        buffer = await editImage({ prompt, references, size });
-        outPath = saveGeneratedImage(key, buffer);
+        result = await editImage({ prompt, references, size });
+        outPath = saveGeneratedImage(key, result.buffer);
         qa = await visionQa(outPath, spec);
       }
 

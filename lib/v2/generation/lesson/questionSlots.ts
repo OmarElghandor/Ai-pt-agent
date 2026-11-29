@@ -952,8 +952,9 @@ export function validatePlannedGrammarCoverage(
 /**
  * Coverage checks for the day question set.
  * Fatals: count ≠ planned target, skill mins unmet, any untested core item
- * (phrases, patterns and words — 2026-11-26).
- * Warnings: reading over max, questions on items outside today's lesson.
+ * (phrases, patterns and words — 2026-11-26), and off-lesson tests when the
+ * day has core items (recycle never gets its own seat).
+ * Warnings: reading over max.
  */
 export function validateDayQuestionQuotas(
   questions: Question[],
@@ -1054,7 +1055,9 @@ export function validateDayQuestionQuotas(
           coreSet.has(t) ||
           coreSet.has(root) ||
           [...coverageAliases(t, bank)].some((a) => coreSet.has(a));
-        if (!onLesson) warnings.push(`off_lesson ${q.id ?? '?'} tests ${t}`);
+        if (!onLesson) {
+          fatals.push(`off_lesson ${q.id ?? '?'} tests ${t}`);
+        }
       }
     }
   }

@@ -110,6 +110,10 @@ export async function listAdminOfficialDecks(): Promise<
     status: string;
     word_count: number;
     source_deck: string | null;
+    tab: string | null;
+    key: string | null;
+    source: string | null;
+    groups: Array<{ id: string; title_ar: string }>;
     missing_images: number;
     images_status: 'none' | 'partial' | 'ready';
   }[]
@@ -129,6 +133,10 @@ export async function listAdminOfficialDecks(): Promise<
     status: string;
     word_count: number;
     source_deck: string | null;
+    tab: string | null;
+    key: string | null;
+    source: string | null;
+    groups: Array<{ id: string; title_ar: string }>;
     missing_images: number;
     images_status: 'none' | 'partial' | 'ready';
   }[] = [];
@@ -172,6 +180,15 @@ export async function listAdminOfficialDecks(): Promise<
       status: d.status,
       word_count: (d.item_ids ?? []).length,
       source_deck: d.source_deck ? String(d.source_deck) : null,
+      tab: d.tab ? String(d.tab) : null,
+      key: d.key ? String(d.key) : null,
+      source: d.source ? String(d.source) : null,
+      groups: Array.isArray(d.groups)
+        ? d.groups.map((g) => ({
+            id: String(g.id),
+            title_ar: String(g.title_ar),
+          }))
+        : [],
       missing_images,
       images_status,
     });

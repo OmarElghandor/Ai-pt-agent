@@ -46,13 +46,19 @@ No code in this document by design. Cursor writes the code.
 
 ### 3.3 The rhythm inside a thread
 
-Each item moves through three moves. Code holds which move each item is in; the persona writes the words.
+Each item moves through three moves. Code holds which move each item is in.
+
+**(changed 2026-11-28, after the first live runs) Code owns the teach and try beats; the live model owns only the reaction.** When the live model wrote teach and try lines, it taught the wrong things, asked questions the learner could not answer, talked about the lesson («Vamos aprender…») instead of teaching, and drifted out of Egyptian. This is the same split that made the café role-play work:
+- The **planner** writes, once per topic, for each item: the teach line (EG meaning + PT item), the try question (`ask_tl`, answerable with only what was taught so far) and 2–3 accepted answers (`examples_tl`). The first items are the most basic words of the topic; question frames come later. Code validates them and emits them as written.
+- The **live model** writes only the reaction to the learner: one short Egyptian segment, plus one PT recast if there was a mistake. Max 2 segments, no question (code appends the next beat). In the talk move and for off-plan messages it replies freely (max 2 sentences, ending with a question).
+- **Code stitches** reaction + plan beat into one bubble: a miss → the recast + the same try again; a success → the next item's teach + try; after every 2 items done, one talk turn before the next teach, so it doesn't feel like a drill.
+- Persona rules: Egyptian only (no راح / كيف / شو), tu form only in pt-PT, never talk about the lesson itself.
 
 1. **Teach:** "عشان نقول يمين بنقول **à direita** 👉" plus one short example line in pt-PT. (Omar's principle: we say it like this, then invite.)
 2. **Try:** straight away, a tiny situation that needs it: "Imagina: estás na estação e o café é à direita. Onde é o café?"
 3. **Talk:** a natural reply to what the learner said, then the conversation moves on.
 
-- An item is **done** after it is used correctly twice in the learner's own messages (code check, same as v3 goal check). Then code moves the plan pointer forward (forward only — this is the one piece proven to stop repetition).
+- An item's try is passed when the learner's answer matches its accepted answers (code check, same as v3 goal check); the item is **done** after one more correct use, in a talk turn or a later try (2 uses in total). Then code moves the plan pointer forward (forward only — this is the one piece proven to stop repetition).
 - **The current goal is a direction, not a lock.** The prompt says "lean toward …" and the persona may answer anything the learner says first. Code nudges only when the learner has been away from the plan for 3 of their messages: the next reply must bring back the current item (soft), and after 5 the persona says it plainly in Egyptian ("تعالى نكمّل الاتجاهات…"). No automatic "coach gives the answer" step.
 - «مش عارف» / «مش فاهم» → the persona re-teaches the current item in a different way (a new example, a comparison, an emoji), then a simpler try. Never the bare answer first. After the second «مش عارف» on the same item: give it, ask the learner to repeat, mark it `assisted`, move on.
 - When the plan is done: a short Egyptian note in the persona's voice ("كده إنت بتعرف توصف أي طريق 👏"), then the conversation **continues** on the same topic with weak items, or the persona offers 2 related topics as chips. Never a dead end. «خلّص» / «كفاية» ends with the summary.

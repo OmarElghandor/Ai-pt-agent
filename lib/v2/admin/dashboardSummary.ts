@@ -284,7 +284,9 @@ export async function loadDashboardSummary(
     imagesUsd += Number(img.cost_usd ?? 0);
   }
 
-  const imageCapUsed = todayImageDocs.length;
+  // Deck pipeline daily cap (CUSTOM_DECK_IMAGE_DAILY_LIMIT) — deck: used_by only.
+  const { countImagesGeneratedToday } = await import('@/lib/v2/decks/images');
+  const imageCapUsed = await countImagesGeneratedToday().catch(() => 0);
   const imageCapLeft =
     capLimit == null ? null : Math.max(0, capLimit - imageCapUsed);
 

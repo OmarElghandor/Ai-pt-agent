@@ -105,24 +105,30 @@ export async function generateMicroSeriesMainImages(opts: {
         ratio: '4:3',
       });
       if (result.skipped) {
-        await V2ImageModel().updateOne(
-          { key, status: { $in: ['generating', 'queued'] } },
-          {
-            $set: { status: 'failed', reason: 'reclaimed after lock skip' },
-            $unset: { generating_started_at: 1 },
-          },
-        );
-        result = await generateContentImage({
+        // Never force on lock skip — reuse ready/flagged, else count as failed
+        // for this sync path (worker jobs will requeue with delay).
+        const fresh = await V2ImageModel()
+          .findOne({ key })
+          .select({ status: 1, url: 1, reason: 1, cost_usd: 1 })
+          .lean();
+        if (
+          fresh &&
+          (fresh.status === 'ready' || fresh.status === 'flagged') &&
+          typeof fresh.url === 'string' &&
+          fresh.url
+        ) {
+          reused += 1;
+          continue;
+        }
+        failed += 1;
+        errors.push({
           key,
-          spec,
-          usedBy,
-          force: true,
-          quality: 'medium',
-          ratio: '4:3',
+          message: result.reason ?? fresh?.reason ?? 'lock skip',
         });
+        continue;
       }
       if (
-        result.doc.status === 'ready' &&
+        (result.doc.status === 'ready' || result.doc.status === 'flagged') &&
         typeof result.doc.url === 'string' &&
         result.doc.url
       ) {

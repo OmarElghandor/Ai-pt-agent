@@ -56,6 +56,15 @@ export type ConvoModelSpec = {
   label: string;
 };
 
+/**
+ * Haiku 5.5 defaults to adaptive thinking and can burn the whole
+ * maxOutputTokens budget on reasoning (empty / truncated text).
+ * Pass on every Anthropic generateText / streamText call.
+ */
+export const ANTHROPIC_NO_THINKING = {
+  anthropic: { thinking: { type: 'disabled' as const } },
+};
+
 const DEFAULT_CONVO_QWEN = 'Qwen/Qwen3.5-35B-A3B';
 const DEFAULT_CONVO_HAIKU = 'claude-haiku-5-5';
 

@@ -81,7 +81,8 @@ After the checks:
 
 - Topic-generated and learner-shared decks are public. There is no private switch in v1 for those decks.
 - **(changed 2026-11-14) Exception — private `saved` deck from the library (`14` §2.10):** each learner gets one automatic private deck **"من المكتبة"** with `kind: saved` and `visibility: private`. It is never listed in "من المتعلمين", has no report button, and cannot be promoted. Words, chunks and moment lines saved from a library episode resolve to official items when present, otherwise to `v2_custom_items`; the card example is the episode sentence with its line audio. Removing a word from this deck removes the link only. Review follows §2.6 (own session, not in the daily 15). The deck is user-keyed and deleted with the account (A5).
-- Deck listing tabs become: **المواقف** (situation decks from lessons) · **الأفعال** · **مواضيع** (official themed decks, §6) · **من المتعلمين**.
+- Deck listing tabs become: **المواقف** (situation decks from lessons) · **الشغل** (official decks with `tab: work`, see `20-work-deck-tab.md`) · **الأفعال** · **مواضيع** (official themed decks without a `tab`, §6) · **من المتعلمين**.
+- Official decks may carry an optional `tab`. A deck with a `tab` shows **only** in that tab, never in «مواضيع». The ordered item list may carry a per-item `group`; the deck may also store `groups` metadata (`[{ id, title_ar }]`).
 - "من المتعلمين" sorts by popularity (how many learners added it), with a "الجديد" filter and a search box over titles and tags.
 - A deck tile shows `title_ar`, `title_tl`, the word count and "ضافوه N". **The creator's name is not shown** (privacy, and it avoids one more thing to moderate).
 - **"ضيفه"** adds the deck to the learner's "مجموعاتي"; its cards enter their SRS through the same per-deck session. A learner can remove a deck they added; their item states stay (they're per item, not per deck).
@@ -127,7 +128,7 @@ New collections (prefix `v2_`):
 - `v2_user_decks`: one per user × deck the learner owns or added, with added_at and the per-deck daily new-card counter. **User-keyed** (A5 list).
 - `v2_deck_reports`: one per user × deck report, with a reason and an optional item id (for "wrong picture"). **User-keyed** (A5 list).
 - `v2_custom_deck_jobs` (or the existing job runner with a new kind): status, attempts, cost, and the per-user daily count for the quota.
-- `v2_official_decks`: official themed decks (§6): `title_tl`, `title_ar`, ordered item ids, `status` (draft | published), `source_deck` (the custom deck it came from, if any).
+- `v2_official_decks`: official themed decks (§6) and tabbed official decks (`20`): `title_tl`, `title_ar`, ordered item ids (kept in sync with `items: [{ item_id, group }]` when groups are used), optional `tab`, optional import `key`, optional `groups`, `status` (draft | published), `source_deck` (the custom deck it came from, if any), `source` (`promoted` | `admin_topic` | `micro` | `work_deck`).
 - `v2_images` (existing): `used_by` now also holds deck ids.
 
 Indexes: unique on custom item key; unique on user × deck; text index on deck titles and tags; `added_count` for sorting.
@@ -170,7 +171,7 @@ All need a signed-in user; the user id comes from the session helper only.
   - edit a custom item's text (this is the one place a human edits generated text; it marks the item `reviewed`);
   - rename the deck;
   - regenerate the deck's images with the lesson pipeline's model and quality (§2.10).
-- **Publish** makes the deck appear in "مواضيع" and marks its custom items `status: official` (their ids don't change). The source custom deck gets `status: promoted` and a small "بقى مجموعة رسمية" mark, and leaves the "من المتعلمين" list so the same deck isn't listed twice.
+- **Publish** makes the deck appear in "مواضيع" **only if it has no `tab`**, and marks its custom items `status: official` (their ids don't change). The source custom deck gets `status: promoted` and a small "بقى مجموعة رسمية" mark, and leaves the "من المتعلمين" list so the same deck isn't listed twice. Decks with a `tab` (e.g. work) publish into their own tab instead (`20`).
 - Official decks follow the same review rules as custom decks (§2.6), not the curriculum's `introducedDay`.
 - **(changed 2026-11-26) Official themed decks also come from لقطات micro series** (`19-micro-clips.md`): publishing a series creates or updates a `v2_official_decks` doc with `source: micro` on the same shared item ids. Where `19` disagrees with this section about themed-deck origin, **19 wins**.
 

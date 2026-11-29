@@ -20,6 +20,11 @@ export type CustomItemFields = {
   concept_en?: string;
   image?: { key: string; url: string };
   status: CustomItemStatus;
+  /** e.g. work_deck for the official work import (20). */
+  source?: string;
+  priority?: 'essential' | 'useful' | 'situational';
+  target?: 'produce' | 'understand';
+  survival?: boolean;
   reviewed?: boolean;
   deck_ids: string[];
 };

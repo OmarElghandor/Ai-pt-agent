@@ -46,6 +46,7 @@ export function isPlanDone(thread: TutorThread): boolean {
 
 /**
  * Record a correct use of a goal. Done after 2 uses. Pointer forward only.
+ * Every 2 items done → schedule a talk turn before the next teach (§3.3).
  */
 export function recordCorrectUse(
   thread: TutorThread,
@@ -61,6 +62,11 @@ export function recordCorrectUse(
     g.move = 'done';
     nowDone = true;
     advancePlanPointer(thread);
+    thread.items_done_since_talk = (thread.items_done_since_talk ?? 0) + 1;
+    if ((thread.items_done_since_talk ?? 0) >= 2) {
+      thread.pending_talk_turn = true;
+      thread.items_done_since_talk = 0;
+    }
   }
   thread.nudge_off_plan = 0;
   return {
@@ -69,6 +75,11 @@ export function recordCorrectUse(
     uses: g.correct_uses,
     nowDone,
   };
+}
+
+/** Clear pending talk after the free-chat turn ran. */
+export function clearPendingTalkTurn(thread: TutorThread): void {
+  thread.pending_talk_turn = false;
 }
 
 /** Learner message away from current plan item. */
@@ -99,6 +110,11 @@ export function markAssistedAndAdvance(
   g.move = 'assisted';
   advancePlanPointer(thread);
   thread.nudge_off_plan = 0;
+  thread.items_done_since_talk = (thread.items_done_since_talk ?? 0) + 1;
+  if ((thread.items_done_since_talk ?? 0) >= 2) {
+    thread.pending_talk_turn = true;
+    thread.items_done_since_talk = 0;
+  }
 }
 
 export type StuckState = Record<string, number>;
@@ -132,13 +148,16 @@ export function formatNowLine(opts: {
   if (opts.softNudge) {
     return `move: talk · soft nudge — lean toward: ${item}`;
   }
+  if (opts.thread.pending_talk_turn) {
+    return 'move: talk · chat freely — max 2 short sentences, end with one question (code will teach next after this)';
+  }
   if (cur.move === 'teach') {
-    return `move: teach · item: ${item} · teach line: ${teachLine || item} · then a tiny try`;
+    return `react only — code will append teach+try for: ${item}${teachLine ? ` (${teachLine})` : ''}`;
   }
   if (cur.move === 'try') {
-    return `move: try · item: ${item} · tiny situation that needs it`;
+    return `react only — recast if needed; code will append the same or next try for: ${item}`;
   }
-  return `move: talk · lean toward: ${item}`;
+  return `move: talk · lean toward: ${item} · max 2 sentences, end with a question`;
 }
 
 /** Check learner text against open defs; return completed goal ids (code check). */

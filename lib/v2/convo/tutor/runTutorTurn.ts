@@ -133,8 +133,18 @@ import {
   setThreadPendingPoint,
 } from '@/lib/v2/convo/tutor/threadStack';
 import type { TutorThread } from '@/lib/v2/convo/tutor/threadTypes';
+import { resolveTutorGoalBank } from '@/lib/v2/convo/tutor/bankForTutor';
+import {
+  egFromSegments,
+  ptFromSegments,
+  segmentsForExplainTry,
+  segmentsForTeachTry,
+  segmentsForTryOnly,
+  stitchReactionAndPlan,
+} from '@/lib/v2/convo/tutor/emitPlanBeat';
 import {
   afterTeachShown,
+  clearPendingTalkTurn,
   currentRhythmGoal,
   formatNowLine,
   goalsUsedInMessage,
@@ -604,18 +614,33 @@ export async function runTutorTurn(
           lessonDay: session.lesson_day,
           timeOfDay: session.scene?.time_of_day,
         }) ??
-        loadAuthoredTopicBank(session.topic_id ?? '') ??
         (session.topic_id === 'day-1' ? loadGoalsForDay(1) : null);
       const summary = buildExitSummary({
         goals: session.goals,
         defs: bank?.goals ?? [],
         suggestedWords: session.suggested_words,
       });
-      const closingTl =
-        bank?.closing?.tl?.trim() || 'Ok! Foi um prazer falar contigo. Até logo!';
-      const closingAr =
-        bank?.closing?.ar?.trim() || 'حسناً! سررت بالحديث معك. إلى اللقاء!';
-      emit({ type: 'bubble_ar', ar: closingAr, pt: closingTl });
+      const learnerName =
+        (await getLangifyUserFirstName(session.user_id)) ?? 'Omar';
+      const closingTl = fillNameSlot(
+        bank?.closing?.tl?.trim() ||
+          'Ok! Foi um prazer falar contigo. Até logo!',
+        learnerName,
+      );
+      const closingAr = fillNameSlot(
+        bank?.closing?.ar?.trim() ||
+          'حسناً! سررت بالحديث معك. إلى اللقاء!',
+        learnerName,
+      );
+      emit({
+        type: 'bubble_ar',
+        ar: closingAr,
+        pt: closingTl,
+        segments: [
+          { type: 'eg', text: closingAr },
+          { type: 'tl', text: closingTl },
+        ],
+      });
       emit({
         type: 'question',
         id: 'exit.closing',
@@ -638,31 +663,29 @@ export async function runTutorTurn(
   }
 
   // v5 rhythm: «مش عارف» → re-teach differently; second time → give + assisted.
-  const silenceIsStuck =
-    input.learnerText.trim().length === 0 &&
-    (session.turns_on_goal > 0 || session.last_exchanges.length > 0);
+  // Always emit a bubble — never silent.
   if (
     hasGoals &&
-    (silenceIsStuck ||
-      (input.learnerText.trim().length > 0 &&
-        isStuckHelpRequest(input.learnerText.trim())))
+    input.learnerText.trim().length > 0 &&
+    isStuckHelpRequest(input.learnerText.trim())
   ) {
-    const bank = resolveFreeGoalBank({
-      topic,
+    const stuckBank = await resolveTutorGoalBank({
+      topicId: session.topic_id || topic.id,
+      topicLabel: topic.title_tl,
       lessonDay: session.lesson_day,
-      timeOfDay: session.scene?.time_of_day,
     });
     const thread = activeTutorThread(session);
     const cur = thread ? currentRhythmGoal(thread) : null;
     const currentDefEarly =
-      bank?.goals.find((g) => g.id === (cur?.id ?? session.current_goal)) ??
-      bank?.goals.find((g) => g.id === session.current_goal);
+      stuckBank?.goals.find((g) => g.id === (cur?.id ?? session.current_goal)) ??
+      stuckBank?.goals.find((g) => g.id === session.current_goal) ??
+      stuckBank?.goals[0];
     if (currentDefEarly && thread && cur) {
       cur.stuck = (cur.stuck ?? 0) + 1;
       if (cur.stuck >= 2) {
         const example =
           currentDefEarly.examples_tl[0]?.trim() ||
-          currentDefEarly.teach?.tl?.trim() ||
+          currentDefEarly.teach?.tl?.trim()?.replace(/\s*👉\s*$/, '') ||
           '';
         emit({
           type: 'bubble_ar',
@@ -679,7 +702,7 @@ export async function runTutorTurn(
           ],
         });
         markAssistedAndAdvance(thread, cur.id);
-        applyCompletedGoals(session, bank!, [cur.id], {
+        applyCompletedGoals(session, stuckBank!, [cur.id], {
           assisted: true,
           learnerGender: input.learnerGender ?? 'm',
         });
@@ -688,7 +711,6 @@ export async function runTutorTurn(
         session.turns_on_goal = 0;
         return finish(true);
       }
-      // First stuck: re-teach with a different example, simpler try.
       const alt =
         currentDefEarly.examples_tl[1]?.trim() ||
         currentDefEarly.examples_tl[0]?.trim() ||
@@ -696,22 +718,26 @@ export async function runTutorTurn(
         '';
       const teachEg =
         currentDefEarly.teach?.meaning_eg?.trim() ||
-        currentDefEarly.help.eg;
+        currentDefEarly.help.eg ||
+        'خليني أقولها بطريقة تانية';
+      const askTry =
+        currentDefEarly.ask_tl?.trim() ||
+        (alt ? `Como dizes: ${alt.replace(/\s*👉\s*$/, '')}?` : 'Tentas outra vez?');
+      const segs = [
+        {
+          type: 'eg' as const,
+          text: `طيب خليني أقولها بطريقة تانية: ${teachEg}`,
+        },
+        ...(alt
+          ? [{ type: 'tl' as const, text: alt.replace(/\s*👉\s*$/, '') }]
+          : []),
+        { type: 'tl' as const, text: askTry },
+      ].filter((s) => s.text.trim());
       emit({
         type: 'bubble_ar',
         ar: '',
-        pt: alt,
-        segments: [
-          {
-            type: 'eg',
-            text: `طيب خليني أقولها بطريقة تانية: ${teachEg}`,
-          },
-          ...(alt ? [{ type: 'tl' as const, text: alt }] : []),
-          {
-            type: 'eg',
-            text: 'جرّب تقولها في جملة قصيرة.',
-          },
-        ],
+        pt: askTry,
+        segments: segs,
       });
       afterTeachShown(thread, cur.id);
       session.pending_frame = pendingFrameFromGoal(currentDefEarly);
@@ -725,6 +751,17 @@ export async function runTutorTurn(
       }
       return finish(true);
     }
+    // Fallback — never leave the learner with silence.
+    emit({
+      type: 'bubble_ar',
+      ar: '',
+      pt: 'Tentas outra vez?',
+      segments: [
+        { type: 'eg', text: 'مش مشكلة — نجرّب تاني بطريقة أبسط.' },
+        { type: 'tl', text: 'Tentas outra vez?' },
+      ],
+    });
+    return finish(true);
   }
 
   const learnerText = input.learnerText.trim();
@@ -786,17 +823,13 @@ export async function runTutorTurn(
     level: number,
   ): Promise<{ session: ConvoSession; metrics: ConvoTurnMetrics }> => {
     applyRouterLock(session, decision, { learnerLevel: level });
-    const bank =
-      decision.topic_id === 'day-1'
-        ? loadGoalsForDay(1)
-        : (loadAuthoredTopicBank(decision.topic_id) ??
-          (() => {
-            try {
-              return loadGoalsForTopic(decision.topic_id);
-            } catch {
-              return null;
-            }
-          })());
+    const lockedTopicEarly = freeTopicById(decision.topic_id);
+    const bank = await resolveTutorGoalBank({
+      topicId: decision.topic_id,
+      topicLabel:
+        lockedTopicEarly?.title_tl ?? decision.topic_id,
+      lessonDay: decision.topic_id === 'day-1' ? 1 : session.lesson_day,
+    });
     if (!bank && decision.is_new) {
       const frame = oneChatOpeningFrame(level);
       const replyTl = 'Boa ideia! Sobre o que queres falar exactamente?';
@@ -828,7 +861,7 @@ export async function runTutorTurn(
       return finish(false, `goal bank missing for ${decision.topic_id}`);
     }
 
-    const lockedTopic = freeTopicById(decision.topic_id);
+    const lockedTopic = lockedTopicEarly;
     const titleTl =
       bank.title_tl?.trim() || lockedTopic?.title_tl || decision.topic_id;
     const titleAr =
@@ -908,7 +941,14 @@ export async function runTutorTurn(
     session.turns_on_goal = 0;
     session.teach_shown_for = null;
     session.teaching_mode = false;
-    session.scene = bank.scene ?? session.scene;
+    // Tutor never takes bank scene cast / intro — Nour only.
+    session.scene = {
+      character_id: FREE_TALK_PERSONA_ID,
+      time_of_day: session.scene?.time_of_day ?? 'morning',
+      address: 'tu',
+    };
+    session.character_id = FREE_TALK_PERSONA_ID;
+    session.persona_id = FREE_TALK_PERSONA_ID;
     session.suggested_words = bank.suggested_words?.length
       ? bank.suggested_words
       : session.suggested_words;
@@ -928,29 +968,17 @@ export async function runTutorTurn(
       session.learner_lines ?? [],
       learnerText,
     );
-    const introEg = bank.intro_eg?.trim() || lockedTopic?.intro_eg || null;
     const thread = activeTutorThread(session);
     if (currentDef) {
-      const teachTl = currentDef.teach?.tl?.trim() || currentDef.examples_tl[0] || '';
-      const teachEg =
-        currentDef.teach?.meaning_eg?.trim() ||
-        introEg ||
-        currentDef.help.eg;
+      const segments = segmentsForTeachTry(currentDef);
+      const tryTl =
+        currentDef.ask_tl?.trim() || ptFromSegments(segments);
       emit({
         type: 'bubble_ar',
         ar: '',
-        pt: teachTl,
-        segments: [
-          ...(introEg
-            ? [{ type: 'eg' as const, text: introEg }]
-            : []),
-          { type: 'eg', text: teachEg },
-          ...(teachTl ? [{ type: 'tl' as const, text: teachTl }] : []),
-          {
-            type: 'eg',
-            text: 'جرّب تقولها في جملة قصيرة.',
-          },
-        ],
+        pt: tryTl,
+        segments,
+        teach_goal_id: currentDef.id,
       });
       if (thread) afterTeachShown(thread, currentDef.id);
       if (session.pending_frame) {
@@ -1001,16 +1029,16 @@ export async function runTutorTurn(
         goals: tryGoals,
       }),
     );
+    const trySegs = segmentsForExplainTry({
+      tryEg: session.last_explain_try?.try_eg,
+      tryTl: session.last_explain_try?.try_tl,
+      sentenceTl: session.last_explain_try?.sentence_tl,
+    });
     emit({
       type: 'bubble_ar',
       ar: '',
-      pt: '',
-      segments: [
-        {
-          type: 'eg',
-          text: 'يلا نجربها — قول الجملة في سياق بسيط.',
-        },
-      ],
+      pt: ptFromSegments(trySegs),
+      segments: trySegs,
     });
     return finish(true);
   }
@@ -1061,6 +1089,11 @@ export async function runTutorTurn(
       session.explained ?? [],
       `${explainReq.kind}:${explainedId}`,
     );
+    session.last_explain_try = {
+      try_eg: card.try_eg,
+      try_tl: card.try_tl,
+      sentence_tl: card.sentence_tl,
+    };
     // Never write a learner error via answers API from explain.
     emit({
       type: 'bubble_ar',
@@ -1069,7 +1102,10 @@ export async function runTutorTurn(
       segments: [
         {
           type: 'eg',
-          text: card.meaning_eg || 'هشرحهالك',
+          text:
+            card.why_eg ||
+            card.meaning_eg ||
+            (explainReq.kind === 'why' ? 'هشرحلك ليه' : 'هشرحهالك'),
         },
         ...(card.sentence_tl
           ? [{ type: 'tl' as const, text: card.sentence_tl }]
@@ -1552,14 +1588,23 @@ export async function runTutorTurn(
       nowLine,
       lastExchanges: session.last_exchanges,
       learnerAnswer: learnerText || '(ready)',
+      learnerGender: gender,
     });
     const { system, prompt } = tutorPromptPartsToMessages(promptBuilt);
+    const rhythmNow = activeTutorThread(session);
+    const curMove = rhythmNow ? currentRhythmGoal(rhythmNow)?.move : null;
+    const isTalkTurn = Boolean(
+      rhythmNow?.pending_talk_turn || curMove === 'talk',
+    );
     const modelOut = await callTutorModel({
       model: input.model,
       system,
       prompt,
       emit,
       fallbackAsk: askLines,
+      learnerAnswer: learnerText,
+      parseMode:
+        isTalkTurn || !session.topic_locked ? 'talk' : 'reaction',
     });
     metrics = { ...metrics, ...modelOut.metricsPartial };
     let replyPt = modelOut.pt;
@@ -1683,6 +1728,7 @@ export async function runTutorTurn(
             prompt,
             emit,
             fallbackAsk: askLines,
+            learnerAnswer: learnerText,
           });
           metrics = { ...metrics, ...regen.metricsPartial };
           replyPt = regen.pt;
@@ -1710,7 +1756,7 @@ export async function runTutorTurn(
           }
         }
 
-        // v5 V7: anti-robot opener / stock / praise checks.
+        // v5 V7: anti-robot opener / stock / praise checks (per PT segment).
         if (replyPt.trim()) {
           const lastCharReplies = session.last_exchanges
             .filter((e) => e.role === 'character')
@@ -1730,6 +1776,7 @@ export async function runTutorTurn(
                 prompt,
                 emit,
                 fallbackAsk: askLines,
+                learnerAnswer: learnerText,
               });
               metrics = { ...metrics, ...regen.metricsPartial };
               replyAr = regen.ar || replyAr;
@@ -1914,10 +1961,66 @@ export async function runTutorTurn(
       }
     }
 
+    // Free tutor (§3.3): stitch code-owned plan beat onto reaction.
+    if (!sceneMode && session.topic_locked && bank) {
+      const thr = activeTutorThread(session);
+      if (thr?.pending_talk_turn) {
+        clearPendingTalkTurn(thr);
+        // Talk turn only — no plan append this turn.
+      } else {
+        const curG = thr ? currentRhythmGoal(thr) : null;
+        const curDef =
+          (curG && bank.goals.find((g) => g.id === curG.id)) ||
+          bank.goals.find((g) => g.id === session.current_goal);
+        const tryHit =
+          Boolean(learnerText) &&
+          curDef &&
+          messageCompletesGoal(learnerText, curDef);
+        let planSegs: TutorSegment[] = [];
+        if (curDef && curG?.move === 'try' && !tryHit) {
+          planSegs = segmentsForTryOnly(curDef);
+        } else if (curDef && (curG?.move === 'teach' || tryHit)) {
+          const nextId = tryHit
+            ? currentRhythmGoal(thr!)?.id
+            : curDef.id;
+          const nextDef =
+            (nextId && bank.goals.find((g) => g.id === nextId)) || curDef;
+          if (nextDef) {
+            planSegs =
+              nextDef.id === curDef.id && curG?.move === 'try' && tryHit
+                ? segmentsForTeachTry(
+                    bank.goals.find(
+                      (g) => g.id === currentRhythmGoal(thr!)?.id,
+                    ) ?? nextDef,
+                  )
+                : curG?.move === 'teach' || tryHit
+                  ? segmentsForTeachTry(nextDef)
+                  : segmentsForTryOnly(curDef);
+          }
+          if (tryHit && thr && nextDef && nextDef.id !== curDef.id) {
+            afterTeachShown(thr, nextDef.id);
+            session.pending_frame = pendingFrameFromGoal(nextDef);
+          }
+        }
+        if (planSegs.length) {
+          replySegments = stitchReactionAndPlan(replySegments, planSegs);
+          replyPt = ptFromSegments(replySegments) || replyPt;
+          const egJoined = egFromSegments(replySegments);
+          if (egJoined) {
+            /* keep replyAr as model AR for reaction */
+          }
+          emit({ type: 'reaction_reset', text: replyPt });
+        }
+      }
+    }
+
     const lineId = session.current_goal ?? `${topic.id}.goal`;
     if (!replySegments.length && replyPt) {
       replySegments = [{ type: 'tl', text: replyPt }];
     }
+    const askForQuestion =
+      replySegments.filter((s) => s.type === 'tl').at(-1)?.text?.trim() ||
+      replyPt;
     emit({
       type: 'bubble_ar',
       ar: replyAr || '',
@@ -1927,7 +2030,7 @@ export async function runTutorTurn(
     emit({
       type: 'question',
       id: lineId,
-      tl: replyPt,
+      tl: askForQuestion,
       kind: 'open',
       item_id: lineId,
       audio_key: `free:${topic.id}:${lineId}`,

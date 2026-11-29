@@ -4,9 +4,11 @@ import { sizeForRatio } from '@/lib/v2/generation/images/templates';
 import { V2ImageModel, V2JobModel } from '@/lib/v2/mongo/models';
 import { buildImageManifest, type ManifestEntry } from './manifest';
 import { estimateImageCostUsd } from './pricing';
+import { qualityForImageType } from './qualityTiers';
 import type { ImageAspect } from './cloudinaryUrl';
 import type { V2ImageStatus } from './types';
 import { loadLessonAndStoryForImages } from './loadLesson';
+import { resolveImageScene } from './resolveScene';
 
 const IMAGE_JOB_KINDS = ['image_specs', 'image'] as const;
 
@@ -27,6 +29,7 @@ export type ImageJobInput = {
   manifest_source: ManifestEntry['source'];
   aspect: ImageAspect;
   force: boolean;
+  quality?: 'low' | 'medium' | 'high';
 };
 
 export type EnqueueLessonImagesResult = {
@@ -39,11 +42,38 @@ export type EnqueueLessonImagesResult = {
   imageSpecsJobId: string;
   jobIds: string[];
   keys: string[];
+  reused: number;
+  blocked: number;
+  generated_planned: number;
+  capped?: boolean;
+  needs_confirm_over_cap?: boolean;
 };
 
-function estimateForAspect(aspect: ImageAspect): number {
-  const size = sizeForRatio(aspect === '4:3' ? '4:3' : aspect);
-  return estimateImageCostUsd({ size, quality: 'medium' });
+export function lessonImageDailyLimit(): number {
+  const n = Number(process.env.LESSON_IMAGE_DAILY_LIMIT);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 80;
+}
+
+/** Lesson/library content images touched today (excludes deck: used_by). */
+export async function countLessonImagesGeneratedToday(): Promise<number> {
+  const start = new Date();
+  start.setUTCHours(0, 0, 0, 0);
+  return V2ImageModel().countDocuments({
+    updatedAt: { $gte: start },
+    status: { $in: ['ready', 'flagged', 'generating', 'queued'] },
+    kind: 'content',
+    used_by: { $not: { $elemMatch: { $regex: /^deck:/ } } },
+  });
+}
+
+function estimateForEntry(entry: ManifestEntry): number {
+  const size = sizeForRatio(entry.aspect === '4:3' ? '4:3' : entry.aspect);
+  // Word keys are usually object/action; phrases/scenes use medium via aspect/source.
+  const quality =
+    entry.source === 'word' || entry.aspect === '1:1'
+      ? qualityForImageType('object')
+      : qualityForImageType('scene');
+  return estimateImageCostUsd({ size, quality });
 }
 
 async function markQueued(
@@ -72,6 +102,7 @@ async function markQueued(
             key,
             kind: 'content',
             cost_usd: 0,
+            attempts: [],
             version: 1,
             used_by: [],
           },
@@ -129,6 +160,8 @@ export async function enqueueLessonImages(opts: {
   keys?: string[];
   /** Reclaim ready / generating images. */
   force?: boolean;
+  /** Admin confirmed past the daily lesson image cap. */
+  confirmOverCap?: boolean;
 }): Promise<EnqueueLessonImagesResult> {
   if (!mongoConfigured()) throw new Error('MongoDB not configured');
   await connectMongo();
@@ -159,7 +192,6 @@ export async function enqueueLessonImages(opts: {
     console.info(`[v2-images] reclaimed ${stale} stale generating keys`);
   }
 
-  // Bulk: unlock any stuck generating on the whole manifest before filtering.
   if (!opts.keys?.length) {
     const unlocked = await reclaimGeneratingForKeys(manifest.map((e) => e.key));
     if (unlocked > 0) {
@@ -167,6 +199,8 @@ export async function enqueueLessonImages(opts: {
     }
   }
 
+  let reused = 0;
+  let blocked = 0;
   let entries: ManifestEntry[];
   if (opts.keys?.length) {
     entries = [];
@@ -180,20 +214,43 @@ export async function enqueueLessonImages(opts: {
   } else {
     const docs = await V2ImageModel()
       .find({ key: { $in: manifest.map((e) => e.key) } })
-      .select({ key: 1, status: 1 })
+      .select({ key: 1, status: 1, reason: 1 })
       .lean();
     const statusByKey = new Map(
-      docs.map((d) => [d.key as string, d.status as V2ImageStatus]),
+      docs.map((d) => [
+        d.key as string,
+        {
+          status: d.status as V2ImageStatus,
+          reason: (d as { reason?: string }).reason,
+        },
+      ]),
     );
-    entries = manifest.filter((entry) => {
-      const status = statusByKey.get(entry.key);
-      if (!status) return true;
-      if (force) return true;
-      // generating already reclaimed above → should not appear; keep defensive skip
-      if (status === 'generating') return true;
-      if (status === 'ready') return false;
-      return NEED_GENERATE.has(status);
-    });
+    entries = [];
+    for (const entry of manifest) {
+      const row = statusByKey.get(entry.key);
+      if (!row) {
+        entries.push(entry);
+        continue;
+      }
+      if (force) {
+        entries.push(entry);
+        continue;
+      }
+      if (row.status === 'ready') {
+        reused += 1;
+        continue;
+      }
+      if (row.status === 'blocked') blocked += 1;
+      if (row.status === 'generating') {
+        entries.push(entry);
+        continue;
+      }
+      if (NEED_GENERATE.has(row.status)) {
+        entries.push(entry);
+      } else {
+        reused += 1;
+      }
+    }
   }
 
   if (entries.length === 0) {
@@ -207,26 +264,40 @@ export async function enqueueLessonImages(opts: {
       imageSpecsJobId: '',
       jobIds: [],
       keys: [],
+      reused,
+      blocked,
+      generated_planned: 0,
     };
   }
 
   const estimateUsd = entries.reduce(
-    (sum, e) => sum + estimateForAspect(e.aspect),
+    (sum, e) => sum + estimateForEntry(e),
     0,
   );
+
+  const usedToday = await countLessonImagesGeneratedToday();
+  const limit = lessonImageDailyLimit();
+  if (usedToday + entries.length > limit && !opts.confirmOverCap) {
+    const err = new Error(
+      `lesson_image_daily_cap: ${usedToday}+${entries.length} > ${limit}`,
+    );
+    (err as Error & { code?: string; estimate_usd?: number; missing?: number }).code =
+      'needs_confirm_over_cap';
+    (
+      err as Error & { estimate_usd?: number; missing?: number }
+    ).estimate_usd = Math.round(estimateUsd * 1000) / 1000;
+    (err as Error & { missing?: number }).missing = entries.length;
+    throw err;
+  }
 
   const Job = V2JobModel();
   const keys = entries.map((e) => e.key);
 
-  // Unlock generating for the exact keys we enqueue (covers single-key path too).
   const unlocked = await reclaimGeneratingForKeys(keys);
   if (unlocked > 0) {
     console.info(`[v2-images] unlocked ${unlocked} generating for enqueue keys`);
   }
 
-  // Only clear prior image jobs — never wipe the text DAG.
-  // Single-key regen only removes image jobs for those keys so other
-  // in-flight keys keep their depends_on intact.
   if (opts.keys?.length) {
     await Job.deleteMany({
       day,
@@ -244,7 +315,6 @@ export async function enqueueLessonImages(opts: {
     });
   }
 
-  // Force regen: drop the old url so poll cannot treat the prior ready asset as done.
   await markQueued(keys, { clearUrl: force });
 
   const specsJob = await Job.create({
@@ -259,22 +329,43 @@ export async function enqueueLessonImages(opts: {
   });
 
   const imageJobs = await Job.insertMany(
-    entries.map((entry) => ({
-      kind: 'image' as const,
-      lesson_id,
-      day,
-      target_lang,
-      version,
-      status: 'queued' as const,
-      depends_on: [specsJob._id],
-      input: {
-        key: entry.key,
-        item_id: entry.itemId ?? null,
-        manifest_source: entry.source,
-        aspect: entry.aspect,
-        force,
-      } satisfies ImageJobInput,
-    })),
+    await Promise.all(
+      entries.map(async (entry) => {
+        let quality = qualityForImageType(
+          entry.source === 'word' || entry.aspect === '1:1' ? 'object' : 'scene',
+        );
+        try {
+          const resolved = await resolveImageScene({
+            day,
+            key: entry.key,
+            itemId: entry.itemId,
+            targetLang: target_lang,
+          });
+          if (resolved.kind) {
+            quality = qualityForImageType(resolved.kind);
+          }
+        } catch {
+          // keep heuristic
+        }
+        return {
+          kind: 'image' as const,
+          lesson_id,
+          day,
+          target_lang,
+          version,
+          status: 'queued' as const,
+          depends_on: [specsJob._id],
+          input: {
+            key: entry.key,
+            item_id: entry.itemId ?? null,
+            manifest_source: entry.source,
+            aspect: entry.aspect,
+            force,
+            quality,
+          } satisfies ImageJobInput,
+        };
+      }),
+    ),
   );
 
   const jobIds = [String(specsJob._id), ...imageJobs.map((j) => String(j._id))];
@@ -289,5 +380,9 @@ export async function enqueueLessonImages(opts: {
     imageSpecsJobId: String(specsJob._id),
     jobIds,
     keys,
+    reused,
+    blocked,
+    generated_planned: entries.length,
+    capped: usedToday + entries.length > limit,
   };
 }

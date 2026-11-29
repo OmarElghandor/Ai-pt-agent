@@ -174,6 +174,7 @@ core_items: ${coreIds}
 core_items_tl: ${coreTl}
 core_items_source: ${brief.core_items_source}
 recycle_ids: ${recycle}
+recycle_note: story/dialogue/context on lesson days; day questions test core_items (+ real-world) only
 no_new_items: ${brief.no_new_items ? 'yes' : 'no'}
 planned_presets: ${presets}
 chat_character: ${brief.chat_character}

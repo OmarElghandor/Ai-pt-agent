@@ -203,16 +203,47 @@ export async function buildCustomDeckSession(opts: {
   const ordered = [...due, ...newIds.filter((id) => !due.includes(id))];
   const faces = await hydrateCustomFaces(ordered);
 
+  // Overlay deck-authored examples (work deck keeps JSON examples on core matches).
+  if (parsed.kind === 'official') {
+    const deckDoc = await V2OfficialDeckModel().findById(parsed.id).lean();
+    const deckItems = Array.isArray(deckDoc?.items) ? deckDoc!.items : [];
+    for (const entry of deckItems) {
+      const id = String(
+        (entry as { item_id?: string }).item_id ?? '',
+      );
+      if (!id || !faces.has(id)) continue;
+      const example_tl =
+        typeof (entry as { example_tl?: unknown }).example_tl === 'string'
+          ? String((entry as { example_tl: string }).example_tl).trim()
+          : '';
+      const example_ar =
+        typeof (entry as { example_ar?: unknown }).example_ar === 'string'
+          ? String((entry as { example_ar: string }).example_ar).trim()
+          : '';
+      if (!example_tl) continue;
+      const face = faces.get(id)!;
+      if (!face.example) {
+        face.example = example_tl;
+        face.hint_tl = face.hint_tl || example_tl;
+      }
+      if (!face.example_ar && example_ar) {
+        face.example_ar = example_ar;
+      }
+    }
+  }
+
+  const playable = ordered.filter((item_id) => faces.has(item_id));
+
   return {
     deck_id: `${parsed.kind}:${parsed.id}`,
     deck_kind: parsed.kind,
     title_tl,
     title_ar,
     local_date: opts.local_date,
-    cards: ordered.map((item_id) => ({
+    cards: playable.map((item_id) => ({
       item_id,
-      kind: due.includes(item_id) ? 'due' : 'new',
-      face: faces.get(item_id) ?? null,
+      kind: due.includes(item_id) ? ('due' as const) : ('new' as const),
+      face: faces.get(item_id)!,
     })),
     ratings_for_streak_threshold: 10,
   };
@@ -324,6 +355,7 @@ export async function buildSituationDeckSession(opts: {
 
   const ordered = [...due, ...newIds.filter((id) => !due.includes(id))];
   const faces = await hydrateCardFaces(ordered, 999);
+  const playable = ordered.filter((item_id) => faces.has(item_id));
 
   return {
     deck_id: opts.deckId,
@@ -331,10 +363,10 @@ export async function buildSituationDeckSession(opts: {
     title_tl: plan.title_tl,
     title_ar: plan.title_ar,
     local_date: opts.local_date,
-    cards: ordered.map((item_id) => ({
+    cards: playable.map((item_id) => ({
       item_id,
-      kind: due.includes(item_id) ? 'due' : 'new',
-      face: faces.get(item_id) ?? null,
+      kind: due.includes(item_id) ? ('due' as const) : ('new' as const),
+      face: faces.get(item_id)!,
     })),
     ratings_for_streak_threshold: 10,
   };

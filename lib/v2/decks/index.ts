@@ -43,6 +43,7 @@ export {
 export {
   listPublicLearnerDecks,
   listOfficialThemeDecks,
+  listOfficialDecksByTab,
   addDeckToUser,
   removeDeckFromUser,
 } from './public';
@@ -51,6 +52,18 @@ export {
   createOfficialDraftFromCustom,
   publishOfficialDeck,
 } from './promote';
+export {
+  WORK_DECK_KEY,
+  WORK_DECK_TAB,
+  findExactOfficialItemId,
+  findNearMatches,
+  officialDeckAppearsInTopics,
+  computeDeckDiff,
+  importWorkDeck,
+  loadWorkDeckFile,
+  parseWorkDeckJson,
+  formatImportSummary,
+} from './importWorkDeck';
 export {
   imageKeyForConcept,
   buildCustomDeckImageSpec,

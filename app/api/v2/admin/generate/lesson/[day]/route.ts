@@ -4,14 +4,16 @@ import {
   enqueueGenerateLesson,
   runWorkerUntilIdle,
 } from '@/lib/v2/generation/jobs';
+import { LESSON_TEXT_KINDS } from '@/lib/v2/generation/prepare/lessonDag';
 import { mongoConfigured } from '@/lib/mongo';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
 
 /**
- * Enqueue lesson-generation DAG and drain ready jobs after the response
- * (via next/server `after`). Client polls GET …/generation for graph progress.
+ * Enqueue lesson-generation DAG and drain ready **text** jobs after the response
+ * (via next/server `after`). Images stay queued for the admin images button.
+ * Client polls GET …/generation for graph progress.
  */
 export async function POST(
   _req: Request,
@@ -37,10 +39,17 @@ export async function POST(
     after(async () => {
       try {
         // Leave headroom under maxDuration=300s for the drain loop.
+        // Scope to this day×version text DAG only — never claim image jobs.
         const n = await runWorkerUntilIdle(workerId, {
           maxEmptyRounds: 3,
           idleMs: 2000,
           deadlineMs: 280_000,
+          filter: {
+            day: enqueued.day,
+            version: enqueued.version,
+            targetLang: enqueued.target_lang,
+            kinds: LESSON_TEXT_KINDS,
+          },
         });
         console.info(
           '[v2-admin generate] drain done',

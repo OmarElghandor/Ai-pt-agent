@@ -36,6 +36,10 @@ export async function callTutorModel(opts: {
   emit: (event: ConvoTurnStreamEvent) => void;
   allowFormal?: boolean;
   fallbackAsk?: { tl: string; ar: string } | null;
+  /** Learner text for echo check (3+ word exact copy). */
+  learnerAnswer?: string;
+  /** reaction (default) vs free talk. */
+  parseMode?: 'reaction' | 'talk';
 }): Promise<CallTutorModelResult> {
   const { model, system, prompt, emit } = opts;
   const maxTokens = 220;
@@ -60,9 +64,15 @@ export async function callTutorModel(opts: {
     onChunk,
   });
 
-  let parsed: ParseTutorSegmentsResult = parseTutorSegments(result.text, {
+  const parseOpts = {
     allowFormal: opts.allowFormal,
-  });
+    learnerAnswer: opts.learnerAnswer,
+    mode: opts.parseMode ?? ('reaction' as const),
+  };
+  let parsed: ParseTutorSegmentsResult = parseTutorSegments(
+    result.text,
+    parseOpts,
+  );
 
   if (parsed.decision === 'regenerate' && parsed.regenerateReason) {
     emit({ type: 'reaction_reset', text: '' });
@@ -75,9 +85,7 @@ export async function callTutorModel(opts: {
       regenerateReason: parsed.regenerateReason,
       onChunk,
     });
-    parsed = parseTutorSegments(result.text, {
-      allowFormal: opts.allowFormal,
-    });
+    parsed = parseTutorSegments(result.text, parseOpts);
     if (parsed.decision === 'regenerate') {
       emit({ type: 'reaction_reset', text: '' });
       const ask = opts.fallbackAsk;

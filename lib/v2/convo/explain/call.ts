@@ -1,5 +1,5 @@
 import { generateText } from 'ai';
-import { getExplainModel } from '@/lib/model';
+import { ANTHROPIC_NO_THINKING, getExplainModel } from '@/lib/model';
 import type { ExplainCaller, ExplainCallerInput, ExplainModelRaw } from './types';
 
 const SYSTEM = `You explain European Portuguese (pt-PT) to Egyptian Arabic learners.
@@ -44,7 +44,8 @@ export async function liveExplainCaller(
     model: getExplainModel(),
     system: SYSTEM,
     prompt,
-    maxOutputTokens: 700,
+    maxOutputTokens: 1200,
+    providerOptions: ANTHROPIC_NO_THINKING,
   });
   return parseJsonObject(result.text);
 }

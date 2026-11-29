@@ -9,6 +9,8 @@ const EXTRA_BRAZILIAN = [
   'banheiro',
   'café da manhã',
   'cafe da manha',
+  'bacana',
+  'que bacana',
 ];
 
 const ENGLISH_WORDS = [

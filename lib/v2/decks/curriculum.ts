@@ -10,7 +10,11 @@ import {
   type SeedVerb,
 } from '@/lib/v2/content/conjugations/resolve';
 import { verbClass, type VerbClass } from '@/lib/v2/content/conjugations/regular';
-import { V2ItemStateModel, V2LessonModel } from '@/lib/v2/mongo/models';
+import {
+  V2ItemStateModel,
+  V2LessonModel,
+  V2OfficialDeckModel,
+} from '@/lib/v2/mongo/models';
 import type { ItemState } from '@/lib/v2/progress';
 import { loadWeakItemIds } from '@/lib/v2/progress/weakItems';
 import { itemTargetText } from '@/lib/v2/render/speechTarget';
@@ -18,6 +22,11 @@ import {
   loadAllReadyBanks,
   getSituationCardItems,
 } from '@/lib/v2/decks/situationBank';
+import {
+  findCoreItemById,
+  type CoreItem,
+} from '@/lib/v2/generation/lesson/coreItems';
+import { readyMap } from '@/lib/v2/images/rehydrate';
 
 export type PlanDay = {
   day: number;
@@ -612,6 +621,48 @@ const PERSON_ROWS: { person: 'eu' | 'tu' | 'ele' | 'nos' | 'eles'; label_tl: str
     { person: 'eles', label_tl: 'eles / elas / vocês', label_ar: 'هم / هن / أنتم' },
   ];
 
+/** Denormalized lesson/custom image URL, or an absolute media.image fallback. */
+export function itemImageUrl(item: Item): string | undefined {
+  const any = item as {
+    image?: { url?: string };
+    media?: { image?: string };
+  };
+  const fromLink = any.image?.url?.trim();
+  if (fromLink) return fromLink;
+  const media = any.media?.image?.trim();
+  if (
+    media &&
+    (media.startsWith('http://') ||
+      media.startsWith('https://') ||
+      media.startsWith('/'))
+  ) {
+    return media;
+  }
+  return undefined;
+}
+
+/** Candidate v2_images keys for a lesson item (same order as rehydrateLessonImages). */
+function itemImageKeys(item: Item): string[] {
+  const any = item as {
+    id: string;
+    image?: { key?: string };
+    media?: { image?: string };
+  };
+  const keys: string[] = [];
+  if (any.image?.key) keys.push(any.image.key);
+  const media = any.media?.image?.trim();
+  if (
+    media &&
+    !media.startsWith('http://') &&
+    !media.startsWith('https://') &&
+    !media.startsWith('/')
+  ) {
+    keys.push(media);
+  }
+  keys.push(any.id);
+  return keys;
+}
+
 export function cardFaceFromItem(
   item: Item,
   itemsById?: Map<string, Item>,
@@ -619,6 +670,8 @@ export function cardFaceFromItem(
   if (!isFlashcardItem(item) && !item.id.startsWith('verb.')) {
     if (item.type !== 'word' && item.type !== 'phrase') return null;
   }
+
+  const image_url = itemImageUrl(item);
 
   if (item.id.startsWith('verb.') && !item.id.includes(':')) {
     const lemma =
@@ -647,6 +700,7 @@ export function cardFaceFromItem(
       example: exampleTl,
       example_ar: exampleAr,
       hint_tl: exampleTl,
+      image_url,
       lemma,
       verbClass: cls,
       conjugation,
@@ -667,6 +721,7 @@ export function cardFaceFromItem(
       example: exampleTl,
       example_ar: exampleAr,
       hint_tl: exampleTl,
+      image_url,
     };
   }
 
@@ -682,6 +737,7 @@ export function cardFaceFromItem(
       role: item.role === 'heard' ? 'heard' : 'said',
       variation_tl: item.tl_f,
       replies_to_tl: reply,
+      image_url,
     };
   }
 
@@ -717,6 +773,72 @@ async function fillFacesFromAnyLesson(
   }
 }
 
+function genderFromArticleTl(tl: string): 'm' | 'f' | 'n' {
+  const head = tl.trim().toLowerCase().split(/\s+/)[0] ?? '';
+  if (head === 'a' || head === 'as') return 'f';
+  if (head === 'o' || head === 'os') return 'm';
+  return 'n';
+}
+
+/** Minimal Item from approved core-items when no lesson/bank row exists yet. */
+export function itemFromCoreItem(core: CoreItem): Item | null {
+  if (core.kind === 'verb' || core.id.startsWith('verb.')) {
+    const lemma =
+      core.id.startsWith('verb.') && !core.id.includes(':')
+        ? core.id.slice('verb.'.length)
+        : core.tl.trim().split(/\s+/)[0] ?? core.tl;
+    return {
+      type: 'word',
+      id: core.id.startsWith('verb.') ? core.id : `verb.${lemma}`,
+      tl: core.tl,
+      lemma,
+      ar: core.eg,
+    } as Item;
+  }
+  if (core.kind === 'word') {
+    const row: Extract<Item, { type: 'word' }> = {
+      type: 'word',
+      id: core.id,
+      tl: core.tl,
+      gender: genderFromArticleTl(core.tl),
+      ar: core.eg,
+    };
+    if (typeof core.plural_tl === 'string' && core.plural_tl.trim()) {
+      return { ...row, plural_tl: core.plural_tl } as Item;
+    }
+    return row;
+  }
+  if (core.kind === 'phrase') {
+    const token =
+      core.tl.replace(/[…!.?]+$/g, '').trim().split(/\s+/)[0] ?? core.tl;
+    return {
+      type: 'phrase',
+      id: core.id,
+      tl: core.tl,
+      tl_f: core.tl_f,
+      ar: core.eg,
+      context_eg: core.context_eg?.trim() || core.eg,
+      cloze: token,
+      role: core.role === 'heard' ? 'heard' : 'said',
+      replies_to: core.replies_to,
+    } as Item;
+  }
+  return null;
+}
+
+function fillFacesFromCoreItems(
+  byId: Map<string, Item>,
+  itemIds: string[],
+) {
+  for (const id of itemIds) {
+    if (byId.has(id)) continue;
+    const core = findCoreItemById(id);
+    if (!core) continue;
+    const item = itemFromCoreItem(core);
+    if (item) byId.set(id, item);
+  }
+}
+
 export async function hydrateCardFaces(
   itemIds: string[],
   currentDay: number,
@@ -739,6 +861,7 @@ export async function hydrateCardFaces(
       } as Item);
     }
   }
+  fillFacesFromCoreItems(byId, itemIds);
 
   const out = new Map<string, CardFacePayload>();
   for (const id of itemIds) {
@@ -747,5 +870,103 @@ export async function hydrateCardFaces(
     const face = cardFaceFromItem(item, byId);
     if (face) out.set(id, face);
   }
+
+  // Packs that never got denormalized still have ready rows in v2_images.
+  await fillMissingFaceImages(out, byId);
+  // Work / official decks keep authored example_tl on their item list (20).
+  await fillMissingExamplesFromOfficialDecks(out);
+
   return out;
+}
+
+/**
+ * When a core/lesson verb has no example, reuse the sentence authored on an
+ * official deck row that points at the same item id (e.g. work deck).
+ */
+export async function fillMissingExamplesFromOfficialDecks(
+  faces: Map<string, CardFacePayload>,
+): Promise<void> {
+  if (!mongoConfigured()) return;
+  const needing = [...faces.entries()]
+    .filter(([, face]) => !face.example?.trim())
+    .map(([id]) => id);
+  if (!needing.length) return;
+
+  await connectMongo();
+  const docs = await V2OfficialDeckModel()
+    .find({
+      status: 'published',
+      'items.item_id': { $in: needing },
+    })
+    .select({ items: 1 })
+    .lean();
+
+  const byItem = new Map<string, { example_tl: string; example_ar?: string }>();
+  for (const doc of docs) {
+    for (const entry of doc.items ?? []) {
+      const id = String(
+        (entry as { item_id?: string }).item_id ?? '',
+      );
+      if (!id || byItem.has(id)) continue;
+      const example_tl =
+        typeof (entry as { example_tl?: unknown }).example_tl === 'string'
+          ? String((entry as { example_tl: string }).example_tl).trim()
+          : '';
+      if (!example_tl) continue;
+      const example_ar =
+        typeof (entry as { example_ar?: unknown }).example_ar === 'string'
+          ? String((entry as { example_ar: string }).example_ar).trim()
+          : '';
+      byItem.set(id, {
+        example_tl,
+        example_ar: example_ar || undefined,
+      });
+    }
+  }
+
+  for (const id of needing) {
+    const ex = byItem.get(id);
+    const face = faces.get(id);
+    if (!ex || !face) continue;
+    faces.set(id, {
+      ...face,
+      example: ex.example_tl,
+      example_ar: face.example_ar || ex.example_ar,
+      hint_tl: face.hint_tl || ex.example_tl,
+    });
+  }
+}
+
+/**
+ * For faces still missing image_url, look up ready/flagged v2_images by
+ * image.key → media.image → item.id (same candidate order as lesson rehydrate).
+ */
+async function fillMissingFaceImages(
+  faces: Map<string, CardFacePayload>,
+  byId: Map<string, Item>,
+): Promise<void> {
+  if (!mongoConfigured()) return;
+  const needing: { id: string; keys: string[] }[] = [];
+  for (const [id, face] of faces) {
+    if (face.image_url) continue;
+    const item = byId.get(id);
+    if (!item) continue;
+    needing.push({ id, keys: itemImageKeys(item) });
+  }
+  if (!needing.length) return;
+
+  const map = await readyMap(needing.flatMap((n) => n.keys));
+  if (!map.size) return;
+
+  for (const { id, keys } of needing) {
+    const face = faces.get(id);
+    if (!face || face.image_url) continue;
+    for (const k of keys) {
+      const link = map.get(k);
+      if (link?.url) {
+        faces.set(id, { ...face, image_url: link.url });
+        break;
+      }
+    }
+  }
 }

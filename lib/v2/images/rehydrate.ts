@@ -14,7 +14,8 @@ function storyUsedById(storyId: string, version: number): string {
   return `story:${storyId}.v${version}`;
 }
 
-async function readyMap(keys: string[]): Promise<Map<string, ImageLink>> {
+/** Ready/flagged image links by key (shared by lesson rehydrate + card faces). */
+export async function readyMap(keys: string[]): Promise<Map<string, ImageLink>> {
   const unique = [...new Set(keys.filter(Boolean))];
   if (!unique.length) return new Map();
   await connectMongo();

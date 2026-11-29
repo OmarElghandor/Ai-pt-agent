@@ -1,5 +1,6 @@
 import { streamText } from 'ai';
 import {
+  ANTHROPIC_NO_THINKING,
   getChatModel,
   getConvoModel,
   parseConvoModelSpec,
@@ -47,6 +48,9 @@ export function createLiveConvoStreamModel(opts?: {
         prompt: withRegen(input.prompt, input.regenerateReason),
         ...(useTemperature ? { temperature: 0.4 } : {}),
         maxOutputTokens: input.maxTokens ?? (opts?.sceneMode ? 80 : 48),
+        ...(spec.provider === 'anthropic'
+          ? { providerOptions: ANTHROPIC_NO_THINKING }
+          : {}),
       });
 
       for await (const chunk of result.textStream) {

@@ -114,8 +114,11 @@ export function BackFace({
     }
   }
 
-  const showWordBlock =
-    face.kind === 'word' && Boolean(face.plural || face.example);
+  const showWordMeta =
+    face.kind === 'word' && Boolean(face.plural);
+  const showExample =
+    Boolean(face.example) &&
+    (face.kind === 'word' || face.kind === 'verb');
 
   return (
     <div className="flex h-auto flex-col gap-4">
@@ -161,7 +164,7 @@ export function BackFace({
         />
       ) : null}
 
-      {showWordBlock ? (
+      {showWordMeta || showExample ? (
         <div className="flex flex-col gap-3">
           {face.plural ? (
             <p className="font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink">
@@ -175,10 +178,10 @@ export function BackFace({
               </span>
             </p>
           ) : null}
-          {face.example ? (
+          {showExample ? (
             <div className="flex flex-col gap-1">
               <div className="flex items-center gap-2" dir="ltr">
-                <AudioButton text={face.example} label={`نطق ${face.example}`} />
+                <AudioButton text={face.example!} label={`نطق ${face.example}`} />
                 <p
                   className="min-w-0 font-[family-name:var(--font-v2-target)] text-sm text-v2-ink"
                   style={{ unicodeBidi: 'isolate' }}

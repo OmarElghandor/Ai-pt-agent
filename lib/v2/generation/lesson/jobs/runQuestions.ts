@@ -1077,7 +1077,7 @@ export async function runQuestionsJob(opts: {
   );
   const systemModules = [
     { name: 'core', version: '1' },
-    { name: 'questions', version: '2' },
+    { name: 'questions', version: '3' },
   ];
   const emptyTiming = {
     label: 'questions:day',
@@ -1120,10 +1120,32 @@ export async function runQuestionsJob(opts: {
     use: s.use,
   }));
 
+  const coreDigestIds = new Set(coreItemIds);
+  const recycleDigestIds = new Set(opts.brief.recycle_ids);
+  const digestRole = (id: string, existing?: string): string => {
+    if (existing === 'rw' || id.startsWith('phrase.rw.')) return 'rw';
+    if (existing === 'core' || existing === 'recycle') return existing;
+    if (coreDigestIds.has(id)) return 'core';
+    if (recycleDigestIds.has(id)) return 'recycle';
+    return existing ?? 'known';
+  };
+  const digestRows = (
+    opts.itemDigest ??
+    bank.map((i) => ({
+      id: i.id,
+      type: i.type,
+      tl: 'tl' in i && typeof i.tl === 'string' ? i.tl : '',
+    }))
+  ).map((row) => ({
+    ...row,
+    role: digestRole(row.id, row.role),
+  }));
+
   const user = `STAGE: DAY QUESTIONS (slot fill)
 Return { "fills": [...] } via submit_questions — one fill per slot_id.
 Each fill: slot_id, prompt_eg (Egyptian situation), optional rubric_eg, optional accepted_extra[].
 Do not change type/tests. Do not write options, answer, tiles, audio_ref.
+ITEM_DIGEST role=core|rw are answer targets; role=recycle is context only.
 
 SLOTS:
 ${JSON.stringify(slotsJson, null, 2)}
@@ -1131,12 +1153,7 @@ ${JSON.stringify(slotsJson, null, 2)}
 ITEM_DIGEST:
 ${JSON.stringify(
   [
-    ...(opts.itemDigest ??
-      bank.map((i) => ({
-        id: i.id,
-        type: i.type,
-        tl: 'tl' in i && typeof i.tl === 'string' ? i.tl : '',
-      }))),
+    ...digestRows,
     ...(rwHide
       ? []
       : rw!.phrases.map((p) => ({

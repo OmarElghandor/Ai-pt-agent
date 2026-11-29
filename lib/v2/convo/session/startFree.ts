@@ -234,6 +234,24 @@ export async function startFreeConvoSession(
     await ensureLessonDayGoalBank({ day: requestedDay });
   }
 
+  // Scene-script authored banks → planner for tutor (not Inês cast).
+  let tutorBank: import('@/lib/v2/convo/goals').ConvoGoalBank | null | undefined;
+  if (!isScene && !requestedDay) {
+    const { loadAuthoredTopicBank } = await import(
+      '@/lib/v2/convo/goals/loadTopicBank'
+    );
+    const { isSceneScriptBank, resolveTutorGoalBank } = await import(
+      '@/lib/v2/convo/tutor/bankForTutor'
+    );
+    const authored = loadAuthoredTopicBank(topic.id);
+    if (authored && isSceneScriptBank(authored)) {
+      tutorBank = await resolveTutorGoalBank({
+        topicId: topic.id,
+        topicLabel: topic.title_tl,
+      });
+    }
+  }
+
   const id = opts.newId?.() ?? randomUUID();
   let suggestedWords = opts.suggestedWords;
   if (
@@ -251,6 +269,7 @@ export async function startFreeConvoSession(
     lessonDay: opts.lessonDay,
     learnerLevel: opts.learnerLevel,
     ...(suggestedWords ? { suggestedWords } : {}),
+    ...(tutorBank !== undefined ? { goalBank: tutorBank } : {}),
   });
   const opening = buildFreeOpeningBubbles(topic, {
     learnerName,

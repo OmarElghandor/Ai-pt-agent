@@ -40,6 +40,10 @@ export async function POST(
           maxEmptyRounds: 3,
           idleMs: 2000,
           deadlineMs: 280_000,
+          filter: {
+            day: enqueued.day,
+            version: enqueued.version,
+          },
         });
         console.info(
           '[v2-admin generate story] drain done',

@@ -29,12 +29,23 @@ export async function POST(
     }
 
     const workerId = `admin-rerun-${process.pid}-${Date.now().toString(36)}`;
+    const isImage = job.kind === 'image' || job.kind === 'image_specs';
     after(async () => {
       try {
         const n = await runWorkerUntilIdle(workerId, {
           maxEmptyRounds: 3,
           idleMs: 2000,
           deadlineMs: 280_000,
+          filter: isImage
+            ? {
+                day: job.day,
+                kinds: ['image_specs', 'image'],
+              }
+            : {
+                day: job.day,
+                version: job.version,
+                targetLang: job.target_lang,
+              },
         });
         console.info('[v2-admin rerun] drain done', jobId, `processed=${n}`);
       } catch (err) {

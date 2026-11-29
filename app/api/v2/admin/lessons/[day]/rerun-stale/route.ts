@@ -50,6 +50,7 @@ export async function POST(
           maxEmptyRounds: 3,
           idleMs: 2000,
           deadlineMs: 280_000,
+          filter: { day, version: v },
         });
         console.info(
           '[v2-admin rerun-stale] drain done',

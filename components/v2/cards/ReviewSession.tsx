@@ -152,8 +152,9 @@ export function ReviewSession({
       try {
         const session = await loadDeckSession();
         if (cancelled) return;
-        setCustomSession(session);
-        if (session.cards.length === 0) setCustomDone(true);
+        const cards = session.cards.filter((row) => Boolean(row.face));
+        setCustomSession({ ...session, cards });
+        if (cards.length === 0) setCustomDone(true);
       } catch {
         if (!cancelled) setError('failed');
       }
@@ -194,6 +195,8 @@ export function ReviewSession({
 
   const pool = (data?.cards ?? []).filter((row) => {
     if (itemId) return row.item_id === itemId;
+    // Skip unhydratable rows so a null face never blocks the session.
+    if (!row.face) return false;
     if (deckId && !customMode) return deckIds?.has(row.item_id) ?? false;
     return true;
   });
@@ -223,14 +226,15 @@ export function ReviewSession({
   const fullDone =
     !customMode &&
     data != null &&
-    data.cards.length > 0 &&
-    (data.status === 'done' || data.cards.every((c) => c.rating));
+    (data.status === 'done' ||
+      (pool.length > 0 && pool.every((c) => c.rating)) ||
+      (data.cards.length > 0 && pool.length === 0 && !itemId));
   const deckMiss =
     !customMode &&
     Boolean(deckId) &&
     deckIds != null &&
     data != null &&
-    !data.cards.some((c) => deckIds.has(c.item_id));
+    !data.cards.some((c) => deckIds.has(c.item_id) && Boolean(c.face));
 
   useEffect(() => {
     if (face !== 'back' || !activeFace?.tl || !playId) return;
@@ -317,12 +321,14 @@ export function ReviewSession({
       const cards = cur.cards.map((row) =>
         row.item_id === itemIdRated ? { ...row, rating } : row,
       );
-      const rated = cards.filter((c) => c.rating).length;
-      const allRated = cards.length > 0 && cards.every((c) => c.rating);
+      const playable = cards.filter((c) => Boolean(c.face));
+      const rated = playable.filter((c) => c.rating).length;
+      const allRated =
+        playable.length > 0 && playable.every((c) => c.rating);
       return {
         ...cur,
         cards,
-        progress: { ...cur.progress, rated },
+        progress: { rated, total: playable.length },
         status: allRated ? 'done' : cur.status,
       };
     });
@@ -362,11 +368,12 @@ export function ReviewSession({
           const cards = cur.cards.map((row) =>
             row.item_id === itemIdRated ? { ...row, rating: null } : row,
           );
-          const rated = cards.filter((c) => c.rating).length;
+          const playable = cards.filter((c) => Boolean(c.face));
+          const rated = playable.filter((c) => c.rating).length;
           return {
             ...cur,
             cards,
-            progress: { ...cur.progress, rated },
+            progress: { rated, total: playable.length },
             status: 'open',
           };
         });

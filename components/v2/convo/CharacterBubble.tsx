@@ -151,10 +151,12 @@ export function CharacterBubble({
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const activeSegments =
-    segments?.filter((s) => s.text.trim()).map((s) => ({
-      type: s.type,
-      text: s.text.trim(),
-    })) ?? [];
+    segments
+      ?.filter((s) => s.text.trim().length > 0)
+      .map((s) => ({
+        type: s.type,
+        text: s.text.trim(),
+      })) ?? [];
   const hasSegments = activeSegments.length > 0;
   const ptText = hasSegments
     ? activeSegments

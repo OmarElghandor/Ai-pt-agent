@@ -11,6 +11,7 @@ import {
   enqueueQuestionsRegen,
   enqueueStoryRegen,
   expandPageJobs,
+  IMAGE_JOB_KINDS,
   linkStoryIntoLesson,
   hashAssembleJob,
   hashContinuityJob,
@@ -242,10 +243,17 @@ export async function enqueueAndStartGenerateLesson(opts: {
 }): Promise<EnqueueResult> {
   const enqueued = await enqueueGenerateLesson(opts);
   const workerId = `admin-${process.pid}-${Date.now().toString(36)}`;
+  const { LESSON_TEXT_KINDS } = await import('./prepare/lessonDag');
   void runWorkerUntilIdle(workerId, {
     maxEmptyRounds: 3,
     idleMs: 2000,
     deadlineMs: 280_000,
+    filter: {
+      day: enqueued.day,
+      version: enqueued.version,
+      targetLang: enqueued.target_lang,
+      kinds: LESSON_TEXT_KINDS,
+    },
   }).catch((err) => {
     console.error(
       '[v2-gen] inline worker failed',
@@ -2240,14 +2248,24 @@ export async function claimJobById(
 ): Promise<JobView | null> {
   await connectMongo();
   const lease = new Date(Date.now() + LEASE_MS);
+  const now = new Date();
   const updated = await V2JobModel().findOneAndUpdate(
-    { _id: jobId, status: 'queued' },
+    {
+      _id: jobId,
+      status: 'queued',
+      $or: [
+        { not_before: { $exists: false } },
+        { not_before: null },
+        { not_before: { $lte: now } },
+      ],
+    },
     {
       $set: {
         status: 'running',
         worker_id: workerId,
         lease_expires_at: lease,
       },
+      $unset: { not_before: 1 },
     },
     { returnDocument: 'after' },
   );
@@ -2330,6 +2348,7 @@ export {
   enqueueStoryRegen,
   printTimingTable,
   claimReadyJobs,
+  IMAGE_JOB_KINDS,
 };
 export type { JobView } from './lesson/graph';
 export type { LessonPack } from '@/lib/v2/content/lesson';

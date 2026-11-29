@@ -16,6 +16,8 @@ import {
   specWithoutKey,
   type ImageJobInput,
 } from '@/lib/v2/images';
+import { resolveLockSkip } from '@/lib/v2/images/lockSkip';
+import { qualityForImageType } from '@/lib/v2/images/qualityTiers';
 import { V2ImageModel } from '@/lib/v2/mongo/models';
 
 function usedByFor(
@@ -144,45 +146,47 @@ export async function processImageJob(job: JobView): Promise<void> {
       const ratio: '1:1' | '4:3' =
         source === 'micro' ? '4:3' : '1:1';
       const quality =
-        input.quality ?? (source === 'micro' ? 'medium' : 'low');
+        input.quality ??
+        (source === 'micro'
+          ? 'medium'
+          : qualityForImageType(spec.type));
       let result = await generateContentImage({
         key,
         spec,
         usedBy,
         force,
         quality,
+        model: input.model,
         ratio,
       });
       if (result.skipped) {
-        await V2ImageModel().updateOne(
-          { key, status: { $in: ['generating', 'queued'] } },
-          {
-            $set: { status: 'failed', reason: 'reclaimed after lock skip' },
-            $unset: { generating_started_at: 1 },
-          },
-        );
-        result = await generateContentImage({
+        const resolved = await resolveLockSkip({
           key,
-          spec,
-          usedBy,
-          force: true,
-          quality,
-          ratio,
-        });
-      }
-      if (result.skipped) {
-        await finishJobSkipped({
           jobId: job.id,
-          reason: result.reason ?? 'lock skip',
-          output: {
-            key,
-            status: result.doc.status,
-            reason: result.reason ?? result.doc.reason,
-            skipped: true,
-            source,
-          },
+          skipped: result,
         });
-        return;
+        if (resolved.action === 'requeue') {
+          console.info(
+            `[v2-gen:image] requeue key=${key} delay=${resolved.delayMs}ms (lock)`,
+          );
+          return;
+        }
+        if (resolved.action === 'reuse') {
+          result = resolved.result;
+        } else {
+          await finishJobSkipped({
+            jobId: job.id,
+            reason: result.reason ?? 'lock skip',
+            output: {
+              key,
+              status: result.doc.status,
+              reason: result.reason ?? result.doc.reason,
+              skipped: true,
+              source,
+            },
+          });
+          return;
+        }
       }
       const status = result.doc.status;
       if (status === 'blocked' || status === 'failed') {
@@ -324,47 +328,44 @@ export async function processImageJob(job: JobView): Promise<void> {
       spec,
       usedBy,
       force,
+      model: input.model,
+      quality: input.quality ?? qualityForImageType(spec.type),
       scenePrompt,
       promptSource,
       ratio: resolved.ratio ?? input.aspect ?? undefined,
     });
 
-    // Lock contention: unlock and retry once with force.
     if (result.skipped) {
-      await V2ImageModel().updateOne(
-        { key, status: { $in: ['generating', 'queued'] } },
-        {
-          $set: { status: 'failed', reason: 'reclaimed after lock skip' },
-          $unset: { generating_started_at: 1 },
-        },
-      );
-      result = await generateContentImage({
+      const resolvedSkip = await resolveLockSkip({
         key,
-        spec,
-        usedBy,
-        force: true,
-        scenePrompt,
-        promptSource,
-        ratio: resolved.ratio ?? input.aspect ?? undefined,
-      });
-    }
-
-    if (result.skipped) {
-      const reason = result.reason ?? result.doc.reason ?? 'lock skip';
-      console.info(
-        `[v2-gen:image] skip key=${key} status=${result.doc.status} reason=${reason}`,
-      );
-      await finishJobSkipped({
         jobId: job.id,
-        reason: result.reason ?? 'lock skip',
-        output: {
-          key,
-          status: result.doc.status,
-          reason,
-          skipped: true,
-        },
+        skipped: result,
       });
-      return;
+      if (resolvedSkip.action === 'requeue') {
+        console.info(
+          `[v2-gen:image] requeue key=${key} delay=${resolvedSkip.delayMs}ms (lock)`,
+        );
+        return;
+      }
+      if (resolvedSkip.action === 'reuse') {
+        result = resolvedSkip.result;
+      } else {
+        const reason = result.reason ?? result.doc.reason ?? 'lock skip';
+        console.info(
+          `[v2-gen:image] skip key=${key} status=${result.doc.status} reason=${reason}`,
+        );
+        await finishJobSkipped({
+          jobId: job.id,
+          reason: result.reason ?? 'lock skip',
+          output: {
+            key,
+            status: result.doc.status,
+            reason,
+            skipped: true,
+          },
+        });
+        return;
+      }
     }
 
     const status = result.doc.status;

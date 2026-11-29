@@ -170,6 +170,12 @@ export type ConvoSession = {
   active_thread: number;
   /** Item / rule ids explained this session (max 10, oldest dropped). */
   explained: string[];
+  /** Last explain card try — used when learner says «نجرّبها». */
+  last_explain_try?: {
+    try_eg?: string;
+    try_tl?: string;
+    sentence_tl?: string;
+  } | null;
   /** Free-talk persona (always nour for v5). */
   persona_id: string | null;
   created_at: string;

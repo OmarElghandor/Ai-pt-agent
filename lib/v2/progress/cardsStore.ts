@@ -465,6 +465,78 @@ export async function addUserCard(opts: {
   return { state, created: !existing };
 }
 
+/**
+ * Drop queue rows that cannot be shown (no face). Does not write SRS / answers.
+ * Recalculates session status so the last real card can still mark done.
+ */
+export async function pruneUnhydratableCardsFromToday(opts: {
+  user_id: string;
+  local_date: string;
+  keepItemIds: ReadonlySet<string>;
+}): Promise<CardsSession | null> {
+  if (!mongoConfigured()) return null;
+  await connectMongo();
+  const sessionDoc = await V2SessionModel()
+    .findOne({
+      user_id: opts.user_id,
+      kind: 'cards',
+      local_date: opts.local_date,
+    })
+    .lean();
+  if (!sessionDoc) return null;
+
+  const queue = (sessionDoc.queue ?? []).map((q) => ({
+    item_id: q.item_id,
+    bucket: (q.bucket as CardBucket) ?? 'recent',
+    rating: q.rating as CardsSession['queue'][0]['rating'],
+    rated_at: q.rated_at
+      ? new Date(q.rated_at).toISOString()
+      : undefined,
+  }));
+  const nextQueue = queue.filter((q) => opts.keepItemIds.has(q.item_id));
+  if (nextQueue.length === queue.length) {
+    return reopenCardsSession({
+      user_id: opts.user_id,
+      kind: 'cards',
+      local_date: opts.local_date,
+      status: sessionDoc.status === 'done' ? 'done' : 'open',
+      queue,
+      tz: String(sessionDoc.tz ?? 'UTC'),
+    });
+  }
+
+  const allRated =
+    nextQueue.length === 0 || nextQueue.every((q) => Boolean(q.rating));
+  const status = allRated ? 'done' : 'open';
+  await V2SessionModel().updateOne(
+    {
+      user_id: opts.user_id,
+      kind: 'cards',
+      local_date: opts.local_date,
+    },
+    {
+      $set: {
+        queue: nextQueue.map((q) => ({
+          item_id: q.item_id,
+          bucket: q.bucket,
+          rating: q.rating,
+          rated_at: q.rated_at ? new Date(q.rated_at) : undefined,
+        })),
+        status,
+      },
+    },
+  );
+
+  return {
+    user_id: opts.user_id,
+    kind: 'cards',
+    local_date: opts.local_date,
+    status,
+    queue: nextQueue,
+    tz: String(sessionDoc.tz ?? 'UTC'),
+  };
+}
+
 export async function reviewCard(opts: {
   user_id: string;
   item_id: string;

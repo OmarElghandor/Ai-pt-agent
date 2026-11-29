@@ -120,6 +120,8 @@ export {
   planGoalsWithChecks,
   chatFallbackBank,
   PLANNER_MIN_GOALS,
+  GOAL_BANK_CACHE_VERSION,
+  memoryCacheKey,
   type GoalGenerator,
 } from './generate';
 export {

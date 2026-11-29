@@ -15,6 +15,8 @@ export type BuildTutorPromptInput = {
   nowLine: string;
   lastExchanges: ConvoExchange[];
   learnerAnswer: string;
+  /** From v2_users.gender — EG address إنت / إنتي. */
+  learnerGender?: 'm' | 'f';
 };
 
 function threadBlock(input: BuildTutorPromptInput): string {
@@ -45,7 +47,14 @@ export function buildTutorPrompt(
   input: BuildTutorPromptInput,
 ): BuildConvoPromptResult {
   const persona = input.personaJson?.trim() || '{"note":"persona missing"}';
-  const characterText = `${persona}\n\n${TUTOR_CHARACTER_RULES}${convoPromptBudgetTestExtraText()}`;
+  const gender = input.learnerGender === 'f' ? 'f' : 'm';
+  const genderLine =
+    gender === 'f'
+      ? 'Learner gender: female. Address them in Egyptian as إنتي / feminine agreement.'
+      : 'Learner gender: male. Address them in Egyptian as إنت / masculine agreement.';
+  const nourLine =
+    'Nour (you) is female — use feminine self-forms in pt-PT (obrigada, cansada).';
+  const characterText = `${persona}\n\n${nourLine}\n${genderLine}\n\n${TUTOR_CHARACTER_RULES}${convoPromptBudgetTestExtraText()}`;
   const eventLine = input.eventLine?.trim() || 'learner replied';
   const nowLine = input.nowLine?.trim() || 'chat freely';
 
@@ -84,8 +93,9 @@ export function buildTutorPrompt(
       index: 6,
       label: 'ANSWER',
       text: [
-        'Output EG:/PT: segments, then:',
-        'AR: <MSA of the reply>',
+        'Output only a reaction: EG: (required) and optional PT: recast — max 2 segments.',
+        'Do NOT write the next teach or try question — code appends it.',
+        'Then: AR: <MSA of the reaction>',
         'GOALS: <ids or ->',
         `Learner just said: ${input.learnerAnswer.trim() || '(ready)'}`,
       ].join('\n'),

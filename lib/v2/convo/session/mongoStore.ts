@@ -66,6 +66,7 @@ type ConvoSessionDocLean = {
   threads?: ConvoSession['threads'];
   active_thread?: number;
   explained?: string[];
+  last_explain_try?: ConvoSession['last_explain_try'];
   persona_id?: string | null;
   createdAt?: Date;
   updatedAt?: Date;
@@ -129,6 +130,7 @@ function sessionFields(session: ConvoSession) {
     threads: session.threads ?? [],
     active_thread: session.active_thread ?? 0,
     explained: session.explained ?? [],
+    last_explain_try: session.last_explain_try ?? null,
     persona_id: session.persona_id ?? null,
   };
 }
@@ -158,6 +160,7 @@ function fromDoc(doc: ConvoSessionDocLean): ConvoSession {
     threads: Array.isArray(doc.threads) ? doc.threads : [],
     active_thread: doc.active_thread ?? 0,
     explained: Array.isArray(doc.explained) ? doc.explained : [],
+    last_explain_try: doc.last_explain_try ?? null,
     persona_id: doc.persona_id ?? null,
     assisted: doc.assisted ?? false,
     off_topic_streak: doc.off_topic_streak ?? 0,

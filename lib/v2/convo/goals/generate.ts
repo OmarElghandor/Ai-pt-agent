@@ -1,4 +1,6 @@
+import { generateText } from 'ai';
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
+import { ANTHROPIC_NO_THINKING, getExplainModel } from '@/lib/model';
 import { V2ConvoGoalBankModel } from '@/lib/v2/mongo/models';
 import { FREE_TALK_PERSONA_ID } from '@/lib/v2/convo/tutor/types';
 import {
@@ -19,6 +21,80 @@ export type GoalGenerator = (input: {
 
 /** Minimum goals after planner checks; below → retry then chat fallback. */
 export const PLANNER_MIN_GOALS = 4;
+
+/**
+ * Bump when planner shape / ordering rules change so old Mongo banks miss.
+ * Do not clear Mongo by hand — old docs without this version are never hit.
+ */
+export const GOAL_BANK_CACHE_VERSION = 2;
+
+const PLANNER_SYSTEM = `You plan a short European Portuguese (pt-PT) conversation practice topic for Egyptian Arabic learners.
+Return ONLY a JSON array of 4–6 goals. Each goal object:
+{"id":"slug.g1","intent_eg":"...","intent_en":"...","examples_tl":["answer1","answer2"],"keywords":["..."],"ask_tl":"...?","ask_ar":"...","help":{"frame_tl":"...","eg":"...","chips":["..."]},"teach":{"tl":"item 👉","ar":"...","meaning_eg":"item = ..."}}
+Rules:
+- pt-PT only (tu). No Brazilian. No "/".
+- Every goal needs teach (tl = the item + 👉, meaning_eg explains it), examples_tl (2–3 accepted learner answers), keywords, ask_tl (a question the learner answers using only items taught so far).
+- Order: first goals = the most basic lexical items of the topic (e.g. directions: à direita, à esquerda, em frente). Question frames like «onde fica» come later.
+- Topic-agnostic — pick natural basic-first items for whatever topic is given.`;
+
+function parseGoalsJson(text: string): ConvoGoal[] {
+  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const body = (fence?.[1] ?? text).trim();
+  const start = body.indexOf('[');
+  const end = body.lastIndexOf(']');
+  if (start < 0 || end <= start) return [];
+  try {
+    const raw = JSON.parse(body.slice(start, end + 1)) as unknown;
+    if (!Array.isArray(raw)) return [];
+    return raw as ConvoGoal[];
+  } catch {
+    return [];
+  }
+}
+
+/** Live Haiku planner (topic-agnostic). Falls back to stub if no keys. */
+export const liveGoalGenerator: GoalGenerator = async (input) => {
+  const hasKey =
+    Boolean(process.env.ANTHROPIC_API_KEY?.trim()) ||
+    Boolean(process.env.DEEPINFRA_API_KEY?.trim());
+  if (!hasKey) return stubGenerateGoals(input);
+  try {
+    const out = await generateText({
+      model: getExplainModel(),
+      system: PLANNER_SYSTEM,
+      prompt: [
+        `topic: ${input.topicLabel}`,
+        `slug: ${input.topicSlug}`,
+        `lang: ${input.targetLang}`,
+        input.retryNote ? `fix: ${input.retryNote}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n'),
+      maxOutputTokens: 2500,
+      providerOptions: ANTHROPIC_NO_THINKING,
+    });
+    const goals = parseGoalsJson(out.text);
+    if (goals.length >= PLANNER_MIN_GOALS) return goals;
+    console.warn(
+      JSON.stringify({
+        tag: 'v2_planner_fallback_stub',
+        reason: 'parse_or_count',
+        text_len: out.text.length,
+        parsed: goals.length,
+        finish: out.finishReason,
+      }),
+    );
+  } catch (err) {
+    console.warn(
+      JSON.stringify({
+        tag: 'v2_planner_fallback_stub',
+        reason: 'error',
+        message: err instanceof Error ? err.message : String(err),
+      }),
+    );
+  }
+  return stubGenerateGoals(input);
+};
 
 function slugifyTopic(raw: string): string {
   return raw
@@ -64,6 +140,8 @@ export function stubGenerateGoals(input: {
       teach_tl: `Gosto de ${label} 👉`,
       teach_ar: `بحب ${label}`,
       teach_eg: `gosto de = بحب · ${label}`,
+      ask_tl: `Gostas de ${label}?`,
+      ask_ar: `بتحب ${label}؟`,
     },
     {
       intent_en: `say why ${label} matters to them`,
@@ -75,6 +153,8 @@ export function stubGenerateGoals(input: {
       teach_tl: 'Porque é fixe 👉',
       teach_ar: 'لأنها حلوة',
       teach_eg: 'porque = لأن · é fixe = حلوة',
+      ask_tl: 'Porquê?',
+      ask_ar: 'ليه؟',
     },
     {
       intent_en: `ask the character about ${label}`,
@@ -86,6 +166,8 @@ export function stubGenerateGoals(input: {
       teach_tl: `Gostas de ${label}? 👉`,
       teach_ar: `بتحبي ${label}؟`,
       teach_eg: 'gostas de = بتحب (إنتَ)',
+      ask_tl: 'E tu?',
+      ask_ar: 'وإنتي؟',
     },
     {
       intent_en: `say how often they do something related`,
@@ -97,6 +179,8 @@ export function stubGenerateGoals(input: {
       teach_tl: 'Todos os dias 👉',
       teach_ar: 'كل يوم',
       teach_eg: 'todos os dias = كل يوم',
+      ask_tl: 'Com que frequência?',
+      ask_ar: 'كل قد إيه؟',
     },
     {
       intent_en: `say where they do something related to ${label}`,
@@ -108,6 +192,8 @@ export function stubGenerateGoals(input: {
       teach_tl: 'Em casa 👉',
       teach_ar: 'في البيت',
       teach_eg: 'em casa = في البيت',
+      ask_tl: 'Onde?',
+      ask_ar: 'فين؟',
     },
     {
       intent_en: `wrap up the ${label} chat`,
@@ -119,6 +205,8 @@ export function stubGenerateGoals(input: {
       teach_tl: 'Obrigado! 👉',
       teach_ar: 'شكراً',
       teach_eg: 'obrigado = شكراً (للراجل) · obrigada للست',
+      ask_tl: 'Tudo bem?',
+      ask_ar: 'تمام؟',
     },
   ];
   return base.map((b, i) => ({
@@ -127,6 +215,8 @@ export function stubGenerateGoals(input: {
     intent_en: b.intent_en,
     examples_tl: b.examples,
     keywords: keywordsFromExamples(b.examples),
+    ask_tl: b.ask_tl,
+    ask_ar: b.ask_ar,
     help: { frame_tl: b.frame, eg: b.eg, chips: b.chips },
     teach: {
       tl: b.teach_tl,
@@ -184,8 +274,8 @@ export async function planGoalsWithChecks(opts: {
       .join('; ');
     const second = await run(
       note
-        ? `Previous goals failed planner checks (${note}). Every goal needs teach, examples, keywords; pt-PT only; no /; verb forms of table verbs must match the verified table.`
-        : 'Need at least 4 valid goals with teach beats.',
+        ? `Previous goals failed planner checks (${note}). Every goal needs teach, ask_tl, examples_tl (2–3 accepted answers), keywords; basic lexical items first; pt-PT only; no /; verb forms of table verbs must match the verified table.`
+        : 'Need at least 4 valid goals with teach + ask_tl; basic words first.',
     );
     kept = second.kept;
     dropped = [...dropped, ...second.dropped];
@@ -204,14 +294,18 @@ export async function getCachedGoalBank(
   if (!mongoConfigured()) return null;
   await connectMongo();
   const doc = await V2ConvoGoalBankModel()
-    .findOne({ target_lang: targetLang, topic_slug: topicSlug })
+    .findOne({
+      target_lang: targetLang,
+      topic_slug: topicSlug,
+      cache_version: GOAL_BANK_CACHE_VERSION,
+    })
     .lean();
   if (!doc || !Array.isArray((doc as { goals?: unknown }).goals)) return null;
   const goals = (doc as { goals: ConvoGoal[] }).goals;
   const withTeach = ensureTeachOnGoals(goals);
   const { kept } = filterPlannerGoals(withTeach);
   if (kept.length < PLANNER_MIN_GOALS) return null;
-  const { ok } = validateGoals(kept, { requireTeach: true });
+  const { ok } = validateGoals(kept, { requireTeach: true, requireAsk: true });
   if (!ok) return null;
   return {
     source: 'generated',
@@ -233,11 +327,16 @@ export async function saveGoalBankCache(opts: {
   if (!mongoConfigured()) return;
   await connectMongo();
   await V2ConvoGoalBankModel().findOneAndUpdate(
-    { target_lang: opts.targetLang, topic_slug: opts.topicSlug },
+    {
+      target_lang: opts.targetLang,
+      topic_slug: opts.topicSlug,
+      cache_version: GOAL_BANK_CACHE_VERSION,
+    },
     {
       $set: {
         target_lang: opts.targetLang,
         topic_slug: opts.topicSlug,
+        cache_version: GOAL_BANK_CACHE_VERSION,
         goals: opts.goals,
       },
     },
@@ -258,8 +357,7 @@ export async function ensureGeneratedGoalBank(opts: {
   const cached = await getCachedGoalBank(targetLang, topicSlug);
   if (cached) return { bank: cached, fromCache: true };
 
-  const generator =
-    opts.generator ?? (async (input) => stubGenerateGoals(input));
+  const generator = opts.generator ?? liveGoalGenerator;
   const planned = await planGoalsWithChecks({
     topicSlug,
     topicLabel: opts.topicLabel,
@@ -320,7 +418,7 @@ export async function ensureGeneratedGoalBank(opts: {
 const memoryBanks = new Map<string, ConvoGoal[]>();
 
 export function memoryCacheKey(lang: string, slug: string): string {
-  return `${lang}::${slug}`;
+  return `v${GOAL_BANK_CACHE_VERSION}::${lang}::${slug}`;
 }
 
 export function resetMemoryGoalBanks(): void {
@@ -343,26 +441,40 @@ export async function ensureGeneratedGoalBankMemory(opts: {
         topic_id: topicSlug,
         goals: hit,
         suggested_words: [],
-        scene: { character_id: 'ines', time_of_day: 'morning' },
+        scene: {
+          character_id: FREE_TALK_PERSONA_ID,
+          time_of_day: 'morning',
+        },
       },
       fromCache: true,
     };
   }
-  const generator =
-    opts.generator ?? (async (input) => stubGenerateGoals(input));
+  const generator = opts.generator ?? liveGoalGenerator;
   const planned = await planGoalsWithChecks({
     topicSlug,
     topicLabel: opts.topicLabel,
     targetLang,
     generator,
   });
-  if (planned.chatFallback) {
-    return {
-      bank: chatFallbackBank(topicSlug, opts.topicLabel),
-      fromCache: false,
-    };
+  let goals = planned.goals;
+  if (planned.chatFallback || goals.length < PLANNER_MIN_GOALS) {
+    const stub = filterPlannerGoals(
+      ensureTeachOnGoals(
+        stubGenerateGoals({
+          topicSlug,
+          topicLabel: opts.topicLabel,
+        }),
+      ),
+    ).kept;
+    if (stub.length >= PLANNER_MIN_GOALS) {
+      goals = stub;
+    } else {
+      return {
+        bank: chatFallbackBank(topicSlug, opts.topicLabel),
+        fromCache: false,
+      };
+    }
   }
-  const goals = planned.goals;
   memoryBanks.set(key, goals);
   return {
     bank: {

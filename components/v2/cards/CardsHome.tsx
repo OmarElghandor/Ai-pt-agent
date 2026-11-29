@@ -30,7 +30,7 @@ type TodayRes = {
   cards: { item_id: string }[];
 };
 
-type Tab = 'situations' | 'verbs' | 'themes' | 'learners';
+type Tab = 'situations' | 'work' | 'verbs' | 'themes' | 'learners';
 
 type PublicTile = {
   id: string;
@@ -54,6 +54,7 @@ export function CardsHome({ dayOverride }: { dayOverride: number | null }) {
   const [error, setError] = useState<string | null>(null);
   const [learnerDecks, setLearnerDecks] = useState<PublicTile[]>([]);
   const [themeDecks, setThemeDecks] = useState<PublicTile[]>([]);
+  const [workDecks, setWorkDecks] = useState<PublicTile[]>([]);
   const [microSeries, setMicroSeries] = useState<
     Array<{
       id: string;
@@ -124,7 +125,7 @@ export function CardsHome({ dayOverride }: { dayOverride: number | null }) {
   }, [dayOverride]);
 
   useEffect(() => {
-    if (tab !== 'learners' && tab !== 'themes') return;
+    if (tab !== 'learners' && tab !== 'themes' && tab !== 'work') return;
     let cancelled = false;
     (async () => {
       try {
@@ -135,6 +136,11 @@ export function CardsHome({ dayOverride }: { dayOverride: number | null }) {
           if (!res.ok) return;
           const data = (await res.json()) as { decks?: PublicTile[] };
           if (!cancelled) setLearnerDecks(data.decks ?? []);
+        } else if (tab === 'work') {
+          const res = await fetch('/api/v2/custom-decks/official?tab=work');
+          if (!res.ok) return;
+          const data = (await res.json()) as { decks?: PublicTile[] };
+          if (!cancelled) setWorkDecks(data.decks ?? []);
         } else {
           const [res, microRes] = await Promise.all([
             fetch('/api/v2/custom-decks/official'),
@@ -298,6 +304,7 @@ export function CardsHome({ dayOverride }: { dayOverride: number | null }) {
         {(
           [
             ['situations', 'المواقف'],
+            ['work', 'الشغل'],
             ['verbs', 'الأفعال'],
             ['themes', 'مواضيع'],
             ['learners', 'من المتعلمين'],
@@ -365,6 +372,26 @@ export function CardsHome({ dayOverride }: { dayOverride: number | null }) {
             {learnerDecks.length === 0 ? (
               <p className="font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
                 لسه مفيش مجموعات من المتعلمين.
+              </p>
+            ) : null}
+          </ul>
+        </div>
+      ) : null}
+
+      {tab === 'work' ? (
+        <div className="flex flex-col gap-3">
+          <ul className="flex flex-col gap-3">
+            {workDecks.map((d) => (
+              <PublicDeckRow
+                key={d.id}
+                deck={d}
+                href={cardsHref(`/cards/deck/official:${d.id}`, dayOverride)}
+                hideAdded
+              />
+            ))}
+            {workDecks.length === 0 ? (
+              <p className="font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
+                مفيش مجموعات شغل لسه.
               </p>
             ) : null}
           </ul>

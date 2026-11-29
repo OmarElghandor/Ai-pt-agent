@@ -154,7 +154,10 @@ function activeStepLine(data: GenPayload): string | null {
     return bits.join(' · ');
   }
   if (data.job.status !== 'running' && data.job.status !== 'queued') return null;
-  const queued = data.jobs.find((j) => j.status === 'queued');
+  const readyRoot = data.jobs.find(
+    (j) => j.status === 'queued' && (j.depends_on?.length ?? 0) === 0,
+  );
+  const queued = readyRoot ?? data.jobs.find((j) => j.status === 'queued');
   if (queued) return `waiting: next queued ${jobLabel(queued)}`;
   return null;
 }

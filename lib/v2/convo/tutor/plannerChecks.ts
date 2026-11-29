@@ -13,6 +13,7 @@ const TENSES: Tense[] = ['pres', 'pret', 'imperf', 'fut', 'cond', 'imp'];
 
 export type PlannerDropReason =
   | 'no_teach'
+  | 'missing_ask'
   | 'slash_in_tl'
   | 'brazilian'
   | 'wrong_table_verb'
@@ -85,10 +86,39 @@ export function tokenizePt(text: string): string[] {
     ?.map((t) => t.toLowerCase()) ?? [];
 }
 
+function foldPt(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '');
+}
+
+function editDistanceFolded(a: string, b: string): number {
+  const x = foldPt(a);
+  const y = foldPt(b);
+  if (x === y) return 0;
+  if (Math.abs(x.length - y.length) > 2) return 99;
+  const m = x.length;
+  const n = y.length;
+  const dp = new Array<number>(n + 1);
+  for (let j = 0; j <= n; j++) dp[j] = j;
+  for (let i = 1; i <= m; i++) {
+    let prev = dp[0]!;
+    dp[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const tmp = dp[j]!;
+      const cost = x[i - 1] === y[j - 1] ? 0 : 1;
+      dp[j] = Math.min(dp[j]! + 1, dp[j - 1]! + 1, prev + cost);
+      prev = tmp;
+    }
+  }
+  return dp[n]!;
+}
+
 /**
- * A wrong form of a *table* verb: token shares a stem with a verified lemma
- * (prefix ≥ 3 chars of the lemma, or lemma is prefix of token) but is not a
- * verified form. Verbs outside the table are ignored.
+ * A wrong form of a *table* verb: accent-dropped match (estao≠estão) or
+ * near-miss of a verified conjugation that shares the lemma stem.
+ * Nouns like «estação» / «isto» must not match «estar».
  */
 export function findWrongTableVerbForm(
   text: string,
@@ -99,22 +129,22 @@ export function findWrongTableVerbForm(
     if (token.length < 3) continue;
     if (index.formToLemma.has(token)) continue; // verified form — ok
 
-    for (const lemma of index.lemmas) {
-      if (lemma.length < 3) continue;
-      const stem = lemma.slice(0, Math.min(4, lemma.length));
-      const looksRelated =
-        token.startsWith(stem) ||
-        lemma.startsWith(token.slice(0, Math.min(4, token.length)));
-      if (!looksRelated) continue;
-      // Related to a table lemma but not a verified form → drop.
-      const forms = index.formsByLemma.get(lemma);
-      if (forms && !forms.has(token)) {
-        // Avoid flagging unrelated words that share a short stem (e.g. "esta" vs estar)
-        // Require token length close to lemma forms, or token starts with full lemma.
-        if (token.startsWith(lemma) || lemma.startsWith(token) || token.length >= lemma.length) {
-          return `${token}~${lemma}`;
-        }
+    const foldedToken = foldPt(token);
+    for (const [form, lemma] of index.formToLemma) {
+      if (form.length < 3) continue;
+      const lemmaStem = foldPt(lemma).slice(0, 3);
+      if (!foldedToken.startsWith(lemmaStem)) continue;
+
+      const foldedForm = foldPt(form);
+      // Accent-only miss: folded equal, raw differs (estao vs estão).
+      if (foldedToken === foldedForm && token !== form) {
+        return `${token}~${lemma}`;
       }
+      const lenDiff = Math.abs(foldedToken.length - foldedForm.length);
+      // Nouns like estação≈estavas (d=2) — only allow a single edit.
+      if (lenDiff > 1) continue;
+      const d = editDistanceFolded(token, form);
+      if (d === 1) return `${token}~${lemma}`;
     }
   }
   return null;
@@ -140,15 +170,26 @@ export function checkPlannerGoal(
   goal: ConvoGoal,
   index: VerbIndex = getPlannerVerbIndex(),
 ): PlannerGoalCheck {
-  const shape = validateGoal(goal, 'goal', { requireTeach: true });
+  const shape = validateGoal(goal, 'goal', {
+    requireTeach: true,
+    requireAsk: true,
+  });
   if (shape.length) {
     const teachIssue = shape.find((i) => i.path.includes('teach'));
     if (teachIssue) return { ok: false, reason: 'no_teach', detail: teachIssue.message };
+    if (shape.some((i) => i.path.includes('ask_tl') || i.path.includes('ask_ar')))
+      return { ok: false, reason: 'missing_ask', detail: shape[0]?.message };
     if (shape.some((i) => i.rule === 'examples'))
       return { ok: false, reason: 'missing_examples' };
     if (shape.some((i) => i.rule === 'keywords'))
       return { ok: false, reason: 'missing_keywords' };
     return { ok: false, reason: 'shape', detail: shape[0]?.message };
+  }
+  if (!goal.ask_tl?.trim()) {
+    return { ok: false, reason: 'missing_ask', detail: 'ask_tl required' };
+  }
+  if (!(goal.examples_tl ?? []).some((e) => e.trim())) {
+    return { ok: false, reason: 'missing_examples' };
   }
 
   for (const tl of goalTlSurfaces(goal)) {

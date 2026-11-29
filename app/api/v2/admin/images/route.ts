@@ -16,6 +16,8 @@ import {
   sizeForRatio,
   type ImageSpec,
 } from '@/lib/v2/generation/images/templates';
+import { qualityForImageType } from '@/lib/v2/images/qualityTiers';
+import { splitUsageCostUsd } from '@/lib/v2/images/pricing';
 import { V2ImageModel } from '@/lib/v2/mongo/models';
 
 export const runtime = 'nodejs';
@@ -96,6 +98,13 @@ export async function GET(req: Request) {
   let missing = 0;
   let estimate_usd_for_missing = 0;
   let sample_reason: string | null = null;
+  let total_cost_usd = 0;
+  let retries = 0;
+  let cost_refs_usd = 0;
+  let cost_output_usd = 0;
+  let cost_qa_usd = 0;
+  let reused = 0;
+  let generated_with_attempts = 0;
 
   for (const entry of manifest) {
     const resolved = await resolveImageScene({
@@ -160,11 +169,34 @@ export async function GET(req: Request) {
             ? '4:3'
             : '1:1',
       );
+      const qType =
+        resolved.kind ??
+        storedSpec?.type ??
+        (entry.aspect === '1:1' ? 'object' : 'scene');
       estimate_usd_for_missing += estimateImageCostUsd({
         size,
-        quality: 'medium',
+        quality: qualityForImageType(qType),
       });
     }
+
+    const attempts = (doc as { attempts?: Array<Record<string, unknown>> } | null)
+      ?.attempts;
+    if (Array.isArray(attempts) && attempts.length > 0) {
+      generated_with_attempts += 1;
+      if (attempts.length > 1) retries += attempts.length - 1;
+      for (const a of attempts) {
+        const split = splitUsageCostUsd(
+          (a.usage as Parameters<typeof splitUsageCostUsd>[0]) ?? null,
+        );
+        cost_refs_usd += split.refs_usd;
+        cost_output_usd += split.output_usd;
+        cost_qa_usd += Number(a.qa_cost_usd ?? 0);
+      }
+    } else if (status === 'ready' || status === 'flagged') {
+      // Ready without recorded attempts → reused from another lesson/deck or upload.
+      reused += 1;
+    }
+    total_cost_usd += Number(doc?.cost_usd ?? 0);
 
     images.push({
       key: entry.key,
@@ -181,6 +213,7 @@ export async function GET(req: Request) {
       reason,
       url: doc?.url ?? null,
       cost_usd: doc?.cost_usd ?? null,
+      attempts_count: Array.isArray(attempts) ? attempts.length : 0,
     });
   }
 
@@ -196,6 +229,16 @@ export async function GET(req: Request) {
     missing,
     sample_reason,
     estimate_usd_for_missing: Math.round(estimate_usd_for_missing * 1000) / 1000,
+    cost: {
+      total_usd: Math.round(total_cost_usd * 1000) / 1000,
+      refs_usd: Math.round(cost_refs_usd * 1000) / 1000,
+      output_usd: Math.round(cost_output_usd * 1000) / 1000,
+      qa_usd: Math.round(cost_qa_usd * 1000) / 1000,
+      retries,
+      flagged,
+      generated: generated_with_attempts,
+      reused,
+    },
   });
 }
 export async function PATCH(req: Request) {

@@ -3,8 +3,10 @@ import {
   startFreeConvoSession,
 } from '@/lib/v2/convo/session';
 import {
+  createLiveConvoStreamModel,
   createStubConvoStreamModel,
   runFreeConvoTurn,
+  type ConvoStreamModel,
   type ConvoTurnStreamEvent,
 } from '@/lib/v2/convo/turn';
 import { checkReplyLevel } from '@/lib/v2/convo/guard/levelGuard';
@@ -71,7 +73,21 @@ export type GoldenTurnResult = {
 function characterTls(events: ConvoTurnStreamEvent[]): string[] {
   const out: string[] = [];
   for (const e of events) {
-    if (e.type === 'bubble_ar' && e.pt?.trim()) out.push(e.pt.trim());
+    if (e.type === 'bubble_ar') {
+      if (e.segments?.length) {
+        for (const s of e.segments) {
+          if (s.text.trim()) out.push(`[${s.type}] ${s.text.trim()}`);
+        }
+      } else if (e.pt?.trim()) {
+        out.push(e.pt.trim());
+      }
+      if (e.explain?.sentence_tl?.trim()) {
+        out.push(`[explain] ${e.explain.sentence_tl.trim()}`);
+      }
+    }
+    if (e.type === 'explain_card' && e.card.sentence_tl?.trim()) {
+      out.push(`[explain] ${e.card.sentence_tl.trim()}`);
+    }
     if (e.type === 'question' && e.tl?.trim()) out.push(e.tl.trim());
     if (e.type === 'reaction_reset' && e.text?.trim()) out.push(e.text.trim());
   }
@@ -97,12 +113,23 @@ function teachGoalIds(events: ConvoTurnStreamEvent[]): string[] {
   return out;
 }
 
+export type PlayGoldenOpts = {
+  /** Live character model override (`qwen` / `haiku`). Ignores turn.modelReply. */
+  liveModel?: string | null;
+  /** Injected model (tests). */
+  model?: ConvoStreamModel;
+  learnerGender?: 'm' | 'f';
+  /** Soft structural checks only (for live runs). */
+  structuralOnly?: boolean;
+};
+
 /**
  * Play a golden script through startFree + runFreeTurn only.
  * Never injects `input.topic` — the real freeTopicById resolver must work.
  */
 export async function playGolden(
   script: GoldenScript,
+  opts?: PlayGoldenOpts,
 ): Promise<GoldenTurnResult[]> {
   const store = new MemoryConvoSessionStore();
   const started = await startFreeConvoSession({
@@ -112,25 +139,34 @@ export async function playGolden(
     learnerLevel: script.level,
     newId: () => `golden-${script.id}`,
     learnerName: 'Omar',
+    learnerGender: opts?.learnerGender ?? 'm',
     // Avoid Mongo weak-item lookup in unit/golden runs.
     suggestedWords: [],
   });
   let session = started.session;
   const results: GoldenTurnResult[] = [];
+  const live =
+    opts?.model ??
+    (opts?.liveModel
+      ? createLiveConvoStreamModel({ modelOverride: opts.liveModel })
+      : null);
 
   for (let i = 0; i < script.turns.length; i++) {
     const turn = script.turns[i]!;
     const events: ConvoTurnStreamEvent[] = [];
-    const model = createStubConvoStreamModel({
-      byCandidate: () =>
-        turn.modelReply ??
-        'Ok! E tu?\nAR: حسناً!\nGOALS: -',
-    });
+    const model =
+      live ??
+      createStubConvoStreamModel({
+        byCandidate: () =>
+          turn.modelReply ??
+          'Ok! E tu?\nAR: حسناً!\nGOALS: -',
+      });
     const out = await runFreeConvoTurn({
       session,
       learnerText: turn.learner,
       store,
       model,
+      learnerGender: opts?.learnerGender ?? 'm',
       emit: (e) => events.push(e),
     });
     session = out.session;
@@ -277,6 +313,40 @@ export async function playGolden(
       const main = session.threads?.[0];
       if (!main?.pending_point?.tl) {
         failures.push('main thread missing pending_point');
+      }
+    }
+
+    // Structural tutor checks (live + stub).
+    if (session.character_id && session.character_id !== 'nour') {
+      failures.push(`tutor character_id=${session.character_id}, expected nour`);
+    }
+    const joined = [
+      ...tls,
+      ...events
+        .filter((e) => e.type === 'bubble_ar')
+        .flatMap((e) =>
+          e.type === 'bubble_ar'
+            ? (e.segments ?? []).map((s) => s.text)
+            : [],
+        ),
+    ].join(' ');
+    if (/Vens à minha casa/i.test(joined)) {
+      failures.push('Inês house teach leaked into tutor');
+    }
+    if (/جرّب تقولها/.test(joined)) {
+      failures.push('forbidden جرّب تقولها suffix');
+    }
+    if (opts?.structuralOnly) {
+      // Drop soft expectQuestion / explain stubs for live model variance.
+      const soft = new Set([
+        'missing question',
+        'missing explain_card',
+        'missing bilingual segments',
+      ]);
+      for (let fi = failures.length - 1; fi >= 0; fi--) {
+        if ([...soft].some((s) => failures[fi]!.includes(s))) {
+          failures.splice(fi, 1);
+        }
       }
     }
 

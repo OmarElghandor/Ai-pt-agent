@@ -6,7 +6,11 @@ import {
   loadPublishedFlashcardsThrough,
 } from '@/lib/v2/decks';
 import { isV2Enabled } from '@/lib/v2/flags';
-import { countQueueAt, getOrCreateTodayCards } from '@/lib/v2/progress/cardsStore';
+import {
+  countQueueAt,
+  getOrCreateTodayCards,
+  pruneUnhydratableCardsFromToday,
+} from '@/lib/v2/progress/cardsStore';
 import { endOfTomorrow } from '@/lib/v2/progress/localDate';
 import {
   dayOverrideFromSearch,
@@ -45,7 +49,7 @@ export async function GET(req: Request) {
 
   const { byId } = await loadPublishedFlashcardsThrough(currentDay);
   const items = [...byId.values()];
-  const session = await getOrCreateTodayCards({
+  let session = await getOrCreateTodayCards({
     user_id: userId,
     currentDay,
     timeZone: tz,
@@ -64,7 +68,22 @@ export async function GET(req: Request) {
     currentDay,
   );
 
-  const rated = session.queue.filter((q) => q.rating).length;
+  const keepItemIds = new Set(
+    session.queue
+      .map((q) => q.item_id)
+      .filter((id) => faces.has(id)),
+  );
+  if (keepItemIds.size < session.queue.length) {
+    const pruned = await pruneUnhydratableCardsFromToday({
+      user_id: userId,
+      local_date: session.local_date,
+      keepItemIds,
+    });
+    if (pruned) session = pruned;
+  }
+
+  const playable = session.queue.filter((q) => faces.has(q.item_id));
+  const rated = playable.filter((q) => q.rating).length;
   const buckets: Record<string, number> = {
     recent: 0,
     weak: 0,
@@ -72,7 +91,7 @@ export async function GET(req: Request) {
     window: 0,
     maint: 0,
   };
-  for (const q of session.queue) {
+  for (const q of playable) {
     buckets[q.bucket] = (buckets[q.bucket] ?? 0) + 1;
   }
 
@@ -80,10 +99,10 @@ export async function GET(req: Request) {
     local_date: session.local_date,
     status: session.status,
     current_day: currentDay,
-    progress: { rated, total: session.queue.length },
+    progress: { rated, total: playable.length },
     tomorrow,
     mix: buckets,
-    cards: session.queue.map((q) => ({
+    cards: playable.map((q) => ({
       item_id: q.item_id,
       bucket: q.bucket,
       rating: q.rating ?? null,

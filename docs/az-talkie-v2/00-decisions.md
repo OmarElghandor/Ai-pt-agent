@@ -346,7 +346,7 @@ Full detail: `14-library.md`, content `14b-library-content.md`, design `14c-libr
 - **(new) Deck listing:**
   - Hero entries (see §5c / `16`): **"مراجعة النهارده"** (time-budgeted question review) and **"كروت النهارده"** (cards warm-up). **(changed 2026-11-12)** The daily loop stays curriculum-only; custom and official themed decks are separate sessions (§5b, `12`).
   - A "اللي بتغلط فيه" row.
-  - **(changed 2026-11-20)** Tabs: المواقف (situation decks, auto-built per day, newest first, **all open** — no day locks; opening a day with no cards yet generates a standalone items bank from that day's core_items, separate from full lesson publish) · الأفعال (verb tiles colored by class, ⚡ for irregular) · **مواضيع** (official themed decks) · **من المتعلمين** (learner-generated public decks).
+  - **(changed 2026-11-20; extended 2026-11-28)** Tabs: المواقف (situation decks, auto-built per day, newest first, **all open** — no day locks; opening a day with no cards yet generates a standalone items bank from that day's core_items, separate from full lesson publish) · **الشغل** (official work deck with its own review session; `20-work-deck-tab.md`) · الأفعال (verb tiles colored by class, ⚡ for irregular) · **مواضيع** (official themed decks that have no `tab`) · **من المتعلمين** (learner-generated public decks).
   - A collapsed "اتخرّجت ✓ N" row.
   - Progress is shown as a count of graduated cards, never a percentage.
   - Deck detail lists items with no Arabic meanings, so the list itself works as a self-test.
@@ -432,7 +432,7 @@ Full detail: `19-micro-clips.md`. Where that doc and this section disagree with 
     - **Order of filling:** (1) grammar pairs for today's patterns, (2) one question per core item, the type chosen to keep listening / writing / speaking balanced (reading ≤ 2), (3) only if seats are left: a second question for today's items, essential items first, then the least-tested. No item gets a second question before every item has its first.
     - **Distractors** come from today's items first (same type), and only then from earlier days.
     - `reply_*` is planned only when the item has a real line to answer (`replies_to` as an id or the TL of a bank item). The stimulus is never the answer itself; without one, the item gets `say_it` / `translate_write` instead.
-    - A question on an item outside today's lesson is a warning (`off_lesson`) in the review report.
+    - A question on an item outside today's lesson is a **fatal** (`off_lesson`) coverage issue on days that have core items.
     - A pattern's word hole never takes an adverb or filler (então, pronto…).
     - Grammar slots (`fill_blank_choice`, `build_sentence`) always test the **pattern**, using its examples, never a plain phrase.
     - Open types fit the item: `reply_*` and `say_it` test phrases; `read_aloud`, `dictation` and `listen_pick_*` can test words.
@@ -546,7 +546,7 @@ Full detail: `11-profile-progress.md`. Where that doc and this section disagree 
   - Background extras vary in age and look.
 - `image_spec` fields: type, subject, characters, pose, expression, setting, framing, light, must_show, must_avoid.
 - Type templates: object, action, emotion, place, scene, story_panel. Images with characters get the reference sheets; images without characters get a style-anchor image.
-- Model: `gpt-image-2.5-flare-2026-09-08` through the edits endpoint (with references). Medium quality; high only for reference sheets. Every image gets a vision QA pass with Haiku. Budget: about $30–45 for 90 days.
+- Model: `gpt-image-2.5-flare-2026-09-08` through the edits endpoint (with references). **Quality tiers (2026-11-28):** word kinds (`object` / `action` / `emotion`) → **low**; phrases / `place` / `scene` / `story_panel` → **medium**; character sheets and style anchors → **high**. Override via `IMAGE_QUALITY_TIERS` JSON. Custom decks stay on `CUSTOM_DECK_IMAGE_MODEL` + `CUSTOM_DECK_IMAGE_QUALITY` (low). Every image gets a vision QA pass with Haiku; word kinds retry only on text/person-count fails, else flag. Cost is logged from API token usage (+ Haiku). Lesson pipeline daily cap: `LESSON_IMAGE_DAILY_LIMIT` (default 80). **Batch (2026-11-28):** OpenAI Batch supports `/v1/images/edits` for 2.5-flare at ~½ token rates (`lib/v2/images/batchClient.ts`, `IMAGE_USE_BATCH=1`); 2.6 models do not. Budget: about $30–45 for 90 days.
 - No text inside generated images.
 - **(new 2026-11-02) Image pipeline: each lesson owns its images.**
   - **Separate from text generation.** Lesson text never waits for images, and a lesson can be published without them: picture questions show their fallback type, and image slots show a calm placeholder. Images run from an admin button per lesson.

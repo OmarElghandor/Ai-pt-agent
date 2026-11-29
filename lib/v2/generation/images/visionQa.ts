@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { readFileSync } from 'node:fs';
 import type { ImageSpec } from './templates';
 import { getImageTheme } from '@/lib/v2/images/themes';
+import { estimateUsd, round4 } from '@/lib/v2/generation/lesson/prices';
 
 export type VisionQaResult = {
   ok: boolean;
@@ -18,6 +19,11 @@ export type VisionQaResult = {
     theme_ok?: boolean;
   };
   raw: string;
+  cost_usd: number;
+  usage?: {
+    input_tokens: number;
+    output_tokens: number;
+  };
 };
 
 function haikuModel(): string {
@@ -68,9 +74,10 @@ export async function visionQa(
           : 'Set true (no theme assigned).'
       }`;
 
+  const model = haikuModel();
   const client = new Anthropic({ apiKey });
   const msg = await client.messages.create({
-    model: haikuModel(),
+    model,
     max_tokens: 450,
     messages: [
       {
@@ -141,5 +148,16 @@ JSON only.`,
     Boolean(answers.object_frame_ok) &&
     Boolean(answers.theme_ok);
 
-  return { ok, answers, raw };
+  const usage = {
+    input_tokens: msg.usage?.input_tokens ?? 0,
+    output_tokens: msg.usage?.output_tokens ?? 0,
+  };
+  const cost_usd = round4(
+    estimateUsd('anthropic', model, {
+      input_tokens: usage.input_tokens,
+      output_tokens: usage.output_tokens,
+    }),
+  );
+
+  return { ok, answers, raw, cost_usd, usage };
 }

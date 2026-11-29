@@ -63,6 +63,23 @@ export async function listPublicLearnerDecks(opts: {
   };
 }
 
+function toPublicOfficialTile(d: {
+  _id: unknown;
+  title_tl: string;
+  title_ar: string;
+  item_ids?: string[] | null;
+  tags?: string[] | null;
+}): PublicDeckTile {
+  return {
+    id: String(d._id),
+    title_tl: d.title_tl,
+    title_ar: d.title_ar,
+    word_count: (d.item_ids ?? []).length,
+    added_count: 0,
+    tags: d.tags ?? [],
+  };
+}
+
 export async function listOfficialThemeDecks(opts?: {
   targetLang?: string;
 }): Promise<PublicDeckTile[]> {
@@ -72,17 +89,30 @@ export async function listOfficialThemeDecks(opts?: {
     .find({
       target_lang: opts?.targetLang ?? 'pt-PT',
       status: 'published',
+      // Tabbed official decks (e.g. work) never appear in مواضيع (20).
+      $or: [{ tab: null }, { tab: { $exists: false } }, { tab: '' }],
     })
     .sort({ updatedAt: -1 })
     .lean();
-  return docs.map((d) => ({
-    id: String(d._id),
-    title_tl: d.title_tl,
-    title_ar: d.title_ar,
-    word_count: (d.item_ids ?? []).length,
-    added_count: 0,
-    tags: d.tags ?? [],
-  }));
+  return docs.filter((d) => !d.tab).map(toPublicOfficialTile);
+}
+
+/** Official decks for a learner tab id (e.g. work → «الشغل»). */
+export async function listOfficialDecksByTab(opts: {
+  tab: string;
+  targetLang?: string;
+}): Promise<PublicDeckTile[]> {
+  if (!mongoConfigured() || !opts.tab) return [];
+  await connectMongo();
+  const docs = await V2OfficialDeckModel()
+    .find({
+      target_lang: opts.targetLang ?? 'pt-PT',
+      status: 'published',
+      tab: opts.tab,
+    })
+    .sort({ updatedAt: -1 })
+    .lean();
+  return docs.map(toPublicOfficialTile);
 }
 
 export async function listMyDecks(user_id: string): Promise<

@@ -128,8 +128,11 @@ export function reduceFreeTalkStream(
   }
 
   if (event.type === 'bubble_ar') {
-    const segmentFields = event.segments?.length
-      ? { segments: event.segments.map((s) => ({ ...s })) }
+    const cleanSegs = (event.segments ?? [])
+      .filter((s) => s.text?.trim())
+      .map((s) => ({ ...s, text: s.text.trim() }));
+    const segmentFields = cleanSegs.length
+      ? { segments: cleanSegs }
       : {};
     const teachFields = {
       ...(event.coach_eg ? { coachEg: event.coach_eg } : {}),

@@ -16,7 +16,7 @@ import {
   generateImage,
   type ImageRefInput,
 } from '@/lib/v2/generation/images/openaiEdit';
-import { visionQa } from '@/lib/v2/generation/images/visionQa';
+import { visionQa, type VisionQaResult } from '@/lib/v2/generation/images/visionQa';
 import { V2ImageModel, type V2ImageDoc } from '@/lib/v2/mongo/models';
 import {
   CHARACTER_IDS,
@@ -26,12 +26,23 @@ import {
   characterImageKey,
   isCharacterKey,
 } from './keys';
-import { estimateImageCostUsd, imageModelId, type ImageQuality } from './pricing';
+import {
+  cloudinaryRefUrl,
+  REF_IMAGE_WIDTH,
+} from './cloudinaryUrl';
+import {
+  costFromUsageUsd,
+  imageModelId,
+  type ImageApiUsage,
+  type ImageQuality,
+} from './pricing';
+import { isWordImageType, qualityForImageType } from './qualityTiers';
 import { denormalizeReadyImage } from './rehydrate';
 import { resolveLocalPathFromUrl, uploadImage } from './storage';
 import type { V2ImageStatus } from './types';
 
 const STALE_GENERATING_MS = 10 * 60 * 1000;
+const MAX_SHEETS_PER_IMAGE = 2;
 const LOCKABLE: V2ImageStatus[] = [
   'missing',
   'queued',
@@ -45,6 +56,19 @@ const LOCKABLE_FORCE: V2ImageStatus[] = [
   'ready',
   'generating',
 ];
+
+export type ImageAttemptRecord = {
+  at: Date;
+  model?: string;
+  size?: string;
+  quality?: string;
+  endpoint?: 'edits' | 'generations';
+  usage?: ImageApiUsage | null;
+  cost_usd: number;
+  qa_cost_usd: number;
+  qa_ok?: boolean;
+  reason?: string;
+};
 
 export type GenerateOneResult = {
   doc: LeanImage;
@@ -66,6 +90,7 @@ type LeanImage = {
   cloudinary_version?: number | null;
   qa?: unknown;
   cost_usd?: number | null;
+  attempts?: ImageAttemptRecord[];
   version?: number | null;
   used_by?: string[];
   reason?: string | null;
@@ -88,6 +113,7 @@ function toLean(doc: V2ImageDoc | Record<string, unknown>): LeanImage {
     cloudinary_version: d.cloudinary_version,
     qa: d.qa,
     cost_usd: d.cost_usd,
+    attempts: d.attempts,
     version: d.version,
     used_by: d.used_by,
     reason: d.reason,
@@ -103,12 +129,11 @@ async function fetchRefBuffer(url: string, cache: RefCache): Promise<Buffer> {
   if (hit) return hit;
   const local = resolveLocalPathFromUrl(url);
   if (local) {
-    const { readFileSync } = await import('node:fs');
-    const buf = readFileSync(local);
+    const { readFileSync: read } = await import('node:fs');
+    const buf = read(local);
     cache.set(url, buf);
     return buf;
   }
-  // Absolute local path through Next origin is unusual; support absolute http(s).
   if (url.startsWith('http://') || url.startsWith('https://')) {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`Failed to fetch ref ${url}: ${res.status}`);
@@ -116,7 +141,6 @@ async function fetchRefBuffer(url: string, cache: RefCache): Promise<Buffer> {
     cache.set(url, buf);
     return buf;
   }
-  // Relative /api/... — fetch against local origin when available
   const base =
     process.env.V2_PUBLIC_ORIGIN?.trim() ||
     process.env.NEXT_PUBLIC_APP_URL?.trim() ||
@@ -128,6 +152,15 @@ async function fetchRefBuffer(url: string, cache: RefCache): Promise<Buffer> {
   return buf;
 }
 
+/** Prefer a downscaled Cloudinary URL for edit references. */
+async function fetchEditRefBuffer(
+  url: string,
+  cache: RefCache,
+): Promise<Buffer> {
+  const refUrl = cloudinaryRefUrl(url, REF_IMAGE_WIDTH) ?? url;
+  return fetchRefBuffer(refUrl, cache);
+}
+
 async function ensureDoc(key: string, seed?: Partial<LeanImage>): Promise<LeanImage> {
   await connectMongo();
   const Model = V2ImageModel();
@@ -137,6 +170,7 @@ async function ensureDoc(key: string, seed?: Partial<LeanImage>): Promise<LeanIm
     key,
     status: 'missing' as const,
     cost_usd: 0,
+    attempts: [],
     version: 1,
     used_by: [],
     ...(seed?.kind
@@ -203,7 +237,6 @@ async function getReadyCharacterSheet(
   characterId: string,
 ): Promise<LeanImage | null> {
   await connectMongo();
-  // Flagged sheets still have a usable URL (same idea as getUsableStyleAnchor).
   const doc = await V2ImageModel()
     .findOne({
       key: characterImageKey(characterId),
@@ -281,6 +314,7 @@ async function getUsableObjectStyleAnchor(): Promise<LeanImage | null> {
       $setOnInsert: {
         key: STYLE_ANCHOR_OBJECT_KEY,
         cost_usd: 0,
+        attempts: [],
         version: 1,
         used_by: [],
       },
@@ -313,31 +347,82 @@ function styleAnchorBootstrapPrompt(): string {
   ].join('\n');
 }
 
+type ModelAttemptResult = {
+  buffer: Buffer;
+  cost: number;
+  attempt: ImageAttemptRecord;
+};
+
 async function runModelAttempt(opts: {
   prompt: string;
   size: '1024x1024' | '1536x1024';
   quality: ImageQuality;
   references: ImageRefInput[] | null;
-}): Promise<{ buffer: Buffer; cost: number }> {
-  const model = imageModelId();
-  const cost = estimateImageCostUsd({
-    model,
-    size: opts.size,
-    quality: opts.quality,
-  });
-  const buffer = opts.references?.length
+  model?: string;
+}): Promise<ModelAttemptResult> {
+  const model = opts.model?.trim() || imageModelId();
+  const endpoint = opts.references?.length ? 'edits' : 'generations';
+  const result = opts.references?.length
     ? await editImage({
         prompt: opts.prompt,
         references: opts.references,
         size: opts.size,
-        quality: opts.quality === 'low' ? 'medium' : opts.quality,
+        quality: opts.quality,
+        model,
       })
     : await generateImage({
         prompt: opts.prompt,
         size: opts.size,
-        quality: opts.quality === 'low' ? 'medium' : opts.quality,
+        quality: opts.quality,
+        model,
       });
-  return { buffer, cost };
+
+  const cost = costFromUsageUsd({
+    model: result.model,
+    usage: result.usage,
+    size: opts.size,
+    quality: opts.quality,
+  });
+
+  const attempt: ImageAttemptRecord = {
+    at: new Date(),
+    model: result.model,
+    size: opts.size,
+    quality: opts.quality,
+    endpoint,
+    usage: result.usage,
+    cost_usd: cost,
+    qa_cost_usd: 0,
+  };
+
+  return { buffer: result.buffer, cost, attempt };
+}
+
+/** Word kinds: retry only for text-in-image or wrong person count. */
+function shouldRetryWordQa(qa: VisionQaResult): boolean {
+  if (qa.ok) return false;
+  const a = qa.answers;
+  const hardFail =
+    !a.subject_clear ||
+    !a.style_ok ||
+    !a.meaning_ok ||
+    !a.interacting_ok ||
+    a.object_frame_ok === false ||
+    a.theme_ok === false;
+  if (hardFail) return false;
+  return !a.no_text || !a.person_count_ok;
+}
+
+async function appendAttempts(
+  key: string,
+  records: ImageAttemptRecord[],
+): Promise<void> {
+  if (!records.length) return;
+  await connectMongo();
+  await V2ImageModel().updateOne(
+    { key },
+    { $push: { attempts: { $each: records } } },
+  );
 }
 
 async function finalizeReady(opts: {
@@ -349,6 +434,7 @@ async function finalizeReady(opts: {
   type?: string;
   qa?: unknown;
   costAdd: number;
+  attempts?: ImageAttemptRecord[];
   usedByExtra?: string[];
   promptSource?: PromptSource;
 }): Promise<LeanImage> {
@@ -376,6 +462,9 @@ async function finalizeReady(opts: {
         reason: null,
         ...(opts.promptSource ? { prompt_source: opts.promptSource } : {}),
       },
+      ...(opts.attempts?.length
+        ? { $push: { attempts: { $each: opts.attempts } } }
+        : {}),
       $unset: { generating_started_at: 1 },
       ...(opts.usedByExtra?.length
         ? { $addToSet: { used_by: { $each: opts.usedByExtra } } }
@@ -432,6 +521,7 @@ async function markStatus(
     qa?: unknown;
     prompt?: string;
     promptSource?: PromptSource;
+    attempts?: ImageAttemptRecord[];
   },
 ): Promise<LeanImage> {
   await connectMongo();
@@ -449,6 +539,9 @@ async function markStatus(
         ...(opts.prompt ? { prompt: opts.prompt } : {}),
         ...(opts.promptSource ? { prompt_source: opts.promptSource } : {}),
       },
+      ...(opts.attempts?.length
+        ? { $push: { attempts: { $each: opts.attempts } } }
+        : {}),
       $unset: { generating_started_at: 1 },
     },
     { returnDocument: 'after', upsert: true },
@@ -478,13 +571,13 @@ export async function generateCharacterSheet(
   const size = '1024x1024' as const;
   const quality: ImageQuality = 'high';
   let costAdd = 0;
+  const attemptRecords: ImageAttemptRecord[] = [];
 
   try {
-    // Edits only when a prior sheet url exists; otherwise bootstrap via generations.
     let references: ImageRefInput[] | null = null;
     if (claimed.url) {
       try {
-        const buf = await fetchRefBuffer(String(claimed.url), cache);
+        const buf = await fetchEditRefBuffer(String(claimed.url), cache);
         references = [{ buffer: buf, filename: `${characterId}.png` }];
       } catch {
         references = null;
@@ -499,13 +592,21 @@ export async function generateCharacterSheet(
       characters: [characterId],
       must_avoid: ['text', 'letters', 'numbers'],
     };
-    // Front + 3/4 sheet often reads as 2 figures — only gate on no_text + style.
     let qa = await visionQa(attempt.buffer, { ...spec, characters: [] });
+    attempt.attempt.qa_cost_usd = qa.cost_usd;
+    attempt.attempt.qa_ok = qa.answers.no_text && qa.answers.style_ok;
+    costAdd += qa.cost_usd;
+    attemptRecords.push(attempt.attempt);
+
     const sheetOk = qa.answers.no_text && qa.answers.style_ok;
     if (!sheetOk) {
       attempt = await runModelAttempt({ prompt, size, quality, references });
       costAdd += attempt.cost;
       qa = await visionQa(attempt.buffer, { ...spec, characters: [] });
+      attempt.attempt.qa_cost_usd = qa.cost_usd;
+      attempt.attempt.qa_ok = qa.answers.no_text && qa.answers.style_ok;
+      costAdd += qa.cost_usd;
+      attemptRecords.push(attempt.attempt);
     }
     const ok = qa.answers.no_text && qa.answers.style_ok;
     if (!ok) {
@@ -515,6 +616,7 @@ export async function generateCharacterSheet(
         costAdd,
         qa,
         prompt,
+        attempts: attemptRecords,
       });
       await V2ImageModel().updateOne(
         { key },
@@ -529,7 +631,6 @@ export async function generateCharacterSheet(
           },
         },
       );
-      // Flagged sheets are usable refs — unlock content waiting on this id.
       await requeueBlockedWaitingOnSheet(key);
       return { doc: { ...doc, url: uploaded.url }, skipped: false };
     }
@@ -543,10 +644,14 @@ export async function generateCharacterSheet(
       type: 'object',
       qa: { ...qa, ok: true },
       costAdd,
+      attempts: attemptRecords,
     });
     return { doc, skipped: false };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
+    if (attemptRecords.length) {
+      await appendAttempts(key, attemptRecords);
+    }
     const doc = await markStatus(key, 'failed', { reason: msg, costAdd });
     return { doc, skipped: false, reason: msg };
   }
@@ -569,12 +674,13 @@ export async function generateStyleAnchor(): Promise<GenerateOneResult> {
   const size = '1024x1024' as const;
   const quality: ImageQuality = 'high';
   let costAdd = 0;
+  const attemptRecords: ImageAttemptRecord[] = [];
 
   try {
     let references: ImageRefInput[] | null = null;
     if (claimed.url) {
       try {
-        const buf = await fetchRefBuffer(String(claimed.url), cache);
+        const buf = await fetchEditRefBuffer(String(claimed.url), cache);
         references = [{ buffer: buf, filename: 'style_anchor.png' }];
       } catch {
         references = null;
@@ -587,13 +693,21 @@ export async function generateStyleAnchor(): Promise<GenerateOneResult> {
       subject: 'ceramic coffee cup style anchor',
       must_avoid: ['text', 'people'],
     };
-    // Soft gate: style plate only needs no_text + style_ok.
     let qa = await visionQa(attempt.buffer, { ...spec, characters: [] });
+    attempt.attempt.qa_cost_usd = qa.cost_usd;
+    attempt.attempt.qa_ok = qa.answers.no_text && qa.answers.style_ok;
+    costAdd += qa.cost_usd;
+    attemptRecords.push(attempt.attempt);
+
     let ok = qa.answers.no_text && qa.answers.style_ok;
     if (!ok) {
       attempt = await runModelAttempt({ prompt, size, quality, references });
       costAdd += attempt.cost;
       qa = await visionQa(attempt.buffer, { ...spec, characters: [] });
+      attempt.attempt.qa_cost_usd = qa.cost_usd;
+      attempt.attempt.qa_ok = qa.answers.no_text && qa.answers.style_ok;
+      costAdd += qa.cost_usd;
+      attemptRecords.push(attempt.attempt);
       ok = qa.answers.no_text && qa.answers.style_ok;
     }
     if (!ok) {
@@ -603,6 +717,7 @@ export async function generateStyleAnchor(): Promise<GenerateOneResult> {
         costAdd,
         qa,
         prompt,
+        attempts: attemptRecords,
       });
       await V2ImageModel().updateOne(
         { key },
@@ -627,10 +742,14 @@ export async function generateStyleAnchor(): Promise<GenerateOneResult> {
       type: 'object',
       qa: { ...qa, ok: true },
       costAdd,
+      attempts: attemptRecords,
     });
     return { doc, skipped: false };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
+    if (attemptRecords.length) {
+      await appendAttempts(key, attemptRecords);
+    }
     const doc = await markStatus(key, 'failed', { reason: msg, costAdd });
     return { doc, skipped: false, reason: msg };
   }
@@ -646,6 +765,8 @@ export async function generateContentImage(opts: {
   spec: ImageSpec;
   usedBy?: string[];
   quality?: ImageQuality;
+  /** Override model (custom decks / job.input.model). */
+  model?: string;
   /** Reclaim ready images and overwrite. */
   force?: boolean;
   /** Authored or override scene description (verbatim body). */
@@ -681,8 +802,12 @@ export async function generateContentImage(opts: {
     id === 'learner' ? 'yassin' : id,
   );
   const uniqueChars = [...new Set(chars)];
+  /** At most two sheets on the edits call (token cost); QA still uses full cast. */
+  const sheetChars = uniqueChars.slice(0, MAX_SHEETS_PER_IMAGE);
   const cache: RefCache = new Map();
   let costAdd = 0;
+  const attemptRecords: ImageAttemptRecord[] = [];
+  const model = opts.model?.trim() || undefined;
 
   try {
     const references: ImageRefInput[] = [];
@@ -695,9 +820,10 @@ export async function generateContentImage(opts: {
         });
         return { doc, skipped: false, reason: 'no object style anchor' };
       }
-      const buf = await fetchRefBuffer(String(anchor.url), cache);
+      const buf = await fetchEditRefBuffer(String(anchor.url), cache);
       references.push({ buffer: buf, filename: 'style_anchor_object.png' });
     } else if (uniqueChars.length) {
+      // Block if any named character lacks a sheet (even those beyond the 2-sheet cap).
       for (const id of uniqueChars) {
         const sheet = await getReadyCharacterSheet(id);
         if (!sheet?.url) {
@@ -706,13 +832,15 @@ export async function generateContentImage(opts: {
           });
           return { doc, skipped: false, reason: 'no sheet' };
         }
-        const buf = await fetchRefBuffer(String(sheet.url), cache);
+      }
+      for (const id of sheetChars) {
+        const sheet = await getReadyCharacterSheet(id);
+        const buf = await fetchEditRefBuffer(String(sheet!.url), cache);
         references.push({ buffer: buf, filename: `${id}.png` });
       }
     } else {
       let anchor = await getUsableStyleAnchor();
       if (!anchor?.url) {
-        // Bootstrap once; flagged-with-url is still usable as an edits ref.
         const boot = await generateStyleAnchor();
         if (!boot.doc.url) {
           const doc = await markStatus(key, 'blocked', {
@@ -722,7 +850,7 @@ export async function generateContentImage(opts: {
         }
         anchor = boot.doc;
       }
-      const buf = await fetchRefBuffer(String(anchor.url), cache);
+      const buf = await fetchEditRefBuffer(String(anchor.url), cache);
       references.push({ buffer: buf, filename: 'style_anchor.png' });
     }
 
@@ -750,31 +878,47 @@ export async function generateContentImage(opts: {
     const size = opts.scenePrompt
       ? sizeForRatio(opts.ratio ?? undefined)
       : sizeForType(spec.type);
-    const quality: ImageQuality = opts.quality ?? 'medium';
+    const quality: ImageQuality =
+      opts.quality ?? qualityForImageType(spec.type);
 
     let attempt = await runModelAttempt({
       prompt,
       size,
       quality,
       references,
+      model,
     });
     costAdd += attempt.cost;
     let qa = await visionQa(attempt.buffer, {
       ...spec,
       characters: uniqueChars,
     });
-    if (!qa.ok) {
+    attempt.attempt.qa_cost_usd = qa.cost_usd;
+    attempt.attempt.qa_ok = qa.ok;
+    costAdd += qa.cost_usd;
+    attemptRecords.push(attempt.attempt);
+
+    const wordKind = isWordImageType(spec.type);
+    const retry =
+      !qa.ok && (wordKind ? shouldRetryWordQa(qa) : true);
+
+    if (retry) {
       attempt = await runModelAttempt({
         prompt,
         size,
         quality,
         references,
+        model,
       });
       costAdd += attempt.cost;
       qa = await visionQa(attempt.buffer, {
         ...spec,
         characters: uniqueChars,
       });
+      attempt.attempt.qa_cost_usd = qa.cost_usd;
+      attempt.attempt.qa_ok = qa.ok;
+      costAdd += qa.cost_usd;
+      attemptRecords.push(attempt.attempt);
     }
 
     if (!qa.ok) {
@@ -785,6 +929,7 @@ export async function generateContentImage(opts: {
         qa,
         prompt,
         promptSource,
+        attempts: attemptRecords,
       });
       await V2ImageModel().updateOne(
         { key },
@@ -799,7 +944,6 @@ export async function generateContentImage(opts: {
             : {}),
         },
       );
-      // Flagged still has a usable Cloudinary URL — link it onto lessons/decks.
       await denormalizeReadyImage({
         key,
         url: uploaded.url,
@@ -824,12 +968,16 @@ export async function generateContentImage(opts: {
       type: spec.type,
       qa,
       costAdd,
+      attempts: attemptRecords,
       usedByExtra: opts.usedBy,
       promptSource,
     });
     return { doc, skipped: false };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
+    if (attemptRecords.length) {
+      await appendAttempts(key, attemptRecords);
+    }
     const doc = await markStatus(key, 'failed', {
       reason: msg,
       costAdd,

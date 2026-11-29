@@ -24,6 +24,18 @@ type ImageCard = {
   reason: string | null;
   url: string | null;
   cost_usd: number | null;
+  attempts_count?: number;
+};
+
+type CostRollup = {
+  total_usd: number;
+  refs_usd: number;
+  output_usd: number;
+  qa_usd: number;
+  retries: number;
+  flagged: number;
+  generated: number;
+  reused: number;
 };
 
 type ImagesPayload = {
@@ -32,7 +44,10 @@ type ImagesPayload = {
   generating?: number;
   ready?: number;
   missing?: number;
+  flagged?: number;
+  blocked?: number;
   estimate_usd_for_missing?: number;
+  cost?: CostRollup;
   error?: string;
 };
 
@@ -83,6 +98,7 @@ export const LessonImagesAdmin = forwardRef<LessonImagesAdminHandle, Props>(
     const [estimateUsd, setEstimateUsd] = useState(0);
     const [queued, setQueued] = useState(0);
     const [generating, setGenerating] = useState(0);
+    const [cost, setCost] = useState<CostRollup | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [busyKey, setBusyKey] = useState<string | null>(null);
     const [batchBusy, setBatchBusy] = useState(false);
@@ -107,6 +123,7 @@ export const LessonImagesAdmin = forwardRef<LessonImagesAdminHandle, Props>(
       setEstimateUsd(json.estimate_usd_for_missing ?? 0);
       setQueued(json.queued ?? 0);
       setGenerating(json.generating ?? 0);
+      setCost(json.cost ?? null);
       const next: Record<string, string> = {};
       for (const row of rows) {
         next[row.key] = row.prompt_override ?? row.scene_prompt ?? '';
@@ -231,7 +248,7 @@ export const LessonImagesAdmin = forwardRef<LessonImagesAdminHandle, Props>(
     }
 
     const generateMissing = useCallback(
-      async (force = false) => {
+      async (force = false, confirmOverCap = false) => {
         setBusy(true);
         setError(null);
         onError?.(null);
@@ -240,7 +257,11 @@ export const LessonImagesAdmin = forwardRef<LessonImagesAdminHandle, Props>(
           const res = await fetch('/api/v2/admin/images/generate-missing', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ day, force }),
+            body: JSON.stringify({
+              day,
+              force,
+              confirm_over_cap: confirmOverCap,
+            }),
           });
           const json = (await res.json().catch(() => null)) as {
             error?: string;
@@ -249,7 +270,26 @@ export const LessonImagesAdmin = forwardRef<LessonImagesAdminHandle, Props>(
             jobIds?: string[];
             estimate_usd?: number;
             message?: string;
+            reused?: number;
+            blocked?: number;
+            used?: number;
+            limit?: number;
           } | null;
+          if (res.status === 409 && json?.error === 'needs_confirm_over_cap') {
+            const ok = window.confirm(
+              `${json.message ?? 'Over daily lesson image cap.'}\nEstimate ~$${(json.estimate_usd ?? 0).toFixed(2)}. Continue?`,
+            );
+            if (!ok) {
+              setBusy(false);
+              onMessage?.('Cancelled — over daily cap.');
+              return {
+                started: false,
+                missing: json.missing ?? 0,
+                message: 'Cancelled',
+              };
+            }
+            return generateMissing(force, true);
+          }
           if (!res.ok) {
             throw new Error(json?.error ?? `generate-missing failed (${res.status})`);
           }
@@ -274,10 +314,14 @@ export const LessonImagesAdmin = forwardRef<LessonImagesAdminHandle, Props>(
             json?.estimate_usd != null
               ? ` (~$${json.estimate_usd.toFixed(2)})`
               : '';
+          const reuseNote =
+            json?.reused != null
+              ? ` · reuse ${json.reused}${json.blocked ? ` · blocked ${json.blocked}` : ''}`
+              : '';
           onMessage?.(
             force
-              ? `Generating all images${est}…`
-              : `Generating ${missingCount} missing images${est}…`,
+              ? `Generating all images${est}${reuseNote}…`
+              : `Generating ${missingCount} missing images${est}${reuseNote}…`,
           );
           await pollUntilIdle();
           onMessage?.(
@@ -336,11 +380,21 @@ export const LessonImagesAdmin = forwardRef<LessonImagesAdminHandle, Props>(
             flexWrap: 'wrap',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-            <h2 style={{ fontSize: 16, margin: 0 }}>الصور</h2>
-            <span style={{ fontSize: 12, color: '#555' }}>
-              جاهز {ready} · ناقص {missing} · الكل {total}
-            </span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+              <h2 style={{ fontSize: 16, margin: 0 }}>الصور</h2>
+              <span style={{ fontSize: 12, color: '#555' }}>
+                جاهز {ready} · ناقص {missing} · الكل {total}
+              </span>
+            </div>
+            {cost ? (
+              <span style={{ fontSize: 11, color: '#666' }}>
+                تكلفة ${cost.total_usd.toFixed(3)} (refs ${cost.refs_usd.toFixed(3)} ·
+                out ${cost.output_usd.toFixed(3)} · QA ${cost.qa_usd.toFixed(3)}) ·
+                retries {cost.retries} · flagged {cost.flagged} · gen{' '}
+                {cost.generated} · reuse {cost.reused}
+              </span>
+            ) : null}
           </div>
           <div
             style={{
@@ -471,6 +525,14 @@ export const LessonImagesAdmin = forwardRef<LessonImagesAdminHandle, Props>(
                         {row.status}
                         {row.reason ? ` · ${row.reason}` : ''}
                       </span>
+                      {row.cost_usd != null && row.cost_usd > 0 ? (
+                        <span style={{ fontSize: 11, color: '#666' }}>
+                          ${Number(row.cost_usd).toFixed(3)}
+                          {row.attempts_count
+                            ? ` · ${row.attempts_count} attempt${row.attempts_count === 1 ? '' : 's'}`
+                            : ''}
+                        </span>
+                      ) : null}
                     </div>
                     <p style={{ fontSize: 12, color: '#666', margin: '0 0 8px' }}>
                       ratio {row.ratio} · chars{' '}

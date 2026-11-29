@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import { denyUnlessV2Admin } from '@/lib/v2/generation/adminGate';
 import { mongoConfigured } from '@/lib/mongo';
-import { enqueueLessonImages } from '@/lib/v2/images';
+import {
+  countLessonImagesGeneratedToday,
+  enqueueLessonImages,
+  lessonImageDailyLimit,
+} from '@/lib/v2/images/enqueue';
 import { drainLessonImageJobs } from '@/lib/v2/generation/drainImages';
 import { cloudinaryConfigured } from '@/lib/v2/images/storage';
 
@@ -21,6 +25,7 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as {
     day?: number;
     force?: boolean;
+    confirm_over_cap?: boolean;
   } | null;
   const day = body?.day;
   if (!day || !Number.isInteger(day) || day < 1 || day > 90) {
@@ -31,6 +36,7 @@ export async function POST(req: Request) {
     const enqueued = await enqueueLessonImages({
       day,
       force: Boolean(body?.force),
+      confirmOverCap: Boolean(body?.confirm_over_cap),
     });
 
     const storage = cloudinaryConfigured() ? 'cloudinary' : 'local';
@@ -86,6 +92,9 @@ export async function POST(req: Request) {
       estimate_usd: enqueued.estimateUsd,
       jobIds: enqueued.jobIds,
       keys: enqueued.keys,
+      reused: enqueued.reused,
+      blocked: enqueued.blocked,
+      generated_planned: enqueued.generated_planned,
       storage,
       message:
         enqueued.jobIds.length === 0
@@ -94,6 +103,22 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
+    const code = (err as Error & { code?: string }).code;
+    if (code === 'needs_confirm_over_cap' || message.startsWith('lesson_image_daily_cap')) {
+      const used = await countLessonImagesGeneratedToday().catch(() => 0);
+      const limit = lessonImageDailyLimit();
+      return NextResponse.json(
+        {
+          error: 'needs_confirm_over_cap',
+          message: `Lesson image daily cap: ${used} used of ${limit}. Confirm to continue.`,
+          used,
+          limit,
+          missing: (err as Error & { missing?: number }).missing ?? null,
+          estimate_usd: (err as Error & { estimate_usd?: number }).estimate_usd ?? null,
+        },
+        { status: 409 },
+      );
+    }
     console.error('[v2-admin images generate-missing]', day, message);
     return NextResponse.json({ error: message }, { status: 500 });
   }

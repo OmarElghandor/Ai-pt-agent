@@ -155,7 +155,33 @@ describe('day questions: today first (day-4 regression)', () => {
       plannedCount: slots.length,
     });
     assert.equal(result.ok, true, result.fatals.join('; '));
-    assert.ok(!result.warnings.some((w) => w.startsWith('off_lesson')), result.warnings.join('; '));
+    assert.ok(!result.fatals.some((f) => f.startsWith('off_lesson')), result.fatals.join('; '));
+  });
+
+  it('validator fatals when a recycle item is the answer target', () => {
+    const questions: Question[] = [
+      {
+        id: 'q.leak',
+        type: 'listen_meaning',
+        skill: 'listening',
+        use: 'both',
+        page_index: 1,
+        page_id: 'p1_vocab_flow',
+        tests: ['phrase.order_coffee'],
+        prompt: { audio_ref: 'phrase.order_coffee' },
+        options: [[{ text: 'أريد قهوة، من فضلك.', lang: 'ar' }]],
+        answer: 0,
+      } as Question,
+    ];
+    const result = validateDayQuestionQuotas(questions, coreIds, {
+      items: bank,
+      plannedCount: 1,
+    });
+    assert.equal(result.ok, false);
+    assert.ok(
+      result.fatals.some((f) => f.startsWith('off_lesson') && f.includes('phrase.order_coffee')),
+      result.fatals.join('; '),
+    );
   });
 
   it('meaning distractors come from today’s items first', () => {

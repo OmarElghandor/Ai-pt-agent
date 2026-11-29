@@ -9,20 +9,31 @@ export {
 } from './keys';
 export {
   cloudinaryDisplayUrl,
+  cloudinaryRefUrl,
   aspectForVariant,
+  REF_IMAGE_WIDTH,
   type ImageAspect,
 } from './cloudinaryUrl';
 export {
   estimateImageCostUsd,
+  costFromUsageUsd,
+  splitUsageCostUsd,
   imageModelId,
   IMAGE_PRICE_USD,
+  IMAGE_TOKEN_RATES,
   type ImageQuality,
+  type ImageApiUsage,
 } from './pricing';
+export {
+  qualityForImageType,
+  isWordImageType,
+} from './qualityTiers';
 export { uploadImage, cloudinaryConfigured, localImagePath } from './storage';
 export {
   rehydrateLessonImages,
   rehydrateStoryImages,
   denormalizeReadyImage,
+  readyMap,
 } from './rehydrate';
 export {
   generateCharacterSheet,
@@ -79,8 +90,18 @@ export {
 } from './castRotation';
 export {
   enqueueLessonImages,
+  countLessonImagesGeneratedToday,
+  lessonImageDailyLimit,
   type EnqueueLessonImagesResult,
   type ImageJobInput,
 } from './enqueue';
 export { loadLessonAndStoryForImages } from './loadLesson';
+export {
+  imageBatchEnabled,
+  imageBatchSupported,
+  createImageBatch,
+  buildEditsBatchLine,
+  retrieveBatch,
+  uploadOpenAiImageFile,
+} from './batchClient';
 

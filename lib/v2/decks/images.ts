@@ -257,6 +257,10 @@ export async function planDeckImages(opts: {
   });
 }
 
+/**
+ * Count custom-deck pipeline images touched today (used_by starts with deck:).
+ * Does not include lesson/library content — those have a separate daily cap.
+ */
 export async function countImagesGeneratedToday(): Promise<number> {
   const start = new Date();
   start.setUTCHours(0, 0, 0, 0);
@@ -264,6 +268,7 @@ export async function countImagesGeneratedToday(): Promise<number> {
     updatedAt: { $gte: start },
     status: { $in: ['ready', 'flagged', 'generating', 'queued'] },
     kind: 'content',
+    used_by: { $elemMatch: { $regex: /^deck:/ } },
   });
 }
 

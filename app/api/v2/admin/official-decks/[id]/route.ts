@@ -32,6 +32,11 @@ export async function GET(
     title_tl: deck.title_tl,
     title_ar: deck.title_ar,
     item_ids: deck.item_ids ?? [],
+    items: deck.items ?? [],
+    groups: deck.groups ?? [],
+    tab: deck.tab ?? null,
+    key: deck.key ?? null,
+    source: deck.source ?? null,
     status: deck.status,
     source_deck: deck.source_deck ?? null,
   });

@@ -84,7 +84,7 @@ Under `lib/v2/generation/lesson/prompts/`:
 | `items.ts` | item bank, early chunks, reuse KNOWN ids |
 | `outline.ts` | page plan only |
 | `pageCatalog.ts` | core + preset block catalog + guided/explore |
-| `questions.ts` | crafted quizzes, skill quotas, page_index |
+| `questions.ts` | slot-fill Egyptian lines; today's core (+ rw) only — code owns tests |}
 | `micro.ts` | morning/tool/evening; tool has 2 self-contained drills |
 | `dailyUse.ts` | speak_prompts (+ can_do) |
 | `continuity.ts` | regenerate indexes |
@@ -486,36 +486,35 @@ Continuity regeneration uses this same prompt, without the previous-error block,
 
 ---
 
-## Prompt 7 — Questions + micro + speak_prompts
+## Prompt 7 — Day questions (slot fill)
 
-Source: `runQuestionsStage`. Tool: `submit_questions_day`.
+Source: `runQuestionsJob` + `buildQuestionsSystemPrompt` (`prompts/questions.ts` v3). Tool: `submit_questions`. Micro and speak_prompts are separate jobs (`micro`, `daily_use`).
 
-```text
-STAGE: CRAFTED QUESTIONS + MICRO + SPEAK_PROMPTS
-Return JSON matching this skeleton (call the submit_questions_day tool):
-{ "questions": [...], "micro": {...}, "speak_prompts": [...] }
-
-Requirements:
-- 10–15 questions total; at least 3 listening, 3 reading, 2 writing.
-- Each question MUST include page_index (0-based) and may only test items introduced on that page or earlier.
-- micro / speak_prompts per MICRO and DAILY USE; drills must be question ids from this response.
-
-DAY CONTEXT:
-MICRO_STEP / tomorrow / NEW_ITEMS / RECYCLE
-
-OUTLINE:
-{index}. {page_id} introduces=[{ids}] assumes=[{ids}]
-
-ITEM BANK ids: {all item ids}
-```
-
-Schema retry appends:
+Code plans every seat first (`planQuestionSlots`): type, skill, `tests` id, page. The model only writes Egyptian scenario lines.
 
 ```text
-PREVIOUS FAILED SCHEMA:
-{zod error}
-Return { "questions": [...], "micro": {...}, "speak_prompts": [...] } only.
+JOB: QUESTIONS (day set — slot fill)
+Code already planned each slot (type, skill, item id). You only write Egyptian scenario lines and open-answer rubrics.
+
+REQUIRED OUTPUT via submit_questions:
+{ "fills": [{ "slot_id", "prompt_eg", "rubric_eg?", "accepted_extra?" }] }
+
+RULES (scope):
+1. One fill per slot_id from SLOTS. Do not invent slot_ids or change type/tests.
+2. Slot tests are today's core (or phrase.rw.* extras). Recycle / prior-day ids are never answer targets on a normal lesson day. ITEM_DIGEST role=recycle is context only; role=core|rw are answer targets.
+3. prompt_eg = short Egyptian situation only — never the correct Portuguese answer.
+… (open/closed type fills, variant_group time context, situation_choice — see prompts/questions.ts)
+
+User body includes SLOTS (fixed type/tests) and ITEM_DIGEST rows tagged role=core|recycle|rw|….
 ```
+
+Coverage (code, not the model):
+
+- Every core item tested at least once; untested core → fatal.
+- Recycle never gets its own lesson-day seat; `off_lesson` → fatal when the day has core items.
+- Real-world extras (2–3) sit on top of core seats. Story/test days with no core items may test the recycle bank.
+
+Schema retry re-sends the same SLOTS body with a schema error hint; fills only.
 
 ---
 

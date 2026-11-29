@@ -4,6 +4,12 @@ const BLOCKED_NAMES = new Set(['admin', 'test', 'user', 'dev']);
  * Reject placeholder / account-looking names for `{name}` (G5).
  * Returns null when the name should be dropped.
  */
+export function capitalizeLearnerName(name: string): string {
+  const t = name.trim();
+  if (!t) return t;
+  return t.charAt(0).toLocaleUpperCase('en-US') + t.slice(1);
+}
+
 export function sanitizeLearnerName(
   name: string | null | undefined,
 ): string | null {
@@ -12,7 +18,7 @@ export function sanitizeLearnerName(
   if (BLOCKED_NAMES.has(trimmed.toLowerCase())) return null;
   if (trimmed.includes('@')) return null;
   if (/\d/.test(trimmed)) return null;
-  return trimmed;
+  return capitalizeLearnerName(trimmed);
 }
 
 /**

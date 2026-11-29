@@ -23,6 +23,7 @@ import {
 import { loadAuthoredTopicBank } from '@/lib/v2/convo/goals/loadTopicBank';
 import { isSceneBank, loadSceneBank } from '@/lib/v2/convo/scenes';
 import { oneChatOpeningFrame } from '@/lib/v2/convo/topics/openingChips';
+import { isSceneScriptBank } from '@/lib/v2/convo/tutor/bankForTutor';
 import { FREE_TALK_PERSONA_ID } from '@/lib/v2/convo/tutor/types';
 import {
   createTutorThread,
@@ -225,7 +226,11 @@ export function resolveFreeGoalBank(opts: {
     }
   }
   const authored = loadAuthoredTopicBank(opts.topic.id);
-  if (authored && !isSceneBank(authored)) return authored;
+  // Scene-script topic banks (Inês route, etc.) must not drive free talk —
+  // tutor resolves them via planner (resolveTutorGoalBank).
+  if (authored && !isSceneScriptBank(authored)) {
+    return authored;
+  }
   try {
     return loadGoalsForTopic(opts.topic.id);
   } catch {
@@ -244,13 +249,18 @@ export function createFreeConvoSessionDoc(opts: {
   /** Curriculum level for opening chips (v4). */
   learnerLevel?: number | null;
   now?: Date;
+  /** Pre-resolved tutor bank (planner), when sync resolve would skip scene-scripts. */
+  goalBank?: ConvoGoalBank | null;
 }): ConvoSession {
   const now = (opts.now ?? new Date()).toISOString();
-  const bank = resolveFreeGoalBank({
-    topic: opts.topic,
-    lessonDay: opts.lessonDay,
-    timeOfDay: opts.timeOfDay,
-  });
+  const bank =
+    opts.goalBank !== undefined
+      ? opts.goalBank
+      : resolveFreeGoalBank({
+          topic: opts.topic,
+          lessonDay: opts.lessonDay,
+          timeOfDay: opts.timeOfDay,
+        });
   const goals = bank ? goalStatesFromBank(bank) : [];
   const current_goal = bank
     ? firstActiveOpenGoalId(bank, goals)

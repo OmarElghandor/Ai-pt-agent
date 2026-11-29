@@ -166,6 +166,8 @@ const v2JobSchema = new Schema(
     issues: { type: Schema.Types.Mixed, required: false },
     error: { type: String, required: false },
     lease_expires_at: { type: Date, required: false, index: true },
+    /** Soft delay before a queued job may be claimed (lock-contention requeue). */
+    not_before: { type: Date, required: false, index: true },
     worker_id: { type: String, required: false },
   },
   { timestamps: true, collection: 'v2_jobs' },
@@ -814,6 +816,28 @@ const v2ImageSchema = new Schema(
     cloudinary_version: { type: Number, required: false },
     qa: { type: Schema.Types.Mixed, required: false },
     cost_usd: { type: Number, required: false, default: 0 },
+    /** Append-only paid attempts (image API + Haiku QA). */
+    attempts: {
+      type: [
+        {
+          at: { type: Date, required: true },
+          model: { type: String, required: false },
+          size: { type: String, required: false },
+          quality: { type: String, required: false },
+          endpoint: {
+            type: String,
+            required: false,
+            enum: ['edits', 'generations'],
+          },
+          usage: { type: Schema.Types.Mixed, required: false },
+          cost_usd: { type: Number, required: false, default: 0 },
+          qa_cost_usd: { type: Number, required: false, default: 0 },
+          qa_ok: { type: Boolean, required: false },
+          reason: { type: String, required: false },
+        },
+      ],
+      default: [],
+    },
     version: { type: Number, required: false, default: 1 },
     used_by: { type: [String], required: false, default: [] },
     reason: { type: String, required: false },
@@ -946,6 +970,8 @@ const v2ConvoGoalBankSchema = new Schema(
   {
     target_lang: { type: String, required: true, index: true },
     topic_slug: { type: String, required: true, index: true },
+    /** Bump via GOAL_BANK_CACHE_VERSION so old banks miss without manual deletes. */
+    cache_version: { type: Number, required: true, default: 1, index: true },
     goals: { type: Schema.Types.Mixed, required: true, default: [] },
     /** Full lesson-day bank (opening, intro, asks, closing) when topic_slug is lesson.day-N. */
     bank: { type: Schema.Types.Mixed, required: false },
@@ -954,7 +980,7 @@ const v2ConvoGoalBankSchema = new Schema(
 );
 
 v2ConvoGoalBankSchema.index(
-  { target_lang: 1, topic_slug: 1 },
+  { target_lang: 1, topic_slug: 1, cache_version: 1 },
   { unique: true },
 );
 
@@ -1563,6 +1589,19 @@ const v2CustomItemSchema = new Schema(
       enum: ['custom', 'official'],
       default: 'custom',
     },
+    /** How this pool item was created/promoted (20 work deck, etc.). */
+    source: { type: String, required: false, index: true },
+    priority: {
+      type: String,
+      required: false,
+      enum: ['essential', 'useful', 'situational'],
+    },
+    target: {
+      type: String,
+      required: false,
+      enum: ['produce', 'understand'],
+    },
+    survival: { type: Boolean, required: false, default: false },
     reviewed: { type: Boolean, required: false, default: false },
     deck_ids: { type: [String], default: [] },
   },
@@ -1803,6 +1842,32 @@ const v2OfficialDeckSchema = new Schema(
     title_ar: { type: String, required: true },
     tags: { type: [String], default: [] },
     item_ids: { type: [String], default: [] },
+    /** Ordered list with per-item group (20). Kept in sync with item_ids. */
+    items: {
+      type: [
+        {
+          item_id: { type: String, required: true },
+          group: { type: String, required: true },
+          /** Deck-authored example (kept even when item_id is a core match). */
+          example_tl: { type: String, required: false },
+          example_ar: { type: String, required: false },
+        },
+      ],
+      default: [],
+    },
+    groups: {
+      type: [
+        {
+          id: { type: String, required: true },
+          title_ar: { type: String, required: true },
+        },
+      ],
+      default: [],
+    },
+    /** Optional learner tab id (e.g. work). Decks with a tab never appear in مواضيع. */
+    tab: { type: String, required: false, default: null, index: true },
+    /** Stable file-import key (e.g. everyday-actions). Unique with target_lang when set. */
+    key: { type: String, required: false, index: true },
     status: {
       type: String,
       required: true,
@@ -1810,11 +1875,11 @@ const v2OfficialDeckSchema = new Schema(
       default: 'draft',
     },
     source_deck: { type: String, required: false },
-    /** How this official deck was created: promoted learner deck, admin topic, or micro series (19). */
+    /** How this official deck was created: promoted, admin topic, micro, or work-deck import (20). */
     source: {
       type: String,
       required: false,
-      enum: ['promoted', 'admin_topic', 'micro'],
+      enum: ['promoted', 'admin_topic', 'micro', 'work_deck'],
       index: true,
     },
     micro_series_id: { type: String, required: false },
@@ -1823,6 +1888,13 @@ const v2OfficialDeckSchema = new Schema(
 );
 
 v2OfficialDeckSchema.index({ status: 1, target_lang: 1 });
+v2OfficialDeckSchema.index(
+  { target_lang: 1, key: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { key: { $type: 'string' } },
+  },
+);
 
 export type V2OfficialDeckDoc = InferSchemaType<typeof v2OfficialDeckSchema> & {
   _id: mongoose.Types.ObjectId;
