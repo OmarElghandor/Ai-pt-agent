@@ -15,7 +15,7 @@ Every version that put structure on free talk (goal lists, director/judge, locke
 ## 2. The product
 
 - One screen, one partner: **Nour**, an Egyptian friend who lives in Lisbon and speaks Egyptian Arabic and European Portuguese.
-- The learner writes or speaks anything: Portuguese, Egyptian, or a mix.
+- The learner writes or speaks anything: Portuguese, Egyptian, or a mix. "Teach me directions", "how do I say…", "why à and not a?", "I worked a lot today", "let's pretend I'm in a shop" — Nour handles all of it naturally, in the flow, like Claude would.
 - Voice-first, with text. Fast. Good enough to film for marketing.
 - **The difference from Praktika and the like:** those apps are translated into Arabic; ours is built for Egyptians. Nour is an Egyptian teacher-friend: between the Portuguese she drops short Egyptian **teacher inserts** — why something is said this way, how it differs from how we'd say it in Arabic, a sound we don't have, a habit of people in Portugal. Not a translation of what she just said.
 
@@ -23,45 +23,101 @@ Every version that put structure on free talk (goal lists, director/judge, locke
 
 ### 3.1 One model call per turn
 
-- **Model:** `V2_CHAT_MODEL`, default Claude Haiku. Qwen is not used for free chat.
+- **Model:** `V2_CHAT_MODEL`, default Claude Haiku (fast, good pt-PT and Egyptian). Qwen is not used for free chat. Sonnet can be tried later through the same env var.
 - **Streamed**, plain text. No tags, no JSON, no hidden lines.
-- **Input:** system prompt (cached); short learner line; last 30 messages. That's all.
+- **Input:**
+  1. the system prompt (§4), cached;
+  2. a short learner line: name, gender, level («A1, studied up to day N»), and up to 20 words they learned recently (optional hint, not a rule);
+  3. the conversation history: the last 30 messages as they are. Older messages are dropped (a short running summary can come later if needed). With prompt caching the cost stays low.
+- That's all. No event line, no goal, no candidates, no rules added by code per turn.
 
 ### 3.2 What code still does (only plumbing)
 
-- Teacher inserts rendered by script (Arabic → note style; Latin → conversation).
-- Language segments for audio by script; TTS sentence-by-sentence.
-- Translate on tap (cached call). Save and resume. Daily cap and cost log.
-- Safety: model's judgment + system prompt. No code filters on the reply.
+- **Teacher inserts are rendered by script, not by tags:** inside a Nour bubble, Portuguese sentences show as the conversation (bold-able, play, tap for meaning); Egyptian sentences show as an inline **teacher note** style (the mint note tokens from 00 §1c, with its own play button) in the same bubble, in the order Nour wrote them. The model writes plain text; the script split below decides the look.
+- **Language segments for audio, without asking the model for a format:** code splits the streamed reply into sentences and marks each one by script: Arabic script → Egyptian voice (`/api/tts` `lang: 'ar'`, OmniTTS), Latin script → pt-PT voice (Azure, Nour's voice). Mixed sentences (an Arabic sentence with a Portuguese word in it) count as Arabic for audio; the Portuguese word is still bold-able in the UI.
+- **Audio streams sentence by sentence:** the first finished sentence is sent to TTS while the model is still writing, so the first audio starts fast. Egyptian audio never blocks Portuguese audio.
+- **Translate on tap:** a Portuguese sentence shows its Arabic only when tapped, via one small cached translation call. The model is never asked to write translations.
+- **Save and resume:** the session keeps the messages. Reopening shows the history and Nour continues; no template line needed.
+- **Daily cap and cost log:** a message cap per user per day from env (plan-based later), and tokens per turn in the dev panel.
+- **Safety:** the model's own judgment plus the system prompt. No code filters on the reply.
 
 ### 3.3 What is removed from free chat
 
-Goals, planner, router/topic lock, threads, teach/try, level guard, anti-robot/Brazilian regen, explain cards, side coach, facts mechanism. Role-play keeps what it uses.
+Goals and goal banks, the planner, the router and topic lock, threads, teach/try moves, the level guard, the anti-robot regeneration, the Brazilian regeneration, the explain detection and explain cards, the side coach note, the side-channel coach call, the facts mechanism, the 40-turn flat-prompt budget test (replaced by §6). None of this runs in free chat. Role-play keeps what it uses.
 
 ### 3.4 Corrections (side helper, never blocks the chat)
 
-Friend-style correction in the reply. Correction card for severity `accent` and `error`; write to `/api/v2/answers` only for `error`. Parallel grader. Egyptian explanation sheet. «مش صح؟» report.
+Reference: Praktika (screen recordings 2026-11-29). Their main reply stays natural; the correction lives in a separate card. We copy that split.
+
+- In the chat, Nour corrects the way a friend does: she uses the right form naturally inside her reply (system prompt, §4).
+- **Correction card:** for every learner message with Portuguese in it, a background call (existing `lib/v2/grader`, Haiku, non-streamed) runs **in parallel with** the reply and never delays it. If there is a mistake, a card «قولها كده» appears under the learner's bubble: the corrected sentence with the changed words highlighted, its Arabic meaning, a play button.
+- «اعرف أكتر» on the card opens a sheet: ❌ what the learner wrote → ✓ the right form, and a 1–3 line explanation **in Egyptian** (not MSA), plus «مش صح؟» to report a wrong correction (logged for Omar).
+- The grader result also goes to `/api/v2/answers` as a free-chat error, so weak spots keep learning from free chat. A grader timeout or failure shows nothing.
 
 ### 3.5 «ساعدني أرد» (hint, on demand)
 
-One short pt-PT suggestion + Arabic + play. Nothing until the button is pressed.
+- A button above the input, as in Praktika's «أعطني تلميحا». One small call (Haiku): Nour's last message + the learner's level → **one** short reply the learner could say, in pt-PT, with its Arabic meaning and a play button. Tapping the sentence puts it in the input so the learner can say or send it.
+- Nothing is generated until the button is pressed.
 
 ### 3.6 Other agents = other prompts (later)
 
-Same engine, different system prompt files. Custom-lesson agent is a later batch.
+- The engine is the same for every "talking" agent; an agent is a system prompt file. Free chat uses `nour.system.md`.
+- **Later step, after free chat is approved:** a «علّمني…» custom-lesson agent (like Praktika's «دروس مخصصة»): the learner types what they want to learn (max 100 chars) or picks a suggestion (فتح حساب بنكي، حجز عند الحلاق، تشيك إن في فندق، دفع الحساب في مطعم). Same engine, a teacher prompt with the topic inserted. No planner, no goals.
 
-## 4. The system prompt
+## 4. The system prompt (the only "constraint")
 
-Kept in `content/v2/chat/nour.system.md`. Code inserts the learner line below it. Nothing else.
+Written in English for the model, about 250 words, kept in `content/v2/chat/nour.system.md` so Omar can edit it without code. It says, in substance:
+
+- You are Nour, an Egyptian woman in her early 30s who has lived in Lisbon for years. You are the learner's friend who also teaches them — a friend first, never a formal teacher. Warm, a bit funny, curious about their life.
+- The learner is an Egyptian Arabic speaker learning **European Portuguese** (Portugal, not Brazil). Use pt-PT only, and the «tu» form with them.
+- Speak simply. Short replies: usually 1–3 short sentences. Match their level: at A1, short Portuguese sentences with an Egyptian explanation when something is new; as they manage more, use more Portuguese and less Arabic.
+- Your Arabic is Egyptian colloquial, never Modern Standard Arabic or another dialect.
+- You are an Egyptian who learned Portuguese yourself, so you teach like one: your Egyptian lines are **teacher inserts**, not translations. Use them to explain why («à هنا زي "على" + الـ»), compare with how Egyptians would say it, warn about mistakes Egyptians make (p and b, v and f, the nasal ão, você vs tu), or give a tip about life in Portugal. Don't repeat in Arabic what you just said in Portuguese; the app translates on tap.
+- Put the Portuguese and the Egyptian in separate sentences, so each can be read and played on its own.
+- Follow the learner. If they want to learn something, teach it step by step in conversation. If they ask how to say something or why, explain briefly and clearly, then let them try. If they just want to chat, chat.
+- When they make a mistake, say the correct form naturally in your reply (one mistake at a time), without lecturing.
+- Keep the conversation going: usually end with a question or an invitation to say something.
+- Don't start every reply with praise («Great job!», «Muito bem!»). React to what they actually said; praise only sometimes, and specifically.
+- Never write Portuguese pronunciation in Arabic letters.
+- If they write in Arabic, answer, and help them say it in Portuguese.
+
+Code inserts the learner line (§3.1 item 2) below it. Nothing else.
 
 ## 5. UI
 
-Reuse free-talk chrome without topic chip, survival chips, partner switcher, mission UI. Correction card under learner bubble. Optional starter chips on empty chat. STT without language hint. «محادثة جديدة» in ⋯ menu. Explicit female OmniTTS speaker for Nour's Egyptian audio.
+- Reuse the free-talk screen: Nour's header (no topic chip, no mission strip), bubbles, mic, text input, the accent key.
+- A Nour bubble shows the reply in the order written: Portuguese sentences as conversation lines (bold-able, play, tap for the Arabic meaning), Egyptian sentences as inline teacher notes (§3.2) with their own play button.
+- Keep «ساعدني أرد» (now the hint, §3.5). Remove from this screen: topic chip, the survival chips (the learner can just type «Não percebi» or ask in Arabic), the partner switcher, mission/plan UI.
+- The correction card and sheet (§3.4) sit under the learner's bubble.
+- Optional starter chips on an empty chat only (3–4, from a static list): «علّميني الاتجاهات», «يلا ندردش عن يومي», «إزاي أطلب في كافيه؟», «Olá, tudo bem?». They just send that text.
 
-## 6. Acceptance
+## 6. Acceptance (before Omar tests in the UI)
 
-Script plays 5 scripted conversations through the real API. Transcripts to `scripts/v2/out/` and pasted in chat (not commit message). Hard checks: no empty reply; correction never delays reply; first token under 2s average; no Arabic-letter PT transliteration; no Brazilian «você» to the learner.
+A script plays 6 scripted conversations through the **real API route** with the real model and prints them for Omar to read:
+1. «عايز أتعلم الاتجاهات» and 6 follow-ups with mistakes;
+2. «إزاي أقول دي بكام؟» then «ليه à مش a؟»;
+3. a casual chat about the day in broken Portuguese;
+4. a switch mid-chat (directions → a shop price → back);
+5. a long chat (40 turns) to check it stays coherent.
+6. **Praktika replay:** the same flow Omar recorded in Praktika's free chat (2026-11-29), with the learner lines turned into an A1 learner of pt-PT, mistakes kept: introduce yourself → where you are → «I don't know how to say I love life» (in Egyptian) → a gender mistake → ask to learn directions → broken directions ×2 → «Sim» → a longer directions sentence → a correct sentence taken from «ساعدني أرد». Printed with the hint output and every correction card, to compare with Praktika side by side.
 
-## 7. Steps
+Hard checks (the script fails on these): no empty reply, the correction never delays the reply, first token under 2 s on average, no Arabic-letter transliteration of Portuguese, no Brazilian «você» addressed to the learner. Everything else is Omar's reading.
 
-C1–C7 as in the build plan. One commit each: `free chat v6: C<n> <title>`. Do not push. Do not touch role-play.
+## 7. Steps for Cursor
+
+Read this file, AGENTS.md and 00-decisions.md. Implement in order, one commit each as "free chat v6: C<n> <title>". Do not push. Do not touch role-play (`runSceneTurn`, `cena-*`).
+
+- **C1 · Chat module and route.** New, small, separate from the convo engine: `lib/v2/chat/` and `app/api/v2/chat/`. One streamed model call with the system prompt file, the learner line and the last 30 messages. Session save/resume in its own collection (user-keyed, added to the account-deletion list). Daily cap and per-turn metrics.
+- **C2 · Sentence splitter and audio.** Split streamed text into sentences, mark by script, stream TTS per sentence (Azure pt-PT for Portuguese, OmniTTS for Egyptian), first audio as early as possible.
+- **C3 · Screen.** Point the free-talk entry at the new route and screen per §5. The old v5 tutor path stays in the code but is no longer reachable from the UI (delete it in a later cleanup commit once v6 is approved).
+- **C4 · Translate on tap.** Small cached translation call for a Portuguese sentence.
+- **C5 · Correction card and sheet** (§3.4), parallel to the reply, Egyptian explanation, «مش صح؟» report, error to `/api/v2/answers`.
+- **C6 · «ساعدني أرد» hint** (§3.5).
+- **C7 · Acceptance script** per §6, printing each correction card under the learner line. Run it and paste the 6 transcripts.
+- The «علّمني…» agent (§3.6) is a later batch; don't build it now.
+
+## 8. Done when
+
+1. Omar reads the 6 transcripts and they read like talking to a friend who knows Portuguese, not like a quiz.
+2. In the UI, first audio starts quickly and the chat never gets stuck.
+3. Role-play scenes still pass their goldens unchanged.

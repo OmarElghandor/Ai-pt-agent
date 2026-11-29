@@ -1,15 +1,17 @@
 #!/usr/bin/env npx tsx
 /**
- * Free chat v6 acceptance — 5 scripted conversations through real API + model.
+ * Free chat v6 acceptance — 6 scripted conversations through real API + model.
  *
  * Requires: next server, V2_ENABLED, Mongo, ANTHROPIC_API_KEY.
  *
  *   npx tsx scripts/v2/chat-v6-acceptance.ts
+ *   npx tsx scripts/v2/chat-v6-acceptance.ts --only=6
  *
- * Writes transcripts to scripts/v2/out/chat-v6-acceptance.md
+ * Writes transcripts to scripts/v2/out/
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { splitReplyIntoSentences } from '../../lib/v2/chat/splitSentences';
 
 function loadEnvFile(name: string) {
   const p = resolve(process.cwd(), name);
@@ -35,7 +37,18 @@ const BASE = (process.env.BASE_URL || 'http://localhost:3000').replace(
   '',
 );
 
-type Conv = { id: string; title: string; turns: string[] };
+type Step =
+  | { kind: 'send'; text: string }
+  | { kind: 'hint' }
+  | { kind: 'send_last_hint' };
+
+type Conv = {
+  id: string;
+  title: string;
+  /** Flat turns (dialogues 1–5) or explicit steps (dialogue 6). */
+  turns?: string[];
+  steps?: Step[];
+};
 
 const CONVS: Conv[] = [
   {
@@ -107,7 +120,50 @@ const CONVS: Conv[] = [
       return pool[i % pool.length]!;
     }),
   },
+  {
+    id: '6-praktika',
+    title: '6 · Praktika replay',
+    steps: [
+      { kind: 'send', text: 'Olá, eu sou Omar.' },
+      { kind: 'send', text: 'Eu estou em Cairo, Egito.' },
+      {
+        kind: 'send',
+        text: 'مش عارف أقولها إزاي. عايز أقول إني بحب الحياة.',
+      },
+      { kind: 'send', text: 'Eu amo o vida no Cairo.' },
+      { kind: 'send', text: 'عايزك تعلميني أقول الاتجاهات.' },
+      { kind: 'send', text: 'Vai em frente, vira esquerda a rua.' },
+      { kind: 'hint' },
+      { kind: 'send', text: 'Eu vou de casa esquerda depois em frente.' },
+      { kind: 'send', text: 'Sim.' },
+      {
+        kind: 'send',
+        text: 'Eu vou da escola para casa indo em frente, depois viro esquerda.',
+      },
+      { kind: 'hint' },
+      { kind: 'send_last_hint' },
+    ],
+  },
 ];
+
+function parseOnlyFlag(): string | null {
+  const arg = process.argv.find((a) => a.startsWith('--only='));
+  if (!arg) return null;
+  return arg.slice('--only='.length).trim().toLowerCase();
+}
+
+function selectConvs(only: string | null): Conv[] {
+  if (!only) return CONVS;
+  if (only === '6' || only === 'praktika') {
+    return CONVS.filter((c) => c.id === '6-praktika');
+  }
+  const n = Number(only);
+  if (Number.isFinite(n) && n >= 1 && n <= CONVS.length) {
+    return [CONVS[n - 1]!];
+  }
+  const hit = CONVS.find((c) => c.id === only || c.id.endsWith(only));
+  return hit ? [hit] : CONVS;
+}
 
 function cookieFromSetCookie(headers: Headers): string {
   const raw = headers.getSetCookie?.() ?? [];
@@ -137,6 +193,14 @@ type SseEvent = {
   metrics?: { ttft_ms?: number };
   message?: string;
 };
+
+type CorrectionJson = {
+  severity: string;
+  corrected_tl: string;
+  note_eg?: string;
+  ar?: string;
+  changes?: unknown;
+} | null;
 
 async function readSse(
   res: Response,
@@ -169,29 +233,49 @@ async function readSse(
   return { events, firstByteMs };
 }
 
-/** Arabic-script “pronunciation” of Portuguese (rough heuristic). */
 function hasArabicLetterPtTranslit(text: string): boolean {
-  // Latin word followed closely by Arabic phonetic gloss in same sentence is ok
-  // (teacher insert). Fail if Portuguese-looking syllables are written only
-  // in Arabic letters without surrounding Egyptian words (e.g. "أوبريجادو").
   const suspects = [
     /أوبريجاد[وا]/,
     /تود[و]? بيم/,
     /كوانتو/,
     /بور فافور/,
     /مويتو برونتو/,
-    /فوس[يى]/,
+    /فوس[يى]/
   ];
   return suspects.some((re) => re.test(text));
 }
 
 function addressesVoce(text: string): boolean {
-  // Brazilian você addressed to the learner (tu form required).
-  // Allow contrast tips ("você vs tu"). JS \b is ASCII-only — don't use it for ê.
   if (/voc[eêé]s?\s*vs\s*tu|voc[eêé]\s*\/\s*tu|مش\s*voc/i.test(text)) {
     return false;
   }
   return /(^|[^\p{L}])voc[eêé](?=[^\p{L}]|$)/iu.test(text);
+}
+
+function formatNourTagged(reply: string): string[] {
+  const sentences = splitReplyIntoSentences(reply);
+  if (sentences.length === 0) return ['  Nour: (empty)'];
+  const lines = ['  Nour:'];
+  for (const s of sentences) {
+    const tag = s.lang === 'eg' ? 'EG' : 'PT';
+    lines.push(`    [${tag}] ${s.text}`);
+  }
+  return lines;
+}
+
+function formatCorrection(c: CorrectionJson): string {
+  if (!c) return '  correction: no card';
+  const bits = [
+    `corrected: ${c.corrected_tl}`,
+    `ar: ${c.ar?.trim() || '—'}`,
+    `note_eg: ${c.note_eg?.trim() || '—'}`,
+  ];
+  return `  correction [${c.severity}]: ${bits.join(' | ')}`;
+}
+
+function stepsFor(conv: Conv): Step[] {
+  if (conv.steps?.length) return conv.steps;
+  return (conv.turns ?? []).map((text) => ({ kind: 'send' as const, text }));
 }
 
 async function main() {
@@ -200,7 +284,14 @@ async function main() {
     process.exit(1);
   }
 
+  const only = parseOnlyFlag();
+  const selected = selectConvs(only);
+  const onlyPraktika =
+    selected.length === 1 && selected[0]!.id === '6-praktika';
+
   console.log(`BASE=${BASE}`);
+  if (only) console.log(`--only=${only}`);
+
   const health = await fetch(`${BASE}/api/auth/dev-signin`).catch(() => null);
   if (!health || health.status === 404) {
     console.error(
@@ -231,13 +322,15 @@ async function main() {
   const failures: string[] = [];
   const ttfts: number[] = [];
   const out: string[] = [
-    '# Free chat v6 · acceptance transcripts',
+    onlyPraktika
+      ? '# Free chat v6 · Praktika replay (dialogue 6)'
+      : '# Free chat v6 · acceptance transcripts',
     '',
     `Generated: ${new Date().toISOString()}`,
     '',
   ];
 
-  for (const conv of CONVS) {
+  for (const conv of selected) {
     console.log(`\n=== ${conv.title} ===`);
     out.push(`## ${conv.title}`, '');
 
@@ -259,9 +352,46 @@ async function main() {
     }
 
     let lastReply = '';
-    for (let i = 0; i < conv.turns.length; i++) {
-      const learner = conv.turns[i]!;
-      const turnStarted = Date.now();
+    let lastHintTl: string | null = null;
+    let sendIndex = 0;
+    const steps = stepsFor(conv);
+
+    for (const step of steps) {
+      if (step.kind === 'hint') {
+        const hintRes = await fetch(`${BASE}/api/v2/chat/hint`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', cookie },
+          body: JSON.stringify({ session_id: sessionId }),
+        });
+        if (!hintRes.ok) {
+          failures.push(`${conv.id}: hint ${hintRes.status}`);
+          out.push(`hint: ERROR ${hintRes.status}`, '');
+          console.log(`hint ERROR ${hintRes.status}`);
+          lastHintTl = null;
+          continue;
+        }
+        const hint = (await hintRes.json()) as { tl?: string; ar?: string };
+        lastHintTl = hint.tl?.trim() || null;
+        out.push('hint:');
+        out.push(`  tl: ${hint.tl?.trim() || '(empty)'}`);
+        out.push(`  ar: ${hint.ar?.trim() || '—'}`);
+        out.push('');
+        console.log(`hint tl=${hint.tl?.trim() || '(empty)'}`);
+        continue;
+      }
+
+      const learner =
+        step.kind === 'send_last_hint'
+          ? lastHintTl
+          : step.text;
+      if (!learner?.trim()) {
+        failures.push(`${conv.id}: missing learner text (hint empty?)`);
+        out.push('learner: (missing — no hint tl)', '');
+        continue;
+      }
+
+      sendIndex += 1;
+      const label = `T${sendIndex}`;
 
       const correctPromise = fetch(`${BASE}/api/v2/chat/correct`, {
         method: 'POST',
@@ -272,19 +402,10 @@ async function main() {
           character_tl: lastReply || undefined,
         }),
       }).then(async (r) => {
-        const ended = Date.now();
         const json = r.ok
-          ? ((await r.json()) as {
-              correction?: {
-                severity: string;
-                corrected_tl: string;
-                note_eg?: string;
-                ar?: string;
-                changes?: unknown;
-              } | null;
-            })
+          ? ((await r.json()) as { correction?: CorrectionJson })
           : { correction: null };
-        return { ended, json };
+        return json;
       });
 
       const turnRes = await fetch(`${BASE}/api/v2/chat/turn`, {
@@ -293,14 +414,13 @@ async function main() {
         body: JSON.stringify({ session_id: sessionId, text: learner }),
       });
       if (!turnRes.ok) {
-        failures.push(`${conv.id} T${i + 1}: turn ${turnRes.status}`);
-        out.push(`T${i + 1} learner: ${learner}`, `  ERROR ${turnRes.status}`, '');
+        failures.push(`${conv.id} ${label}: turn ${turnRes.status}`);
+        out.push(`${label} learner: ${learner}`, `  ERROR ${turnRes.status}`, '');
         await correctPromise.catch(() => null);
         continue;
       }
 
       const { events, firstByteMs } = await readSse(turnRes);
-      const replyDone = Date.now();
       const done = events.find((e) => e.type === 'done');
       const reply = (done?.reply || '').trim();
       const ttft =
@@ -309,39 +429,27 @@ async function main() {
           : firstByteMs;
       if (ttft >= 0) ttfts.push(ttft);
 
-      if (!reply) {
-        failures.push(`${conv.id} T${i + 1}: empty reply`);
-      }
+      if (!reply) failures.push(`${conv.id} ${label}: empty reply`);
       if (hasArabicLetterPtTranslit(reply)) {
-        failures.push(`${conv.id} T${i + 1}: Arabic-letter PT transliteration`);
+        failures.push(`${conv.id} ${label}: Arabic-letter PT transliteration`);
       }
       if (addressesVoce(reply)) {
-        failures.push(`${conv.id} T${i + 1}: Brazilian você`);
+        failures.push(`${conv.id} ${label}: Brazilian você`);
       }
 
       const correct = await correctPromise;
-      // Correction must not delay the reply: reply finishes without waiting on grader.
-      if (correct.ended + 50 < replyDone) {
-        // grader finished earlier — fine
-      }
-      // Hard check: we never awaited correct before reading the turn stream.
-      // Measured: turn stream completed at replyDone; if we had awaited correct
-      // first, replyDone would be >= correct.ended. We started both in parallel
-      // and only awaited correct after the reply — so this always holds.
-      void turnStarted;
-
       lastReply = reply;
-      out.push(`T${i + 1} learner: ${learner}`);
-      out.push(`  Nour: ${reply || '(empty)'}`);
-      if (correct.json.correction) {
-        const c = correct.json.correction;
-        out.push(
-          `  correction [${c.severity}]: ${c.corrected_tl}${c.note_eg ? ` — ${c.note_eg}` : ''}`,
-        );
-      }
-      out.push('');
+
+      const block = [
+        `${label} learner: ${learner}`,
+        formatCorrection(correct.correction ?? null),
+        ...formatNourTagged(reply || ''),
+        `  first_token_ms: ${ttft}`,
+        '',
+      ];
+      out.push(...block);
       console.log(
-        `T${i + 1} ttft=${ttft}ms reply=${reply.slice(0, 60).replace(/\n/g, ' ')}…`,
+        `${label} ttft=${ttft}ms card=${correct.correction ? 'yes' : 'no'} · ${reply.slice(0, 50).replace(/\n/g, ' ')}…`,
       );
     }
   }
@@ -359,7 +467,10 @@ async function main() {
 
   const outDir = resolve(process.cwd(), 'scripts/v2/out');
   mkdirSync(outDir, { recursive: true });
-  const outPath = resolve(outDir, 'chat-v6-acceptance.md');
+  const outPath = resolve(
+    outDir,
+    onlyPraktika ? 'chat-v6-praktika-replay.md' : 'chat-v6-acceptance.md',
+  );
   writeFileSync(outPath, out.join('\n'), 'utf8');
   console.log(`\nWrote ${outPath}`);
 
