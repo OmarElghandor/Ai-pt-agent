@@ -16,12 +16,13 @@ const AZURE_KEY = process.env.AZURE_SPEECH_KEY;
 const AZURE_REGION = process.env.AZURE_SPEECH_REGION;
 const AZURE_PT_VOICE = process.env.AZURE_PT_VOICE || 'pt-PT-RaquelNeural';
 
-function omniInput(text: string) {
+function omniInput(text: string, speaker?: string) {
   // VoiceTut / OmniTTS RunPod handler schema:
   // { input: { input, speaker, language, num_step } }
   return {
     input: text,
-    speaker: process.env.OMNITTS_TTS_SPEAKER || 'Sarah',
+    speaker:
+      (speaker?.trim() || process.env.OMNITTS_TTS_SPEAKER || 'Sarah').trim(),
     language: process.env.OMNITTS_TTS_LANGUAGE || 'arz',
     num_step: Number(process.env.OMNITTS_TTS_NUM_STEP) || 16,
   };
@@ -51,7 +52,10 @@ function unwrapOutput(
   return Array.isArray(output) ? output[0] : output;
 }
 
-async function speakArabicRunsync(text: string): Promise<TtsResult> {
+async function speakArabicRunsync(
+  text: string,
+  speaker?: string,
+): Promise<TtsResult> {
   const syncUrl = RUNPOD_URL.replace(/\/run$/, '/runsync');
   const res = await fetch(syncUrl, {
     method: 'POST',
@@ -59,7 +63,7 @@ async function speakArabicRunsync(text: string): Promise<TtsResult> {
       Authorization: `Bearer ${RUNPOD_KEY}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ input: omniInput(text) }),
+    body: JSON.stringify({ input: omniInput(text, speaker) }),
   });
 
   const json = (await res.json()) as {
@@ -83,14 +87,17 @@ async function speakArabicRunsync(text: string): Promise<TtsResult> {
   throw new Error('RUNSYNC_FALLBACK');
 }
 
-async function speakArabicPoll(text: string): Promise<TtsResult> {
+async function speakArabicPoll(
+  text: string,
+  speaker?: string,
+): Promise<TtsResult> {
   const submit = await fetch(RUNPOD_URL, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${RUNPOD_KEY}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ input: omniInput(text) }),
+    body: JSON.stringify({ input: omniInput(text, speaker) }),
   }).then((r) => r.json() as Promise<{ id?: string; error?: string }>);
 
   const jobId = submit.id;
@@ -122,19 +129,23 @@ async function speakArabicPoll(text: string): Promise<TtsResult> {
   throw new Error('RunPod TTS job timed out');
 }
 
-export async function speakArabic(text: string): Promise<TtsResult> {
+export async function speakArabic(
+  text: string,
+  opts?: { speaker?: string },
+): Promise<TtsResult> {
   if (!RUNPOD_URL || !RUNPOD_KEY) {
     throw new TTSNotConfiguredError('OMNITTS_TTS_URL / OMNITTS_TTS_API_KEY not set');
   }
 
+  const speaker = opts?.speaker?.trim() || undefined;
   try {
-    return await speakArabicRunsync(text);
+    return await speakArabicRunsync(text, speaker);
   } catch (err) {
     if (err instanceof Error && err.message === 'RUNSYNC_FALLBACK') {
-      return speakArabicPoll(text);
+      return speakArabicPoll(text, speaker);
     }
     console.warn('[RunPod TTS] runsync failed, falling back to /run poll:', err);
-    return speakArabicPoll(text);
+    return speakArabicPoll(text, speaker);
   }
 }
 
@@ -189,8 +200,10 @@ export async function speakSegment(seg: {
   lang: 'pt' | 'ar';
   text: string;
   voice?: string;
+  /** OmniTTS speaker override (Arabic only). */
+  speaker?: string;
 }): Promise<TtsResult> {
   return seg.lang === 'ar'
-    ? speakArabic(seg.text)
+    ? speakArabic(seg.text, { speaker: seg.speaker })
     : speakPortuguese(seg.text, { voice: seg.voice });
 }

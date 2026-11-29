@@ -9,10 +9,12 @@ export const maxDuration = 60;
 
 export async function POST(req: Request) {
   try {
-    const { lang, text, voice } = (await req.json()) as {
+    const { lang, text, voice, speaker } = (await req.json()) as {
       lang?: 'pt' | 'ar';
       text?: string;
       voice?: string;
+      /** OmniTTS speaker override (ar only), e.g. Nour = Sarah. */
+      speaker?: string;
     };
 
     if (!lang || !text?.trim()) {
@@ -28,9 +30,11 @@ export async function POST(req: Request) {
 
     const trimmed = text.trim();
     const voiceOpt = typeof voice === 'string' && voice.trim() ? voice.trim() : undefined;
+    const speakerOpt =
+      typeof speaker === 'string' && speaker.trim() ? speaker.trim() : undefined;
     await refreshMongoCatalogue().catch(() => 0);
-    // Character-specific voices skip the shared remote/cache catalogue.
-    if (!voiceOpt) {
+    // Character-specific voices / speakers skip the shared remote/cache catalogue.
+    if (!voiceOpt && !speakerOpt) {
       const remoteUrl = findRemoteAudioUrl(lang, trimmed);
       if (remoteUrl) {
         const remote = await fetch(remoteUrl);
@@ -48,13 +52,14 @@ export async function POST(req: Request) {
       }
     }
 
-    const cached = voiceOpt ? null : readCachedAudio(lang, trimmed);
+    const cached = voiceOpt || speakerOpt ? null : readCachedAudio(lang, trimmed);
     const { buffer, contentType } = cached
       ? cached
       : await speakSegment({
           lang,
           text: trimmed,
           ...(voiceOpt ? { voice: voiceOpt } : {}),
+          ...(speakerOpt ? { speaker: speakerOpt } : {}),
         });
 
     return new Response(new Uint8Array(buffer), {
