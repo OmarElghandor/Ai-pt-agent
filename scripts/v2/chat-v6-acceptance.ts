@@ -2,16 +2,20 @@
 /**
  * Free chat v6 acceptance — 6 scripted conversations through real API + model.
  *
- * Requires: next server, V2_ENABLED, Mongo, ANTHROPIC_API_KEY.
+ * Requires: next server, V2_ENABLED, Mongo, DeepInfra (or Anthropic via env).
  *
  *   npx tsx scripts/v2/chat-v6-acceptance.ts
  *   npx tsx scripts/v2/chat-v6-acceptance.ts --only=6
  *
- * Writes transcripts to scripts/v2/out/
+ * Writes transcripts to scripts/v2/out/ (never commit those messages).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { splitReplyIntoSentences } from '../../lib/v2/chat/splitSentences';
+import {
+  chatLineTag,
+  extractPtOnly,
+  parsePtReply,
+} from '../../lib/v2/chat/parsePtSpans';
 
 function loadEnvFile(name: string) {
   const p = resolve(process.cwd(), name);
@@ -37,6 +41,25 @@ const BASE = (process.env.BASE_URL || 'http://localhost:3000').replace(
   '',
 );
 
+/** Proper nouns / brands allowed as Latin outside <pt>. */
+const ALLOWED_LATIN_OUTSIDE = new Set(
+  [
+    'nour',
+    'omar',
+    'cairo',
+    'lisboa',
+    'lisbon',
+    'egito',
+    'egypt',
+    'alexandria',
+    'portugal',
+    'português',
+    'portugues',
+    'árabe',
+    'arabe',
+  ].map((s) => s.toLowerCase()),
+);
+
 type Step =
   | { kind: 'send'; text: string }
   | { kind: 'hint' }
@@ -45,7 +68,6 @@ type Step =
 type Conv = {
   id: string;
   title: string;
-  /** Flat turns (dialogues 1–5) or explicit steps (dialogue 6). */
   turns?: string[];
   steps?: Step[];
 };
@@ -152,6 +174,12 @@ function parseOnlyFlag(): string | null {
   return arg.slice('--only='.length).trim().toLowerCase();
 }
 
+function parseOutName(): string | null {
+  const arg = process.argv.find((a) => a.startsWith('--out='));
+  if (!arg) return null;
+  return arg.slice('--out='.length).trim();
+}
+
 function selectConvs(only: string | null): Conv[] {
   if (!only) return CONVS;
   if (only === '6' || only === 'praktika') {
@@ -190,7 +218,7 @@ type SseEvent = {
   type?: string;
   text?: string;
   reply?: string;
-  metrics?: { ttft_ms?: number };
+  metrics?: { ttft_ms?: number; usd_estimate?: number };
   message?: string;
 };
 
@@ -200,6 +228,7 @@ type CorrectionJson = {
   note_eg?: string;
   ar?: string;
   changes?: unknown;
+  main_error?: unknown;
 } | null;
 
 async function readSse(
@@ -242,35 +271,76 @@ function hasArabicLetterPtTranslit(text: string): boolean {
     /مويتو برونتو/,
     /فوس[يى]/
   ];
-  return suspects.some((re) => re.test(text));
+  if (suspects.some((re) => re.test(text))) return true;
+  // Generic: Latin/pt word immediately followed by (Arabic…)
+  return /[A-Za-zÀ-ÖØ-öø-ÿ]<[^>]*>?\s*\([^)]*[\u0600-\u06FF]/.test(text) ||
+    /(?:<\/pt>|[A-Za-zÀ-ÖØ-öø-ÿ])\s*\([^)]*[\u0600-\u06FF][^)]*\)/.test(text);
 }
 
 function addressesVoce(text: string): boolean {
   if (/voc[eêé]s?\s*vs\s*tu|voc[eêé]\s*\/\s*tu|مش\s*voc/i.test(text)) {
     return false;
   }
-  return /(^|[^\p{L}])voc[eêé](?=[^\p{L}]|$)/iu.test(text);
+  if (/(^|[^\p{L}])voc[eêé](?=[^\p{L}]|$)/iu.test(text)) return true;
+  if (/(^|[^\p{L}])o\s+senhor(?=[^\p{L}]|$)/iu.test(text)) return true;
+  return false;
+}
+
+function arabicInsidePt(reply: string): boolean {
+  const re = /<pt>([\s\S]*?)<\/pt>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(reply)) !== null) {
+    if (/[\u0600-\u06FF]/.test(m[1]!)) return true;
+  }
+  return false;
+}
+
+function latinOutsidePt(reply: string): string[] {
+  // Remove tagged PT content, then find leftover Latin words.
+  const stripped = reply.replace(/<pt>[\s\S]*?<\/pt>/gi, ' ');
+  const words = stripped.match(/[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ'']*/g) ?? [];
+  const bad: string[] = [];
+  for (const w of words) {
+    const low = w.toLowerCase();
+    if (ALLOWED_LATIN_OUTSIDE.has(low)) continue;
+    // Single-letter leftovers (o/a articles sometimes) still count as PT — fail
+    bad.push(w);
+  }
+  return bad;
+}
+
+function countPtAndEgLines(reply: string): { pt: number; eg: number } {
+  const lines = parsePtReply(reply);
+  let pt = 0;
+  let eg = 0;
+  for (const line of lines) {
+    if (line.kind === 'pt') pt += 1;
+    else eg += 1; // eg + mix count as Egyptian / teacher lines
+  }
+  return { pt, eg };
 }
 
 function formatNourTagged(reply: string): string[] {
-  const sentences = splitReplyIntoSentences(reply);
-  if (sentences.length === 0) return ['  Nour: (empty)'];
-  const lines = ['  Nour:'];
-  for (const s of sentences) {
-    const tag = s.lang === 'eg' ? 'EG' : 'PT';
-    lines.push(`    [${tag}] ${s.text}`);
+  const lines = parsePtReply(reply);
+  if (lines.length === 0) return ['  Nour: (empty)'];
+  const out = ['  Nour:'];
+  for (const line of lines) {
+    out.push(`    ${chatLineTag(line.kind)} ${line.text}`);
   }
-  return lines;
+  return out;
 }
 
-function formatCorrection(c: CorrectionJson): string {
-  if (!c) return '  correction: no card';
-  const bits = [
-    `corrected: ${c.corrected_tl}`,
-    `ar: ${c.ar?.trim() || '—'}`,
-    `note_eg: ${c.note_eg?.trim() || '—'}`,
-  ];
-  return `  correction [${c.severity}]: ${bits.join(' | ')}`;
+function formatCorrection(c: CorrectionJson, raw: string): string[] {
+  const lines: string[] = [];
+  if (!c) {
+    lines.push('  correction: no card');
+  } else {
+    lines.push(
+      `  correction [${c.severity}]: corrected: ${c.corrected_tl} | ar: ${c.ar?.trim() || '—'} | note_eg: ${c.note_eg?.trim() || '—'}`,
+    );
+  }
+  lines.push(`  grader_raw: ${raw.trim() ? raw.trim().replace(/\s+/g, ' ').slice(0, 500) : '(empty)'}`);
+  return lines;
 }
 
 function stepsFor(conv: Conv): Step[] {
@@ -279,17 +349,27 @@ function stepsFor(conv: Conv): Step[] {
 }
 
 async function main() {
-  if (!process.env.ANTHROPIC_API_KEY?.trim()) {
-    console.error('Missing ANTHROPIC_API_KEY');
+  const hasDeep =
+    !!process.env.DEEPINFRA_API_KEY?.trim() ||
+    !!process.env.OPENAI_API_KEY?.trim();
+  const hasAnth = !!process.env.ANTHROPIC_API_KEY?.trim();
+  if (!hasDeep && !hasAnth) {
+    console.error('Missing DEEPINFRA_API_KEY (or ANTHROPIC_API_KEY)');
     process.exit(1);
   }
 
   const only = parseOnlyFlag();
+  const outName = parseOutName();
   const selected = selectConvs(only);
   const onlyPraktika =
     selected.length === 1 && selected[0]!.id === '6-praktika';
 
+  const modelHeader =
+    process.env.V2_CHAT_MODEL?.trim() ||
+    '(default Qwen/Qwen3.5-35B-A3B)';
+
   console.log(`BASE=${BASE}`);
+  console.log(`V2_CHAT_MODEL=${modelHeader}`);
   if (only) console.log(`--only=${only}`);
 
   const health = await fetch(`${BASE}/api/auth/dev-signin`).catch(() => null);
@@ -321,12 +401,16 @@ async function main() {
 
   const failures: string[] = [];
   const ttfts: number[] = [];
+  let totalUsd = 0;
   const out: string[] = [
     onlyPraktika
       ? '# Free chat v6 · Praktika replay (dialogue 6)'
       : '# Free chat v6 · acceptance transcripts',
     '',
     `Generated: ${new Date().toISOString()}`,
+    `V2_CHAT_MODEL: ${modelHeader}`,
+    `V2_CHAT_CORRECT_MODEL: ${process.env.V2_CHAT_CORRECT_MODEL?.trim() || '(default)'}`,
+    `V2_CHAT_HINT_MODEL: ${process.env.V2_CHAT_HINT_MODEL?.trim() || '(default)'}`,
     '',
   ];
 
@@ -381,9 +465,7 @@ async function main() {
       }
 
       const learner =
-        step.kind === 'send_last_hint'
-          ? lastHintTl
-          : step.text;
+        step.kind === 'send_last_hint' ? lastHintTl : step.text;
       if (!learner?.trim()) {
         failures.push(`${conv.id}: missing learner text (hint empty?)`);
         out.push('learner: (missing — no hint tl)', '');
@@ -392,19 +474,26 @@ async function main() {
 
       sendIndex += 1;
       const label = `T${sendIndex}`;
+      const character_tl = lastReply
+        ? extractPtOnly(lastReply) || undefined
+        : undefined;
 
+      const awaitOrder: string[] = [];
       const correctPromise = fetch(`${BASE}/api/v2/chat/correct`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', cookie },
         body: JSON.stringify({
           session_id: sessionId,
           text: learner,
-          character_tl: lastReply || undefined,
+          character_tl,
         }),
       }).then(async (r) => {
         const json = r.ok
-          ? ((await r.json()) as { correction?: CorrectionJson })
-          : { correction: null };
+          ? ((await r.json()) as {
+              correction?: CorrectionJson;
+              raw?: string;
+            })
+          : { correction: null, raw: '' };
         return json;
       });
 
@@ -415,12 +504,18 @@ async function main() {
       });
       if (!turnRes.ok) {
         failures.push(`${conv.id} ${label}: turn ${turnRes.status}`);
-        out.push(`${label} learner: ${learner}`, `  ERROR ${turnRes.status}`, '');
+        out.push(
+          `${label} learner: ${learner}`,
+          `  ERROR ${turnRes.status}`,
+          '',
+        );
         await correctPromise.catch(() => null);
         continue;
       }
 
       const { events, firstByteMs } = await readSse(turnRes);
+      awaitOrder.push('turn');
+
       const done = events.find((e) => e.type === 'done');
       const reply = (done?.reply || '').trim();
       const ttft =
@@ -428,21 +523,60 @@ async function main() {
           ? done.metrics.ttft_ms
           : firstByteMs;
       if (ttft >= 0) ttfts.push(ttft);
+      if (typeof done?.metrics?.usd_estimate === 'number') {
+        totalUsd += done.metrics.usd_estimate;
+      }
 
+      // Hard checks — any of these fail the run
       if (!reply) failures.push(`${conv.id} ${label}: empty reply`);
+      if (arabicInsidePt(reply)) {
+        failures.push(`${conv.id} ${label}: Arabic letters inside <pt>`);
+      }
+      const latinBad = latinOutsidePt(reply);
+      if (latinBad.length) {
+        failures.push(
+          `${conv.id} ${label}: Latin outside <pt> (${latinBad.slice(0, 5).join(', ')})`,
+        );
+      }
+      const counts = countPtAndEgLines(reply);
+      if (counts.pt > 3) {
+        failures.push(
+          `${conv.id} ${label}: >3 PT sentences (${counts.pt})`,
+        );
+      }
+      if (counts.eg > 2) {
+        failures.push(
+          `${conv.id} ${label}: >2 Egyptian lines (${counts.eg})`,
+        );
+      }
       if (hasArabicLetterPtTranslit(reply)) {
-        failures.push(`${conv.id} ${label}: Arabic-letter PT transliteration`);
+        failures.push(
+          `${conv.id} ${label}: Arabic-letter PT transliteration`,
+        );
       }
       if (addressesVoce(reply)) {
-        failures.push(`${conv.id} ${label}: Brazilian você`);
+        failures.push(
+          `${conv.id} ${label}: você / o senhor addressed to learner`,
+        );
       }
 
+      // Must finish the reply stream before awaiting the correction card.
       const correct = await correctPromise;
+      awaitOrder.push('correct');
+      if (awaitOrder[0] !== 'turn') {
+        failures.push(
+          `${conv.id} ${label}: correction awaited before reply finish`,
+        );
+      }
+
       lastReply = reply;
 
       const block = [
         `${label} learner: ${learner}`,
-        formatCorrection(correct.correction ?? null),
+        ...formatCorrection(
+          correct.correction ?? null,
+          correct.raw ?? '',
+        ),
         ...formatNourTagged(reply || ''),
         `  first_token_ms: ${ttft}`,
         '',
@@ -458,19 +592,22 @@ async function main() {
     ttfts.length > 0 ? ttfts.reduce((a, b) => a + b, 0) / ttfts.length : 9999;
   out.push('## Hard checks', '');
   out.push(`- average first token: ${avgTtft.toFixed(0)} ms (limit 2000)`);
+  out.push(`- total usd (turns): $${totalUsd.toFixed(4)}`);
   if (avgTtft >= 2000) {
     failures.push(`avg first token ${avgTtft.toFixed(0)}ms >= 2000`);
   }
-  out.push(`- correction parallel: yes (client fires correct alongside turn)`);
+  out.push(
+    '- correction parallel: yes (correct fired alongside turn; reply awaited first)',
+  );
   out.push(`- failures: ${failures.length ? failures.join('; ') : 'none'}`);
   out.push('');
 
   const outDir = resolve(process.cwd(), 'scripts/v2/out');
   mkdirSync(outDir, { recursive: true });
-  const outPath = resolve(
-    outDir,
-    onlyPraktika ? 'chat-v6-praktika-replay.md' : 'chat-v6-acceptance.md',
-  );
+  const fileName =
+    outName ||
+    (onlyPraktika ? 'chat-v6-praktika-replay.md' : 'chat-v6-acceptance.md');
+  const outPath = resolve(outDir, fileName);
   writeFileSync(outPath, out.join('\n'), 'utf8');
   console.log(`\nWrote ${outPath}`);
 
