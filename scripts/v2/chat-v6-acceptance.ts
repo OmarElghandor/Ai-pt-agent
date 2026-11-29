@@ -384,7 +384,8 @@ async function main() {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
-      email: 'chat-v6-accept@az-talkie.local',
+      // Unique per run so A/B models don't share the daily message cap.
+      email: `chat-v6-accept-${Date.now()}@az-talkie.local`,
       name: 'Omar',
     }),
   });

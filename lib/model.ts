@@ -16,7 +16,14 @@ const deepinfra = createOpenAICompatible({
     if (init?.body && typeof init.body === 'string') {
       try {
         const body = JSON.parse(init.body) as Record<string, unknown>;
-        body.chat_template_kwargs = { enable_thinking: false };
+        const model = String(body.model ?? '');
+        // Qwen3.5 / 3.6 / 3.8 default thinking ON — without this they burn
+        // the token budget on reasoning_content and return empty content.
+        // Some Instruct SKUs (e.g. Qwen3-235B-A22B-Instruct-2507) break if
+        // enable_thinking:false is forced — leave those alone.
+        if (/Qwen3\.[568]/i.test(model)) {
+          body.chat_template_kwargs = { enable_thinking: false };
+        }
         return fetch(url, { ...init, body: JSON.stringify(body) });
       } catch {
         // fall through with original body
