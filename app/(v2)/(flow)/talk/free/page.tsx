@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 
-/** Legacy free catalogue → one-chat open session (v4). */
+/** Free catalogue → free-chat v6. */
 export default function FreeTopicsPage() {
-  redirect('/talk/free/open');
+  redirect('/talk/chat');
 }

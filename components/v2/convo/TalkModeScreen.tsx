@@ -35,10 +35,10 @@ const MODES: Array<{
 }> = [
   {
     id: 'practice',
-    href: '/talk/free/open',
+    href: '/talk/chat',
     emoji: '🗣️',
     title: 'اتكلّم',
-    subtitle: 'محادثة واحدة — الروتر يختار الموضوع',
+    subtitle: 'دردشة حرة مع نور',
   },
   {
     id: 'learn',
