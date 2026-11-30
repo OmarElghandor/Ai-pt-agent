@@ -32,10 +32,15 @@ function readJson<T>(path: string): T {
 
 type RawVoice = Omit<VoiceSeed, 'kind'>;
 
-function voiceKind(key: string, from: 'cast' | 'pool'): VoiceKind {
-  if (from === 'pool') return 'pool';
-  if (key === 'narrator') return 'narrator';
-  if (key === 'learner_f') return 'learner_f';
+function voiceKind(
+  key: string,
+  from: 'cast' | 'pool',
+  role?: string,
+): VoiceKind {
+  if (from === 'pool' || role === 'pool') return 'pool';
+  if (role === 'narrator' || key === 'narrator') return 'narrator';
+  if (role === 'learner_f' || key === 'learner_f') return 'learner_f';
+  if (role === 'learner' || key === 'yassin') return 'cast';
   return 'cast';
 }
 
@@ -54,8 +59,17 @@ export function loadLibrarySeed(dir: string = libraryContentDir()): LibrarySeed 
   }>(join(dir, 'moments.json'));
 
   const voices: VoiceSeed[] = [
-    ...voicesRaw.cast.map((v) => ({ ...v, kind: voiceKind(v.key, 'cast') })),
-    ...voicesRaw.pool.map((v) => ({ ...v, kind: voiceKind(v.key, 'pool') })),
+    ...voicesRaw.cast.map((v) => ({
+      ...v,
+      kind: voiceKind(v.key, 'cast', v.role),
+      // Voice ids live in env only — never import placeholders into Mongo.
+      elevenlabs_voice_id: undefined,
+    })),
+    ...voicesRaw.pool.map((v) => ({
+      ...v,
+      kind: voiceKind(v.key, 'pool', v.role),
+      elevenlabs_voice_id: undefined,
+    })),
   ];
 
   const moments: MomentSeed[] = [];

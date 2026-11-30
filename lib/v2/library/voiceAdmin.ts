@@ -13,6 +13,7 @@ import {
   type ElevenLabsClient,
   type ElevenLabsSettings,
 } from './elevenlabs';
+import { assertCastVoices } from './voiceResolve';
 import { LIBRARY_LANG, type BriefCastRow, type EpisodeStages } from './types';
 
 function requireMongo() {
@@ -22,13 +23,46 @@ function requireMongo() {
 export async function listVoicesAdmin(lang = LIBRARY_LANG) {
   requireMongo();
   await connectMongo();
-  const voices = await V2LibraryVoiceModel()
+  const { resolveAllVoices, resolveLibraryTtsSettings } = await import(
+    './voiceResolve'
+  );
+  const voicesDb = await V2LibraryVoiceModel()
     .find({ target_lang: lang })
     .sort({ kind: 1, key: 1 })
     .lean();
-  const settings = await V2LibrarySettingsModel()
+  const byKey = new Map(voicesDb.map((v) => [v.key, v]));
+  const resolved = resolveAllVoices();
+  const voices = resolved.map((r) => {
+    const db = byKey.get(r.key);
+    return {
+      key: r.key,
+      who: db?.who ?? r.meta.who ?? '',
+      gender: db?.gender ?? r.meta.gender ?? null,
+      kind: db?.kind ?? r.meta.kind,
+      env_key: r.envKey,
+      status: r.status,
+      stability: db?.stability ?? r.settings.stability,
+      similarity: db?.similarity ?? r.settings.similarity,
+      style: db?.style ?? r.settings.style,
+      approved: Boolean(db?.approved ?? r.meta.approved),
+      // Never expose raw ids to the client list — status only.
+      elevenlabs_voice_id: undefined,
+    };
+  });
+  const settingsDoc = await V2LibrarySettingsModel()
     .findOne({ target_lang: lang })
     .lean();
+  const tts = resolveLibraryTtsSettings();
+  const settings = {
+    ...(settingsDoc ?? {}),
+    model: tts.model ?? settingsDoc?.model,
+    output_format: tts.outputFormat,
+    monthly_char_limit: tts.monthlyCharLimit,
+    speed_by_level: Object.fromEntries(
+      Object.entries(tts.speedByLevel).map(([k, v]) => [k, v]),
+    ),
+    api_key_status: tts.apiKey ? 'set' : 'missing',
+  };
   return { voices, settings };
 }
 
@@ -158,14 +192,19 @@ export async function testVoice(
     .findOne({ target_lang: lang, key })
     .lean();
   if (!voice) throw new Error('voice not found');
-  if (isPlaceholderVoiceId(voice.elevenlabs_voice_id)) {
-    throw new Error('voice id is still a placeholder');
+  const { resolveVoice, resolveLibraryTtsSettings } = await import(
+    './voiceResolve'
+  );
+  const resolved = resolveVoice(key);
+  if (resolved.status === 'missing' || !resolved.voiceId) {
+    throw new Error(`missing voice: ${key} (${resolved.envKey})`);
   }
   const settingsDoc = await V2LibrarySettingsModel()
     .findOne({ target_lang: lang })
     .lean();
+  const tts = resolveLibraryTtsSettings();
   const modelId = String(
-    settingsDoc?.model ?? process.env.LIBRARY_TTS_MODEL ?? 'eleven_multilingual_v2',
+    tts.model ?? settingsDoc?.model ?? 'eleven_multilingual_v2',
   );
   const checkText = String(settingsDoc?.check_script_text ?? '').trim();
   if (!checkText) throw new Error('check script text is empty — enter it on the voices page');
@@ -192,7 +231,7 @@ export async function testVoice(
 
   const client = opts.client ?? stubElevenLabsClient();
   const result = await client.textToSpeechWithTimestamps({
-    voiceId: String(voice.elevenlabs_voice_id),
+    voiceId: resolved.voiceId,
     text: checkText,
     modelId,
     settings,
@@ -285,16 +324,17 @@ export function voicesCheckStatus(
     key: string;
     elevenlabs_voice_id?: string | null;
     approved: boolean;
+    status?: 'set' | 'missing';
   }[],
+  opts?: { env?: NodeJS.ProcessEnv },
 ): 'ok' | 'missing' {
-  const byKey = new Map(voices.map((v) => [v.key, v]));
-  for (const c of cast) {
-    const v = byKey.get(c.voice_key);
-    if (!v || isPlaceholderVoiceId(v.elevenlabs_voice_id) || !v.approved) {
-      return 'missing';
-    }
-  }
-  return 'ok';
+  void voices;
+  // Voice ids live in env; approve/test play come later with ElevenLabs.
+  const envCheck = assertCastVoices(
+    cast.map((c) => c.voice_key),
+    { env: opts?.env },
+  );
+  return envCheck.ok ? 'ok' : 'missing';
 }
 
 export async function refreshEpisodeVoicesCheck(

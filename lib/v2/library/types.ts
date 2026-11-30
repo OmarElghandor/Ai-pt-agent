@@ -189,6 +189,11 @@ export type VoiceSeed = {
   gender?: 'm' | 'f';
   age_feel?: string;
   kind: VoiceKind;
+  /** Env var holding the ElevenLabs id (ids never stored in content). */
+  env_key?: string;
+  role?: string;
+  accent?: string;
+  /** @deprecated Resolved from env at runtime; kept optional for old Mongo docs. */
   elevenlabs_voice_id?: string;
   stability?: unknown;
   similarity?: unknown;
