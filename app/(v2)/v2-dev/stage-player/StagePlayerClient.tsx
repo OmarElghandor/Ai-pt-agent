@@ -1,6 +1,6 @@
 'use client';
 
-import { StagePlayer } from '@/components/v2/library/stage/StagePlayer';
+import { StageEpisodeShell } from '@/components/v2/library/stage/StageEpisodeShell';
 import {
   SENHORIO_CHAMADA_FIXTURE,
   SENHORIO_FIXTURE_DURATION_S,
@@ -8,10 +8,10 @@ import {
 
 export function StagePlayerClient() {
   return (
-    <StagePlayer
+    <StageEpisodeShell
       episode={SENHORIO_CHAMADA_FIXTURE}
       durationS={SENHORIO_FIXTURE_DURATION_S}
-      showBack={false}
+      nextTitleAr="الصيدلية، وجع ومحتاج دوا بسرعة"
     />
   );
 }
