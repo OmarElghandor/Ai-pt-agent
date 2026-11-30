@@ -1,62 +1,89 @@
+import Link from 'next/link';
 import { getCurrentV2User } from '@/lib/v2/auth/session';
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
-import { unlockedLibraryDays } from '@/lib/v2/progress/libraryUnlock';
-import { loadPlan } from '@/lib/v2/generation/lesson/plan';
+import { listPublishedEpisodes } from '@/lib/v2/library/publish';
+import { isV2DevAllowed } from '@/lib/v2/flags';
+import { SENHORIO_CHAMADA_FIXTURE } from '@/lib/v2/library/fixtures/senhorioChamada';
 
 export default async function LibraryPage() {
   const user = await getCurrentV2User();
-  let unlocked = new Set<number>();
+  let episodes: {
+    slug: string;
+    title_ar?: string | null;
+    title_tl?: string | null;
+    type?: string;
+    format?: string | null;
+    target_level?: number;
+  }[] = [];
+
   if (user && mongoConfigured()) {
     await connectMongo();
-    unlocked = new Set(await unlockedLibraryDays({ userId: user.id }));
+    const published = await listPublishedEpisodes();
+    episodes = published.map((e) => ({
+      slug: e.slug,
+      title_ar: e.title_ar,
+      title_tl: e.title_tl,
+      type: e.type,
+      format: (e as { format?: string }).format ?? null,
+      target_level: e.target_level,
+    }));
   }
 
-  const plan = loadPlan();
-  const rows = plan.days.slice(0, 54).map((d) => {
-    const open = unlocked.has(d.day);
-    return {
-      day: d.day,
-      title_tl: d.title_tl,
-      title_ar: d.title_ar,
-      open,
-    };
-  });
+  const showFixture = isV2DevAllowed();
 
   return (
-    <main className="flex flex-1 flex-col gap-3">
+    <main className="flex flex-1 flex-col gap-4">
       <h1 className="font-[family-name:var(--font-v2-display-ar)] text-3xl text-v2-ink">
         المكتبة
       </h1>
       <p className="font-[family-name:var(--font-v2-arabic)] text-v2-ink-muted">
-        الصفحات بتفتح لما توصل لليوم اللي بيعلّمها على المسار.
+        قصص ومكالمات وبودكاست من الحياة الحقيقية
       </p>
-      <ul className="flex flex-col gap-2">
-        {rows.map((row) => (
-          <li
-            key={row.day}
-            className={[
-              'rounded-v2-card px-4 py-3 font-[family-name:var(--font-v2-arabic)] shadow-[var(--shadow-v2-soft)]',
-              row.open
-                ? 'bg-v2-card text-v2-ink'
-                : 'bg-v2-paper-deep/60 text-v2-ink-muted',
-            ].join(' ')}
+
+      {showFixture ? (
+        <Link
+          href={`/library/${SENHORIO_CHAMADA_FIXTURE.slug}`}
+          className="rounded-v2-card bg-v2-card px-4 py-3 shadow-[var(--shadow-v2-soft)]"
+        >
+          <p className="font-[family-name:var(--font-v2-arabic)] font-semibold text-v2-ink">
+            {SENHORIO_CHAMADA_FIXTURE.title_ar}
+            <span className="ms-2 text-xs text-v2-ink-muted">(fixture)</span>
+          </p>
+          <p
+            dir="ltr"
+            className="mt-0.5 font-[family-name:var(--font-v2-target)] text-sm text-v2-ink-muted"
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-semibold">
-                يوم {row.day} · {row.title_ar}
-              </span>
-              <span className="text-xs">
-                {row.open ? 'مفتوح' : 'مقفول'}
-              </span>
-            </div>
-            <p
-              className="mt-0.5 font-[family-name:var(--font-v2-target)] text-sm"
-              dir="ltr"
+            {SENHORIO_CHAMADA_FIXTURE.title_tl}
+          </p>
+        </Link>
+      ) : null}
+
+      <ul className="flex flex-col gap-2">
+        {episodes.map((ep) => (
+          <li key={ep.slug}>
+            <Link
+              href={`/library/${ep.slug}`}
+              className="block rounded-v2-card bg-v2-card px-4 py-3 font-[family-name:var(--font-v2-arabic)] shadow-[var(--shadow-v2-soft)]"
             >
-              {row.title_tl}
-            </p>
+              <span className="font-semibold text-v2-ink">
+                {ep.title_ar ?? ep.slug}
+              </span>
+              {ep.title_tl ? (
+                <p
+                  dir="ltr"
+                  className="mt-0.5 font-[family-name:var(--font-v2-target)] text-sm text-v2-ink-muted"
+                >
+                  {ep.title_tl}
+                </p>
+              ) : null}
+            </Link>
           </li>
         ))}
+        {!episodes.length && !showFixture ? (
+          <li className="font-[family-name:var(--font-v2-arabic)] text-v2-ink-muted">
+            مفيش حلقات منشورة لسه.
+          </li>
+        ) : null}
       </ul>
     </main>
   );

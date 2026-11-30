@@ -195,7 +195,7 @@ export async function listPublishedEpisodes(lang = LIBRARY_LANG) {
     .find({ target_lang: lang, status: 'published' })
     .sort({ target_level: 1, sort_order: 1 })
     .select(
-      'slug type target_level measured_level title_tl title_ar intro_eg sort_order duration_sec images',
+      'slug type format layout target_level measured_level title_tl title_ar intro_eg sort_order duration_sec images',
     )
     .lean();
 }
