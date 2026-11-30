@@ -15,6 +15,21 @@ type Props = {
   onNext?: () => void;
 };
 
+async function reportProgress(
+  episodeId: string,
+  patch: { last_line?: number; finished?: boolean },
+) {
+  try {
+    await fetch('/api/v2/library/progress', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ episode_id: episodeId, ...patch }),
+    });
+  } catch {
+    /* ignore offline */
+  }
+}
+
 export function StageEpisodeShell({
   episode,
   durationS,
@@ -44,7 +59,13 @@ export function StageEpisodeShell({
     <StagePlayer
       episode={episode}
       durationS={durationS}
-      onEnded={() => setPhase('end')}
+      onEnded={() => {
+        void reportProgress(episode.slug, {
+          last_line: episode.lines.length - 1,
+          finished: true,
+        });
+        setPhase('end');
+      }}
       showBack
     />
   );

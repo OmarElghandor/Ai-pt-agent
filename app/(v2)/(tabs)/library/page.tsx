@@ -1,90 +1,72 @@
-import Link from 'next/link';
 import { getCurrentV2User } from '@/lib/v2/auth/session';
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
 import { listPublishedEpisodes } from '@/lib/v2/library/publish';
+import { listProgressForUser } from '@/lib/v2/library/progress';
 import { isV2DevAllowed } from '@/lib/v2/flags';
 import { SENHORIO_CHAMADA_FIXTURE } from '@/lib/v2/library/fixtures/senhorioChamada';
+import { layoutFromFormat, type LibraryFormat } from '@/lib/v2/library/types';
+import { LibraryHome } from '@/components/v2/library/LibraryHome';
+import type { HomeEpisode } from '@/lib/v2/library/homeFilters';
 
 export default async function LibraryPage() {
   const user = await getCurrentV2User();
-  let episodes: {
-    slug: string;
-    title_ar?: string | null;
-    title_tl?: string | null;
-    type?: string;
-    format?: string | null;
-    target_level?: number;
-  }[] = [];
+  const episodes: HomeEpisode[] = [];
 
   if (user && mongoConfigured()) {
     await connectMongo();
-    const published = await listPublishedEpisodes();
-    episodes = published.map((e) => ({
-      slug: e.slug,
-      title_ar: e.title_ar,
-      title_tl: e.title_tl,
-      type: e.type,
-      format: (e as { format?: string }).format ?? null,
-      target_level: e.target_level,
-    }));
+    const [published, progress] = await Promise.all([
+      listPublishedEpisodes(),
+      listProgressForUser(user.id),
+    ]);
+    const progBy = new Map(progress.map((p) => [p.episode_id, p]));
+    for (const e of published) {
+      const format =
+        ((e as { format?: LibraryFormat }).format as LibraryFormat) ??
+        (e.type === 'podcast' ? 'phone_call' : 'situation');
+      const layout =
+        ((e as { layout?: string }).layout as 'stage' | 'transcript') ??
+        layoutFromFormat(format);
+      const p = progBy.get(e.slug);
+      const images = (e.images ?? {}) as Record<string, { url?: string }>;
+      const firstUrl = Object.values(images).find((x) => x?.url)?.url ?? null;
+      episodes.push({
+        slug: e.slug,
+        title_ar: e.title_ar ?? e.slug,
+        title_tl: e.title_tl ?? e.slug,
+        format,
+        layout,
+        target_level: e.target_level,
+        duration_sec: e.duration_sec ?? null,
+        image_url: firstUrl,
+        finished: Boolean(p?.finished_at) || (p?.times_finished ?? 0) > 0,
+        last_line: p?.last_line ?? 0,
+        updated_at: p?.updated_at ?? null,
+      });
+    }
   }
 
-  const showFixture = isV2DevAllowed();
+  if (isV2DevAllowed()) {
+    const already = episodes.some(
+      (e) => e.slug === SENHORIO_CHAMADA_FIXTURE.slug,
+    );
+    if (!already) {
+      episodes.unshift({
+        slug: SENHORIO_CHAMADA_FIXTURE.slug,
+        title_ar: SENHORIO_CHAMADA_FIXTURE.title_ar,
+        title_tl: SENHORIO_CHAMADA_FIXTURE.title_tl,
+        format: SENHORIO_CHAMADA_FIXTURE.format,
+        layout: 'stage',
+        target_level: SENHORIO_CHAMADA_FIXTURE.target_level,
+        duration_sec: Math.round(
+          SENHORIO_CHAMADA_FIXTURE.lines.at(-1)!.timing.end,
+        ),
+        image_url: null,
+        finished: false,
+        last_line: 0,
+        updated_at: null,
+      });
+    }
+  }
 
-  return (
-    <main className="flex flex-1 flex-col gap-4">
-      <h1 className="font-[family-name:var(--font-v2-display-ar)] text-3xl text-v2-ink">
-        المكتبة
-      </h1>
-      <p className="font-[family-name:var(--font-v2-arabic)] text-v2-ink-muted">
-        قصص ومكالمات وبودكاست من الحياة الحقيقية
-      </p>
-
-      {showFixture ? (
-        <Link
-          href={`/library/${SENHORIO_CHAMADA_FIXTURE.slug}`}
-          className="rounded-v2-card bg-v2-card px-4 py-3 shadow-[var(--shadow-v2-soft)]"
-        >
-          <p className="font-[family-name:var(--font-v2-arabic)] font-semibold text-v2-ink">
-            {SENHORIO_CHAMADA_FIXTURE.title_ar}
-            <span className="ms-2 text-xs text-v2-ink-muted">(fixture)</span>
-          </p>
-          <p
-            dir="ltr"
-            className="mt-0.5 font-[family-name:var(--font-v2-target)] text-sm text-v2-ink-muted"
-          >
-            {SENHORIO_CHAMADA_FIXTURE.title_tl}
-          </p>
-        </Link>
-      ) : null}
-
-      <ul className="flex flex-col gap-2">
-        {episodes.map((ep) => (
-          <li key={ep.slug}>
-            <Link
-              href={`/library/${ep.slug}`}
-              className="block rounded-v2-card bg-v2-card px-4 py-3 font-[family-name:var(--font-v2-arabic)] shadow-[var(--shadow-v2-soft)]"
-            >
-              <span className="font-semibold text-v2-ink">
-                {ep.title_ar ?? ep.slug}
-              </span>
-              {ep.title_tl ? (
-                <p
-                  dir="ltr"
-                  className="mt-0.5 font-[family-name:var(--font-v2-target)] text-sm text-v2-ink-muted"
-                >
-                  {ep.title_tl}
-                </p>
-              ) : null}
-            </Link>
-          </li>
-        ))}
-        {!episodes.length && !showFixture ? (
-          <li className="font-[family-name:var(--font-v2-arabic)] text-v2-ink-muted">
-            مفيش حلقات منشورة لسه.
-          </li>
-        ) : null}
-      </ul>
-    </main>
-  );
+  return <LibraryHome episodes={episodes} />;
 }
