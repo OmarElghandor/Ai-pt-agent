@@ -1,0 +1,57 @@
+{
+  "target_lang": "pt-PT",
+  "number": 23,
+  "slug": "aula-refeicoes",
+  "type": "story",
+  "format": "class",
+  "layout": "transcript",
+  "target_level": 2,
+  "intro_eg": "حصة عن مواعيد الأكل في البرتغال.",
+  "cast": [
+    {
+      "voice_key": "teresa",
+      "role_eg": "المدرّسة",
+      "learner": false
+    },
+    {
+      "voice_key": "yassin",
+      "role_eg": "طالب",
+      "learner": true
+    },
+    {
+      "voice_key": "tiago",
+      "role_eg": "طالب",
+      "learner": false
+    }
+  ],
+  "places": [
+    "restaurant"
+  ],
+  "beats": [
+    "سؤال: بتتغدى الساعة كام؟",
+    "الفطار الخفيف، الغدا متأخر، العشا ٨ بالليل، القهوة بعد الأكل.",
+    "yassin يقارن بمصر؛ tiago يسأل عن \"o lanche\".",
+    "ملخص.",
+    "مهمة: جرّب \"prato do dia\"."
+  ],
+  "must_have_phrases": [],
+  "moments": [
+    {
+      "id": "aula-refeicoes_m1",
+      "eg": "tiago بيقول إنه جعان والكل يضحك",
+      "direction": "يسمع",
+      "must_say": "",
+      "bank_id": null
+    },
+    {
+      "id": "aula-refeicoes_m2",
+      "eg": "المدرّسة تسأله بتاكلوا إيه في رمضان؟",
+      "direction": "يتسأل",
+      "must_say": "",
+      "bank_id": null
+    }
+  ],
+  "linked_episode": null,
+  "notes_admin": "14e §6",
+  "sort_order": 23
+}

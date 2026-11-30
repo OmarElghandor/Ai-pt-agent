@@ -51,6 +51,8 @@ type Row = {
   title_ar: string | null;
   intro_eg: string | null;
   type: 'story' | 'podcast';
+  format?: string | null;
+  layout?: string | null;
   target_level: number;
   measured_level: number | null;
   sort_order: number;
@@ -59,6 +61,8 @@ type Row = {
   warnings: number;
   total_cost_usd: number;
   updated_at: string | null;
+  voices_missing?: string[];
+  voices_status?: 'all_set' | 'missing';
 };
 
 type ImportSummary = {
@@ -316,8 +320,10 @@ export default function LibraryAdminPage() {
               <th className="px-3 py-3 text-start">ترتيب</th>
               <th className="px-3 py-3 text-start">#</th>
               <th className="px-3 py-3 text-start">الحلقة</th>
-              <th className="px-3 py-3 text-start">النوع</th>
+              <th className="px-3 py-3 text-start">format</th>
+              <th className="px-3 py-3 text-start">layout</th>
               <th className="px-3 py-3 text-start">المستوى</th>
+              <th className="px-3 py-3 text-start">أصوات</th>
               <th className="px-3 py-3 text-start">المراحل</th>
               <th className="px-3 py-3 text-start">تحذيرات</th>
               <th className="px-3 py-3 text-start">التكلفة</th>
@@ -326,13 +332,13 @@ export default function LibraryAdminPage() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={8} className="px-3 py-6 text-center text-v2-ink-muted">
+                <td colSpan={10} className="px-3 py-6 text-center text-v2-ink-muted">
                   بيحمّل…
                 </td>
               </tr>
             ) : visible.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-3 py-6 text-center text-v2-ink-muted">
+                <td colSpan={10} className="px-3 py-6 text-center text-v2-ink-muted">
                   {rows.length === 0
                     ? 'مفيش حلقات لسه. اضغط «استورد من 14b».'
                     : 'مفيش حلقات بالفلاتر دي.'}
@@ -392,7 +398,18 @@ export default function LibraryAdminPage() {
                         {r.title_tl ?? r.slug}
                       </div>
                     </td>
-                    <td className="px-3 py-3">{r.type === 'story' ? 'قصة' : 'بودكاست'}</td>
+                    <td
+                      className="px-3 py-3 font-[family-name:var(--font-v2-target)] text-xs"
+                      dir="ltr"
+                    >
+                      {r.format ?? r.type}
+                    </td>
+                    <td
+                      className="px-3 py-3 font-[family-name:var(--font-v2-target)] text-xs"
+                      dir="ltr"
+                    >
+                      {r.layout ?? '—'}
+                    </td>
                     <td className="px-3 py-3 whitespace-nowrap">
                       {r.target_level} · {LEVEL_LABEL[r.target_level]}
                       {r.measured_level != null ? (
@@ -401,6 +418,15 @@ export default function LibraryAdminPage() {
                           (مقاس {r.measured_level})
                         </span>
                       ) : null}
+                    </td>
+                    <td className="px-3 py-3 whitespace-nowrap text-xs">
+                      {r.voices_status === 'all_set' ? (
+                        <span className="text-v2-success-text">all set</span>
+                      ) : (
+                        <span className="text-v2-attention">
+                          {(r.voices_missing?.length ?? 0)} missing
+                        </span>
+                      )}
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex flex-wrap gap-1">

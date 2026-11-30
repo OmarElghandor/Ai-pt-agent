@@ -92,7 +92,7 @@ export function loadLibrarySeed(dir: string = libraryContentDir()): LibrarySeed 
     .map((f) => readJson<BriefSeed>(join(briefsDir, f)))
     .sort((a, b) => a.sort_order - b.sort_order);
 
-  const g = voicesRaw.global ?? {};
+  // TTS globals come from env at runtime; seed settings are empty placeholders.
   return {
     target_lang: voicesRaw.target_lang ?? LIBRARY_LANG,
     briefs,
@@ -100,10 +100,10 @@ export function loadLibrarySeed(dir: string = libraryContentDir()): LibrarySeed 
     moments,
     settings: {
       target_lang: voicesRaw.target_lang ?? LIBRARY_LANG,
-      model: g.model,
-      output_format: g.output_format,
-      monthly_char_limit: g.monthly_char_limit,
-      speed_by_level: voicesRaw.speed_by_level ?? {},
+      model: undefined,
+      output_format: undefined,
+      monthly_char_limit: undefined,
+      speed_by_level: {},
       check_script_text: '',
     },
   };

@@ -1,0 +1,58 @@
+{
+  "target_lang": "pt-PT",
+  "number": 21,
+  "slug": "aula-metro",
+  "type": "story",
+  "format": "class",
+  "layout": "transcript",
+  "target_level": 1,
+  "intro_eg": "أول حصة في كورس \"الحياة في لشبونة\": المدرّسة بتشرح إزاي تستخدم المترو.",
+  "cast": [
+    {
+      "voice_key": "teresa",
+      "role_eg": "المدرّسة",
+      "learner": false
+    },
+    {
+      "voice_key": "yassin",
+      "role_eg": "طالب",
+      "learner": true
+    },
+    {
+      "voice_key": "tiago",
+      "role_eg": "طالب",
+      "learner": false
+    }
+  ],
+  "places": [
+    "street_transport",
+    "ticket_office"
+  ],
+  "beats": [
+    "سؤال افتتاحي: مين ركب المترو النهارده؟",
+    "الكارت، الشحن، الخطوط بالألوان.",
+    "tiago يسأل عن الاشتراك الشهري؛ yassin يجرب يقول اسم محطة ويغلط في النطق والمدرّسة تصححه بلطف.",
+    "ملخص ٣ نقط.",
+    "مهمة الأسبوع: اركب خط جديد."
+  ],
+  "must_have_phrases": [],
+  "moments": [
+    {
+      "id": "aula-metro_m1",
+      "eg": "طالب بيهمس لزميله بسؤال",
+      "direction": "يسمع",
+      "must_say": "",
+      "bank_id": null
+    },
+    {
+      "id": "aula-metro_m2",
+      "eg": "المدرّسة تسأله هو بييجي إزاي.",
+      "direction": "يتسأل",
+      "must_say": "",
+      "bank_id": null
+    }
+  ],
+  "linked_episode": null,
+  "notes_admin": "14e §6",
+  "sort_order": 21
+}

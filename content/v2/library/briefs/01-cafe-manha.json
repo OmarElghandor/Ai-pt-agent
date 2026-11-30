@@ -52,5 +52,7 @@
   ],
   "linked_episode": null,
   "notes_admin": "scene 1 counter, scene 2 table.",
-  "sort_order": 1
+  "sort_order": 1,
+  "format": "situation",
+  "layout": "transcript"
 }

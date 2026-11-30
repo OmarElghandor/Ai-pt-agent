@@ -55,6 +55,8 @@
     }
   ],
   "linked_episode": null,
-  "notes_admin": "",
-  "sort_order": 18
+  "notes_admin": "phone_call video call (14e)",
+  "sort_order": 18,
+  "format": "phone_call",
+  "layout": "stage"
 }

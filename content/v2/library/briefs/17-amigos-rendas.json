@@ -8,12 +8,12 @@
   "cast": [
     {
       "voice_key": "ines",
-      "role_eg": "ines",
+      "role_eg": "مضيفة الشات (برتغالية)",
       "learner": false
     },
     {
-      "voice_key": "tiago",
-      "role_eg": "tiago",
+      "voice_key": "nour",
+      "role_eg": "مضيف الشات (مصري في البرتغال)",
       "learner": false
     }
   ],
@@ -21,7 +21,7 @@
     "landlord"
   ],
   "beats": [
-    "tiago بيدوّر على شقة ومتضايق.",
+    "nour بيدوّر على شقة ومتضايق.",
     "الأسعار في الأحياء المختلفة.",
     "أوضة في شقة مشتركة ولا شقة لوحده.",
     "المسافة للشغل والمواصلات.",
@@ -46,13 +46,15 @@
     },
     {
       "id": "amigos-rendas_m3",
-      "eg": "tiago يسأل لو ينفع يقعد عند ines كام يوم.",
+      "eg": "nour يسأل لو ينفع يقعد عند ines كام يوم.",
       "direction": "none",
       "must_say": "",
       "bank_id": null
     }
   ],
   "linked_episode": null,
-  "notes_admin": "no learner",
-  "sort_order": 17
+  "notes_admin": "no learner; hosts ines + nour (14e)",
+  "sort_order": 17,
+  "format": "chat",
+  "layout": "stage"
 }

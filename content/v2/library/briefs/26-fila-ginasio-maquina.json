@@ -1,0 +1,63 @@
+{
+  "target_lang": "pt-PT",
+  "number": 26,
+  "slug": "fila-ginasio-maquina",
+  "type": "story",
+  "format": "gym",
+  "layout": "transcript",
+  "target_level": 2,
+  "intro_eg": "نسخة أسهل من الجيم: أول يوم ليك، وبتسأل على كل حاجة.",
+  "cast": [
+    {
+      "voice_key": "yassin",
+      "role_eg": "المتعلم",
+      "learner": true
+    },
+    {
+      "voice_key": "pool_f_3",
+      "role_eg": "المدربة",
+      "learner": false
+    },
+    {
+      "voice_key": "tiago",
+      "role_eg": "واحد بيتمرن",
+      "learner": false
+    }
+  ],
+  "places": [
+    "gym"
+  ],
+  "beats": [
+    "الريسبشن واللوكر.",
+    "المدربة تفرّجه على جهازين.",
+    "جهاز عليه حد.",
+    "يخلّص ويشكر."
+  ],
+  "must_have_phrases": [],
+  "moments": [
+    {
+      "id": "fila-ginasio-maquina_m1",
+      "eg": "لسه فاضلك كام جولة؟",
+      "direction": "يسأل",
+      "must_say": "",
+      "bank_id": null
+    },
+    {
+      "id": "fila-ginasio-maquina_m2",
+      "eg": "محتاج الدامبل ده؟",
+      "direction": "يسأل",
+      "must_say": "",
+      "bank_id": null
+    },
+    {
+      "id": "fila-ginasio-maquina_m3",
+      "eg": "إنت جديد هنا؟",
+      "direction": "يتسأل",
+      "must_say": "",
+      "bank_id": null
+    }
+  ],
+  "linked_episode": null,
+  "notes_admin": "14e §6",
+  "sort_order": 26
+}

@@ -1,0 +1,69 @@
+{
+  "target_lang": "pt-PT",
+  "number": 22,
+  "slug": "fila-correios",
+  "type": "story",
+  "format": "queue",
+  "layout": "transcript",
+  "target_level": 2,
+  "intro_eg": "إنت في طابور البريد وهو واقف من ربع ساعة.",
+  "cast": [
+    {
+      "voice_key": "yassin",
+      "role_eg": "المتعلم",
+      "learner": true
+    },
+    {
+      "voice_key": "graca",
+      "role_eg": "ست كبيرة قدامه",
+      "learner": false
+    },
+    {
+      "voice_key": "pool_m_3",
+      "role_eg": "راجل وراه",
+      "learner": false
+    },
+    {
+      "voice_key": "pool_f_2",
+      "role_eg": "الموظفة",
+      "learner": false
+    }
+  ],
+  "places": [
+    "street_transport"
+  ],
+  "beats": [
+    "graca تعلّق على الطابور البطيء.",
+    "دردشة: إنت ساكن هنا؟ منين؟",
+    "الراجل اللي وراه يسأل هو ده طابور الطرود ولا الجوابات.",
+    "شباك جديد يفتح ورد فعل الكل.",
+    "\"O próximo!\" وسلام."
+  ],
+  "must_have_phrases": [],
+  "moments": [
+    {
+      "id": "fila-correios_m1",
+      "eg": "إنت آخر واحد؟",
+      "direction": "يتسأل",
+      "must_say": "",
+      "bank_id": null
+    },
+    {
+      "id": "fila-correios_m2",
+      "eg": "graca بتشتكي من الموظفين بهزار",
+      "direction": "يسمع",
+      "must_say": "",
+      "bank_id": null
+    },
+    {
+      "id": "fila-correios_m3",
+      "eg": "ده الطابور الصح للطرد ده؟",
+      "direction": "يسأل",
+      "must_say": "",
+      "bank_id": null
+    }
+  ],
+  "linked_episode": null,
+  "notes_admin": "14e §6",
+  "sort_order": 22
+}

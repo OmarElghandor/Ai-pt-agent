@@ -60,5 +60,7 @@
   ],
   "linked_episode": null,
   "notes_admin": "",
-  "sort_order": 10
+  "sort_order": 10,
+  "format": "phone_call",
+  "layout": "stage"
 }

@@ -59,5 +59,7 @@
   ],
   "linked_episode": null,
   "notes_admin": "",
-  "sort_order": 6
+  "sort_order": 6,
+  "format": "situation",
+  "layout": "transcript"
 }

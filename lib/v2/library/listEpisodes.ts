@@ -3,6 +3,7 @@ import {
   V2LibraryBriefModel,
   V2LibraryEpisodeModel,
 } from '@/lib/v2/mongo/libraryModels';
+import { assertCastVoices } from './voiceResolve';
 import {
   LIBRARY_LANG,
   LIBRARY_STAGES,
@@ -25,6 +26,8 @@ export type EpisodeListRow = {
   title_ar: string | null;
   intro_eg: string | null;
   type: LibraryType;
+  format: string | null;
+  layout: string | null;
   target_level: number;
   measured_level: number | null;
   sort_order: number;
@@ -35,6 +38,9 @@ export type EpisodeListRow = {
   warnings: number;
   total_cost_usd: number;
   updated_at: string | null;
+  /** Missing LIBRARY_VOICE_* keys for this cast. */
+  voices_missing: string[];
+  voices_status: 'all_set' | 'missing';
 };
 
 export type EpisodeListFilters = {
@@ -80,24 +86,39 @@ type EpisodeLike = {
   version: number;
   status: string;
   type: LibraryType;
+  format?: string | null;
+  layout?: string | null;
   target_level: number;
   measured_level?: number | null;
   title_tl?: string | null;
   title_ar?: string | null;
   intro_eg?: string | null;
   sort_order: number;
+  cast?: { voice_key?: string }[];
   stages?: StagesLike;
   warnings?: unknown[];
   costs?: unknown;
   updatedAt?: Date | string | null;
 };
 
+export function castVoicesMissing(
+  cast: { voice_key?: string }[] | undefined,
+  env: NodeJS.ProcessEnv = process.env,
+): string[] {
+  const keys = (cast ?? [])
+    .map((c) => c.voice_key)
+    .filter((k): k is string => Boolean(k));
+  return assertCastVoices(keys, { env }).missing;
+}
+
 export function buildEpisodeRow(
   ep: EpisodeLike,
-  brief?: { number?: number } | null,
+  brief?: { number?: number; format?: string; layout?: string } | null,
+  env: NodeJS.ProcessEnv = process.env,
 ): EpisodeListRow {
   const stages = {} as Record<LibraryStage, EpisodeStageChip>;
   for (const s of LIBRARY_STAGES) stages[s] = chip(ep.stages?.[s]);
+  const voices_missing = castVoicesMissing(ep.cast, env);
   return {
     slug: ep.slug,
     number: brief?.number ?? null,
@@ -105,6 +126,8 @@ export function buildEpisodeRow(
     title_ar: ep.title_ar ?? null,
     intro_eg: ep.intro_eg ?? null,
     type: ep.type,
+    format: ep.format ?? brief?.format ?? null,
+    layout: ep.layout ?? brief?.layout ?? null,
     target_level: ep.target_level,
     measured_level: ep.measured_level ?? null,
     sort_order: ep.sort_order,
@@ -115,6 +138,8 @@ export function buildEpisodeRow(
     warnings: Array.isArray(ep.warnings) ? ep.warnings.length : 0,
     total_cost_usd: totalCostUsd(ep.costs),
     updated_at: ep.updatedAt ? new Date(ep.updatedAt).toISOString() : null,
+    voices_missing,
+    voices_status: voices_missing.length ? 'missing' : 'all_set',
   };
 }
 
@@ -165,7 +190,10 @@ export async function listEpisodes(
   await connectMongo();
   const [episodes, briefs] = await Promise.all([
     V2LibraryEpisodeModel().find({ target_lang: lang }).lean(),
-    V2LibraryBriefModel().find({ target_lang: lang }).select('slug number').lean(),
+    V2LibraryBriefModel()
+      .find({ target_lang: lang })
+      .select('slug number format layout')
+      .lean(),
   ]);
   const latest = new Map<string, (typeof episodes)[number]>();
   for (const e of episodes) {
@@ -174,7 +202,14 @@ export async function listEpisodes(
   }
   const numberBySlug = new Map(briefs.map((b) => [b.slug, b]));
   const rows = [...latest.values()].map((e) =>
-    buildEpisodeRow(e as unknown as EpisodeLike, numberBySlug.get(e.slug)),
+    buildEpisodeRow(
+      e as unknown as EpisodeLike,
+      numberBySlug.get(e.slug) as {
+        number?: number;
+        format?: string;
+        layout?: string;
+      },
+    ),
   );
   return sortEpisodeRows(filterEpisodeRows(rows, filters));
 }

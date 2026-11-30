@@ -57,6 +57,8 @@
     }
   ],
   "linked_episode": null,
-  "notes_admin": "the main grammar load here is past tenses (pretérito and imperfeito together).",
-  "sort_order": 19
+  "notes_admin": "the main grammar load here is past tenses (pretérito and imperfeito together).; chat with carlos as third voice (14e)",
+  "sort_order": 19,
+  "format": "chat",
+  "layout": "stage"
 }

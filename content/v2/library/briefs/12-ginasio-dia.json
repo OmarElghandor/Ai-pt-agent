@@ -85,5 +85,7 @@
   ],
   "linked_episode": null,
   "notes_admin": "tu between people the same age is normal here. 3 scenes: lockers, machines, free weights.",
-  "sort_order": 12
+  "sort_order": 12,
+  "format": "gym",
+  "layout": "transcript"
 }

@@ -73,5 +73,7 @@
   ],
   "linked_episode": null,
   "notes_admin": "five moments on purpose. Each one stays 1–3 lines so the length still fits level 2.",
-  "sort_order": 8
+  "sort_order": 8,
+  "format": "situation",
+  "layout": "transcript"
 }

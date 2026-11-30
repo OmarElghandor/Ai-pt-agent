@@ -1,0 +1,58 @@
+{
+  "target_lang": "pt-PT",
+  "number": 25,
+  "slug": "radio-primeiro-emprego",
+  "type": "podcast",
+  "format": "radio",
+  "layout": "transcript",
+  "target_level": 4,
+  "intro_eg": "فقرة في الراديو الصبح: \"أول شغل ليك في البرتغال\".",
+  "cast": [
+    {
+      "voice_key": "duarte",
+      "role_eg": "المذيع",
+      "learner": false
+    },
+    {
+      "voice_key": "sofia",
+      "role_eg": "متصلة",
+      "learner": false
+    },
+    {
+      "voice_key": "pool_m_1",
+      "role_eg": "متصل",
+      "learner": false
+    }
+  ],
+  "places": [
+    "work",
+    "phone_call"
+  ],
+  "beats": [
+    "افتتاحية البرنامج الثابتة والموضوع.",
+    "٣ سطور عن الموضوع.",
+    "sofia تتصل وتحكي أول يوم شغل؛ المذيع يسأل سؤال.",
+    "متصل تاني رأيه مختلف.",
+    "نصيحة عملية وقفلة ثابتة."
+  ],
+  "must_have_phrases": [],
+  "moments": [
+    {
+      "id": "radio-primeiro-emprego_m1",
+      "eg": "المكالمة بتقطع وبيرجعوا",
+      "direction": "يسمع",
+      "must_say": "",
+      "bank_id": null
+    },
+    {
+      "id": "radio-primeiro-emprego_m2",
+      "eg": "المذيع يقول الساعة كام ودرجة الحرارة.",
+      "direction": "يسمع",
+      "must_say": "",
+      "bank_id": null
+    }
+  ],
+  "linked_episode": null,
+  "notes_admin": "14e §6",
+  "sort_order": 25
+}

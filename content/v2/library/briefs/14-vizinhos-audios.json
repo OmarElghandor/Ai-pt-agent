@@ -52,6 +52,8 @@
     }
   ],
   "linked_episode": null,
-  "notes_admin": "every line is a voice message, so lines are longer than a live dialogue.",
-  "sort_order": 14
+  "notes_admin": "every line is a voice message, so lines are longer than a live dialogue.; phone_call voice messages (14e)",
+  "sort_order": 14,
+  "format": "phone_call",
+  "layout": "stage"
 }

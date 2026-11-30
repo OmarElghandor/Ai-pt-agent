@@ -1,0 +1,50 @@
+{
+  "target_lang": "pt-PT",
+  "number": 24,
+  "slug": "estacoes-egito-portugal",
+  "type": "podcast",
+  "format": "chat",
+  "layout": "stage",
+  "target_level": 3,
+  "intro_eg": "دردشة إينيس ونور عن الفصول والطقس هنا وفي مصر.",
+  "cast": [
+    {
+      "voice_key": "ines",
+      "role_eg": "مضيفة",
+      "learner": false
+    },
+    {
+      "voice_key": "nour",
+      "role_eg": "مضيف",
+      "learner": false
+    }
+  ],
+  "places": [],
+  "beats": [
+    "سلام وكلام عن المطر النهارده.",
+    "الموضوع: الفصول.",
+    "ترديد الكلمات: الفصول الأربعة والحر والبرد.",
+    "أجزاء: الصيف في البحر هنا وفي مصر · الشتا في البيوت الباردة · الخريف والأكل · الربيع.",
+    "قفلة."
+  ],
+  "must_have_phrases": [],
+  "moments": [
+    {
+      "id": "estacoes-egito-portugal_m1",
+      "eg": "إزاي البيوت هنا مفيهاش تدفئة؟",
+      "direction": "none",
+      "must_say": "",
+      "bank_id": null
+    },
+    {
+      "id": "estacoes-egito-portugal_m2",
+      "eg": "بجد ٤٥ درجة؟",
+      "direction": "none",
+      "must_say": "",
+      "bank_id": null
+    }
+  ],
+  "linked_episode": null,
+  "notes_admin": "14e §6; no learner",
+  "sort_order": 24
+}

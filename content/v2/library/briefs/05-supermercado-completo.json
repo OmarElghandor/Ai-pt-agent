@@ -69,5 +69,7 @@
   ],
   "linked_episode": null,
   "notes_admin": "3 scenes: fruit and deli, aisle, till.",
-  "sort_order": 5
+  "sort_order": 5,
+  "format": "situation",
+  "layout": "transcript"
 }

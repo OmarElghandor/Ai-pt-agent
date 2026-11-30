@@ -171,6 +171,7 @@ export type BriefSeed = {
   slug: string;
   type: LibraryType;
   format?: LibraryFormat;
+  layout?: LibraryLayout;
   target_level: number;
   intro_eg: string;
   cast: BriefCastRow[];

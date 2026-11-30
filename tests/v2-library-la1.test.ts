@@ -36,13 +36,13 @@ describe('libraryModels export', () => {
 });
 
 describe('library seed content', () => {
-  it('loads 20 briefs in order, plus voices, moments and settings', () => {
-    assert.equal(seed.briefs.length, 20);
+  it('loads 26 briefs in order, plus voices, moments and settings', () => {
+    assert.equal(seed.briefs.length, 26);
     assert.deepEqual(
       seed.briefs.map((b) => b.sort_order),
-      Array.from({ length: 20 }, (_, i) => i + 1),
+      Array.from({ length: 26 }, (_, i) => i + 1),
     );
-    assert.equal(new Set(seed.briefs.map((b) => b.slug)).size, 20);
+    assert.equal(new Set(seed.briefs.map((b) => b.slug)).size, 26);
     assert.ok(seed.voices.some((v) => v.key === 'narrator' && v.kind === 'narrator'));
     assert.ok(seed.voices.some((v) => v.key === 'learner_f' && v.kind === 'learner_f'));
     assert.ok(seed.voices.some((v) => v.key === 'pool_f_1' && v.kind === 'pool'));
@@ -55,9 +55,9 @@ describe('library seed content', () => {
 describe('mergeImport', () => {
   it('creates missing briefs as draft with an episode skeleton each', () => {
     const plan = planImport(seed, emptyImportExisting());
-    assert.equal(plan.briefs.create.length, 20);
+    assert.equal(plan.briefs.create.length, 26);
     assert.ok(plan.briefs.create.every((b) => b.status === 'draft' && !b.admin_edited));
-    assert.equal(plan.episodes.create.length, 20);
+    assert.equal(plan.episodes.create.length, 26);
     for (const e of plan.episodes.create) {
       assert.equal(e.version, 1);
       assert.equal(e.stages.brief.status, 'draft');
@@ -116,7 +116,7 @@ describe('mergeImport', () => {
     assert.equal(importPlanHasChanges(second), false);
     const s = summarizeImportPlan(second);
     assert.equal(s.briefs_created + s.briefs_updated + s.episodes_created, 0);
-    assert.equal(s.briefs_unchanged, 20);
+    assert.equal(s.briefs_unchanged, 26);
   });
 });
 

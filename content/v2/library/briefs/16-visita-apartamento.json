@@ -60,5 +60,7 @@
   ],
   "linked_episode": "senhorio-chamada",
   "notes_admin": "",
-  "sort_order": 16
+  "sort_order": 16,
+  "format": "situation",
+  "layout": "transcript"
 }

@@ -38,9 +38,11 @@ export type EpisodeSkeleton = {
   version: number;
   status: 'draft';
   type: LibraryType;
+  format?: string;
+  layout?: string;
   target_level: number;
   intro_eg: string;
-  cast: { role: string; voice_key: string; learner: boolean }[];
+  cast: { role: string; voice_key: string; learner: boolean; accent?: string }[];
   stages: EpisodeStages;
   lines: never[];
   notes: never[];
@@ -124,12 +126,15 @@ export function episodeSkeletonFromBrief(
     version: 1,
     status: 'draft',
     type: brief.type,
+    format: brief.format,
+    layout: brief.layout,
     target_level: brief.target_level,
     intro_eg: brief.intro_eg,
     cast: brief.cast.map((c) => ({
       role: c.role_eg,
       voice_key: c.voice_key,
       learner: c.learner,
+      accent: c.accent,
     })),
     stages: defaultStages(now),
     lines: [],

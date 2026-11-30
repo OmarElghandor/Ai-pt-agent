@@ -56,5 +56,7 @@
   ],
   "linked_episode": "visita-apartamento",
   "notes_admin": "continues in episode 16.",
-  "sort_order": 9
+  "sort_order": 9,
+  "format": "phone_call",
+  "layout": "stage"
 }
