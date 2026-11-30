@@ -7,6 +7,7 @@ import {
 import {
   approveRefusalMessage,
   checkApprovable,
+  layoutFromFormat,
   momentMinimum,
   normalizeBriefInput,
   stagesAfterApprove,
@@ -15,7 +16,7 @@ import {
   type BriefInput,
 } from './briefRules';
 import { defaultStages } from './stages';
-import { LIBRARY_LANG, type EpisodeStages } from './types';
+import { LIBRARY_LANG, type EpisodeStages, type LibraryFormat } from './types';
 
 export { momentMinimum, markScriptStaleOnBriefEdit };
 
@@ -102,6 +103,7 @@ export async function saveBrief(
 
   const set: Record<string, unknown> = {
     type: input.type,
+    format: input.format ?? null,
     target_level: input.target_level,
     intro_eg: input.intro_eg,
     cast: input.cast,
@@ -137,6 +139,10 @@ export async function saveBrief(
       epSet.type = input.type;
       epSet.target_level = input.target_level;
       epSet.intro_eg = input.intro_eg;
+      if (input.format) {
+        epSet.format = input.format;
+        epSet.layout = layoutFromFormat(input.format as LibraryFormat);
+      }
       epSet.cast = input.cast.map((c) => ({
         role: c.role_eg,
         voice_key: c.voice_key,

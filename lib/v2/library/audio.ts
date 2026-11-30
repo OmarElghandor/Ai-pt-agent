@@ -3,7 +3,6 @@ import {
   V2LibraryEpisodeModel,
   V2LibrarySettingsModel,
   V2LibraryTtsUsageModel,
-  V2LibraryVoiceModel,
 } from '@/lib/v2/mongo/libraryModels';
 import {
   enqueueJob,
@@ -13,14 +12,20 @@ import {
   type JobStore,
 } from './jobs';
 import {
-  isPlaceholderVoiceId,
   mapCharTimingsToTokens,
   stubElevenLabsClient,
   type ElevenLabsClient,
 } from './elevenlabs';
+import {
+  deliverySpeedFactor,
+  deliveryTag,
+  normalizeDelivery,
+  pauseMs,
+} from './deliveryAudio';
 import { ScriptError } from './scriptGenerate';
 import type { LibraryToken } from './tokens';
-import { LIBRARY_LANG, type EpisodeStages } from './types';
+import { LIBRARY_LANG, type EpisodeStages, type LineDelivery } from './types';
+import { assertCastVoices, resolveVoice } from './voiceResolve';
 
 function requireMongo() {
   if (!mongoConfigured()) throw new Error('MongoDB not configured');
@@ -103,12 +108,76 @@ export async function getAudioEstimate(slug: string, lang = LIBRARY_LANG) {
   };
 }
 
+/**
+ * Block before any ElevenLabs call when cast env voices or API key are missing.
+ * Pure check; returns missing keys + apiKeyOk.
+ */
+export function assertAudioVoicesReady(
+  castKeys: string[],
+  opts?: { env?: NodeJS.ProcessEnv; requireApiKey?: boolean },
+): { ok: boolean; missing: string[]; apiKeyMissing: boolean; message?: string } {
+  const env = opts?.env ?? process.env;
+  const { missing } = assertCastVoices(castKeys, { env });
+  const apiKeyMissing =
+    opts?.requireApiKey !== false && !String(env.ELEVENLABS_API_KEY ?? '').trim();
+  if (missing.length === 0 && !apiKeyMissing) {
+    return { ok: true, missing: [], apiKeyMissing: false };
+  }
+  const parts: string[] = [];
+  if (missing.length) parts.push(`missing voices: ${missing.join(', ')}`);
+  if (apiKeyMissing) parts.push('missing ELEVENLABS_API_KEY');
+  return {
+    ok: false,
+    missing,
+    apiKeyMissing,
+    message: parts.join('; '),
+  };
+}
+
 export async function startAudioBuild(
   slug: string,
-  opts: { lang?: string; store?: JobStore; line_index?: number } = {},
+  opts: {
+    lang?: string;
+    store?: JobStore;
+    line_index?: number;
+    env?: NodeJS.ProcessEnv;
+    /** When false, skip API-key check (unit tests with stub client). */
+    requireApiKey?: boolean;
+  } = {},
 ) {
   const lang = opts.lang ?? LIBRARY_LANG;
   const store = opts.store ?? mongoJobStore();
+  requireMongo();
+  await connectMongo();
+  const episode = await V2LibraryEpisodeModel()
+    .findOne({ target_lang: lang, slug })
+    .sort({ version: -1 })
+    .lean();
+  if (!episode) throw new ScriptError('not found', 404);
+  const castKeys = (
+    ((episode.cast as { voice_key?: string; speaker?: string }[]) ?? []).map(
+      (c) => c.voice_key ?? c.speaker ?? '',
+    ) as string[]
+  ).filter(Boolean);
+  // Prefer speakers from lines if cast empty
+  const fromLines = [
+    ...new Set(
+      ((episode.lines as { speaker?: string }[]) ?? [])
+        .map((l) => l.speaker)
+        .filter(Boolean) as string[],
+    ),
+  ];
+  const keys = castKeys.length ? castKeys : fromLines;
+  const gate = assertAudioVoicesReady(keys, {
+    env: opts.env,
+    requireApiKey: opts.requireApiKey,
+  });
+  if (!gate.ok) {
+    throw new ScriptError(gate.message ?? 'voices missing', 400, 'missing_voices', {
+      missing: gate.missing,
+      apiKeyMissing: gate.apiKeyMissing,
+    });
+  }
   const estimate = await getAudioEstimate(slug, lang);
   if (
     estimate.monthly_cap != null &&
@@ -165,15 +234,9 @@ export async function runAudioBuild(
   const modelId = String(
     settings?.model ?? process.env.LIBRARY_TTS_MODEL ?? 'eleven_multilingual_v2',
   );
-  const voices = await V2LibraryVoiceModel().find({ target_lang: lang }).lean();
-  const voiceByKey = new Map(voices.map((v) => [v.key, v]));
-
-  episode.stages = {
-    ...episode.stages,
-    audio: { status: 'building', stale: false, updated_at: now },
-  } as EpisodeStages;
-  episode.markModified('stages');
-  await episode.save();
+  const supportsTags = Boolean(
+    (settings as { supports_audio_tags?: boolean } | null)?.supports_audio_tags,
+  );
 
   const lines = [...((episode.lines ?? []) as Record<string, unknown>[])];
   const indexes =
@@ -185,6 +248,42 @@ export async function runAudioBuild(
           )
           .filter((i) => i >= 0);
 
+  const speakersNeeded = [
+    ...new Set(
+      indexes
+        .map((i) => String((lines[i] as { speaker?: string }).speaker ?? ''))
+        .filter(Boolean),
+    ),
+  ];
+  const gate = assertAudioVoicesReady(speakersNeeded, {
+    requireApiKey: opts.client == null,
+  });
+  if (!gate.ok) {
+    await finishJob(store, jobId, {
+      status: 'failed',
+      error: gate.message ?? 'missing voices',
+    });
+    episode.stages = {
+      ...episode.stages,
+      audio: {
+        status: 'failed',
+        stale: false,
+        updated_at: now,
+        stale_reason: gate.message,
+      },
+    } as EpisodeStages;
+    episode.markModified('stages');
+    await episode.save();
+    return;
+  }
+
+  episode.stages = {
+    ...episode.stages,
+    audio: { status: 'building', stale: false, updated_at: now },
+  } as EpisodeStages;
+  episode.markModified('stages');
+  await episode.save();
+
   let builtChars = 0;
   try {
     for (const i of indexes) {
@@ -192,26 +291,35 @@ export async function runAudioBuild(
         tl: string;
         speaker: string;
         tokens?: LibraryToken[];
+        delivery?: string;
+        pause_before?: 'short' | 'normal' | 'long';
+        backchannel?: boolean;
       };
-      const voice = voiceByKey.get(line.speaker);
-      if (!voice || isPlaceholderVoiceId(voice.elevenlabs_voice_id)) {
-        throw new Error(`voice missing for ${line.speaker}`);
+      const resolved = resolveVoice(line.speaker);
+      if (resolved.status !== 'set' || !resolved.voiceId) {
+        throw new Error(`missing voices: ${line.speaker}`);
       }
+      const delivery = normalizeDelivery(line.delivery) as LineDelivery;
+      const tag = deliveryTag(delivery, supportsTags);
+      const speed = deliverySpeedFactor(delivery);
+      const text = tag ? `${tag} ${line.tl}` : line.tl;
       const prev = i > 0 ? String((lines[i - 1] as { tl: string }).tl) : undefined;
       const next =
         i < lines.length - 1
           ? String((lines[i + 1] as { tl: string }).tl)
           : undefined;
+      const pause_before_ms = pauseMs(line.pause_before ?? 'normal');
       const result = await client.textToSpeechWithTimestamps({
-        voiceId: String(voice.elevenlabs_voice_id),
-        text: line.tl,
+        voiceId: resolved.voiceId,
+        text,
         modelId,
         previousText: prev,
         nextText: next,
         settings: {
-          stability: Number(voice.stability) || 0.5,
-          similarity_boost: Number(voice.similarity) || 0.75,
-          style: Number(voice.style) || 0,
+          stability: Number(resolved.settings.stability) || 0.5,
+          similarity_boost: Number(resolved.settings.similarity) || 0.75,
+          style: Number(resolved.settings.style) || 0,
+          ...(speed !== 1 ? { speed } : {}),
         },
       });
       const url = await upload(
@@ -247,6 +355,8 @@ export async function runAudioBuild(
         audio_key: url,
         audio_stale: false,
         character_count: line.tl.length,
+        pause_before_ms,
+        delivery_speed: speed,
         tokens: ensured,
       };
       builtChars += line.tl.length;

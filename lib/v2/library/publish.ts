@@ -8,6 +8,7 @@ import { isPlaceholderVoiceId } from './elevenlabs';
 import { ScriptError } from './scriptGenerate';
 import { voicesCheckStatus } from './voiceAdmin';
 import { LIBRARY_LANG, type EpisodeStages } from './types';
+import { assertCastVoices } from './voiceResolve';
 
 function requireMongo() {
   if (!mongoConfigured()) throw new Error('MongoDB not configured');
@@ -40,21 +41,21 @@ export async function publishChecklist(
   }
   const stages = episode.stages as EpisodeStages;
   const lines = (episode.lines ?? []) as { audio_stale?: boolean }[];
+  const castRows = (episode.cast as { voice_key: string }[]) ?? [];
   const voiceOk =
     voicesCheckStatus(
-      (episode.cast as { voice_key: string }[]) ?? [],
+      castRows,
       voices as {
         key: string;
         elevenlabs_voice_id?: string | null;
         approved: boolean;
       }[],
     ) === 'ok';
-  const noPlaceholders = (
-    (episode.cast as { voice_key: string }[]) ?? []
-  ).every((c) => {
+  const noPlaceholders = castRows.every((c) => {
     const v = voices.find((x) => x.key === c.voice_key);
     return v && !isPlaceholderVoiceId(v.elevenlabs_voice_id);
   });
+  const envVoices = assertCastVoices(castRows.map((c) => c.voice_key));
   const items = [
     {
       id: 'brief',
@@ -78,6 +79,14 @@ export async function publishChecklist(
       id: 'voices',
       label: 'مفيش placeholder في الكاست',
       ok: voiceOk && noPlaceholders,
+    },
+    {
+      id: 'voices_env',
+      label:
+        envVoices.missing.length > 0
+          ? `أصوات الـ env ناقصة: ${envVoices.missing.join(', ')}`
+          : 'أصوات الكاست موجودة في الـ env',
+      ok: envVoices.ok,
     },
   ];
   return { ok: items.every((i) => i.ok), items };

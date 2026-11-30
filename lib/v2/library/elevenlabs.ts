@@ -7,6 +7,8 @@ export type ElevenLabsSettings = {
   stability?: number;
   similarity_boost?: number;
   style?: number;
+  /** Relative speaking rate when delivery maps to speed (14e §4.3). */
+  speed?: number;
 };
 
 export type TimestampsResult = {

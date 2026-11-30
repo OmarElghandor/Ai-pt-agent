@@ -1,5 +1,12 @@
 import type { RtSegment } from '@/lib/v2/rt';
-import type { BriefMoment } from './types';
+import { assignPauseBefore, normalizeDelivery } from './deliveryAudio';
+import { expectedBeatCount } from './formatBeats';
+import type {
+  BriefMoment,
+  LibraryFormat,
+  LineDelivery,
+  PauseBefore,
+} from './types';
 
 /**
  * Pure script checks (14 §2.6, 14c §2). No DB, no model, no fs.
@@ -62,6 +69,11 @@ export type ScriptLine = {
   scene: number;
   /** Brief moment id, or '' for the main flow. */
   moment: string;
+  delivery?: LineDelivery;
+  cut?: boolean;
+  backchannel?: boolean;
+  beat?: number;
+  pause_before?: PauseBefore;
 };
 
 export type ScriptNote = {
@@ -75,6 +87,7 @@ export type ParsedScript = {
   title_ar: string;
   lines: ScriptLine[];
   notes: ScriptNote[];
+  hook_line?: number;
 };
 
 export type FatalCode =
@@ -102,7 +115,12 @@ export type WarningCode =
   | 'notes_too_many'
   | 'note_focus_missing'
   | 'line_count_low'
-  | 'line_count_high';
+  | 'line_count_high'
+  | 'delivery_density'
+  | 'interruption_cap'
+  | 'backchannel_long'
+  | 'beat_order'
+  | 'speaker_unintroduced';
 
 export type ScriptWarning = {
   code: WarningCode;
@@ -118,6 +136,9 @@ export type ScriptCheckContext = {
   cast_keys: readonly string[];
   moments: readonly Pick<BriefMoment, 'id' | 'direction' | 'must_say'>[];
   target_level: number;
+  format?: LibraryFormat | null;
+  /** Episode hook_line index (0-based), optional. */
+  hook_line?: number | null;
 };
 
 export type ScriptCheckResult = {
@@ -210,9 +231,14 @@ export function normalizeLine(raw: unknown): ScriptLine | null {
     ar: str(r.ar),
     scene: Number.isInteger(sceneN) && sceneN >= 1 ? sceneN : 1,
     moment: str(r.moment),
+    delivery: normalizeDelivery(r.delivery),
   };
   const tlF = str(r.tl_f);
   if (tlF) line.tl_f = tlF;
+  if (r.cut === true) line.cut = true;
+  if (r.backchannel === true) line.backchannel = true;
+  const beatN = Number(r.beat);
+  if (Number.isInteger(beatN) && beatN >= 1) line.beat = beatN;
   return line;
 }
 
@@ -263,15 +289,28 @@ export function parseScript(raw: unknown): {
       notes.push(note);
     }
   }
-  return {
-    script: {
-      title_tl: str(r.title_tl),
-      title_ar: str(r.title_ar),
-      lines,
-      notes,
-    },
-    fatal,
+  const hookRaw = Number(r.hook_line);
+  const script: ParsedScript = {
+    title_tl: str(r.title_tl),
+    title_ar: str(r.title_ar),
+    lines,
+    notes,
   };
+  if (Number.isInteger(hookRaw) && hookRaw >= 0) {
+    (script as ParsedScript & { hook_line?: number }).hook_line = hookRaw;
+  }
+  // pause_before is set by code, not the model (14e §4.2).
+  const pauses = assignPauseBefore(
+    lines.map((l) => ({
+      beat: l.beat,
+      cut: l.cut,
+      backchannel: l.backchannel,
+    })),
+  );
+  lines.forEach((l, i) => {
+    l.pause_before = pauses[i];
+  });
+  return { script, fatal };
 }
 
 /* ------------------------------------------------------------------ */
@@ -313,7 +352,7 @@ function noteText(n: ScriptNote): string {
 
 export function computeWarnings(
   script: Pick<ParsedScript, 'lines' | 'notes'>,
-  ctx: Pick<ScriptCheckContext, 'moments' | 'target_level'>,
+  ctx: Pick<ScriptCheckContext, 'moments' | 'target_level' | 'format' | 'cast_keys'>,
 ): ScriptWarning[] {
   const w: ScriptWarning[] = [];
   const { lines, notes } = script;
@@ -462,6 +501,106 @@ export function computeWarnings(
       });
     }
   }
+
+  // 14e §4.4 delivery / interruption / backchannel / beat order.
+  const nonNeutral = lines.filter(
+    (l) => (l.delivery ?? 'neutral') !== 'neutral',
+  ).length;
+  if (lines.length > 0 && nonNeutral > lines.length / 3) {
+    w.push({
+      code: 'delivery_density',
+      message: `More than one in three lines has non-neutral delivery (${nonNeutral}/${lines.length})`,
+    });
+  }
+
+  const cuts = lines.filter((l) => l.cut).length;
+  const level = ctx.target_level;
+  if (level <= 1 && cuts > 0) {
+    w.push({
+      code: 'interruption_cap',
+      message: 'Interruptions are not allowed on level 1',
+    });
+  } else if (level >= 2 && level <= 3 && cuts > 2) {
+    w.push({
+      code: 'interruption_cap',
+      message: `At most 2 interruptions on level ${level} (found ${cuts})`,
+    });
+  }
+
+  lines.forEach((l, i) => {
+    if (!l.backchannel) return;
+    const words = l.tl.trim().split(/\s+/).filter(Boolean);
+    if (words.length > 4) {
+      w.push({
+        code: 'backchannel_long',
+        message: 'Backchannel longer than 4 words',
+        line_index: i,
+      });
+    }
+  });
+
+  if (ctx.format) {
+    const maxBeat = expectedBeatCount(ctx.format);
+    let lastBeat = 0;
+    lines.forEach((l, i) => {
+      if (typeof l.beat !== 'number') return;
+      if (l.beat < lastBeat) {
+        w.push({
+          code: 'beat_order',
+          message: `Beat ${l.beat} appears after beat ${lastBeat}`,
+          line_index: i,
+        });
+      }
+      if (l.beat > maxBeat) {
+        w.push({
+          code: 'beat_order',
+          message: `Beat ${l.beat} is beyond the ${ctx.format} template (${maxBeat} beats)`,
+          line_index: i,
+        });
+      }
+      lastBeat = Math.max(lastBeat, l.beat);
+    });
+  }
+
+  const castKeys = ctx.cast_keys ?? [];
+  if (castKeys.length > 2) {
+    const introduced = new Set<string>();
+    lines.forEach((l, i) => {
+      const nameHit = castKeys.some(
+        (k) =>
+          k !== l.speaker &&
+          normPlain(l.tl).includes(normPlain(k)),
+      );
+      if (nameHit || introduced.has(l.speaker)) {
+        introduced.add(l.speaker);
+        return;
+      }
+      // First line of a speaker: warn if not yet "introduced" by name on this or prior line.
+      if (!introduced.has(l.speaker) && i > 0) {
+        const window = lines
+          .slice(Math.max(0, i - 1), i + 1)
+          .map((x) => normPlain(x.tl))
+          .join(' ');
+        const named = castKeys.some(
+          (k) => k === l.speaker && window.includes(normPlain(k)),
+        );
+        // Soft: only warn once per speaker after their first appearance without name cue.
+        if (!named && !introduced.has(`warn:${l.speaker}`)) {
+          // Skip warning for first overall line of each speaker at index 0–1 of episode start.
+          if (i >= 2) {
+            w.push({
+              code: 'speaker_unintroduced',
+              message: `Speaker "${l.speaker}" may not be introduced by name`,
+              line_index: i,
+            });
+            introduced.add(`warn:${l.speaker}`);
+          }
+        }
+      }
+      introduced.add(l.speaker);
+    });
+  }
+
   return w;
 }
 

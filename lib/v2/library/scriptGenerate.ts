@@ -80,6 +80,7 @@ async function loadBriefAndEpisode(slug: string, lang: string) {
 async function toPromptBrief(
   brief: {
     type: string;
+    format?: string | null;
     target_level: number;
     intro_eg: string;
     cast: { voice_key: string; role_eg: string; learner: boolean }[];
@@ -96,8 +97,10 @@ async function toPromptBrief(
     .select('key gender')
     .lean();
   const gender = new Map(voices.map((v) => [v.key, v.gender as 'm' | 'f' | undefined]));
+  const format = brief.format as ScriptPromptBrief['format'];
   return {
     type: brief.type as 'story' | 'podcast',
+    format: format ?? null,
     target_level: brief.target_level,
     intro_eg: brief.intro_eg,
     cast: brief.cast.map((c) => ({
@@ -125,6 +128,7 @@ function checkCtx(
     cast_keys: brief.cast.map((c) => c.voice_key),
     moments: brief.moments,
     target_level: brief.target_level,
+    format: brief.format ?? null,
   };
 }
 
@@ -185,6 +189,7 @@ export function applyScriptToEpisode(
   episode: {
     title_tl?: string | null;
     title_ar?: string | null;
+    hook_line?: number | null;
     lines: EpisodeLine[];
     notes: unknown[];
     warnings: ScriptWarning[];
@@ -204,6 +209,9 @@ export function applyScriptToEpisode(
     (Array.isArray(episode.lines) && episode.lines.length > 0);
   episode.title_tl = script.title_tl;
   episode.title_ar = script.title_ar;
+  if (typeof script.hook_line === 'number') {
+    episode.hook_line = script.hook_line;
+  }
   episode.lines = script.lines.map((l) => ({
     ...l,
     audio_stale: true,
@@ -261,10 +269,14 @@ export async function runScriptJob(
   requireMongo();
   await connectMongo();
   const { brief, episode } = await loadBriefAndEpisode(slug, lang);
-  const promptBrief = await toPromptBrief(
-    brief as Parameters<typeof toPromptBrief>[0],
-    lang,
-  );
+  const briefWithFormat = {
+    ...(brief as Parameters<typeof toPromptBrief>[0]),
+    format:
+      (brief as { format?: string }).format ??
+      (episode as { format?: string }).format ??
+      null,
+  };
+  const promptBrief = await toPromptBrief(briefWithFormat, lang);
   const ctx = checkCtx(promptBrief);
 
   episode.stages = {
@@ -281,6 +293,7 @@ export async function runScriptJob(
   const system = buildSystem({
     target_level: promptBrief.target_level,
     type: promptBrief.type,
+    format: promptBrief.format,
   });
   const user = buildUser(promptBrief);
 

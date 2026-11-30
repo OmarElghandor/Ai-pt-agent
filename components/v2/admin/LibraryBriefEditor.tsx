@@ -5,6 +5,15 @@ import {
   MOMENT_DIRECTIONS,
   momentMinimum,
 } from '@/lib/v2/library/briefRules';
+import {
+  FORMAT_LABEL_AR,
+  FORMAT_TYPE,
+  LIBRARY_FORMATS,
+  LEVEL_LADDER,
+  beatTemplateFor,
+  speakerRangeHint,
+} from '@/lib/v2/library/formatBeats';
+import type { LibraryFormat } from '@/lib/v2/library/types';
 import LibraryScriptSection from '@/components/v2/admin/LibraryScriptSection';
 import LibraryTokensSection from '@/components/v2/admin/LibraryTokensSection';
 import LibraryReviewSection from '@/components/v2/admin/LibraryReviewSection';
@@ -78,6 +87,7 @@ type BriefDoc = {
   slug: string;
   number: number;
   type: 'story' | 'podcast';
+  format?: LibraryFormat | null;
   target_level: number;
   intro_eg: string;
   cast: CastRow[];
@@ -377,6 +387,7 @@ export default function LibraryBriefEditor({ slug }: { slug: string }) {
         body: JSON.stringify({
           brief: {
             type: form.type,
+            format: form.format ?? null,
             target_level: form.target_level,
             intro_eg: form.intro_eg,
             cast: form.cast,
@@ -559,21 +570,44 @@ export default function LibraryBriefEditor({ slug }: { slug: string }) {
           </span>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className={labelClass}>
             <span>الـ slug (ثابت بعد أول حفظ)</span>
             <input value={form.slug} readOnly dir="ltr" className={`${inputClass} bg-v2-paper`} />
           </label>
           <label className={labelClass}>
-            <span>النوع</span>
+            <span>الـ format</span>
             <select
-              value={form.type}
-              onChange={(e) => update({ type: e.target.value as BriefDoc['type'] })}
+              value={form.format ?? ''}
+              onChange={(e) => {
+                const format = e.target.value as LibraryFormat;
+                if (!format) {
+                  update({ format: null });
+                  return;
+                }
+                update({
+                  format,
+                  type: FORMAT_TYPE[format],
+                  beats: beatTemplateFor(format),
+                });
+              }}
               className={inputClass}
             >
-              <option value="story">قصة</option>
-              <option value="podcast">بودكاست</option>
+              <option value="">—</option>
+              {LIBRARY_FORMATS.map((f) => (
+                <option key={f} value={f}>
+                  {FORMAT_LABEL_AR[f]} ({f})
+                </option>
+              ))}
             </select>
+          </label>
+          <label className={labelClass}>
+            <span>النوع (من الـ format)</span>
+            <input
+              value={form.type === 'story' ? 'قصة' : 'بودكاست'}
+              readOnly
+              className={`${inputClass} bg-v2-paper`}
+            />
           </label>
           <label className={labelClass}>
             <span>المستوى المستهدف</span>
@@ -590,6 +624,18 @@ export default function LibraryBriefEditor({ slug }: { slug: string }) {
             </select>
           </label>
         </div>
+        {form.format ? (
+          <p className="text-xs text-v2-ink-muted">
+            {speakerRangeHint(form.format)}
+            {' · '}
+            سلم المستوى: متحدثين{' '}
+            {(LEVEL_LADDER[form.target_level] ?? LEVEL_LADDER[3]!).speakers}
+            ، مقاطعات{' '}
+            {(LEVEL_LADDER[form.target_level] ?? LEVEL_LADDER[3]!).interruptions}
+            ، لحظات ≥{' '}
+            {(LEVEL_LADDER[form.target_level] ?? LEVEL_LADDER[3]!).moments_min}
+          </p>
+        ) : null}
 
         <label className={labelClass}>
           <span>الموقف (intro_eg)</span>

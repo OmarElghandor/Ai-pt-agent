@@ -1,9 +1,15 @@
+import {
+  FORMAT_TYPE,
+  isLibraryFormat,
+  layoutFromFormat,
+} from './formatBeats';
 import { markStale } from './stages';
 import {
   LIBRARY_TYPES,
   type BriefCastRow,
   type BriefMoment,
   type EpisodeStages,
+  type LibraryFormat,
   type LibraryType,
 } from './types';
 
@@ -24,6 +30,7 @@ export const BRIEF_STALE_REASON = 'الـ brief اتغير، السكريبت م
 
 export type BriefInput = {
   type: LibraryType;
+  format?: LibraryFormat | null;
   target_level: number;
   intro_eg: string;
   cast: BriefCastRow[];
@@ -62,7 +69,16 @@ export function normalizeBriefInput(raw: unknown): BriefInput {
     throw new BriefValidationError('body must be an object');
   }
   const r = raw as Record<string, unknown>;
-  const type = r.type;
+  let type = r.type;
+  let format: LibraryFormat | null = null;
+  if (isLibraryFormat(r.format)) {
+    format = r.format;
+    type = FORMAT_TYPE[format];
+  } else if (LIBRARY_TYPES.includes(type as LibraryType)) {
+    /* keep type */
+  } else {
+    throw new BriefValidationError('invalid type', 'type');
+  }
   if (!LIBRARY_TYPES.includes(type as LibraryType)) {
     throw new BriefValidationError('invalid type', 'type');
   }
@@ -112,6 +128,7 @@ export function normalizeBriefInput(raw: unknown): BriefInput {
   const linked = str(r.linked_episode);
   return {
     type: type as LibraryType,
+    format,
     target_level: level,
     intro_eg: str(r.intro_eg),
     cast,
@@ -123,6 +140,8 @@ export function normalizeBriefInput(raw: unknown): BriefInput {
     notes_admin: typeof r.notes_admin === 'string' ? r.notes_admin : undefined,
   };
 }
+
+export { layoutFromFormat };
 
 /**
  * Archived moments are still real moments of the brief: the brief carries its own

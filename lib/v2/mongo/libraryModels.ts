@@ -21,6 +21,8 @@ const v2LibraryBriefSchema = new Schema(
     slug: { type: String, required: true },
     number: { type: Number, required: true },
     type: { type: String, required: true, enum: V2_LIBRARY_TYPES },
+    /** 14e format (situation | phone_call | chat | …). */
+    format: { type: String, required: false },
     target_level: { type: Number, required: true, min: 1, max: 5 },
     intro_eg: { type: String, required: true, default: '' },
     /** { voice_key, role_eg, learner } */
