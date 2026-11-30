@@ -13,6 +13,7 @@ type Token = {
   flagged?: boolean;
   chunk_id?: string | null;
   hand_edited?: boolean;
+  key?: boolean;
 };
 
 type LineRow = { line_index: number; tl: string; tokens: Token[] };
@@ -200,8 +201,11 @@ export default function LibraryTokensSection({
                     tok.flagged
                       ? 'border-v2-attention bg-v2-attention/20 text-v2-ink'
                       : 'border-v2-line bg-v2-paper text-v2-ink'
-                  } ${tok.chunk_id ? 'ring-1 ring-v2-primary' : ''}`}
+                  } ${tok.chunk_id ? 'ring-1 ring-v2-primary' : ''} ${
+                    tok.key ? 'bg-[var(--color-v2-blob-inner-a)]' : ''
+                  }`}
                 >
+                  {tok.key ? '★ ' : ''}
                   {tok.surface}
                 </button>
               ))}
@@ -259,21 +263,43 @@ export default function LibraryTokensSection({
             {selTok.flagged ? ' · معلّم' : ''}
             {selTok.chunk_id ? ` · chunk ${selTok.chunk_id}` : ''}
           </p>
-          <button
-            type="button"
-            className="rounded-v2-chip bg-v2-action px-3 py-1 text-white"
-            onClick={() => {
-              const lemma = (
-                document.getElementById('tok-lemma') as HTMLInputElement
-              ).value;
-              const meaning = (
-                document.getElementById('tok-meaning') as HTMLInputElement
-              ).value;
-              void saveEdit(lemma, meaning);
-            }}
-          >
-            احفظ التعديل
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="rounded-v2-chip bg-v2-action px-3 py-1 text-white"
+              onClick={() => {
+                const lemma = (
+                  document.getElementById('tok-lemma') as HTMLInputElement
+                ).value;
+                const meaning = (
+                  document.getElementById('tok-meaning') as HTMLInputElement
+                ).value;
+                void saveEdit(lemma, meaning);
+              }}
+            >
+              احفظ التعديل
+            </button>
+            <button
+              type="button"
+              className="rounded-v2-chip border border-v2-line px-3 py-1"
+              onClick={() => {
+                void fetch(`/api/v2/admin/library/episodes/${slug}/tokens`, {
+                  method: 'PATCH',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    line_index: selected.line,
+                    action: {
+                      type: 'star',
+                      token_index: selected.token,
+                      key: !selTok.key,
+                    },
+                  }),
+                }).then(() => load());
+              }}
+            >
+              {selTok.key ? 'شيل النجمة' : 'نجّم للكلمة'}
+            </button>
+          </div>
         </div>
       ) : null}
     </section>

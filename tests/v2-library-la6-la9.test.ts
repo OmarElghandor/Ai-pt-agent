@@ -127,6 +127,20 @@ describe('LA8 · images', () => {
     assert.equal(pod.length, 1);
     assert.ok(pod[0].key.endsWith('.cover'));
     assert.match(pod[0].spec, /No place badges/);
+
+    const stage = buildImageManifest({
+      slug: 'senhorio-chamada',
+      type: 'podcast',
+      format: 'phone_call',
+      cast: [{ voice_key: 'carlos' }, { voice_key: 'yassin', learner: true }],
+      lines: [{ scene: 1 }],
+      intro_eg: 'مكالمة',
+    });
+    assert.equal(stage.length, 2);
+    assert.equal(stage[0].kind, 'portrait');
+    assert.ok(stage[0].key.endsWith('.portrait-carlos'));
+    assert.ok(stage[1].key.endsWith('.portrait-yassin'));
+    assert.match(stage[0].spec, /holding a phone/);
   });
 });
 

@@ -26,6 +26,8 @@ export type LibraryToken = {
   flagged?: boolean;
   flag_reason?: string;
   hand_edited?: boolean;
+  /** Starred for stage word chip (14f). */
+  key?: boolean;
   start?: number;
   end?: number;
 };
@@ -176,13 +178,24 @@ export function preserveHandEditedLines(
 export function editToken(
   tokens: LibraryToken[],
   index: number,
-  patch: Partial<Pick<LibraryToken, 'lemma' | 'meaning_ar' | 'say' | 'tense' | 'person'>>,
+  patch: Partial<
+    Pick<LibraryToken, 'lemma' | 'meaning_ar' | 'say' | 'tense' | 'person' | 'key'>
+  >,
 ): LibraryToken[] {
   if (index < 0 || index >= tokens.length) return tokens;
   const next = tokens.map((t, i) =>
     i === index ? { ...t, ...patch, hand_edited: true } : { ...t },
   );
   return flagConjugationMismatches(next);
+}
+
+/** Toggle starred token for stage word chip (14f). */
+export function starToken(
+  tokens: LibraryToken[],
+  index: number,
+  key = true,
+): LibraryToken[] {
+  return editToken(tokens, index, { key });
 }
 
 /**

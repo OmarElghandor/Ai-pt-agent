@@ -1,17 +1,18 @@
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
 import { V2LibraryEpisodeModel } from '@/lib/v2/mongo/libraryModels';
 import { ScriptError } from './scriptGenerate';
-import { LIBRARY_LANG, type EpisodeStages } from './types';
+import { LIBRARY_LANG, type EpisodeStages, type LibraryFormat } from './types';
 
 /**
- * Library episode images (14 §2.9, 14d §2.2g).
+ * Library episode images (14 §2.9, 14d §2.2g, 14f §5).
  * Specs are built in code; generation reuses the lesson image pipeline keys.
  */
 
 export type ImageRow = {
   key: string;
-  kind: 'scene' | 'cover';
+  kind: 'scene' | 'cover' | 'portrait';
   scene?: number;
+  speaker?: string;
   spec: string;
   status: 'missing' | 'ready' | 'queued';
   url?: string | null;
@@ -20,10 +21,32 @@ export type ImageRow = {
 export function buildImageManifest(episode: {
   slug: string;
   type: string;
+  format?: string | null;
   lines: { scene?: number }[];
+  cast?: { voice_key?: string; key?: string; learner?: boolean }[];
   intro_eg?: string;
   title_ar?: string | null;
 }): ImageRow[] {
+  const format = episode.format as LibraryFormat | undefined;
+  if (format === 'phone_call' || format === 'chat') {
+    const cast = episode.cast ?? [];
+    const keys =
+      cast.length >= 2
+        ? cast.slice(0, 2).map((c) => c.key ?? c.voice_key ?? 'speaker')
+        : ['a', 'b'];
+    const placeHint = episode.intro_eg ?? episode.title_ar ?? episode.slug;
+    const pose =
+      format === 'chat'
+        ? 'sitting on a sofa chatting'
+        : 'from the chest up holding a phone';
+    return keys.map((speaker) => ({
+      key: `library.pt-PT.${episode.slug}.portrait-${speaker}`,
+      kind: 'portrait' as const,
+      speaker,
+      spec: `3:4 portrait of character "${speaker}" ${pose}, ink and watercolour house style, soft fading edges, generic place. Mood from: ${placeHint}. No tiles, flags, landmarks, or readable text.`,
+      status: 'missing' as const,
+    }));
+  }
   if (episode.type === 'podcast') {
     return [
       {
@@ -62,6 +85,12 @@ export async function getEpisodeImages(slug: string, lang = LIBRARY_LANG) {
   const manifest = buildImageManifest({
     slug: episode.slug,
     type: episode.type,
+    format: (episode as { format?: string }).format,
+    cast: (episode.cast ?? []) as {
+      voice_key?: string;
+      key?: string;
+      learner?: boolean;
+    }[],
     lines: (episode.lines ?? []) as { scene?: number }[],
     intro_eg: episode.intro_eg ?? undefined,
     title_ar: episode.title_ar,

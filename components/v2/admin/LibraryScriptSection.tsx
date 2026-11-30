@@ -33,6 +33,9 @@ type ScriptView = {
   stages: { script: StageState };
   title_tl: string | null;
   title_ar: string | null;
+  format?: string | null;
+  hook_line?: number | null;
+  layout?: string | null;
   lines: Line[];
   notes: Note[];
   warnings: Warning[];
@@ -216,6 +219,33 @@ export default function LibraryScriptSection({
         <p className="rounded-v2-row border border-v2-attention bg-v2-attention/15 px-3 py-2 text-sm">
           {view.stages.script.stale_reason ?? 'السكريبت محتاج يتعمل تاني'}
         </p>
+      ) : null}
+
+      {hasScript && view?.lines?.length ? (
+        <label className="flex flex-wrap items-center gap-2 text-sm text-v2-ink">
+          <span>سطر الـ hook</span>
+          <select
+            className="rounded border border-v2-line bg-v2-paper px-2 py-1"
+            value={view.hook_line ?? ''}
+            onChange={(e) => {
+              const hook_line = Number(e.target.value);
+              void fetch(`/api/v2/admin/library/episodes/${slug}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ hook_line }),
+              }).then(() => load());
+            }}
+          >
+            <option value="" disabled>
+              اختار سطر
+            </option>
+            {view.lines.map((line, i) => (
+              <option key={i} value={i}>
+                {i}: {line.tl.slice(0, 48)}
+              </option>
+            ))}
+          </select>
+        </label>
       ) : null}
 
       {(view?.warnings?.length ?? 0) > 0 ? (

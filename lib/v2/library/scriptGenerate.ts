@@ -388,6 +388,12 @@ export async function getScriptView(slug: string, lang: string = LIBRARY_LANG) {
     stages: episode.stages,
     title_tl: episode.title_tl ?? null,
     title_ar: episode.title_ar ?? null,
+    format: (episode as { format?: string }).format ?? null,
+    hook_line:
+      typeof (episode as { hook_line?: number }).hook_line === 'number'
+        ? (episode as { hook_line: number }).hook_line
+        : null,
+    layout: (episode as { layout?: string }).layout ?? null,
     lines: episode.lines ?? [],
     notes: episode.notes ?? [],
     warnings: episode.warnings ?? [],

@@ -86,13 +86,19 @@ const v2LibraryEpisodeSchema = new Schema(
       default: 'draft',
     },
     type: { type: String, required: true, enum: V2_LIBRARY_TYPES },
+    /** 14e format (situation | phone_call | chat | …). */
+    format: { type: String, required: false },
+    /** Derived layout cache: stage | transcript (14f). */
+    layout: { type: String, required: false },
+    /** Index into lines[] for the hook card (14f). */
+    hook_line: { type: Number, required: false },
     target_level: { type: Number, required: true, min: 1, max: 5 },
     measured_level: { type: Number, required: false },
     measured_score: { type: Schema.Types.Mixed, required: false },
     title_tl: { type: String, required: false },
     title_ar: { type: String, required: false },
     intro_eg: { type: String, required: false },
-    /** { role, voice_key, gender, learner } */
+    /** { role, voice_key, gender, learner, accent? } */
     cast: { type: [Schema.Types.Mixed], default: [] },
     stages: {
       brief: { type: v2LibraryStageSchema, required: true },

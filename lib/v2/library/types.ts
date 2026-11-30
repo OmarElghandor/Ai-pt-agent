@@ -152,6 +152,8 @@ export type BriefCastRow = {
   voice_key: string;
   role_eg: string;
   learner: boolean;
+  /** Theme token for stage highlight (14f). */
+  accent?: CastAccentToken;
 };
 
 export type BriefMoment = {
@@ -168,6 +170,7 @@ export type BriefSeed = {
   number: number;
   slug: string;
   type: LibraryType;
+  format?: LibraryFormat;
   target_level: number;
   intro_eg: string;
   cast: BriefCastRow[];

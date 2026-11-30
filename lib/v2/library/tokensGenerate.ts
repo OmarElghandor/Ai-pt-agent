@@ -257,6 +257,7 @@ export async function patchLineTokens(
   lineIndex: number,
   action:
     | { type: 'edit'; token_index: number; lemma?: string; meaning_ar?: string }
+    | { type: 'star'; token_index: number; key?: boolean }
     | { type: 'merge'; from: number; to: number }
     | { type: 'split'; chunk_id: string },
   opts: { lang?: string; by?: string } = {},
@@ -280,6 +281,10 @@ export async function patchLineTokens(
     tokens = editToken(tokens, action.token_index, {
       lemma: action.lemma,
       meaning_ar: action.meaning_ar,
+    });
+  } else if (action.type === 'star') {
+    tokens = editToken(tokens, action.token_index, {
+      key: action.key ?? true,
     });
   } else if (action.type === 'merge') {
     tokens = mergeTokensIntoChunk(tokens, action.from, action.to);

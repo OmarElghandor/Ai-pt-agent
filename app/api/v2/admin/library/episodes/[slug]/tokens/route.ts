@@ -93,6 +93,7 @@ export async function PATCH(
       line_index: number;
       action:
         | { type: 'edit'; token_index: number; lemma?: string; meaning_ar?: string }
+        | { type: 'star'; token_index: number; key?: boolean }
         | { type: 'merge'; from: number; to: number }
         | { type: 'split'; chunk_id: string };
     };
