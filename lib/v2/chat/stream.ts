@@ -2,10 +2,13 @@ import { streamText } from 'ai';
 import {
   ANTHROPIC_NO_THINKING,
   getV2ChatModel,
+  getV2ChatTeachModel,
   parseV2ChatModelSpec,
+  parseV2ChatTeachModelSpec,
 } from '@/lib/model';
 import { estimateUsd } from '@/lib/v2/generation/lesson/prices';
 import { stripPtTransliteration } from './parsePtSpans';
+import { isTeachRequest } from './teachRequest';
 import type { ChatMessage, ChatTurnMetrics } from './types';
 
 const HISTORY_LIMIT = 30;
@@ -23,6 +26,11 @@ export type StreamChatTurnInput = {
   system: string;
   learnerLine: string;
   messages: ChatMessage[];
+  /** Latest learner text — used for teach-request routing. */
+  learnerText?: string;
+  /** Non-prod / acceptance overrides (DeepInfra or Anthropic model ids). */
+  chatModelOverride?: string | null;
+  teachModelOverride?: string | null;
   onDelta?: (chunk: string) => void;
 };
 
@@ -34,12 +42,23 @@ export type StreamChatTurnResult = {
 /**
  * One streamed free-chat turn. System = nour.system.md + learner line.
  * History = last 30 messages. Plain text only.
+ * Teaching requests use V2_CHAT_TEACH_MODEL when set.
  */
 export async function streamChatTurn(
   input: StreamChatTurnInput,
 ): Promise<StreamChatTurnResult> {
-  const spec = parseV2ChatModelSpec();
-  const model = getV2ChatModel();
+  const learnerText =
+    input.learnerText ??
+    [...input.messages].reverse().find((m) => m.role === 'user')?.text ??
+    '';
+  const teach = isTeachRequest(learnerText);
+  const spec = teach
+    ? parseV2ChatTeachModelSpec(input.teachModelOverride)
+    : parseV2ChatModelSpec(input.chatModelOverride, process.env.V2_CHAT_MODEL);
+  const model = teach
+    ? getV2ChatTeachModel(input.teachModelOverride)
+    : getV2ChatModel(input.chatModelOverride);
+
   const system = `${input.system}\n\n${input.learnerLine}`;
   const history = messagesForModel(input.messages);
 
@@ -85,6 +104,7 @@ export async function streamChatTurn(
       model: spec.modelId,
       label: spec.label,
       provider: spec.provider,
+      teach,
       ttft_ms: ttftMs,
       total_ms: totalMs,
       input_tokens: usage?.inputTokens ?? null,
@@ -102,6 +122,7 @@ export async function streamChatTurn(
       output_tokens: usage?.outputTokens ?? null,
       model: spec.modelId,
       usd_estimate: usd,
+      teach,
     },
   };
 }

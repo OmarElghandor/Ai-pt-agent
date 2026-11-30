@@ -249,3 +249,35 @@ export function chatLineTag(kind: ChatLineKind): '[PT]' | '[EG]' | '[MIX]' {
   if (kind === 'eg') return '[EG]';
   return '[MIX]';
 }
+
+/** Re-tag a line for storage / done.reply. */
+export function serializeChatLine(line: ChatLine): string {
+  return line.spans
+    .map((s) => (s.kind === 'pt' ? `<pt>${s.text}</pt>` : s.text))
+    .join('')
+    .trim();
+}
+
+export function serializeChatReply(lines: ChatLine[]): string {
+  return lines
+    .map(serializeChatLine)
+    .filter((s) => s.length > 0)
+    .join('\n');
+}
+
+/**
+ * On non-teach turns, drop Egyptian lines that contain Portuguese
+ * (`kind === 'mix'` after parse — covers `<pt>` and untagged Latin).
+ * Teach turns pass through unchanged. If nothing would remain, keep original.
+ */
+export function filterNonTeachReply(text: string, teach: boolean): string {
+  if (teach || !text.trim()) return text;
+  const lines = parsePtReply(text);
+  const kept = lines.filter((line) => line.kind !== 'mix');
+  if (kept.length === 0) return text;
+  if (kept.length === lines.length) {
+    // Nothing dropped — prefer original tagging.
+    return text;
+  }
+  return serializeChatReply(kept);
+}

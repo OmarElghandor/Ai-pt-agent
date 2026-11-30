@@ -157,8 +157,8 @@ export function getExplainModel(override?: string | null): LanguageModel {
   return getConvoModel(raw);
 }
 
-/** Temporary free-chat default until Omar picks after the dialogue-6 A/B. */
-export const DEFAULT_CHAT_QWEN = 'Qwen/Qwen3.5-35B-A3B';
+/** Free-chat default for chat / correct / hint / translate (dialogue-6 A/B pick). */
+export const DEFAULT_CHAT_QWEN = 'Qwen/Qwen3-235B-A22B-Instruct-2507';
 
 /**
  * Free-chat v6 model specs. Default Qwen on DeepInfra (instruct / non-thinking).
@@ -225,6 +225,22 @@ export function getV2ChatTranslateModel(
   return languageModelFromSpec(
     parseV2ChatModelSpec(override, process.env.V2_CHAT_TRANSLATE_MODEL),
   );
+}
+
+/**
+ * Teaching-request turns — `V2_CHAT_TEACH_MODEL`.
+ * Falls back to `V2_CHAT_MODEL` / DEFAULT_CHAT_QWEN when unset.
+ */
+export function parseV2ChatTeachModelSpec(
+  raw?: string | null,
+): ConvoModelSpec {
+  const teach = (raw ?? process.env.V2_CHAT_TEACH_MODEL ?? '').trim();
+  if (teach) return parseV2ChatModelSpec(teach, null);
+  return parseV2ChatModelSpec(undefined, process.env.V2_CHAT_MODEL);
+}
+
+export function getV2ChatTeachModel(override?: string | null): LanguageModel {
+  return languageModelFromSpec(parseV2ChatTeachModelSpec(override));
 }
 
 export function parseV2ChatCorrectModelSpec(

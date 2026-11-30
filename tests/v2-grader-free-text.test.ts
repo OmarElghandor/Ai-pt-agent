@@ -224,4 +224,273 @@ describe('v2 grader · free-text correction (K1)', () => {
       assert.equal(check.value.main_error?.type, 'spelling/accent');
     }
   });
+
+  it('drops subject-pronoun-only change Eu vou → Vou', () => {
+    const check = validateFreeTextCorrection(
+      {
+        has_error: true,
+        severity: 'error',
+        corrected_tl: 'Vou da escola para casa.',
+        changes: [{ from: 'Eu vou', to: 'Vou' }],
+        main_error: {
+          from: 'Eu vou',
+          to: 'Vou',
+          type: 'grammar/sentence_structure',
+        },
+        note_eg: 'ممكن من غير eu',
+        ar: 'أذهب من المدرسة إلى المنزل.',
+      },
+      'Eu vou da escola para casa.',
+    );
+    assert.equal(check.ok, true);
+    if (check.ok) assert.equal(check.value.has_error, false);
+  });
+
+  it('drops Nour bleed into corrected_tl', () => {
+    const check = validateFreeTextCorrection(
+      {
+        has_error: true,
+        severity: 'error',
+        corrected_tl:
+          'Olá, Omar! Eu sou a Nour. De onde é que tu vens? Eu estou no Cairo, no Egito.',
+        changes: [{ from: 'em Cairo', to: 'no Cairo' }],
+        main_error: {
+          from: 'em Cairo',
+          to: 'no Cairo',
+          type: 'grammar/preposition',
+        },
+        note_eg: 'بنقول no Cairo مش em Cairo',
+        ar: 'مرحبا',
+      },
+      'Eu estou em Cairo, Egito.',
+      {
+        character_tl: 'Olá, Omar! Eu sou a Nour. Onde é que tu vens?',
+      },
+    );
+    assert.equal(check.ok, true);
+    if (check.ok) assert.equal(check.value.has_error, false);
+  });
+
+  it('keeps spelling fix that also appears in Nour (esqerda → esquerda)', () => {
+    const check = validateFreeTextCorrection(
+      {
+        has_error: true,
+        severity: 'error',
+        corrected_tl: 'Vira à esquerda na rua.',
+        changes: [{ from: 'esqerda', to: 'esquerda' }],
+        main_error: {
+          from: 'esqerda',
+          to: 'esquerda',
+          type: 'spelling/spelling',
+        },
+        note_eg: 'بنقول esquerda مش esqerda',
+        ar: 'انعطف يساراً في الشارع.',
+      },
+      'Vira à esqerda na rua.',
+      {
+        character_tl: 'Vai em frente e vira à esquerda na rua.',
+        chatLenient: true,
+      },
+    );
+    assert.equal(check.ok, true);
+    if (check.ok) {
+      assert.equal(check.value.has_error, true);
+      assert.equal(check.value.corrected_tl, 'Vira à esquerda na rua.');
+    }
+  });
+
+  it('drops long rewrite of Sim.', () => {
+    const check = validateFreeTextCorrection(
+      {
+        has_error: true,
+        severity: 'error',
+        corrected_tl:
+          'Da escola para casa: vais em frente e depois viras à esquerda. É perto da escola?',
+        changes: [{ from: 'Sim', to: 'É perto' }],
+        main_error: {
+          from: 'Sim',
+          to: 'É perto',
+          type: 'vocabulary/wrong_word',
+        },
+        note_eg: 'قول الجملة كاملة',
+        ar: 'نعم',
+      },
+      'Sim.',
+      {
+        character_tl:
+          'Da escola para casa: vais em frente e depois viras à esquerda. É perto da escola?',
+      },
+    );
+    assert.equal(check.ok, true);
+    if (check.ok) assert.equal(check.value.has_error, false);
+  });
+
+  it('drops person drift eu → tu forms', () => {
+    const check = validateFreeTextCorrection(
+      {
+        has_error: true,
+        severity: 'error',
+        corrected_tl: 'Tu vais à esquerda e depois em frente.',
+        changes: [{ from: 'Eu vou', to: 'Tu vais' }],
+        main_error: {
+          from: 'Eu vou',
+          to: 'Tu vais',
+          type: 'grammar/verb_form',
+        },
+        note_eg: 'بنقول vais',
+        ar: 'تذهب',
+      },
+      'Eu vou esquerda depois em frente.',
+    );
+    assert.equal(check.ok, true);
+    if (check.ok) assert.equal(check.value.has_error, false);
+  });
+
+  it('keeps a clean minimal edit', () => {
+    const out = okCase('Eu amo o vida no Cairo.', {
+      has_error: true,
+      severity: 'error',
+      corrected_tl: 'Eu amo a vida no Cairo.',
+      changes: [{ from: 'o vida', to: 'a vida' }],
+      main_error: {
+        from: 'o vida',
+        to: 'a vida',
+        type: 'grammar/agreement',
+      },
+      note_eg: 'vida مؤنث — بنقول a vida',
+      ar: 'أنا أحب الحياة في القاهرة.',
+    });
+    assert.equal(out.has_error, true);
+    assert.equal(out.corrected_tl, 'Eu amo a vida no Cairo.');
+  });
+
+  it('drops no-op change À → À', () => {
+    const check = validateFreeTextCorrection(
+      {
+        has_error: true,
+        severity: 'accent',
+        corrected_tl: 'À noite vejo televisão.',
+        changes: [{ from: 'À', to: 'À' }],
+        main_error: { from: 'À', to: 'À', type: 'spelling/accent' },
+        note_eg: 'انتبه للعلامة: à',
+        ar: 'في المساء أشاهد التلفاز.',
+      },
+      'À noite vejo televisão',
+    );
+    assert.equal(check.ok, true);
+    if (check.ok) assert.equal(check.value.has_error, false);
+  });
+
+  it('drops has_error with empty changes', () => {
+    const check = validateFreeTextCorrection(
+      {
+        has_error: true,
+        severity: 'error',
+        corrected_tl: 'Eu gosto muito de Lisboa.',
+        changes: [],
+        main_error: null,
+        note_eg: 'الجملة صح',
+        ar: 'أحب لشبونة كثيراً.',
+      },
+      'Eu gosto de Lisboa',
+      { chatLenient: true },
+    );
+    assert.equal(check.ok, true);
+    if (check.ok) assert.equal(check.value.has_error, false);
+  });
+
+  it('clears Cyrillic note_eg but keeps valid card', () => {
+    const check = validateFreeTextCorrection(
+      {
+        has_error: true,
+        severity: 'error',
+        corrected_tl: 'O café é à direita.',
+        changes: [{ from: 'a', to: 'à' }],
+        main_error: {
+          from: 'a',
+          to: 'à',
+          type: 'grammar/preposition',
+        },
+        note_eg: 'بنقول à справа',
+        ar: 'المقهى على اليمين.',
+      },
+      'O café é a direita',
+      { chatLenient: true },
+    );
+    assert.equal(check.ok, true);
+    if (check.ok) {
+      assert.equal(check.value.has_error, true);
+      assert.equal(check.value.note_eg, '');
+      assert.equal(check.value.corrected_tl, 'O café é à direita.');
+    }
+  });
+
+  it('coerces invalid severity to error when real changes exist', () => {
+    const check = validateFreeTextCorrection(
+      {
+        has_error: true,
+        severity: 'grammar/preposition',
+        corrected_tl: 'O café é à direita.',
+        changes: [{ from: 'a', to: 'à' }],
+        main_error: {
+          from: 'a',
+          to: 'à',
+          type: 'grammar/preposition',
+        },
+        note_eg: 'بنقول à مش a',
+        ar: 'المقهى على اليمين.',
+      },
+      'O café é a direita',
+      { chatLenient: true },
+    );
+    assert.equal(check.ok, true);
+    if (check.ok) {
+      assert.equal(check.value.has_error, true);
+      assert.equal(check.value.severity, 'error');
+      assert.equal(check.value.corrected_tl, 'O café é à direita.');
+    }
+  });
+
+  it('coerces invalid severity for viro a esquerda', () => {
+    const check = validateFreeTextCorrection(
+      {
+        has_error: true,
+        severity: 'grammar/preposition',
+        corrected_tl: 'Então eu viro à esquerda?',
+        changes: [{ from: 'a', to: 'à' }],
+        main_error: {
+          from: 'a',
+          to: 'à',
+          type: 'grammar/preposition',
+        },
+        note_eg: 'à قبل esquerda',
+        ar: 'إذن أنعطف يساراً؟',
+      },
+      'Então eu viro a esquerda?',
+      { chatLenient: true },
+    );
+    assert.equal(check.ok, true);
+    if (check.ok) {
+      assert.equal(check.value.has_error, true);
+      assert.equal(check.value.severity, 'error');
+    }
+  });
+
+  it('drops invalid severity when changes are empty/no-op', () => {
+    const check = validateFreeTextCorrection(
+      {
+        has_error: true,
+        severity: 'grammar/preposition',
+        corrected_tl: 'O café é a direita.',
+        changes: [{ from: 'a', to: 'a' }],
+        main_error: null,
+        note_eg: '',
+        ar: '',
+      },
+      'O café é a direita',
+      { chatLenient: true },
+    );
+    assert.equal(check.ok, true);
+    if (check.ok) assert.equal(check.value.has_error, false);
+  });
 });

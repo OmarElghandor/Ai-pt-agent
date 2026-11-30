@@ -7,6 +7,8 @@ export type CaptionToken = {
   start: number;
   end: number;
   key?: boolean;
+  /** MSA gloss for the starred chip (14f §8). */
+  meaning_ar?: string;
 };
 
 export function currentTokenIndexAt(

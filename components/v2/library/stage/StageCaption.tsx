@@ -17,7 +17,6 @@ type Props = {
   onWordTap: (word: string, line: LibraryLine) => void;
   onAddStarred?: (token: {
     text: string;
-    say?: string;
     meaning_ar?: string;
   }) => void;
 };
@@ -129,11 +128,6 @@ export function StageCaption({
           <span dir="ltr" className="font-[family-name:var(--font-v2-target)]">
             {starred.text.replace(/[?!.,]+$/u, '')}
           </span>
-          {starred.say ? (
-            <span className="font-[family-name:var(--font-v2-arabic)] text-[var(--color-v2-stage-ink-muted)]">
-              {starred.say}
-            </span>
-          ) : null}
           {starred.meaning_ar ? (
             <span className="font-[family-name:var(--font-v2-arabic)]">
               {starred.meaning_ar}
@@ -145,7 +139,6 @@ export function StageCaption({
             onClick={() =>
               onAddStarred?.({
                 text: starred.text,
-                say: starred.say,
                 meaning_ar: starred.meaning_ar,
               })
             }

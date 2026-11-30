@@ -62,6 +62,8 @@ export type FreeTextRequest = {
 export type FreeTextGradeResult = {
   correction: FreeTextCorrection;
   raw: string;
+  /** How many model calls hit FREE_TEXT_TIMEOUT_MS in this grade. */
+  timeouts: number;
 };
 
 const FreeTextChangeSchema = z.object({
@@ -77,7 +79,8 @@ const FreeTextMainErrorSchema = z.object({
 
 const FreeTextResponseSchema = z.object({
   has_error: z.boolean(),
-  severity: z.enum(['none', 'accent', 'error']),
+  /** Looser than enum so bad values become no-card, not schema-retry. */
+  severity: z.string(),
   corrected_tl: z.string().default(''),
   changes: z.array(FreeTextChangeSchema).max(3).default([]),
   main_error: FreeTextMainErrorSchema.nullable().default(null),
@@ -85,7 +88,9 @@ const FreeTextResponseSchema = z.object({
   ar: z.string().default(''),
 });
 
-export const FREE_TEXT_TIMEOUT_MS = 6_000;
+export const FREE_TEXT_TIMEOUT_MS = 10_000;
+
+const VALID_SEVERITIES = new Set(['none', 'accent', 'error']);
 
 export function noFreeTextCorrection(): FreeTextCorrection {
   return {
@@ -111,6 +116,11 @@ export function normalizeFreeCompare(text: string): string {
 
 const FREE_TEXT_SYSTEM = `You correct one Portuguese (pt-PT, Lisbon) line from an Egyptian A1 adult in a free conversation. Return only JSON.
 
+SCOPE
+- Correct ONLY LEARNER_MESSAGE. CONTEXT_NOUR_LAST_PT is context so you understand the chat — never copy it, never merge it, never "fix" it into corrected_tl.
+- Keep the learner's person: «eu» stays «eu». Do not rewrite their sentence as «tu» / «viras» / «vais» about themselves.
+- Dropping only a subject pronoun (Eu vou → Vou) is NOT an error — severity=none.
+
 IGNORE (never mark as error): capitalisation, missing final punctuation, digits instead of number words (3 = três is fine).
 
 SPELLING AND ACCENTS ARE ALWAYS CORRECTIONS (examples):
@@ -123,7 +133,6 @@ SPELLING AND ACCENTS ARE ALWAYS CORRECTIONS (examples):
 
 FIX EVERY MISTAKE in the learner's sentence (spelling, accents, missing words, wrong words) — not just one. Example: «Ola quria um cafe con paste de nata» → «Olá, queria um café com um pastel de nata.»
 Minimal means: keep the learner's words and order where they are already correct; do not replace the whole line with a different phrase.
-note_eg names the 1–2 most important fixes (Egyptian Arabic, Portuguese words inline).
 
 SEVERITY
 - none: the line is already fine (or only ignored differences).
@@ -132,10 +141,10 @@ SEVERITY
 
 OUTPUT
 - has_error: true when severity is accent or error.
-- corrected_tl: the learner's sentence with ALL mistakes fixed. Keep the learner's own content (names, places, numbers).
+- corrected_tl: the LEARNER_MESSAGE with ALL mistakes fixed. Same length/shape — never Nour's previous line.
 - changes: up to 3 {from, to} for the visible diff (the important edits).
 - main_error: the single most important {from, to, type}. type must be one of: grammar/verb_form, grammar/agreement, grammar/sentence_structure, grammar/preposition, vocabulary/forgot_word, vocabulary/wrong_word, vocabulary/brazilian, spelling/accent, spelling/spelling, pronunciation/sound. null when none.
-- note_eg: one short Egyptian Arabic line naming the 1–2 most important fixes, with Portuguese words inline (no markdown asterisks). Example: بنقول prefiro مش prefero — من الفعل preferir. For accent: انتبه للعلامة: à
+- note_eg: 1–2 short lines in Egyptian colloquial Arabic only (no English, no MSA, no made-up grammar origins like «من الفعل…»). Portuguese words inline OK. Example: بنقول prefiro مش prefero. For accent: انتبه للعلامة: à
 - ar: simple MSA translation of corrected_tl (Arabic script only). Empty when none.
 
 Never invent a wrong correction. If unsure, severity=none.
@@ -214,11 +223,130 @@ function applyAlwaysSpellingFixes(answer: string): FreeTextCorrection | null {
 function buildFreeTextUserMessage(req: FreeTextRequest): string {
   return [
     `LEVEL: ${req.level ?? 'A1'}`,
-    `CHARACTER_LAST_TL: ${req.character_tl?.trim() || '(none)'}`,
+    `CONTEXT_NOUR_LAST_PT (do not correct, do not copy into corrected_tl): ${req.character_tl?.trim() || '(none)'}`,
     `FRAME_TL: ${req.frame_tl?.trim() || '(none)'}`,
     `FRAME_CHIPS: ${(req.frame_chips ?? []).join(' | ') || '(none)'}`,
-    `ANSWER: ${req.answer.trim()}`,
+    `LEARNER_MESSAGE (correct ONLY this): ${req.answer.trim()}`,
   ].join('\n');
+}
+
+const SUBJECT_PRONOUN_RE =
+  /^(eu|tu|você|voce|ele|ela|nós|nos|eles|elas)\b\s*/i;
+
+const SECOND_PERSON_RE =
+  /\b(tu|você|voce|vais|viras|estás|estas|moras|trabalhas|gostas|queres|podes|tens|fazes|dizes|olhas)\b/i;
+
+const NOTE_ORIGIN_RE = /من\s+الفعل|من\s+preposi|etymolog|from the verb|Also\b|the verb\b/i;
+const NOTE_ENGLISH_RE =
+  /\b(also|fix|capitalization|capitalisation|the|from|verb|please|wrong|correct|grammar)\b/i;
+
+/** Latin word tokens for compare / bleed checks. */
+export function freeTextTokens(text: string): string[] {
+  return (text.match(/[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ'']*/g) ?? []).map(
+    (w) => w.toLowerCase(),
+  );
+}
+
+/** Classic Levenshtein distance (small strings). */
+export function levenshtein(a: string, b: string): number {
+  const s = a.toLowerCase();
+  const t = b.toLowerCase();
+  if (s === t) return 0;
+  if (!s.length) return t.length;
+  if (!t.length) return s.length;
+  const prev = new Array<number>(t.length + 1);
+  const cur = new Array<number>(t.length + 1);
+  for (let j = 0; j <= t.length; j++) prev[j] = j;
+  for (let i = 1; i <= s.length; i++) {
+    cur[0] = i;
+    for (let j = 1; j <= t.length; j++) {
+      const cost = s[i - 1] === t[j - 1] ? 0 : 1;
+      cur[j] = Math.min(
+        (prev[j] ?? 0) + 1,
+        (cur[j - 1] ?? 0) + 1,
+        (prev[j - 1] ?? 0) + cost,
+      );
+    }
+    for (let j = 0; j <= t.length; j++) prev[j] = cur[j] ?? 0;
+  }
+  return prev[t.length] ?? 0;
+}
+
+function stripLeadingSubjectPronouns(text: string): string {
+  let t = text.trim();
+  // Strip repeated leading subject pronouns (rare) once is enough for «Eu vou».
+  t = t.replace(SUBJECT_PRONOUN_RE, '');
+  return t;
+}
+
+/** True when the only delta is dropping a leading subject pronoun. */
+export function isSubjectPronounOnlyChange(
+  answer: string,
+  corrected: string,
+): boolean {
+  const a = normalizeFreeCompare(stripLeadingSubjectPronouns(answer));
+  const c = normalizeFreeCompare(stripLeadingSubjectPronouns(corrected));
+  if (a !== c) return false;
+  // Must actually differ before stripping (otherwise caps/punct already caught).
+  return normalizeFreeCompare(answer) !== normalizeFreeCompare(corrected);
+}
+
+/** True when corrected is much longer than the learner line. */
+export function isCorrectedMuchLonger(
+  answer: string,
+  corrected: string,
+): boolean {
+  const aN = freeTextTokens(answer).length;
+  const cN = freeTextTokens(corrected).length;
+  const limit = Math.max(aN + 4, Math.ceil(aN * 1.6));
+  return cN > limit;
+}
+
+/**
+ * True when corrected_tl pulls content from Nour's line that isn't a
+ * near-miss spelling fix of the learner (edit distance ≤ 2).
+ */
+export function hasNourBleed(
+  answer: string,
+  corrected: string,
+  characterTl: string | undefined,
+): boolean {
+  const nour = characterTl?.trim();
+  if (!nour) return false;
+  const learnerSet = new Set(freeTextTokens(answer));
+  const nourSet = new Set(freeTextTokens(nour));
+  const learnerWords = [...learnerSet];
+  for (const w of freeTextTokens(corrected)) {
+    if (learnerSet.has(w)) continue;
+    if (!nourSet.has(w)) continue;
+    // Spelling fix: corrected word is within edit distance 2 of a learner word.
+    const nearLearner = learnerWords.some((lw) => levenshtein(w, lw) <= 2);
+    if (!nearLearner) return true;
+  }
+  return false;
+}
+
+/** Learner said «eu»; corrected drops eu and rewrites as 2nd person about them. */
+export function hasPersonDrift(answer: string, corrected: string): boolean {
+  const a = normalizeFreeCompare(answer);
+  const c = normalizeFreeCompare(corrected);
+  if (!/\beu\b/.test(a)) return false;
+  if (/\beu\b/.test(c)) return false;
+  return SECOND_PERSON_RE.test(c);
+}
+
+function scrubNoteEg(note: string, lenient: boolean): string {
+  let noteEg = note
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('\n');
+  if (!noteEg) return '';
+  if (lenient && (NOTE_ORIGIN_RE.test(noteEg) || NOTE_ENGLISH_RE.test(noteEg))) {
+    return '';
+  }
+  return noteEg;
 }
 
 function resolveGraderModel(req: FreeTextRequest) {
@@ -232,6 +360,12 @@ export type FreeTextValidation =
   | { ok: true; value: FreeTextCorrection }
   | { ok: false; reason: string };
 
+export type FreeTextValidateOpts = {
+  chatLenient?: boolean;
+  /** Nour's last Portuguese — used to drop bleed into corrected_tl. */
+  character_tl?: string;
+};
+
 /**
  * Validate and normalise a free-text correction payload.
  * On failure the caller retries once, then returns no correction.
@@ -239,7 +373,7 @@ export type FreeTextValidation =
 export function validateFreeTextCorrection(
   raw: unknown,
   originalAnswer: string,
-  opts?: { chatLenient?: boolean },
+  opts?: FreeTextValidateOpts,
 ): FreeTextValidation {
   const parsed = FreeTextResponseSchema.safeParse(raw);
   if (!parsed.success) {
@@ -248,11 +382,38 @@ export function validateFreeTextCorrection(
   const data = parsed.data;
   const lenient = opts?.chatLenient === true;
 
-  if (!data.has_error || data.severity === 'none') {
+  const corrected = data.corrected_tl.trim();
+  if (!corrected && data.has_error && data.severity !== 'none') {
+    return { ok: false, reason: 'empty_corrected' };
+  }
+
+  // Real changes first — needed to coerce bad severity labels.
+  const changes = data.changes
+    .slice(0, 3)
+    .filter((c) => c.from || c.to)
+    .filter(
+      (c) => normalizeFreeCompare(c.from) !== normalizeFreeCompare(c.to),
+    );
+
+  let severity: FreeTextSeverity;
+  if (VALID_SEVERITIES.has(data.severity)) {
+    severity = data.severity as FreeTextSeverity;
+  } else if (
+    data.has_error &&
+    changes.length > 0 &&
+    corrected &&
+    normalizeFreeCompare(corrected) !== normalizeFreeCompare(originalAnswer)
+  ) {
+    // Model returned e.g. "grammar/preposition" — keep card as error.
+    severity = 'error';
+  } else {
     return { ok: true, value: noFreeTextCorrection() };
   }
 
-  const corrected = data.corrected_tl.trim();
+  if (!data.has_error || severity === 'none') {
+    return { ok: true, value: noFreeTextCorrection() };
+  }
+
   if (!corrected) {
     return { ok: false, reason: 'empty_corrected' };
   }
@@ -271,16 +432,35 @@ export function validateFreeTextCorrection(
     return { ok: true, value: noFreeTextCorrection() };
   }
 
-  let noteEg = data.note_eg.trim();
-  // note_eg may mix Arabic + Latin PT words — forbid CJK/Cyrillic only.
+  // Subject-pronoun-only (Eu vou → Vou) is not a mistake.
+  if (isSubjectPronounOnlyChange(originalAnswer, corrected)) {
+    return { ok: true, value: noFreeTextCorrection() };
+  }
+
+  // Too long / Nour bleed / person drift → drop card (treat as no error).
+  if (isCorrectedMuchLonger(originalAnswer, corrected)) {
+    return { ok: true, value: noFreeTextCorrection() };
+  }
+  if (hasNourBleed(originalAnswer, corrected, opts?.character_tl)) {
+    return { ok: true, value: noFreeTextCorrection() };
+  }
+  if (hasPersonDrift(originalAnswer, corrected)) {
+    return { ok: true, value: noFreeTextCorrection() };
+  }
+
+  // Empty / no-op changes → no card.
+  if (changes.length === 0) {
+    return { ok: true, value: noFreeTextCorrection() };
+  }
+
+  let noteEg = scrubNoteEg(data.note_eg.trim(), lenient);
+  // note_eg may mix Arabic + Latin PT — clear bad scripts, keep the card.
   if (noteEg) {
     const forbidden = findForbiddenScript(noteEg);
-    if (forbidden === 'cjk' || forbidden === 'cyrillic') {
-      return { ok: false, reason: 'note_script' };
-    }
-    if (!/[\u0600-\u06FF]/.test(noteEg)) {
+    if (forbidden === 'cjk' || forbidden === 'cyrillic' || forbidden) {
+      noteEg = '';
+    } else if (!/[\u0600-\u06FF]/.test(noteEg)) {
       if (lenient) {
-        // Chat: keep the card; drop a thin non-Arabic note.
         noteEg = '';
       } else {
         return { ok: false, reason: 'note_not_arabic' };
@@ -309,11 +489,11 @@ export function validateFreeTextCorrection(
   }
 
   let mainError = data.main_error;
-  if (data.severity === 'error' && !mainError) {
+  if (severity === 'error' && !mainError) {
     if (lenient) {
       mainError = {
-        from: originalAnswer,
-        to: corrected,
+        from: changes[0]!.from,
+        to: changes[0]!.to,
         type: 'spelling/spelling',
       };
     } else {
@@ -321,23 +501,35 @@ export function validateFreeTextCorrection(
     }
   }
 
-  if (data.severity === 'accent' && mainError) {
+  if (severity === 'accent' && mainError) {
     mainError = { ...mainError, type: 'spelling/accent' };
   }
-
-  const changes = data.changes.slice(0, 3).filter((c) => c.from || c.to);
-  if (changes.length === 0 && mainError) {
-    changes.push({ from: mainError.from, to: mainError.to });
-  }
-  if (changes.length === 0 && lenient) {
-    changes.push({ from: originalAnswer, to: corrected });
+  // Drop no-op main_error too.
+  if (
+    mainError &&
+    normalizeFreeCompare(mainError.from) === normalizeFreeCompare(mainError.to)
+  ) {
+    mainError = lenient
+      ? {
+          from: changes[0]!.from,
+          to: changes[0]!.to,
+          type: severity === 'accent' ? 'spelling/accent' : 'spelling/spelling',
+        }
+      : mainError;
+    if (
+      mainError &&
+      normalizeFreeCompare(mainError.from) ===
+        normalizeFreeCompare(mainError.to)
+    ) {
+      return { ok: true, value: noFreeTextCorrection() };
+    }
   }
 
   return {
     ok: true,
     value: {
       has_error: true,
-      severity: data.severity,
+      severity,
       corrected_tl: corrected,
       changes,
       main_error: mainError,
@@ -351,7 +543,7 @@ export function validateFreeTextCorrection(
 export function parseFreeTextCorrection(
   text: string,
   originalAnswer: string,
-  opts?: { chatLenient?: boolean },
+  opts?: FreeTextValidateOpts,
 ): FreeTextValidation {
   try {
     const json = extractJson(text);
@@ -361,7 +553,11 @@ export function parseFreeTextCorrection(
   }
 }
 
-async function callFreeTextModel(
+function isTimeoutError(err: unknown): boolean {
+  return err instanceof Error && err.message === 'free_text_timeout';
+}
+
+async function callFreeTextModelOnce(
   req: FreeTextRequest,
   retryReason?: string,
 ): Promise<string> {
@@ -386,9 +582,31 @@ async function callFreeTextModel(
   return (result.text ?? '').trim();
 }
 
+/** One call; on timeout retry once. Returns text + timeout count for this attempt chain. */
+async function callFreeTextModel(
+  req: FreeTextRequest,
+  retryReason?: string,
+): Promise<{ text: string; timeouts: number }> {
+  try {
+    const text = await callFreeTextModelOnce(req, retryReason);
+    return { text, timeouts: 0 };
+  } catch (err) {
+    if (!isTimeoutError(err)) throw err;
+    try {
+      const text = await callFreeTextModelOnce(req, retryReason ?? 'timeout');
+      return { text, timeouts: 1 };
+    } catch (err2) {
+      if (isTimeoutError(err2)) {
+        return { text: '', timeouts: 2 };
+      }
+      throw err2;
+    }
+  }
+}
+
 /**
  * Pure free-text correction for conversation (K1). No DB writes.
- * 6s timeout / invalid → no correction (never a wrong correction).
+ * 10s timeout (retry once) / invalid → no correction (never a wrong correction).
  */
 function preferChipExpansion(
   answer: string,
@@ -420,10 +638,15 @@ export async function gradeFreeTextDetailed(
 ): Promise<FreeTextGradeResult> {
   const answer = req.answer.trim();
   if (!answer) {
-    return { correction: noFreeTextCorrection(), raw: '' };
+    return { correction: noFreeTextCorrection(), raw: '', timeouts: 0 };
   }
 
-  const opts = req.chatLenient ? { chatLenient: true } : undefined;
+  const opts: FreeTextValidateOpts = {
+    ...(req.chatLenient ? { chatLenient: true } : {}),
+    ...(req.character_tl?.trim()
+      ? { character_tl: req.character_tl.trim() }
+      : {}),
+  };
 
   // Spec §3E / §8.4: spelling table is a fallback only — call the model so
   // every mistake is fixed, not just the first spelling hit (e.g. con→com).
@@ -432,22 +655,42 @@ export async function gradeFreeTextDetailed(
     ? preferChipExpansion(answer, alwaysRaw, req.frame_chips ?? [])
     : null;
 
+  let timeouts = 0;
   try {
-    let raw = await callFreeTextModel(req);
+    let call = await callFreeTextModel(req);
+    timeouts += call.timeouts;
+    if (!call.text && call.timeouts > 0) {
+      return {
+        correction: always ?? noFreeTextCorrection(),
+        raw: '',
+        timeouts,
+      };
+    }
+    let raw = call.text;
     let check = parseFreeTextCorrection(raw, answer, opts);
     if (!check.ok) {
-      raw = await callFreeTextModel(req, check.reason);
+      call = await callFreeTextModel(req, check.reason);
+      timeouts += call.timeouts;
+      raw = call.text;
       check = parseFreeTextCorrection(raw, answer, opts);
     }
     if (check.ok && check.value.has_error) {
-      return { correction: check.value, raw };
+      return { correction: check.value, raw, timeouts };
     }
     if (check.ok && !check.value.has_error) {
-      return { correction: always ?? check.value, raw };
+      return { correction: always ?? check.value, raw, timeouts };
     }
-    return { correction: always ?? noFreeTextCorrection(), raw };
+    return {
+      correction: always ?? noFreeTextCorrection(),
+      raw,
+      timeouts,
+    };
   } catch {
-    return { correction: always ?? noFreeTextCorrection(), raw: '' };
+    return {
+      correction: always ?? noFreeTextCorrection(),
+      raw: '',
+      timeouts,
+    };
   }
 }
 

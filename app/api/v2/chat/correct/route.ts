@@ -43,7 +43,7 @@ export async function POST(req: Request) {
   }
 
   if (!shouldFireFreeTextCorrection({ learnerText: text })) {
-    return NextResponse.json({ correction: null, raw: '' });
+    return NextResponse.json({ correction: null, raw: '', timeouts: 0 });
   }
 
   const session = await getChatSession(sessionId, userId);
@@ -60,7 +60,7 @@ export async function POST(req: Request) {
     undefined;
 
   try {
-    const { correction, raw } = await gradeFreeTextDetailed({
+    const { correction, raw, timeouts } = await gradeFreeTextDetailed({
       answer: text,
       character_tl,
       level: 'A1',
@@ -72,7 +72,7 @@ export async function POST(req: Request) {
       !correction.has_error ||
       (correction.severity !== 'accent' && correction.severity !== 'error')
     ) {
-      return NextResponse.json({ correction: null, raw });
+      return NextResponse.json({ correction: null, raw, timeouts });
     }
 
     if (correction.severity === 'error') {
@@ -97,9 +97,10 @@ export async function POST(req: Request) {
         main_error: correction.main_error,
       },
       raw,
+      timeouts,
     });
   } catch (err) {
     console.error('[api/v2/chat/correct]', err);
-    return NextResponse.json({ correction: null, raw: '' });
+    return NextResponse.json({ correction: null, raw: '', timeouts: 0 });
   }
 }

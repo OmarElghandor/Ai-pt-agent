@@ -6,6 +6,13 @@ export function countContentTokens(text: string): number {
   return (text.trim().match(/[\p{L}\p{N}]+/gu) ?? []).length;
 }
 
+/** Arabic letter count ≥ Latin → skip grader (e.g. «ليه à مش a؟»). */
+export function isMostlyArabic(text: string): boolean {
+  const ar = (text.match(/[\u0600-\u06FF]/g) ?? []).length;
+  const lat = (text.match(/[A-Za-zÀ-ÿ]/g) ?? []).length;
+  return ar > 0 && ar >= lat;
+}
+
 export function shouldFireFreeTextCorrection(opts: {
   learnerText: string;
   /** Chip / ساعدني أرد path. */
@@ -23,6 +30,8 @@ export function shouldFireFreeTextCorrection(opts: {
   if (opts.exactAccepted && countContentTokens(t) < 2) return false;
   // Need some Portuguese letters.
   if (!/[A-Za-zÀ-ÿ]/.test(t)) return false;
+  // Mostly Arabic with a stray Latin letter (à / a) — not a PT line to grade.
+  if (isMostlyArabic(t)) return false;
   return true;
 }
 

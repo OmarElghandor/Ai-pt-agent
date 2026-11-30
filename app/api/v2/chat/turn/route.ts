@@ -7,7 +7,10 @@ import {
   chatDailyCap,
   chatDayKey,
   countLearnerMessagesToday,
+  dialectRegenNote,
   encodeChatSse,
+  filterNonTeachReply,
+  findNonEgyptianDialect,
   getChatSession,
   loadNourSystemPrompt,
   streamChatTurn,
@@ -38,6 +41,10 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as {
     session_id?: string;
     text?: string;
+    /** Non-prod acceptance only — force chat SKU. */
+    chat_model?: string;
+    /** Non-prod acceptance only — force teach SKU. */
+    teach_model?: string;
   } | null;
 
   const sessionId = body?.session_id?.trim();
@@ -48,6 +55,14 @@ export async function POST(req: Request) {
   if (!text) {
     return Response.json({ error: 'text required' }, { status: 400 });
   }
+
+  const allowModelOverride = process.env.NODE_ENV !== 'production';
+  const chatModelOverride = allowModelOverride
+    ? body?.chat_model?.trim() || null
+    : null;
+  const teachModelOverride = allowModelOverride
+    ? body?.teach_model?.trim() || null
+    : null;
 
   const session = await getChatSession(sessionId, user.id);
   if (!session || session.status !== 'open') {
@@ -81,20 +96,51 @@ export async function POST(req: Request) {
           buildLearnerLine(user),
         ]);
 
-        const { text: reply, metrics } = await streamChatTurn({
+        const streamOpts = {
           system,
           learnerLine,
           messages: history,
+          learnerText: text,
+          chatModelOverride,
+          teachModelOverride,
+        };
+
+        let { text: reply, metrics } = await streamChatTurn({
+          ...streamOpts,
           onDelta: (chunk) => emit({ type: 'delta', text: chunk }),
         });
 
         // Strip Arabic-letter PT transliteration before save + final UI.
-        const trimmed = stripPtTransliteration(reply).trim();
+        let trimmed = stripPtTransliteration(reply).trim();
         if (!trimmed) {
           emit({ type: 'error', message: 'empty_reply' });
           controller.close();
           return;
         }
+
+        // Dialect guard: regenerate once if non-Egyptian markers appear.
+        const badDialect = findNonEgyptianDialect(trimmed);
+        if (badDialect.length) {
+          const regen = await streamChatTurn({
+            ...streamOpts,
+            system: `${system}\n\n${dialectRegenNote(badDialect)}`,
+            // Do not stream regen deltas — done.reply replaces the bubble.
+          });
+          const regenTrimmed = stripPtTransliteration(regen.text).trim();
+          if (regenTrimmed) {
+            trimmed = regenTrimmed;
+            metrics = {
+              ...regen.metrics,
+              // Keep first-attempt TTFT for UX; sum USD.
+              ttft_ms: metrics.ttft_ms,
+              usd_estimate:
+                (metrics.usd_estimate ?? 0) + (regen.metrics.usd_estimate ?? 0),
+            };
+          }
+        }
+
+        // Non-teach: drop Egyptian lines that contain Portuguese (teacher inserts).
+        trimmed = filterNonTeachReply(trimmed, metrics.teach === true);
 
         const replyAt = new Date().toISOString();
         await appendChatMessages({

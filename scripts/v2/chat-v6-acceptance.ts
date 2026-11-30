@@ -16,6 +16,7 @@ import {
   extractPtOnly,
   parsePtReply,
 } from '../../lib/v2/chat/parsePtSpans';
+import { findNonEgyptianDialect } from '../../lib/v2/chat/dialectGuard';
 
 function loadEnvFile(name: string) {
   const p = resolve(process.cwd(), name);
@@ -180,17 +181,41 @@ function parseOutName(): string | null {
   return arg.slice('--out='.length).trim();
 }
 
+function selectOne(token: string): Conv | null {
+  const t = token.trim().toLowerCase();
+  if (!t) return null;
+  if (t === '6' || t === 'praktika') {
+    return CONVS.find((c) => c.id === '6-praktika') ?? null;
+  }
+  const n = Number(t);
+  if (Number.isFinite(n) && n >= 1 && n <= CONVS.length) {
+    return CONVS[n - 1] ?? null;
+  }
+  return CONVS.find((c) => c.id === t || c.id.endsWith(t)) ?? null;
+}
+
+/** `--only=6` or `--only=2,5` (comma-separated dialogue numbers/ids). */
 function selectConvs(only: string | null): Conv[] {
   if (!only) return CONVS;
-  if (only === '6' || only === 'praktika') {
-    return CONVS.filter((c) => c.id === '6-praktika');
+  const parts = only.split(',').map((p) => p.trim()).filter(Boolean);
+  if (parts.length <= 1) {
+    const one = selectOne(parts[0] ?? only);
+    return one ? [one] : CONVS;
   }
-  const n = Number(only);
-  if (Number.isFinite(n) && n >= 1 && n <= CONVS.length) {
-    return [CONVS[n - 1]!];
+  const out: Conv[] = [];
+  const seen = new Set<string>();
+  for (const p of parts) {
+    const hit = selectOne(p);
+    if (hit && !seen.has(hit.id)) {
+      seen.add(hit.id);
+      out.push(hit);
+    }
   }
-  const hit = CONVS.find((c) => c.id === only || c.id.endsWith(only));
-  return hit ? [hit] : CONVS;
+  return out.length ? out : CONVS;
+}
+
+function isPortugueseLearnerText(text: string): boolean {
+  return /[A-Za-zÀ-ÖØ-öø-ÿ]/.test(text);
 }
 
 function cookieFromSetCookie(headers: Headers): string {
@@ -218,7 +243,12 @@ type SseEvent = {
   type?: string;
   text?: string;
   reply?: string;
-  metrics?: { ttft_ms?: number; usd_estimate?: number };
+  metrics?: {
+    ttft_ms?: number;
+    usd_estimate?: number;
+    model?: string;
+    teach?: boolean;
+  };
   message?: string;
 };
 
@@ -366,10 +396,29 @@ async function main() {
 
   const modelHeader =
     process.env.V2_CHAT_MODEL?.trim() ||
-    '(default Qwen/Qwen3.5-35B-A3B)';
+    '(default Qwen/Qwen3-235B-A22B-Instruct-2507)';
+  const teachHeader =
+    process.env.V2_CHAT_TEACH_MODEL?.trim() ||
+    '(same as V2_CHAT_MODEL)';
+  const correctHeader =
+    process.env.V2_CHAT_CORRECT_MODEL?.trim() ||
+    '(default Qwen/Qwen3-235B-A22B-Instruct-2507)';
+  const hintHeader =
+    process.env.V2_CHAT_HINT_MODEL?.trim() ||
+    '(default Qwen/Qwen3-235B-A22B-Instruct-2507)';
+  const translateHeader =
+    process.env.V2_CHAT_TRANSLATE_MODEL?.trim() ||
+    '(default Qwen/Qwen3-235B-A22B-Instruct-2507)';
+
+  // Non-prod body overrides so the Next server hits the intended SKU
+  // (script env alone never reaches streamChatTurn).
+  const chatModelOverride = process.env.V2_CHAT_MODEL?.trim() || undefined;
+  const teachModelOverride =
+    process.env.V2_CHAT_TEACH_MODEL?.trim() || undefined;
 
   console.log(`BASE=${BASE}`);
   console.log(`V2_CHAT_MODEL=${modelHeader}`);
+  console.log(`V2_CHAT_TEACH_MODEL=${teachHeader}`);
   if (only) console.log(`--only=${only}`);
 
   const health = await fetch(`${BASE}/api/auth/dev-signin`).catch(() => null);
@@ -401,8 +450,22 @@ async function main() {
   console.log('dev-signin ok');
 
   const failures: string[] = [];
+  const warnings: string[] = [];
   const ttfts: number[] = [];
   let totalUsd = 0;
+  let totalTurns = 0;
+  let teachTurns = 0;
+  let ptLearnerMessages = 0;
+  let correctionTimeoutHits = 0;
+  const dialogueStats: Array<{
+    id: string;
+    title: string;
+    usd: number;
+    ttfts: number[];
+    turns: number;
+    teachTurns: number;
+    models: string[];
+  }> = [];
   const out: string[] = [
     onlyPraktika
       ? '# Free chat v6 · Praktika replay (dialogue 6)'
@@ -410,14 +473,21 @@ async function main() {
     '',
     `Generated: ${new Date().toISOString()}`,
     `V2_CHAT_MODEL: ${modelHeader}`,
-    `V2_CHAT_CORRECT_MODEL: ${process.env.V2_CHAT_CORRECT_MODEL?.trim() || '(default)'}`,
-    `V2_CHAT_HINT_MODEL: ${process.env.V2_CHAT_HINT_MODEL?.trim() || '(default)'}`,
+    `V2_CHAT_TEACH_MODEL: ${teachHeader}`,
+    `V2_CHAT_CORRECT_MODEL: ${correctHeader}`,
+    `V2_CHAT_HINT_MODEL: ${hintHeader}`,
+    `V2_CHAT_TRANSLATE_MODEL: ${translateHeader}`,
     '',
   ];
 
   for (const conv of selected) {
     console.log(`\n=== ${conv.title} ===`);
     out.push(`## ${conv.title}`, '');
+    let convUsd = 0;
+    const convTtfts: number[] = [];
+    let convTurns = 0;
+    let convTeachTurns = 0;
+    const convModels = new Set<string>();
 
     const startRes = await fetch(`${BASE}/api/v2/chat/start`, {
       method: 'POST',
@@ -480,6 +550,8 @@ async function main() {
         : undefined;
 
       const awaitOrder: string[] = [];
+      if (isPortugueseLearnerText(learner)) ptLearnerMessages += 1;
+
       const correctPromise = fetch(`${BASE}/api/v2/chat/correct`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', cookie },
@@ -493,15 +565,23 @@ async function main() {
           ? ((await r.json()) as {
               correction?: CorrectionJson;
               raw?: string;
+              timeouts?: number;
             })
-          : { correction: null, raw: '' };
+          : { correction: null, raw: '', timeouts: 0 };
         return json;
       });
+
+      const turnBody: Record<string, string> = {
+        session_id: sessionId,
+        text: learner,
+      };
+      if (chatModelOverride) turnBody.chat_model = chatModelOverride;
+      if (teachModelOverride) turnBody.teach_model = teachModelOverride;
 
       const turnRes = await fetch(`${BASE}/api/v2/chat/turn`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', cookie },
-        body: JSON.stringify({ session_id: sessionId, text: learner }),
+        body: JSON.stringify(turnBody),
       });
       if (!turnRes.ok) {
         failures.push(`${conv.id} ${label}: turn ${turnRes.status}`);
@@ -523,9 +603,22 @@ async function main() {
         typeof done?.metrics?.ttft_ms === 'number'
           ? done.metrics.ttft_ms
           : firstByteMs;
-      if (ttft >= 0) ttfts.push(ttft);
+      if (ttft >= 0) {
+        ttfts.push(ttft);
+        convTtfts.push(ttft);
+      }
       if (typeof done?.metrics?.usd_estimate === 'number') {
         totalUsd += done.metrics.usd_estimate;
+        convUsd += done.metrics.usd_estimate;
+      }
+      totalTurns += 1;
+      convTurns += 1;
+      const usedModel = done?.metrics?.model?.trim() || '(unknown)';
+      convModels.add(usedModel);
+      const wasTeach = done?.metrics?.teach === true;
+      if (wasTeach) {
+        teachTurns += 1;
+        convTeachTurns += 1;
       }
 
       // Hard checks — any of these fail the run
@@ -535,9 +628,19 @@ async function main() {
       }
       const latinBad = latinOutsidePt(reply);
       if (latinBad.length) {
-        failures.push(
-          `${conv.id} ${label}: Latin outside <pt> (${latinBad.slice(0, 5).join(', ')})`,
+        // Production promotes untagged Latin to PT — warn, do not fail.
+        const promoted = parsePtReply(reply).some((line) =>
+          line.spans.some(
+            (s) =>
+              s.kind === 'pt' &&
+              latinBad.some((w) =>
+                s.text.toLowerCase().includes(w.toLowerCase()),
+              ),
+          ),
         );
+        const msg = `${conv.id} ${label}: Latin outside <pt> (${latinBad.slice(0, 5).join(', ')})`;
+        if (promoted) warnings.push(msg);
+        else failures.push(msg);
       }
       const counts = countPtAndEgLines(reply);
       if (counts.pt > 3) {
@@ -549,6 +652,22 @@ async function main() {
         failures.push(
           `${conv.id} ${label}: >2 Egyptian lines (${counts.eg})`,
         );
+      }
+      const dialectHits = findNonEgyptianDialect(reply);
+      if (dialectHits.length) {
+        failures.push(
+          `${conv.id} ${label}: non-Egyptian dialect (${dialectHits.join(', ')})`,
+        );
+      }
+      for (const line of parsePtReply(reply)) {
+        if (
+          (line.kind === 'eg' || line.kind === 'mix') &&
+          line.text.length > 140
+        ) {
+          failures.push(
+            `${conv.id} ${label}: Egyptian line >140 chars (${line.text.length})`,
+          );
+        }
       }
       if (hasArabicLetterPtTranslit(reply)) {
         failures.push(
@@ -569,9 +688,16 @@ async function main() {
           `${conv.id} ${label}: correction awaited before reply finish`,
         );
       }
+      if ((correct.timeouts ?? 0) > 0) {
+        correctionTimeoutHits += 1;
+      }
 
       lastReply = reply;
 
+      const usdTurn =
+        typeof done?.metrics?.usd_estimate === 'number'
+          ? `$${done.metrics.usd_estimate.toFixed(5)}`
+          : '—';
       const block = [
         `${label} learner: ${learner}`,
         ...formatCorrection(
@@ -580,12 +706,55 @@ async function main() {
         ),
         ...formatNourTagged(reply || ''),
         `  first_token_ms: ${ttft}`,
+        `  model: ${usedModel}${wasTeach ? ' (teach)' : ''}`,
+        `  turn_usd: ${usdTurn}`,
         '',
       ];
       out.push(...block);
       console.log(
-        `${label} ttft=${ttft}ms card=${correct.correction ? 'yes' : 'no'} · ${reply.slice(0, 50).replace(/\n/g, ' ')}…`,
+        `${label} ttft=${ttft}ms model=${usedModel}${wasTeach ? ' teach' : ''} card=${correct.correction ? 'yes' : 'no'} · ${reply.slice(0, 50).replace(/\n/g, ' ')}…`,
       );
+    }
+
+    const convAvg =
+      convTtfts.length > 0
+        ? convTtfts.reduce((a, b) => a + b, 0) / convTtfts.length
+        : 0;
+    dialogueStats.push({
+      id: conv.id,
+      title: conv.title,
+      usd: convUsd,
+      ttfts: convTtfts,
+      turns: convTurns,
+      teachTurns: convTeachTurns,
+      models: [...convModels],
+    });
+    out.push(`nour_pt_mistakes: (count — Omar)`);
+    out.push(
+      `dialogue_cost: $${convUsd.toFixed(4)} · avg_first_token_ms: ${convAvg.toFixed(0)} · teach_turns: ${convTeachTurns}/${convTurns} · models: ${[...convModels].join(', ') || '—'}`,
+    );
+    out.push('');
+
+    // Light translate probe (first PT span of the dialogue) so all four roles run.
+    const ptProbe =
+      extractPtOnly(lastReply).split(/\s+/).slice(0, 8).join(' ').trim() ||
+      null;
+    if (ptProbe) {
+      const trRes = await fetch(`${BASE}/api/v2/chat/translate`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', cookie },
+        body: JSON.stringify({ text: ptProbe }),
+      });
+      if (!trRes.ok) {
+        warnings.push(`${conv.id}: translate ${trRes.status}`);
+        out.push(`translate: ERROR ${trRes.status}`, '');
+      } else {
+        const tr = (await trRes.json()) as { ar?: string };
+        out.push(`translate probe: ${ptProbe}`);
+        out.push(`  ar: ${tr.ar?.trim() || '—'}`);
+        out.push('');
+        console.log(`translate ok · ${ptProbe.slice(0, 40)}…`);
+      }
     }
   }
 
@@ -594,12 +763,28 @@ async function main() {
   out.push('## Hard checks', '');
   out.push(`- average first token: ${avgTtft.toFixed(0)} ms (limit 2000)`);
   out.push(`- total usd (turns): $${totalUsd.toFixed(4)}`);
+  out.push(
+    `- teach_turns: ${teachTurns}/${totalTurns} (${totalTurns ? ((100 * teachTurns) / totalTurns).toFixed(0) : 0}%)`,
+  );
+  for (const d of dialogueStats) {
+    const a =
+      d.ttfts.length > 0
+        ? d.ttfts.reduce((x, y) => x + y, 0) / d.ttfts.length
+        : 0;
+    out.push(
+      `- ${d.id}: $${d.usd.toFixed(4)} · avg first token ${a.toFixed(0)} ms · teach ${d.teachTurns}/${d.turns} · models: ${d.models.join(', ') || '—'}`,
+    );
+  }
+  out.push(
+    `- correction timeouts: ${correctionTimeoutHits} / ${ptLearnerMessages} Portuguese messages`,
+  );
   if (avgTtft >= 2000) {
     failures.push(`avg first token ${avgTtft.toFixed(0)}ms >= 2000`);
   }
   out.push(
     '- correction parallel: yes (correct fired alongside turn; reply awaited first)',
   );
+  out.push(`- warnings: ${warnings.length ? warnings.join('; ') : 'none'}`);
   out.push(`- failures: ${failures.length ? failures.join('; ') : 'none'}`);
   out.push('');
 

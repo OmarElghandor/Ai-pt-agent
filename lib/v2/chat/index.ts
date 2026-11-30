@@ -9,3 +9,5 @@ export * from './voices';
 export * from './translate';
 export * from './writeMistake';
 export * from './hint';
+export * from './dialectGuard';
+export * from './teachRequest';

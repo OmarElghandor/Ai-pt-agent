@@ -1,5 +1,6 @@
 export {
   countContentTokens,
+  isMostlyArabic,
   matchesAcceptedForm,
   shouldFireFreeTextCorrection,
 } from './shouldFire';

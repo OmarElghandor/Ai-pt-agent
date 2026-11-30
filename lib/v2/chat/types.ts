@@ -25,8 +25,11 @@ export type ChatTurnMetrics = {
   total_ms: number;
   input_tokens: number | null;
   output_tokens: number | null;
+  /** Model id actually used for this turn (chat or teach). */
   model: string;
   usd_estimate: number | null;
+  /** True when V2_CHAT_TEACH_MODEL routed this turn. */
+  teach?: boolean;
 };
 
 export type ChatStreamEvent =

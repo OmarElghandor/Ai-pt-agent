@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  isMostlyArabic,
   matchesAcceptedForm,
   shouldFireFreeTextCorrection,
 } from '@/lib/v2/convo/correction';
@@ -45,6 +46,19 @@ describe('v2 convo · correction fire (K2)', () => {
     assert.ok(matchesAcceptedForm('Sim, vou ao ginásio.', [
       'Sim, vou ao ginásio.',
     ]));
+  });
+
+  it('isMostlyArabic skips grader on Arabic-heavy lines with stray Latin', () => {
+    assert.equal(isMostlyArabic('ليه à مش a؟'), true);
+    assert.equal(
+      shouldFireFreeTextCorrection({ learnerText: 'ليه à مش a؟' }),
+      false,
+    );
+    assert.equal(isMostlyArabic('O café é a direita'), false);
+    assert.equal(
+      shouldFireFreeTextCorrection({ learnerText: 'O café é a direita' }),
+      true,
+    );
   });
 
   it('emits correction after character reply; skips Arabic', async () => {

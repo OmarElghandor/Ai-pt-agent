@@ -47,6 +47,11 @@ const PRICES: Record<string, PriceRow> = {
   'Qwen/Qwen3-14B': { input: 0.12, output: 0.24, cache_read: 0.06 },
   'Qwen/Qwen3.5-27B': { input: 0.26, output: 2.6, cache_read: 0.13 },
   'Qwen/Qwen2.5-72B-Instruct': { input: 0.36, output: 0.4, cache_read: 0.18 },
+  'Qwen/Qwen3.8-Max': {
+    input: 1.65,
+    output: 4.95,
+    cache_read: 0.825,
+  },
   // DeepInfra Kimi K3 — https://deepinfra.com/moonshotai/Kimi-K3
   'moonshotai/Kimi-K3': {
     input: 2.85,

@@ -24,6 +24,11 @@ Every version that put structure on free talk (goal lists, director/judge, locke
 ### 3.1 One model call per turn
 
 - **Model (changed 2026-11-29, cost):** every call in free chat — the chat turn, the correction, the hint and the translation — runs on **Qwen via DeepInfra**, each with its own env var (`V2_CHAT_MODEL`, `V2_CHAT_CORRECT_MODEL`, `V2_CHAT_HINT_MODEL`, `V2_CHAT_TRANSLATE_MODEL`). Instruct (non-thinking) variants only, for speed. The chat model is chosen by an A/B run of dialogue 6 on 2–3 Qwen models (not the 7B); Omar reads and picks. Claude models stay possible through the same env vars but are not the default.
+- **Decided 2026-11-30 after the A/B runs:**
+  - `V2_CHAT_MODEL`, `V2_CHAT_CORRECT_MODEL`, `V2_CHAT_HINT_MODEL`, `V2_CHAT_TRANSLATE_MODEL` = `Qwen/Qwen3-235B-A22B-Instruct-2507` (cheap, fast, good at plain chat).
+  - `V2_CHAT_TEACH_MODEL` = `Qwen/Qwen3.8-Max`, used only on teaching turns: the learner's message is a teaching request (إزاي / ليه / علّميني / يعني إيه / عايز أتعلم / como se diz / como digo / porquê). About 5–35% of turns.
+  - **Chat-turn filter (code):** on non-teach turns, any Egyptian line that contains Portuguese (a `<pt>` span or Latin words) is dropped. 235B ignores the prompt and invents teaching and pronunciation lines; teaching lives in the teach turns, the correction card and translate-on-tap instead.
+  - Later options if needed: re-run a chat turn on the teach model when its draft tries to teach; plan-based routing (paid users get more teach-model turns); a daily cap on teach-model turns.
 - **Streamed** text. **(changed 2026-11-29)** The only markup is `<pt>…</pt>` around every piece of Portuguese, so Nour can mix Egyptian and Portuguese inside one sentence the way Egyptians in Lisbon talk. Everything outside `<pt>` is Egyptian. No other tags, no JSON, no hidden lines.
 - **Input:**
   1. the system prompt (§4), cached;

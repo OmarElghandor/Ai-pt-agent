@@ -42,7 +42,7 @@ export function filterHomeEpisodes(
 ): HomeEpisode[] {
   const q = (opts.q ?? '').trim().toLowerCase();
   const chip = FORMAT_CHIPS.find((c) => c.id === (opts.formatId ?? 'all'));
-  const formats = chip?.formats ?? null;
+  const formats: readonly string[] | null = chip?.formats ?? null;
   const level = opts.level && opts.level > 0 ? opts.level : null;
   return episodes.filter((e) => {
     if (formats && !formats.includes(e.format)) return false;

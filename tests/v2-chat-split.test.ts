@@ -4,6 +4,7 @@ import {
   chatLineTag,
   createIncrementalPtParser,
   extractPtOnly,
+  filterNonTeachReply,
   parsePtLine,
   parsePtReply,
   stripPtTransliteration,
@@ -68,5 +69,30 @@ describe('chat <pt> span parser', () => {
     const second = s.flush();
     assert.equal(second.length, 1);
     assert.ok(second[0].kind === 'eg' || second[0].kind === 'mix');
+  });
+
+  it('filterNonTeachReply drops MIX on non-teach, keeps PT and pure EG', () => {
+    const raw =
+      '<pt>Sim, vira à direita.</pt>\n«يمين» بتيجي <pt>à direita</pt>.\nتمام كده.';
+    const filtered = filterNonTeachReply(raw, false);
+    const lines = parsePtReply(filtered);
+    assert.equal(lines.some((l) => l.kind === 'mix'), false);
+    assert.ok(lines.some((l) => l.kind === 'pt'));
+    assert.ok(lines.some((l) => l.kind === 'eg'));
+    assert.match(filtered, /Sim, vira à direita/);
+    assert.match(filtered, /تمام كده/);
+    assert.doesNotMatch(filtered, /يمين/);
+  });
+
+  it('filterNonTeachReply leaves MIX on teach turns', () => {
+    const raw =
+      '<pt>Quanto custa isto?</pt>\nكلمة <pt>isto</pt> دي معناها «ده».';
+    assert.equal(filterNonTeachReply(raw, true), raw);
+  });
+
+  it('filterNonTeachReply falls back when only MIX lines', () => {
+    const raw = 'بنقول <pt>à</pt> مش a.';
+    assert.equal(parsePtReply(raw)[0]?.kind, 'mix');
+    assert.equal(filterNonTeachReply(raw, false), raw);
   });
 });
