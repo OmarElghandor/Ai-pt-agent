@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+
+<html class="h-full" dir="ltr" lang="pt"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Frame 2 — Speaker A is Talking · A-Z Talkie</title>
+<!-- Google Fonts: Manrope & Noto Sans Arabic -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&amp;family=Noto+Sans+Arabic:wght@500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'canvas-bg': '#F8FAF9',
+            'blob-outer': '#e2efea',
+            'blob-inner-a': '#defaf3',
+            'blob-inner-b': '#d8f4ed',
+            'brand-teal': '#00685f',
+            'brand-mint': '#89f5e7',
+            'char-gold': '#b8955a',
+            'txt-dark': '#061f1c',
+            'txt-muted': '#3d4947'
+          },
+          fontFamily: {
+            manrope: ['Manrope', 'sans-serif'],
+            arabic: ['Noto Sans Arabic', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      background-color: #F8FAF9;
+      margin: 0;
+      padding: 0;
+      font-family: 'Manrope', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Native Mobile App Screen (390px wide, full-bleed viewport) */
+    .frame-container {
+      width: 100%;
+      max-width: 390px;
+      min-height: 100vh;
+      margin: 0 auto;
+      position: relative;
+      background-color: #F8FAF9;
+      overflow: hidden;
+    }
+
+    /* Top Right Speaker A Organic Blob */
+    .blob-a-outer {
+      position: absolute;
+      top: -44px;
+      right: -48px;
+      width: 246px;
+      height: 246px;
+      border-radius: 46% 54% 38% 62% / 58% 44% 56% 42%;
+      background-color: #e2efea;
+      z-index: 1;
+    }
+    .blob-a-inner {
+      position: absolute;
+      top: -29px;
+      right: -33px;
+      width: 214px;
+      height: 214px;
+      border-radius: 42% 58% 48% 52% / 54% 46% 54% 46%;
+      background-color: #defaf3;
+      z-index: 2;
+      overflow: hidden;
+    }
+
+    /* Bottom Left Speaker B Mirrored Blob */
+    .blob-b-outer {
+      position: absolute;
+      bottom: -48px;
+      left: -48px;
+      width: 246px;
+      height: 246px;
+      border-radius: 54% 46% 62% 38% / 44% 56% 44% 56%;
+      background-color: #e2efea;
+      z-index: 1;
+    }
+    .blob-b-inner {
+      position: absolute;
+      bottom: -33px;
+      left: -33px;
+      width: 214px;
+      height: 214px;
+      border-radius: 58% 42% 52% 48% / 46% 54% 46% 54%;
+      background-color: #d8f4ed;
+      z-index: 2;
+      overflow: hidden;
+    }
+
+    /* Emotion lines styling */
+    .emotion-line {
+      position: absolute;
+      border-radius: 9999px;
+      stroke-linecap: round;
+    }
+
+    /* Underline thickness */
+    .caption-highlight {
+      color: #00685f;
+      text-decoration: underline;
+      text-decoration-color: #00685f;
+      text-decoration-thickness: 2.5px;
+      text-underline-offset: 4px;
+    }
+  </style>
+</head>
+<body jf-observer-attached="true">
+<!-- Native Mobile App Screen (390px wide, full-bleed) -->
+<main class="frame-container flex flex-col justify-between select-none"><div class="absolute top-4 left-4 z-30">
+<button aria-label="Go back" class="w-10 h-10 rounded-full bg-white/80 backdrop-blur-md border border-[#00685f]/15 shadow-sm flex items-center justify-center text-[#00685f] hover:bg-white active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[24px] leading-none">chevron_left</span>
+</button>
+</div>
+<!-- ========================================== -->
+<!-- 1. SPEAKER A (Top Right - Calm Explaining) -->
+<!-- ========================================== -->
+<div class="blob-a-outer pointer-events-none"></div>
+<div class="blob-a-inner flex items-center justify-center pointer-events-none">
+<img alt="Speaker A - Portuguese man explaining calmly on the phone" class="w-[108%] h-[108%] object-cover object-top opacity-95 mix-blend-multiply" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCIqbR3ojMhn13IjtAkktR_CPLqfhO5S3nUKmzWVHHHdJXIVcEIOirH3pjijnUPCFzTVtHfeW1c-1-xlRInav9ljMTO6Lw3nkp0rwvfDIMj0HNzpAMXQJY7MWTbifeywb51qVeTZ3zioLxvcwzTAfo09fdnpTRUrwgmcayyZ3uvpvhSE9v6yYF6kZFk2FBQgjGSYs2OOxWxG4-1IiTqIi1jdOWWVoCcHhfxFHCaoLcv" style="-webkit-mask-image: radial-gradient(circle at 45% 55%, black 60%, transparent 88%); mask-image: radial-gradient(circle at 45% 55%, black 60%, transparent 88%);"/>
+</div>
+<!-- Hand-drawn emotion lines radiating from Speaker A's head (Teal #00685f) -->
+<svg class="absolute top-[102px] right-[174px] w-10 h-10 pointer-events-none z-10" fill="none" viewbox="0 0 100 100">
+<path d="M75 30 L95 18" stroke="#00685f" stroke-linecap="round" stroke-width="4.5"></path>
+<path d="M60 48 L84 50" stroke="#00685f" stroke-linecap="round" stroke-width="4.5"></path>
+<path d="M68 68 L88 78" stroke="#00685f" stroke-linecap="round" stroke-width="4.5"></path>
+</svg>
+<!-- ========================================== -->
+<!-- 2. CENTER CONTENT (Waveform + Pure Text)   -->
+<!-- No card, no box: clean floating text       -->
+<!-- ========================================== -->
+<div class="relative z-20 flex-1 flex flex-col items-center justify-center px-6 text-center mt-2">
+<!-- Audio Waveform: 12 vertical rounded bars, 7 active teal, 5 future pale mint -->
+<div aria-label="Audio playback waveform" class="flex items-center justify-center gap-1 mb-4 h-6">
+<!-- 1 (active) -->
+<span class="w-[2.5px] h-2 bg-brand-teal rounded-full"></span>
+<!-- 2 (active) -->
+<span class="w-[2.5px] h-3 bg-brand-teal rounded-full"></span>
+<!-- 3 (active) -->
+<span class="w-[2.5px] h-4 bg-brand-teal rounded-full"></span>
+<!-- 4 (active) -->
+<span class="w-[2.5px] h-2.5 bg-brand-teal rounded-full"></span>
+<!-- 5 (active) -->
+<span class="w-[2.5px] h-5 bg-brand-teal rounded-full"></span>
+<!-- 6 (active) -->
+<span class="w-[2.5px] h-3.5 bg-brand-teal rounded-full"></span>
+<!-- 7 (active) -->
+<span class="w-[2.5px] h-5 bg-brand-teal rounded-full"></span>
+<!-- 8 (inactive pale mint) -->
+<span class="w-[2.5px] h-2 bg-brand-mint rounded-full"></span>
+<!-- 9 (inactive pale mint) -->
+<span class="w-[2.5px] h-3 bg-brand-mint rounded-full"></span>
+<!-- 10 (inactive pale mint) -->
+<span class="w-[2.5px] h-2 bg-brand-mint rounded-full"></span>
+<!-- 11 (inactive pale mint) -->
+<span class="w-[2.5px] h-2.5 bg-brand-mint rounded-full"></span>
+<!-- 12 (inactive pale mint) -->
+<span class="w-[2.5px] h-1.5 bg-brand-mint rounded-full"></span>
+</div>
+<!-- Spoken Dialogue Line in Manrope ExtraBold (Max 2 lines) -->
+<h1 class="font-manrope font-extrabold text-[24px] leading-[1.28] text-txt-dark max-w-[320px] tracking-tight mb-2.5">
+        « São <span class="caption-highlight">setecentos</span> euros por mês. »
+      </h1>
+<!-- Arabic Meaning in Noto Sans Arabic Medium (#3d4947) -->
+<p class="font-arabic font-medium text-[15px] text-txt-muted tracking-wide" dir="rtl">
+        "٧٠٠ يورو في الشهر."
+      </p>
+</div>
+<!-- ========================================== -->
+<!-- 3. SPEAKER B (Bottom Left - Hand over Mouth) -->
+<!-- ========================================== -->
+<div class="blob-b-outer pointer-events-none"></div>
+<div class="blob-b-inner flex items-center justify-center pointer-events-none">
+<img alt="Speaker B - young Egyptian man listening with hand over mouth" class="w-[110%] h-[110%] object-cover object-center opacity-95 mix-blend-multiply" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCg9QI5ovMd2uMgEEr9RoZQIvjCiT_Mz2gY-1aNUm_L_TmrN2AxpcBWtzDi7TQiNhPw0JoeksDh7szLWTIjsrJJgk4XLSRsct6-sY2UYWEn7FWUpMUXvhiCpv8XI-hZyktPKsEgNOPNTNMvo0Iods4mXzpddVQGYUCdZ_-wdsXldFq6HvRZV2vuSeOnM9-G2YxifJUi8d2Ebtc82lNZKiIJNGRdpLY3HAFsTX5ldxkn" style="-webkit-mask-image: radial-gradient(circle at 55% 45%, black 60%, transparent 88%); mask-image: radial-gradient(circle at 55% 45%, black 60%, transparent 88%);"/>
+</div>
+<!-- Hand-drawn emotion lines radiating from Speaker B's head (Warm Gold #b8955a) -->
+<svg class="absolute bottom-[110px] left-[174px] w-10 h-10 pointer-events-none z-10" fill="none" viewbox="0 0 100 100">
+<path d="M25 70 L5 82" stroke="#b8955a" stroke-linecap="round" stroke-width="4.5"></path>
+<path d="M40 52 L16 50" stroke="#b8955a" stroke-linecap="round" stroke-width="4.5"></path>
+<path d="M32 32 L12 22" stroke="#b8955a" stroke-linecap="round" stroke-width="4.5"></path>
+</svg>
+<!-- ========================================== -->
+<!-- 4. BOTTOM-RIGHT BRANDING & SAFE MARGINS    -->
+<!-- ========================================== -->
+<div class="absolute bottom-4 left-4 right-4 z-30 flex flex-col items-center gap-2">
+<!-- Floating Audio Player Bar -->
+<div class="w-full bg-white/90 backdrop-blur-xl border border-[#00685f]/15 rounded-2xl p-3.5 shadow-lg flex flex-col gap-2.5">
+<!-- Scrub Track & Timers -->
+<div class="w-full flex items-center gap-2.5">
+<span class="font-manrope font-semibold text-[11px] text-[#3d4947] tabular-nums min-w-[30px]">0:42</span>
+<div class="flex-1 h-1.5 bg-[#e2efea] rounded-full overflow-hidden relative cursor-pointer">
+<div class="h-full bg-[#00685f] rounded-full w-[47%]"></div>
+</div>
+<span class="font-manrope font-semibold text-[11px] text-[#3d4947] tabular-nums min-w-[30px] text-right">1:30</span>
+</div>
+<!-- Controller Actions -->
+<div class="flex items-center justify-between px-1 pt-0.5">
+<!-- Speed & Loop Pill Chips -->
+<div class="flex items-center gap-1.5">
+<button class="px-2.5 py-1 rounded-full bg-[#defaf3] text-[#00685f] font-manrope font-bold text-[11px] border border-[#00685f]/20 hover:bg-[#c9f5ec] transition-colors" type="button">
+          1.0x
+        </button>
+<button class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#defaf3] text-[#00685f] font-manrope font-bold text-[11px] border border-[#00685f]/20 hover:bg-[#c9f5ec] transition-colors" title="Repeat sentence" type="button">
+<span class="material-symbols-outlined text-[14px]">repeat_one</span>
+<span>Repeat</span>
+</button>
+</div>
+<!-- Main Playback Buttons -->
+<div class="flex items-center gap-2.5">
+<!-- Replay 5s -->
+<button class="w-8 h-8 rounded-full text-[#00685f] hover:bg-[#defaf3] flex items-center justify-center transition-all active:scale-95" title="Replay 5 seconds" type="button">
+<span class="material-symbols-outlined text-[20px]">replay_5</span>
+</button>
+<!-- Play/Pause Primary -->
+<button class="w-10 h-10 rounded-full bg-[#00685f] text-white flex items-center justify-center shadow-md shadow-[#00685f]/30 hover:bg-[#00574f] active:scale-95 transition-all" title="Pause" type="button">
+<span class="material-symbols-outlined text-[24px]">pause</span>
+</button>
+<!-- Forward 5s -->
+<button class="w-8 h-8 rounded-full text-[#00685f] hover:bg-[#defaf3] flex items-center justify-center transition-all active:scale-95" title="Forward 5 seconds" type="button">
+<span class="material-symbols-outlined text-[20px]">forward_5</span>
+</button>
+</div>
+<!-- Volume/Transcript indicator icon -->
+<div class="flex items-center gap-1">
+<button class="w-8 h-8 rounded-full text-[#3d4947] hover:bg-[#e2efea] flex items-center justify-center transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">volume_up</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Bottom Brand Watermark -->
+<div class="flex items-center gap-1.5 select-none opacity-90">
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-brand-teal"></span>
+<span class="font-manrope font-extrabold text-[11px] text-brand-teal tracking-tight leading-none">
+      A-Z Talkie
+    </span>
+</div>
+</div>
+</main>
+</body></html>

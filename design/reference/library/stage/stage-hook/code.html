@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+
+<html class="h-full" dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Frame 1 — Hook · A-Z Talkie</title>
+<!-- Google Fonts: Manrope, Noto Sans Arabic, Newsreader -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&amp;family=Noto+Sans+Arabic:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'frame-bg': '#F8FAF9',
+            'deep-dark': '#061f1c',
+            'deep-teal': '#00685f',
+            'teal-pale': '#defaf3',
+            'teal-outer': '#e2efea',
+            'teal-inner-b': '#d8f4ed',
+            'gold-stroke': '#b8955a',
+            'text-muted': '#3d4947',
+          },
+          fontFamily: {
+            manrope: ['Manrope', 'sans-serif'],
+            arabic: ['Noto Sans Arabic', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    body {
+      background-color: #F8FAF9;
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      width: 100%;
+      font-family: 'Noto Sans Arabic', sans-serif;
+    }
+    
+    /* Full-bleed Native Mobile App Screen (390px) */
+    .video-canvas {
+      width: 100%;
+      max-width: 390px;
+      height: 100dvh;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background-color: #F8FAF9;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Hand-drawn emotion lines */
+    .emotion-stroke {
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+    }
+  </style>
+</head>
+<body class="h-full bg-[#F8FAF9]">
+<!-- Full-Bleed Mobile App Screen -->
+<div class="video-canvas relative flex flex-col justify-between select-none">
+<!-- Top Safe Area Guide Indicator -->
+<div class="absolute top-0 inset-x-0 h-[10%] pointer-events-none z-10"></div>
+<!-- ========================================== -->
+<!-- SPEAKER A: TOP-RIGHT BLOB & CHARACTER      -->
+<!-- ========================================== -->
+<div class="absolute top-0 right-0 w-[58%] aspect-square pointer-events-none z-20">
+<!-- Outer Blob Layer (#e2efea) -->
+<svg class="absolute -top-[12%] -right-[12%] w-[125%] h-[125%]" fill="none" viewbox="0 0 500 500">
+<path d="M120 0C60 80 40 180 80 270C120 360 210 430 310 440C410 450 480 390 500 300C520 210 500 0 500 0L120 0Z" fill="#e2efea"></path>
+</svg>
+<!-- Inner Blob Layer (#defaf3) -->
+<svg class="absolute -top-[6%] -right-[6%] w-[112%] h-[112%]" fill="none" viewbox="0 0 500 500">
+<path d="M150 0C90 70 70 170 110 250C150 330 230 390 320 400C410 410 470 350 500 270C515 200 500 0 500 0L150 0Z" fill="#defaf3"></path>
+</svg>
+<!-- Emotion strokes for Speaker A: Teal (#00685f) radiating from head -->
+<div class="absolute top-[22%] left-[12%] w-[26%] h-[26%] z-30">
+<svg class="w-full h-full" viewbox="0 0 100 100">
+<!-- 3 short hand-drawn strokes -->
+<line class="emotion-stroke" stroke="#00685f" stroke-width="6.5" x1="80" x2="35" y1="50" y2="28"></line>
+<line class="emotion-stroke" stroke="#00685f" stroke-width="7" x1="85" x2="25" y1="65" y2="60"></line>
+<line class="emotion-stroke" stroke="#00685f" stroke-width="6.5" x1="75" x2="38" y1="80" y2="92"></line>
+</svg>
+</div>
+<!-- Character Portrait Masked Softly Inside Blob -->
+<div class="absolute top-0 right-0 w-[92%] h-[92%] overflow-hidden rounded-bl-[45%]">
+<img alt="صاحب الشقة في الخمسينات مصدوم على الهاتف" class="w-full h-full object-cover object-top mix-blend-multiply opacity-95 translate-x-2 -translate-y-2 scale-105" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAdtXz-AthQWnbyMZ3N_ekI58KSvJMUatWvlaAVW4snpebBkVWgiNOwk6YImwRoPqaaTyy7uf2SHxDBgED7l-NcG4-yKbrASFata20KKMbfWF3Uo8HbamVvdXgg1p3KQWlpzVsJ3HCRMV8Kla67lwa5G_ecDEzbcUpuDriFuDQWW_65yNSQczD6BGZAK4MdeE8o9zGRXsIRuY9vfXTlr-6iCgrCd7pvPXEhbDAVtEjs"/>
+<!-- Soft gradient mask at bottom and left of image for organic bleeding -->
+<div class="absolute inset-0 bg-gradient-to-t from-[#defaf3] via-transparent to-transparent opacity-60"></div>
+<div class="absolute inset-0 bg-gradient-to-r from-[#defaf3] via-transparent to-transparent opacity-60"></div>
+</div>
+</div>
+<!-- ========================================== -->
+<!-- CENTER STACK (VERTICALLY & HORIZONTALLY)   -->
+<!-- ========================================== -->
+<div class="absolute inset-0 flex flex-col items-center justify-center z-30 px-6 pointer-events-auto">
+<!-- STACK CONTAINER -->
+<div class="flex flex-col items-center justify-center text-center space-y-4 max-w-[92%] w-full">
+<!-- 1) Dark Pill: #061f1c with white text + tiny two-colour flat flag chip -->
+<div class="inline-flex items-center gap-2.5 px-5 py-2 rounded-full bg-deep-dark text-white shadow-md">
+<span class="font-arabic font-bold text-sm tracking-wide">برتغالي</span>
+<!-- Flat two-colour flag chip (green/red, no coat of arms) -->
+<div class="inline-flex items-center w-5 h-3.5 rounded-[2px] overflow-hidden shadow-xs border border-white/20" dir="ltr">
+<span class="w-[40%] h-full bg-[#046A38]"></span>
+<span class="w-[60%] h-full bg-[#DA291C]"></span>
+</div>
+<span class="font-arabic font-bold text-sm text-gray-200">مبتدئ</span>
+</div>
+<!-- 2) Big Teal Banner: #00685f with 12px radius -->
+<div class="w-full bg-deep-teal rounded-[12px] px-5 py-5 shadow-xl border border-white/10 flex flex-col items-center justify-center space-y-2">
+<!-- Line 1: 700 € por um quarto?! in white Manrope ExtraBold -->
+<div class="w-full text-center" dir="ltr">
+<h1 class="font-manrope font-extrabold text-[24px] text-white tracking-tight leading-snug">
+              700 € por um quarto?!
+            </h1>
+</div>
+<!-- Line 2: ٧٠٠ يورو لأوضة؟! in #defaf3 Noto Sans Arabic Bold -->
+<div class="w-full text-center" dir="rtl">
+<p class="font-arabic font-bold text-[20px] text-teal-pale leading-normal">
+              ٧٠٠ يورو لأوضة؟!
+            </p>
+</div>
+</div>
+<!-- 3) White Outlined Tag with teal border and teal text: PODCAST -->
+<div class="inline-flex items-center justify-center px-6 py-1.5 rounded-full bg-white border-2 border-deep-teal shadow-sm" dir="ltr">
+<span class="font-manrope font-extrabold text-xs text-deep-teal tracking-[0.28em] translate-x-[0.14em]">
+            PODCAST
+          </span>
+</div>
+</div>
+</div>
+<!-- ========================================== -->
+<!-- SPEAKER B: BOTTOM-LEFT BLOB & CHARACTER    -->
+<!-- ========================================== -->
+<div class="absolute bottom-0 left-0 w-[58%] aspect-square pointer-events-none z-20">
+<!-- Outer Blob Layer (#e2efea) -->
+<svg class="absolute -bottom-[12%] -left-[12%] w-[125%] h-[125%]" fill="none" viewbox="0 0 500 500">
+<path d="M380 500C440 420 460 320 420 230C380 140 290 70 190 60C90 50 20 110 0 200C-20 290 0 500 0 500L380 500Z" fill="#e2efea"></path>
+</svg>
+<!-- Inner Blob Layer (#d8f4ed) -->
+<svg class="absolute -bottom-[6%] -left-[6%] w-[112%] h-[112%]" fill="none" viewbox="0 0 500 500">
+<path d="M350 500C410 430 430 330 390 250C350 170 270 110 180 100C90 90 30 150 0 230C-15 300 0 500 0 500L350 500Z" fill="#d8f4ed"></path>
+</svg>
+<!-- Emotion strokes for Speaker B: Gold (#b8955a) radiating from head -->
+<div class="absolute bottom-[28%] right-[14%] w-[26%] h-[26%] z-30">
+<svg class="w-full h-full" viewbox="0 0 100 100">
+<!-- 3 short hand-drawn strokes in warm gold -->
+<line class="emotion-stroke" stroke="#b8955a" stroke-width="6.5" x1="20" x2="65" y1="50" y2="28"></line>
+<line class="emotion-stroke" stroke="#b8955a" stroke-width="7" x1="15" x2="75" y1="65" y2="60"></line>
+<line class="emotion-stroke" stroke="#b8955a" stroke-width="6.5" x1="25" x2="62" y1="80" y2="92"></line>
+</svg>
+</div>
+<!-- Character Portrait Masked Softly Inside Blob -->
+<div class="absolute bottom-0 left-0 w-[92%] h-[92%] overflow-hidden rounded-tr-[45%]">
+<img alt="الشاب على السرير مصدوم ويده على جبهته" class="w-full h-full object-cover object-center mix-blend-multiply opacity-95 -translate-x-2 translate-y-2 scale-105" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDdxxq8OLgQ8SiVtflNUa3p-vI9Sf1S39CjHz5rwVcXiYK3_N3GhTzdyog2xZn39aWtLGMfxGW9ByRohwUDAivHV_33yc_pGdx-yFFWmrjWoc5Y4uhhIUL5DVRfpRCbCsMHlVf0rO2_Sp24tW8VUoRz1IbumPrzxOLV2shWWvofiLIi738zOJz5HzFsSDY-GwtDzDY4Fsu0dgnzFZtiKEKCht9Ngd1_VLfagxZgxAI2"/>
+<!-- Soft gradient mask at top and right of image for organic bleeding -->
+<div class="absolute inset-0 bg-gradient-to-b from-[#d8f4ed] via-transparent to-transparent opacity-60"></div>
+<div class="absolute inset-0 bg-gradient-to-l from-[#d8f4ed] via-transparent to-transparent opacity-60"></div>
+</div>
+</div>
+<!-- ========================================== -->
+<!-- BRAND WORDMARK & BOTTOM SAFE AREA          -->
+<!-- ========================================== -->
+<div class="absolute bottom-7 right-7 z-30 flex items-center gap-1.5" dir="ltr">
+<span class="w-2.5 h-2.5 rounded-full bg-deep-teal"></span>
+<span class="font-manrope font-extrabold text-lg text-deep-teal tracking-tight leading-none">
+        A-Z Talkie
+      </span>
+</div>
+<!-- Bottom Safe Area Guide -->
+<div class="absolute bottom-0 inset-x-0 h-[14%] pointer-events-none z-10"></div>
+</div>
+</body></html>

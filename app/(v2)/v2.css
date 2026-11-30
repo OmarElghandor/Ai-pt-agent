@@ -48,6 +48,16 @@
   --color-v2-highlight-fill: #d8f2ee;
   --color-v2-highlight-border: #0d9488;
 
+  /* Stage player cast / blobs (14f) — hex only here */
+  --color-v2-stage-paper: #f8faf9;
+  --color-v2-cast-a: #00685f;
+  --color-v2-cast-b: #b8955a;
+  --color-v2-blob-outer: #e2efea;
+  --color-v2-blob-inner-a: #defaf3;
+  --color-v2-blob-inner-b: #d8f4ed;
+  --color-v2-stage-ink: #061f1c;
+  --color-v2-stage-ink-muted: #3d4947;
+
   /* Feedback */
   --color-v2-success: #0fa87e;
   --color-v2-success-icon: #0b8064;
