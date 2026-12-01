@@ -3,6 +3,7 @@ import {
   V2LibraryBriefModel,
   V2LibraryEpisodeModel,
 } from '@/lib/v2/mongo/libraryModels';
+import { simpleListStatus, type SimpleListStatus } from './briefEditor';
 import { assertCastVoices } from './voiceResolve';
 import {
   LIBRARY_LANG,
@@ -41,12 +42,17 @@ export type EpisodeListRow = {
   /** Missing LIBRARY_VOICE_* keys for this cast. */
   voices_missing: string[];
   voices_status: 'all_set' | 'missing';
+  /** 14h list status: مسودة / فيه درس / منشور. */
+  simple_status: SimpleListStatus;
 };
 
 export type EpisodeListFilters = {
   type?: LibraryType;
   level?: number;
   bucket?: StageBucket;
+  format?: string;
+  voices?: 'all_set' | 'missing';
+  q?: string;
 };
 
 type StageLike = { status?: string; stale?: boolean } | undefined;
@@ -96,6 +102,7 @@ type EpisodeLike = {
   sort_order: number;
   cast?: { voice_key?: string }[];
   stages?: StagesLike;
+  lines?: unknown[];
   warnings?: unknown[];
   costs?: unknown;
   updatedAt?: Date | string | null;
@@ -140,6 +147,7 @@ export function buildEpisodeRow(
     updated_at: ep.updatedAt ? new Date(ep.updatedAt).toISOString() : null,
     voices_missing,
     voices_status: voices_missing.length ? 'missing' : 'all_set',
+    simple_status: simpleListStatus(ep),
   };
 }
 
@@ -157,12 +165,19 @@ export function filterEpisodeRows(
   rows: EpisodeListRow[],
   f: EpisodeListFilters,
 ): EpisodeListRow[] {
-  return rows.filter(
-    (r) =>
-      (!f.type || r.type === f.type) &&
-      (!f.level || r.target_level === f.level) &&
-      (!f.bucket || r.bucket === f.bucket),
-  );
+  const q = f.q?.trim().toLowerCase();
+  return rows.filter((r) => {
+    if (f.type && r.type !== f.type) return false;
+    if (f.level && r.target_level !== f.level) return false;
+    if (f.bucket && r.bucket !== f.bucket) return false;
+    if (f.format && r.format !== f.format) return false;
+    if (f.voices && r.voices_status !== f.voices) return false;
+    if (q) {
+      const hay = `${r.slug} ${r.title_ar ?? ''} ${r.title_tl ?? ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
 }
 
 /** Parse query-string filters; unknown values are ignored. */
@@ -177,6 +192,28 @@ export function parseEpisodeFilters(params: URLSearchParams): EpisodeListFilters
   const bucket = params.get('stage') ?? params.get('bucket');
   if (bucket && (STAGE_BUCKETS as readonly string[]).includes(bucket)) {
     out.bucket = bucket as StageBucket;
+  }
+  const format = params.get('format');
+  if (format) out.format = format;
+  const voices = params.get('voices');
+  if (voices === 'all_set' || voices === 'missing') out.voices = voices;
+  const q = params.get('q');
+  if (q?.trim()) out.q = q.trim();
+  return out;
+}
+
+/** Counts for the summary strip cards (14g §1). */
+export function bucketCounts(
+  rows: EpisodeListRow[],
+): Record<StageBucket, number> {
+  const out: Record<StageBucket, number> = {
+    needs_review: 0,
+    needs_audio: 0,
+    ready_to_publish: 0,
+    published: 0,
+  };
+  for (const r of rows) {
+    if (r.bucket && r.bucket in out) out[r.bucket] += 1;
   }
   return out;
 }

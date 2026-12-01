@@ -18,10 +18,17 @@ export const LIBRARY_JOB_KINDS = [
   'library_stitch',
   'library_image',
   'library_voice_test',
+  'library_lesson',
 ] as const;
 export type LibraryJobKind = (typeof LIBRARY_JOB_KINDS)[number];
 
-export type JobFamily = 'script' | 'tokens' | 'audio' | 'images' | 'voices';
+export type JobFamily =
+  | 'script'
+  | 'tokens'
+  | 'audio'
+  | 'images'
+  | 'voices'
+  | 'lesson';
 
 export function jobFamily(kind: LibraryJobKind): JobFamily {
   switch (kind) {
@@ -37,6 +44,8 @@ export function jobFamily(kind: LibraryJobKind): JobFamily {
       return 'images';
     case 'library_voice_test':
       return 'voices';
+    case 'library_lesson':
+      return 'lesson';
   }
 }
 

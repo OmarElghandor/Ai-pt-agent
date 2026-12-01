@@ -245,15 +245,32 @@ For every line, split the target-language text into tokens. Each token has:
 - lemma: dictionary form
 - pos: noun|verb|adj|adv|pron|det|prep|conj|interj|num|other
 - meaning_ar: the meaning of THIS form in THIS sentence, in simple Modern Standard Arabic
-- say: optional pronunciation in Arabic letters
 - tense + person: for verbs only (tense: inf|pres|pret|imperf|fut|cond|imp; person: eu|tu|ele|nos|eles)
 - function: true for function words (o, a, de, em, que, …) with a short note_eg in Egyptian Arabic
 - chunk_id: shared string for multi-word units that should be tapped together (e.g. se faz favor); null otherwise
+- key: true for up to 5 content words across the WHOLE episode that deserve a word chip (useful nouns/verbs/adj the learner should notice). Never mark function words. Prefer high-value vocabulary. At most 5 tokens with key:true in the whole response.
 
 Return one JSON object:
 { "lines": [ { "line_index": 0, "tokens": [ ... ] } ] }
 
 Cover every line_index given. Do not invent Portuguese content; only analyse the lines provided.`;
+}
+
+/** Keep at most `max` key:true tokens across all lines (first wins). */
+export function capKeyTokens(
+  lines: LineTokens[],
+  max = 5,
+): LineTokens[] {
+  let left = max;
+  return lines.map((row) => ({
+    ...row,
+    tokens: row.tokens.map((t) => {
+      if (!t.key) return t;
+      if (left <= 0) return { ...t, key: false };
+      left -= 1;
+      return { ...t, key: true };
+    }),
+  }));
 }
 
 export function buildTokensUser(
@@ -296,6 +313,7 @@ export function parseTokensOutput(
         note_eg: typeof tok.note_eg === 'string' ? tok.note_eg : undefined,
         chunk_id:
           typeof tok.chunk_id === 'string' ? tok.chunk_id : null,
+        key: tok.key === true,
       });
     }
     out.push({
@@ -307,5 +325,5 @@ export function parseTokensOutput(
   for (const i of expectedIndexes) {
     if (!got.has(i)) return { error: `missing line_index ${i}` };
   }
-  return { lines: out };
+  return { lines: capKeyTokens(out, 5) };
 }

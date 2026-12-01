@@ -56,16 +56,16 @@ export async function publishChecklist(
     return v && !isPlaceholderVoiceId(v.elevenlabs_voice_id);
   });
   const envVoices = assertCastVoices(castRows.map((c) => c.voice_key));
+  // 14h: publish needs script + audio only (no brief/review approvals).
+  const hasScript =
+    (stages.script?.status === 'ready' ||
+      ((episode.lines as unknown[]) ?? []).length > 0) &&
+    !stages.script?.stale;
   const items = [
     {
-      id: 'brief',
-      label: 'الـ brief معتمد',
-      ok: brief.status === 'approved',
-    },
-    {
-      id: 'review',
-      label: 'المراجعة معتمدة',
-      ok: stages.review.status === 'approved' && !stages.review.stale,
+      id: 'script',
+      label: 'فيه سكريبت',
+      ok: hasScript,
     },
     {
       id: 'audio',
@@ -89,6 +89,8 @@ export async function publishChecklist(
       ok: envVoices.ok,
     },
   ];
+  // brief used only to confirm episode exists above
+  void brief;
   return { ok: items.every((i) => i.ok), items };
 }
 

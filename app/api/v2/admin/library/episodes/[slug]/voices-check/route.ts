@@ -9,8 +9,10 @@ import {
   ensureUniquePoolVoices,
   refreshEpisodeVoicesCheck,
 } from '@/lib/v2/library/voiceAdmin';
+import { formatVoicesStatusLine } from '@/lib/v2/library/lessonGenerate';
 import { LIBRARY_LANG } from '@/lib/v2/library/types';
 import { isPlaceholderVoiceId } from '@/lib/v2/library/elevenlabs';
+import { resolveVoice } from '@/lib/v2/library/voiceResolve';
 
 export const runtime = 'nodejs';
 
@@ -43,8 +45,16 @@ export async function GET(
       };
     },
   );
+  const castKeys = cast.map((c) => c.voice_key).filter(Boolean);
+  const line = formatVoicesStatusLine(castKeys);
+  const castEnv = castKeys.map((key) => {
+    const r = resolveVoice(key);
+    return { key, ok: r.status === 'set', env_key: r.envKey };
+  });
   return NextResponse.json({
     cast,
+    cast_env: castEnv,
+    line,
     stages: episode.stages,
     pool: voices.filter((v) => v.kind === 'pool'),
   });

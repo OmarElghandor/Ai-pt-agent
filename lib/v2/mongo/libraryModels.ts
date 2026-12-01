@@ -13,6 +13,7 @@ const V2_LIBRARY_JOB_KINDS = [
   'library_stitch',
   'library_image',
   'library_voice_test',
+  'library_lesson',
 ] as const;
 
 const v2LibraryBriefSchema = new Schema(
@@ -127,6 +128,8 @@ const v2LibraryEpisodeSchema = new Schema(
     audit: { type: [Schema.Types.Mixed], default: [] },
     /** Last failed script run: { raw_failed: [{attempt, raw, errors}], at }. Cleared on success. */
     script_failure: { type: Schema.Types.Mixed, required: false, default: null },
+    /** Hash of brief content used for the last successful script (14h regen rules). */
+    script_brief_hash: { type: String, required: false, default: null },
   },
   { timestamps: true, collection: 'v2_library_episodes' },
 );

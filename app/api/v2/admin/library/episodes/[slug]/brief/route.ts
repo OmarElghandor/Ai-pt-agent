@@ -2,7 +2,12 @@ import { NextResponse } from 'next/server';
 import { denyUnlessV2Admin } from '@/lib/v2/generation/adminGate';
 import { getCurrentV2User } from '@/lib/v2/auth/session';
 import { mongoConfigured } from '@/lib/mongo';
-import { getBrief, saveBrief } from '@/lib/v2/library/brief';
+import {
+  getBrief,
+  reloadBriefFromFile,
+  saveBrief,
+  saveBriefFromEditor,
+} from '@/lib/v2/library/brief';
 import { libraryErrorResponse } from '@/lib/v2/library/routeErrors';
 
 export const runtime = 'nodejs';
@@ -31,7 +36,12 @@ export async function PATCH(
   if (!mongoConfigured()) {
     return NextResponse.json({ error: 'MongoDB not configured' }, { status: 503 });
   }
-  let body: { brief?: unknown; confirm_edit_approved?: unknown };
+  let body: {
+    brief?: unknown;
+    editor?: unknown;
+    action?: unknown;
+    confirm_edit_approved?: unknown;
+  };
   try {
     body = (await req.json()) as typeof body;
   } catch {
@@ -40,6 +50,18 @@ export async function PATCH(
   const { slug } = await ctx.params;
   const user = await getCurrentV2User();
   try {
+    if (body.action === 'reload_from_file') {
+      const saved = await reloadBriefFromFile(slug, {
+        by: user?.email || undefined,
+      });
+      return NextResponse.json(saved);
+    }
+    if (body.editor != null) {
+      const saved = await saveBriefFromEditor(slug, body.editor, {
+        by: user?.email || undefined,
+      });
+      return NextResponse.json(saved);
+    }
     const saved = await saveBrief(slug, body.brief, {
       confirmEditApproved: body.confirm_edit_approved === true,
       by: user?.email || undefined,
