@@ -53,6 +53,13 @@ export {
   publishOfficialDeck,
 } from './promote';
 export {
+  getWorkDeckTabHome,
+  WORK_DECK_NEW_PER_DAY,
+  WORK_GROUP_CHIP_LABEL,
+  type WorkDeckTabHome,
+  type WorkDeckGroupSummary,
+} from './workTab';
+export {
   WORK_DECK_KEY,
   WORK_DECK_TAB,
   findExactOfficialItemId,

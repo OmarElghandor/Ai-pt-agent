@@ -147,6 +147,10 @@ export function useMicRecorder(opts?: { language?: string }) {
     return null;
   }, [recording, transcribing, start, stopAndTranscribe]);
 
+  const getStream = useCallback((): MediaStream | null => {
+    return streamRef.current;
+  }, []);
+
   return {
     recording,
     transcribing,
@@ -157,5 +161,7 @@ export function useMicRecorder(opts?: { language?: string }) {
     stopAndTranscribe,
     toggle,
     cancel,
+    /** Live mic stream while recording (for analyser / orb). */
+    getStream,
   };
 }

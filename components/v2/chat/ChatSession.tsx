@@ -20,7 +20,11 @@ import {
   ChatCorrectionCard,
   type ChatCorrectionData,
 } from './ChatCorrectionCard';
+import { ChatModePill, type ChatUiMode } from './ChatModePill';
 import { ChatVoiceBar } from './ChatVoiceBar';
+import { LessonStagePill } from './LessonStagePill';
+import { stopChatTts } from './ttsPlayback';
+import { VoiceStage } from './VoiceStage';
 
 /** Free talk only — no lesson prompts (§0). */
 const FREE_STARTERS = [
@@ -30,10 +34,21 @@ const FREE_STARTERS = [
 ];
 
 const DEV_PANEL_KEY = 'v2-chat-dev-panel';
+const UI_MODE_KEY = 'v2.chat.uiMode';
 
 function envDevPanelOn(): boolean {
   const raw = process.env.NEXT_PUBLIC_V2_CHAT_DEV_PANEL?.trim().toLowerCase();
   return raw === 'true' || raw === '1' || raw === 'yes';
+}
+
+function readStoredUiMode(): ChatUiMode {
+  try {
+    const v = localStorage.getItem(UI_MODE_KEY);
+    if (v === 'chat' || v === 'voice') return v;
+  } catch {
+    /* ignore */
+  }
+  return 'voice';
 }
 
 type UiMessage =
@@ -74,7 +89,6 @@ function assistantFromRaw(
     id,
     kind: 'assistant',
     lines: body.trim() ? parsePtReply(body) : [],
-    // Task / repeat only from code lesson metrics — never extractTask(raw).
     task: opts?.task ?? null,
     repeat: opts?.repeat ?? null,
     leaveChips: opts?.leaveChips ?? null,
@@ -169,6 +183,8 @@ export function ChatSession({
   const [busy, setBusy] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [devPanel, setDevPanel] = useState(false);
+  const [devFlagOn, setDevFlagOn] = useState(false);
+  const [uiMode, setUiMode] = useState<ChatUiMode>('voice');
   const [bootError, setBootError] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<ChatTurnMetrics | null>(null);
   const [translations, setTranslations] = useState<Record<string, string>>({});
@@ -178,8 +194,9 @@ export function ChatSession({
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const [lessonActive, setLessonActive] = useState(false);
   const [lessonPaused, setLessonPaused] = useState(false);
-  /** Bumps to flush paced reveal (tap / type). */
   const [flushSignal, setFlushSignal] = useState(0);
+  const [listening, setListening] = useState(false);
+  const [micStream, setMicStream] = useState<MediaStream | null>(null);
   const flushReveal = useCallback(() => {
     setFlushSignal((n) => n + 1);
   }, []);
@@ -191,14 +208,36 @@ export function ChatSession({
   >(null);
 
   useEffect(() => {
-    try {
-      setDevPanel(
-        envDevPanelOn() || localStorage.getItem(DEV_PANEL_KEY) === '1',
-      );
-    } catch {
-      setDevPanel(envDevPanelOn());
-    }
+    setUiMode(readStoredUiMode());
+    const flag =
+      envDevPanelOn() ||
+      (() => {
+        try {
+          return localStorage.getItem(DEV_PANEL_KEY) === '1';
+        } catch {
+          return false;
+        }
+      })();
+    setDevFlagOn(flag);
+    setDevPanel(flag);
   }, []);
+
+  const setUiModePersist = useCallback((next: ChatUiMode) => {
+    setUiMode(next);
+    try {
+      localStorage.setItem(UI_MODE_KEY, next);
+    } catch {
+      /* ignore */
+    }
+    stopChatTts();
+    flushReveal();
+    // Avoid replaying TTS when remounting the other mode's reveal hook.
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.kind === 'assistant' && m.autoPlay ? { ...m, autoPlay: false } : m,
+      ),
+    );
+  }, [flushReveal]);
 
   const toggleDevPanel = useCallback(() => {
     setDevPanel((prev) => {
@@ -208,6 +247,7 @@ export function ChatSession({
       } catch {
         /* ignore */
       }
+      setDevFlagOn(next || envDevPanelOn());
       return next;
     });
     setMenuOpen(false);
@@ -242,12 +282,8 @@ export function ChatSession({
         setHint(null);
         setMetrics(null);
         setStatusNote(null);
-        setLessonActive(
-          customMode && data.lesson?.status === 'active',
-        );
-        setLessonPaused(
-          customMode && data.lesson?.status === 'paused',
-        );
+        setLessonActive(customMode && data.lesson?.status === 'active');
+        setLessonPaused(customMode && data.lesson?.status === 'paused');
         return data;
       } catch {
         setBootError('مقدرناش نفتح المحادثة');
@@ -275,8 +311,8 @@ export function ChatSession({
   }, [loadSession, customMode, bankTopicId, initialTeachText]);
 
   useEffect(() => {
-    scrollDown();
-  }, [messages, scrollDown]);
+    if (uiMode === 'chat') scrollDown();
+  }, [messages, scrollDown, uiMode]);
 
   async function send(
     text: string,
@@ -310,8 +346,6 @@ export function ChatSession({
     const splitter = createIncrementalPtParser();
     let raw = '';
 
-    // Background grader skipped on active lesson turns — repeat card is the correction.
-    // While paused, free-chat correction still runs. Free mode always grades.
     if (!opts?.quit_lesson && !opts?.open_lesson && !lessonActive) {
       const lastAsst = [...messages]
         .reverse()
@@ -546,6 +580,7 @@ export function ChatSession({
 
   async function newChat() {
     setMenuOpen(false);
+    stopChatTts();
     await loadSession(true);
   }
 
@@ -561,6 +596,46 @@ export function ChatSession({
   const taskFocusKey = openTask
     ? `${openTask.id}:${(openTask.task || openTask.repeat?.target_tl || '').slice(0, 40)}`
     : null;
+
+  const latestAssistant = [...messages]
+    .reverse()
+    .find((m): m is Extract<UiMessage, { kind: 'assistant' }> =>
+      m.kind === 'assistant',
+    );
+  const latestUserWithCorrection = [...messages]
+    .reverse()
+    .find(
+      (m): m is Extract<UiMessage, { kind: 'user' }> =>
+        m.kind === 'user' && Boolean(m.correction),
+    );
+
+  const lessonStage =
+    customMode && metrics?.lesson
+      ? {
+          stage: (metrics.lesson.block_index ?? 0) + 1,
+          taskIndex: Math.max(0, metrics.lesson.task_index ?? 0),
+        }
+      : null;
+
+  const onLeaveChip = customMode
+    ? (id: ChatLeaveChipData['id']) => {
+        if (id === 'continue_lesson') {
+          void send('نكمل الدرس', { continue_lesson: true });
+        } else if (id === 'pause_lesson') {
+          void send('ندردش عادي', { pause_lesson: true });
+        }
+      }
+    : undefined;
+
+  const markCardReady = (id: string) => {
+    setMessages((prev) =>
+      prev.map((x) =>
+        x.id === id && x.kind === 'assistant' ? { ...x, cardReady: true } : x,
+      ),
+    );
+  };
+
+  const thinking = busy || Boolean(latestAssistant?.streaming);
 
   return (
     <div className="mx-auto flex h-[100dvh] w-full max-w-[390px] flex-col bg-[var(--ft-canvas,#f7faf8)]">
@@ -600,16 +675,56 @@ export function ChatSession({
             >
               محادثة جديدة
             </button>
-            <button
-              type="button"
-              onClick={toggleDevPanel}
-              className="block w-full rounded-xl px-3 py-2 text-start font-[family-name:var(--font-ft-ar)] text-[14px] hover:bg-[var(--ft-mist)]"
-            >
-              {devPanel ? 'إخفاء لوحة التطوير' : 'لوحة التطوير'}
-            </button>
+            {devFlagOn || envDevPanelOn() ? (
+              <button
+                type="button"
+                onClick={toggleDevPanel}
+                className="block w-full rounded-xl px-3 py-2 text-start font-[family-name:var(--font-ft-ar)] text-[14px] hover:bg-[var(--ft-mist)]"
+              >
+                {devPanel ? 'إخفاء لوحة التطوير' : 'لوحة التطوير'}
+              </button>
+            ) : null}
           </div>
         ) : null}
       </header>
+
+      {customMode && (lessonActive || lessonPaused) ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-2" dir="rtl">
+          {lessonActive && lessonStage ? (
+            <LessonStagePill
+              stage={lessonStage.stage}
+              taskIndex={lessonStage.taskIndex}
+            />
+          ) : (
+            <span />
+          )}
+          {lessonActive && !busy ? (
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--ft-border)] bg-white px-3 py-1.5 font-[family-name:var(--font-ft-ar)] text-[13px] shadow-sm"
+              onClick={() => void send('خلّصنا الدرس', { quit_lesson: true })}
+            >
+              <span className="material-symbols-rounded text-[16px] text-[var(--ft-sage)]">
+                check_circle
+              </span>
+              خلّصنا الدرس
+            </button>
+          ) : null}
+          {lessonPaused && !busy ? (
+            <button
+              type="button"
+              className="rounded-full border border-[var(--ft-sage)]/40 bg-white px-3 py-1.5 font-[family-name:var(--font-ft-ar)] text-[13px] shadow-sm"
+              onClick={() => void send('كمّل الدرس', { resume_lesson: true })}
+            >
+              كمّل الدرس
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="flex justify-center px-3 pt-2 pb-1">
+        <ChatModePill mode={uiMode} onChange={setUiModePersist} />
+      </div>
 
       {bootError ? (
         <p
@@ -620,7 +735,7 @@ export function ChatSession({
         </p>
       ) : null}
 
-      {metrics && devPanel ? (
+      {metrics && devPanel && (devFlagOn || envDevPanelOn()) ? (
         <div className="px-3 pt-1 font-mono text-[10px] leading-snug text-[var(--ft-text-secondary)]">
           <p>
             mode: {mode} · teach: {metrics.teach ? 'yes' : 'no'}
@@ -684,96 +799,104 @@ export function ChatSession({
         </p>
       ) : null}
 
-      {customMode && (lessonActive || lessonPaused) && !busy ? (
-        <div className="mx-3 mt-1 flex flex-wrap gap-2" dir="rtl">
-          {lessonActive ? (
-            <button
-              type="button"
-              className="rounded-full border border-[var(--ft-border)] bg-white px-3 py-1.5 font-[family-name:var(--font-ft-ar)] text-[13px] shadow-sm"
-              onClick={() => void send('خلّصنا الدرس', { quit_lesson: true })}
-            >
-              خلّصنا الدرس
-            </button>
-          ) : null}
-          {lessonPaused ? (
-            <button
-              type="button"
-              className="rounded-full border border-[var(--ft-sage)]/40 bg-white px-3 py-1.5 font-[family-name:var(--font-ft-ar)] text-[13px] shadow-sm"
-              onClick={() => void send('كمّل الدرس', { resume_lesson: true })}
-            >
-              كمّل الدرس
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-
-      <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-3 py-3">
-        {!customMode && empty ? (
-          <div className="mt-6 flex flex-wrap justify-center gap-2">
-            {FREE_STARTERS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                disabled={!sessionId || busy}
-                onClick={() => void send(s)}
-                className="rounded-full border border-[var(--ft-border)] bg-white px-3 py-2 font-[family-name:var(--font-ft-ar)] text-[13px] shadow-sm"
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        ) : null}
-
-        {messages.map((m) =>
-          m.kind === 'user' ? (
-            <div key={m.id} className="flex flex-col items-end gap-0 self-end">
-              <div className="w-[85%] rounded-[20px] rounded-se-md bg-[var(--ft-sage)] px-3.5 py-2.5 text-[var(--ft-on-sage,#fff)]">
-                <p dir="auto" className="text-[15px] leading-snug">
-                  {m.text}
-                </p>
+      {uiMode === 'voice' ? (
+        <VoiceStage
+          lines={latestAssistant?.lines ?? []}
+          streaming={latestAssistant?.streaming}
+          autoPlay={latestAssistant?.autoPlay ?? false}
+          busy={busy}
+          listening={listening}
+          micStream={micStream}
+          task={customMode ? latestAssistant?.task ?? null : null}
+          repeat={customMode ? latestAssistant?.repeat ?? null : null}
+          blockComplete={
+            customMode ? latestAssistant?.blockComplete ?? null : null
+          }
+          leaveChips={customMode ? latestAssistant?.leaveChips ?? null : null}
+          onLeaveChip={onLeaveChip}
+          correction={
+            !customMode || !lessonActive
+              ? latestUserWithCorrection?.correction ?? null
+              : null
+          }
+          onTapTranslate={onTapTranslate}
+          translations={translations}
+          flushSignal={flushSignal}
+          onCardReady={() => {
+            if (latestAssistant) markCardReady(latestAssistant.id);
+          }}
+          emptySlot={
+            !customMode && empty ? (
+              <div className="mb-4 flex flex-wrap justify-center gap-2">
+                {FREE_STARTERS.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    disabled={!sessionId || busy}
+                    onClick={() => void send(s)}
+                    className="rounded-full border border-[var(--ft-border)] bg-white px-3 py-2 font-[family-name:var(--font-ft-ar)] text-[13px] shadow-sm"
+                  >
+                    {s}
+                  </button>
+                ))}
               </div>
-              {m.correction ? (
-                <ChatCorrectionCard data={m.correction} day={1} />
-              ) : null}
+            ) : null
+          }
+        />
+      ) : (
+        <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-3 py-3">
+          {!customMode && empty ? (
+            <div className="mt-6 flex flex-wrap justify-center gap-2">
+              {FREE_STARTERS.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  disabled={!sessionId || busy}
+                  onClick={() => void send(s)}
+                  className="rounded-full border border-[var(--ft-border)] bg-white px-3 py-2 font-[family-name:var(--font-ft-ar)] text-[13px] shadow-sm"
+                >
+                  {s}
+                </button>
+              ))}
             </div>
-          ) : (
-            <ChatBubble
-              key={m.id}
-              leaveChips={customMode ? m.leaveChips : null}
-              onLeaveChip={
-                customMode
-                  ? (id) => {
-                      if (id === 'continue_lesson') {
-                        void send('نكمل الدرس', { continue_lesson: true });
-                      } else if (id === 'pause_lesson') {
-                        void send('ندردش عادي', { pause_lesson: true });
-                      }
-                    }
-                  : undefined
-              }
-              lines={m.lines}
-              streaming={m.streaming}
-              autoPlay={m.autoPlay}
-              task={customMode ? m.task : null}
-              repeat={customMode ? m.repeat : null}
-              blockComplete={customMode ? m.blockComplete : null}
-              flushSignal={flushSignal}
-              onCardReady={() => {
-                setMessages((prev) =>
-                  prev.map((x) =>
-                    x.id === m.id && x.kind === 'assistant'
-                      ? { ...x, cardReady: true }
-                      : x,
-                  ),
-                );
-              }}
-              onTapTranslate={onTapTranslate}
-              translations={translations}
-            />
-          ),
-        )}
-        <div ref={bottomRef} />
-      </div>
+          ) : null}
+
+          {messages.map((m) =>
+            m.kind === 'user' ? (
+              <div key={m.id} className="flex flex-col items-end gap-0 self-end">
+                <div className="w-[85%] rounded-[20px] rounded-se-md bg-[var(--ft-sage)] px-3.5 py-2.5 text-[var(--ft-on-sage,#fff)]">
+                  <p dir="auto" className="text-[15px] leading-snug">
+                    {m.text}
+                  </p>
+                </div>
+                {m.correction ? (
+                  <ChatCorrectionCard data={m.correction} day={1} />
+                ) : null}
+              </div>
+            ) : (
+              <ChatBubble
+                key={m.id}
+                leaveChips={customMode ? m.leaveChips : null}
+                onLeaveChip={onLeaveChip}
+                lines={m.lines}
+                streaming={m.streaming}
+                autoPlay={m.autoPlay}
+                task={customMode ? m.task : null}
+                repeat={customMode ? m.repeat : null}
+                blockComplete={customMode ? m.blockComplete : null}
+                flushSignal={
+                  m.id === latestAssistant?.id ? flushSignal : 0
+                }
+                enabled={uiMode === 'chat'}
+                onCardReady={() => markCardReady(m.id)}
+                onTapTranslate={onTapTranslate}
+                translations={translations}
+              />
+            ),
+          )}
+          <div ref={bottomRef} />
+        </div>
+      )}
 
       {hint ? (
         <div className="mx-3 mb-1 flex items-start gap-2 rounded-2xl border border-[var(--ft-border)] bg-white px-3 py-2 shadow-sm">
@@ -806,7 +929,7 @@ export function ChatSession({
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--ft-sage)] text-white"
             aria-label="سمع التلميح"
             onClick={() => {
-              void import('./fetchChatTts').then(({ playChatTts }) =>
+              void import('./ttsPlayback').then(({ playChatTts }) =>
                 playChatTts(hint.tl, 'tl'),
               );
             }}
@@ -819,7 +942,9 @@ export function ChatSession({
       ) : null}
 
       <ChatVoiceBar
+        layout={uiMode}
         busy={busy || !sessionId}
+        thinking={thinking}
         onSend={(t) => void send(t)}
         onHint={() => void onHint()}
         hintBusy={hintBusy}
@@ -827,6 +952,11 @@ export function ChatSession({
         onFillConsumed={() => setFillText(null)}
         taskFocusKey={taskFocusKey}
         onRevealFlush={flushReveal}
+        onBargeIn={flushReveal}
+        onListeningChange={(on, stream) => {
+          setListening(on);
+          setMicStream(stream);
+        }}
       />
     </div>
   );

@@ -2,6 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useMicRecorder } from '@/hooks/useMicRecorder';
+import {
+  isChatTtsSpeaking,
+  stopChatTts,
+  subscribeChatTtsSpeaking,
+} from './ttsPlayback';
 
 const ACCENTS = [
   'à',
@@ -20,6 +25,8 @@ const ACCENTS = [
 
 type Props = {
   busy: boolean;
+  /** True while Nour is thinking (disable mic; barge-in still allowed while speaking). */
+  thinking?: boolean;
   onSend: (text: string) => void;
   /** C6: hint button */
   onHint?: () => void;
@@ -31,7 +38,22 @@ type Props = {
   taskFocusKey?: string | null;
   /** Flush paced Nour lines when the learner starts typing / focusing. */
   onRevealFlush?: () => void;
+  /** Barge-in: stop TTS before recording. */
+  onBargeIn?: () => void;
+  /** Voice-mode dock chrome (large mic + keyboard) vs chat dock. */
+  layout?: 'voice' | 'chat';
+  /** Notify parent of mic recording / stream for the orb. */
+  onListeningChange?: (
+    listening: boolean,
+    stream: MediaStream | null,
+  ) => void;
 };
+
+function formatTimer(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
 
 /**
  * Free-chat input. Mic uses Whisper with **no language hint**
@@ -39,6 +61,7 @@ type Props = {
  */
 export function ChatVoiceBar({
   busy,
+  thinking = false,
   onSend,
   onHint,
   hintBusy,
@@ -47,14 +70,20 @@ export function ChatVoiceBar({
   onFillConsumed,
   taskFocusKey,
   onRevealFlush,
+  onBargeIn,
+  layout = 'chat',
+  onListeningChange,
 }: Props) {
   const [mode, setMode] = useState<'voice' | 'text'>('voice');
   const [text, setText] = useState('');
   const [accentsOpen, setAccentsOpen] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [ttsSpeaking, setTtsSpeaking] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const micBtnRef = useRef<HTMLButtonElement | null>(null);
-  // No language → Whisper auto-detect (PT / Egyptian / mix).
   const mic = useMicRecorder();
+
+  useEffect(() => subscribeChatTtsSpeaking(setTtsSpeaking), []);
 
   useEffect(() => {
     if (!fillText?.trim()) return;
@@ -72,13 +101,42 @@ export function ChatVoiceBar({
     }
   }, [taskFocusKey, mode]);
 
+  useEffect(() => {
+    if (!mic.recording) {
+      setElapsed(0);
+      onListeningChange?.(false, null);
+      return;
+    }
+    onListeningChange?.(true, mic.getStream());
+    const started = Date.now();
+    const id = window.setInterval(() => {
+      setElapsed(Math.floor((Date.now() - started) / 1000));
+      onListeningChange?.(true, mic.getStream());
+    }, 250);
+    return () => clearInterval(id);
+  }, [mic.recording, mic, onListeningChange]);
+
+  const micDisabled =
+    mic.transcribing ||
+    (thinking && !mic.recording && !ttsSpeaking && !isChatTtsSpeaking());
+
   async function toggleMic() {
-    if (busy) return;
     if (mic.recording) {
       const transcript = await mic.stopAndTranscribe();
       if (transcript?.trim()) onSend(transcript.trim());
       return;
     }
+    if (mic.transcribing) return;
+
+    // Barge-in: stop Nour's audio, then record.
+    if (ttsSpeaking || isChatTtsSpeaking()) {
+      stopChatTts();
+      onBargeIn?.();
+      onRevealFlush?.();
+    } else if (thinking) {
+      return;
+    }
+
     await mic.start();
   }
 
@@ -89,20 +147,104 @@ export function ChatVoiceBar({
     onSend(t);
   }
 
-  return (
-    <div className="border-t border-[var(--ft-border)] bg-white px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
-      {onHint ? (
-        <div className="mb-2 flex justify-center">
+  const statusLabel = mic.transcribing
+    ? 'بنحوّل لكلام…'
+    : mic.recording
+      ? `${formatTimer(elapsed)} · اضغط عشان تبعت`
+      : 'اضغط واتكلم';
+
+  const hintButton =
+    onHint ? (
+      <div className="mb-2 flex justify-center">
+        <button
+          type="button"
+          disabled={busy || hintBusy || thinking}
+          onClick={onHint}
+          className={[
+            'inline-flex items-center gap-1 font-[family-name:var(--font-ft-ar)] text-[13px] text-[var(--ft-ink)] disabled:opacity-50',
+            layout === 'voice'
+              ? 'rounded-full border border-[var(--ft-border)] bg-white px-3 py-1.5 shadow-sm'
+              : 'rounded-full border border-[var(--ft-border)] bg-[var(--ft-mist)] px-3 py-1',
+          ].join(' ')}
+        >
+          {layout === 'voice' ? (
+            <span className="material-symbols-rounded text-[16px] text-[var(--ft-sage)]">
+              lightbulb
+            </span>
+          ) : null}
+          {hintBusy ? '…' : hintLabel}
+        </button>
+      </div>
+    ) : null;
+
+  if (layout === 'voice' && mode === 'voice') {
+    return (
+      <div className="border-t border-[var(--ft-border)] bg-white px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 shadow-[var(--ft-shadow-dock)]">
+        {hintButton}
+        {mic.error ? (
+          <p
+            dir="rtl"
+            className="mb-1 text-center font-[family-name:var(--font-ft-ar)] text-[12px] text-[var(--ft-correction-text)]"
+          >
+            {mic.error}
+          </p>
+        ) : null}
+        <div className="relative flex items-center justify-center gap-6 py-1">
+          <div className="w-11" aria-hidden />
+          <div className="relative">
+            {mic.recording ? (
+              <div
+                className="ft-orb-pulse-ring pointer-events-none absolute inset-[-8px] rounded-full border-2 border-[var(--ft-sage)]/35"
+                aria-hidden
+              />
+            ) : null}
+            <button
+              ref={micBtnRef}
+              type="button"
+              disabled={micDisabled}
+              onClick={() => void toggleMic()}
+              className={[
+                'relative flex h-16 w-16 items-center justify-center rounded-full text-white shadow-[var(--ft-shadow-mic)]',
+                'bg-gradient-to-br from-[var(--ft-sage)] to-[var(--ft-sage-dark)]',
+                mic.recording ? 'ring-2 ring-[var(--ft-correction)]' : '',
+                'disabled:opacity-50',
+              ].join(' ')}
+              aria-label={mic.recording ? 'وقف التسجيل' : 'اضغط للتحدث'}
+            >
+              <span className="material-symbols-rounded text-[32px]">
+                {mic.transcribing
+                  ? 'progress_activity'
+                  : mic.recording
+                    ? 'stop'
+                    : 'mic'}
+              </span>
+            </button>
+          </div>
           <button
             type="button"
-            disabled={busy || hintBusy}
-            onClick={onHint}
-            className="rounded-full border border-[var(--ft-border)] bg-[var(--ft-mist)] px-3 py-1 font-[family-name:var(--font-ft-ar)] text-[13px] text-[var(--ft-ink)] disabled:opacity-50"
+            onClick={() => {
+              onRevealFlush?.();
+              setMode('text');
+            }}
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--ft-mist)] text-[var(--ft-text-secondary)] shadow-sm"
+            aria-label="افتح الكتابة"
           >
-            {hintBusy ? '…' : hintLabel}
+            <span className="material-symbols-rounded text-[22px]">keyboard</span>
           </button>
         </div>
-      ) : null}
+        <p
+          dir="rtl"
+          className="mt-2 text-center font-[family-name:var(--font-ft-ar)] text-[12px] text-[var(--ft-text-secondary)]"
+        >
+          {statusLabel}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="border-t border-[var(--ft-border)] bg-white px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
+      {hintButton}
 
       {mode === 'text' ? (
         <div className="flex flex-col gap-2">
@@ -121,14 +263,35 @@ export function ChatVoiceBar({
             </div>
           ) : null}
           <div className="flex items-end gap-2">
-            <button
-              type="button"
-              onClick={() => setAccentsOpen((v) => !v)}
-              className="h-10 w-10 rounded-full bg-[var(--ft-mist)] font-[family-name:var(--font-ft-pt)] text-[14px]"
-              aria-label="حروف برتغالية"
-            >
-              ã
-            </button>
+            {layout === 'voice' ? (
+              <button
+                type="button"
+                onClick={() => setMode('voice')}
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--ft-mist)] text-[var(--ft-sage)]"
+                aria-label="المايك"
+              >
+                <span className="material-symbols-rounded text-[22px]">mic</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setAccentsOpen((v) => !v)}
+                className="h-10 w-10 rounded-full bg-[var(--ft-mist)] font-[family-name:var(--font-ft-pt)] text-[14px]"
+                aria-label="حروف برتغالية"
+              >
+                ã
+              </button>
+            )}
+            {layout === 'voice' ? (
+              <button
+                type="button"
+                onClick={() => setAccentsOpen((v) => !v)}
+                className="h-10 w-10 rounded-full bg-[var(--ft-mist)] font-[family-name:var(--font-ft-pt)] text-[14px]"
+                aria-label="حروف برتغالية"
+              >
+                ã
+              </button>
+            ) : null}
             <textarea
               ref={textareaRef}
               dir="auto"
@@ -158,13 +321,15 @@ export function ChatVoiceBar({
               ابعت
             </button>
           </div>
-          <button
-            type="button"
-            onClick={() => setMode('voice')}
-            className="self-center font-[family-name:var(--font-ft-ar)] text-[12px] text-[var(--ft-text-secondary)]"
-          >
-            المايك
-          </button>
+          {layout === 'chat' ? (
+            <button
+              type="button"
+              onClick={() => setMode('voice')}
+              className="self-center font-[family-name:var(--font-ft-ar)] text-[12px] text-[var(--ft-text-secondary)]"
+            >
+              المايك
+            </button>
+          ) : null}
         </div>
       ) : (
         <div className="flex flex-col items-center gap-2">
@@ -179,7 +344,7 @@ export function ChatVoiceBar({
           <button
             ref={micBtnRef}
             type="button"
-            disabled={busy || mic.transcribing}
+            disabled={micDisabled}
             onClick={() => void toggleMic()}
             className={[
               'flex h-16 w-16 items-center justify-center rounded-full text-white shadow-[var(--ft-shadow-soft)]',
@@ -196,6 +361,12 @@ export function ChatVoiceBar({
                   : 'mic'}
             </span>
           </button>
+          <p
+            dir="rtl"
+            className="font-[family-name:var(--font-ft-ar)] text-[12px] text-[var(--ft-text-secondary)]"
+          >
+            {statusLabel}
+          </p>
           <button
             type="button"
             onClick={() => setMode('text')}

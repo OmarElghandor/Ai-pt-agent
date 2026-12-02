@@ -14,6 +14,7 @@ import {
   parseWorkDeckJson,
   type WorkDeckJson,
 } from '../lib/v2/decks/importWorkDeck';
+import { transliteratePtToSay } from '../lib/v2/content/translit';
 import { customItemId } from '../lib/v2/decks/keys';
 import type { CustomItemFields } from '../lib/v2/decks/types';
 
@@ -278,8 +279,39 @@ describe('T1 · importWorkDeck', () => {
     assert.equal(doc.target, 'produce');
     assert.equal(doc.survival, false);
     assert.equal(doc.tl_f, 'a colega');
+    assert.equal(doc.say, transliteratePtToSay('o colega'));
     assert.ok(result.items.some((i) => i.item_id === id));
     assert.equal(result.pool_updated >= 1, true);
+  });
+
+  it('pool items get say from the letter table; core hits are untouched', async () => {
+    const known = new Map<string, Item>([
+      [
+        'verb.fazer',
+        {
+          type: 'word',
+          id: 'verb.fazer',
+          tl: 'fazer',
+          ar: 'يعمل',
+          lemma: 'fazer',
+          say: 'LEGACY_CORE_SAY',
+        } as Item,
+      ],
+    ]);
+    const pool = new Map<string, CustomItemFields>();
+    const decks = new Map();
+    await importWorkDeck(sampleJson(), {
+      known,
+      memoryPool: pool,
+      memoryDecks: decks,
+    });
+    assert.equal(pool.has(customItemId('pt-PT', 'fazer', 'verb')), false);
+    const phraseId = customItemId('pt-PT', 'não percebi.', 'phrase');
+    const phrase = pool.get(phraseId)!;
+    assert.ok(phrase.say && phrase.say.length > 0);
+    assert.equal(phrase.say, transliteratePtToSay('Não percebi.'));
+    const colega = pool.get(customItemId('pt-PT', 'colega', 'noun'))!;
+    assert.equal(colega.say, transliteratePtToSay('o colega'));
   });
 
   it('item with tl_f keeps both forms; every entry has a group', async () => {
@@ -300,6 +332,41 @@ describe('T1 · importWorkDeck', () => {
     assert.equal(deck.tab, WORK_DECK_TAB);
     assert.equal(deck.status, 'published');
     assert.equal(deck.source, 'work_deck');
+  });
+
+  it('diff is computed from before state before the deck overwrite', async () => {
+    const known = new Map<string, Item>();
+    const pool = new Map<string, CustomItemFields>();
+    const decks = new Map();
+    const full = sampleJson();
+    await importWorkDeck(full, {
+      known,
+      memoryPool: pool,
+      memoryDecks: decks,
+    });
+    const smaller = sampleJson({
+      items: full.items.slice(0, 2),
+    });
+    let sawBeforeWrite = false;
+    const result = await importWorkDeck(smaller, {
+      known,
+      memoryPool: pool,
+      memoryDecks: decks,
+      onDiffBeforeWrite: (diff, before) => {
+        sawBeforeWrite = true;
+        assert.equal(before.length, full.items.length);
+        assert.equal(diff.removed.length, full.items.length - 2);
+        // Deck not overwritten yet — still holds the full list.
+        const mem = decks.get(`pt-PT::${WORK_DECK_KEY}`);
+        assert.equal(mem.items.length, full.items.length);
+      },
+    });
+    assert.equal(sawBeforeWrite, true);
+    assert.equal(result.diff.removed.length, full.items.length - 2);
+    assert.equal(
+      decks.get(`pt-PT::${WORK_DECK_KEY}`).items.length,
+      2,
+    );
   });
 
   it('near matches are reported and not auto-linked', async () => {

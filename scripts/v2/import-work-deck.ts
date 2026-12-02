@@ -36,7 +36,24 @@ async function main() {
   console.log(
     `Parsed «${json.deck.title_tl}» · ${json.items.length} items · ${json.groups.length} groups`,
   );
-  const result = await importWorkDeck(json);
+  const result = await importWorkDeck(json, {
+    onDiffBeforeWrite: (diff) => {
+      console.log(
+        `Diff (before write): +${diff.added.length} -${diff.removed.length} ~${diff.changed.length}`,
+      );
+      for (const e of diff.added) {
+        console.log(`  + ${e.item_id} [${e.group}]`);
+      }
+      for (const e of diff.removed) {
+        console.log(`  - ${e.item_id} [${e.group}]`);
+      }
+      for (const c of diff.changed) {
+        console.log(
+          `  ~ ${c.after.item_id}: group ${c.before.group} → ${c.after.group}`,
+        );
+      }
+    },
+  });
   console.log(formatImportSummary(result));
   await mongoose.disconnect().catch(() => undefined);
 }

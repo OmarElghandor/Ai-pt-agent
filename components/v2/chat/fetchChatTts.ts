@@ -1,5 +1,6 @@
-import { NOUR_OMNI_SPEAKER, NOUR_PT_VOICE } from '@/lib/v2/chat/voices';
 import type { ChatSentenceLang } from '@/lib/v2/chat/parsePtSpans';
+import { NOUR_OMNI_SPEAKER, NOUR_PT_VOICE } from '@/lib/v2/chat/voices';
+import { playChatTts as playTracked } from './ttsPlayback';
 
 export async function fetchChatTtsBlob(
   text: string,
@@ -22,21 +23,10 @@ export async function fetchChatTtsBlob(
   }
 }
 
+/** Plays via the shared player (stoppable + AnalyserNode). */
 export async function playChatTts(
   text: string,
   lang: ChatSentenceLang,
 ): Promise<void> {
-  const blob = await fetchChatTtsBlob(text, lang);
-  if (!blob) return;
-  const url = URL.createObjectURL(blob);
-  const audio = new Audio(url);
-  try {
-    await audio.play();
-    await new Promise<void>((resolve) => {
-      audio.onended = () => resolve();
-      audio.onerror = () => resolve();
-    });
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  await playTracked(text, lang);
 }

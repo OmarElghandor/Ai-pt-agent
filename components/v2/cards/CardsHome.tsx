@@ -8,6 +8,7 @@ import { PrimaryButton } from '@/components/v2/PrimaryButton';
 import { ProgressBar } from '@/components/v2/ProgressBar';
 import { RichText } from '@/components/v2/RichText';
 import { ScreenLoading } from '@/components/v2/ScreenLoading';
+import { WorkDeckTab } from '@/components/v2/cards/WorkDeckTab';
 import { apiQuery, cardsHref } from '@/components/v2/cards/href';
 import { toArDigits } from '@/lib/v2/formatAr';
 import type {
@@ -54,7 +55,6 @@ export function CardsHome({ dayOverride }: { dayOverride: number | null }) {
   const [error, setError] = useState<string | null>(null);
   const [learnerDecks, setLearnerDecks] = useState<PublicTile[]>([]);
   const [themeDecks, setThemeDecks] = useState<PublicTile[]>([]);
-  const [workDecks, setWorkDecks] = useState<PublicTile[]>([]);
   const [microSeries, setMicroSeries] = useState<
     Array<{
       id: string;
@@ -125,7 +125,7 @@ export function CardsHome({ dayOverride }: { dayOverride: number | null }) {
   }, [dayOverride]);
 
   useEffect(() => {
-    if (tab !== 'learners' && tab !== 'themes' && tab !== 'work') return;
+    if (tab !== 'learners' && tab !== 'themes') return;
     let cancelled = false;
     (async () => {
       try {
@@ -136,11 +136,6 @@ export function CardsHome({ dayOverride }: { dayOverride: number | null }) {
           if (!res.ok) return;
           const data = (await res.json()) as { decks?: PublicTile[] };
           if (!cancelled) setLearnerDecks(data.decks ?? []);
-        } else if (tab === 'work') {
-          const res = await fetch('/api/v2/custom-decks/official?tab=work');
-          if (!res.ok) return;
-          const data = (await res.json()) as { decks?: PublicTile[] };
-          if (!cancelled) setWorkDecks(data.decks ?? []);
         } else {
           const [res, microRes] = await Promise.all([
             fetch('/api/v2/custom-decks/official'),
@@ -378,25 +373,7 @@ export function CardsHome({ dayOverride }: { dayOverride: number | null }) {
         </div>
       ) : null}
 
-      {tab === 'work' ? (
-        <div className="flex flex-col gap-3">
-          <ul className="flex flex-col gap-3">
-            {workDecks.map((d) => (
-              <PublicDeckRow
-                key={d.id}
-                deck={d}
-                href={cardsHref(`/cards/deck/official:${d.id}`, dayOverride)}
-                hideAdded
-              />
-            ))}
-            {workDecks.length === 0 ? (
-              <p className="font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
-                مفيش مجموعات شغل لسه.
-              </p>
-            ) : null}
-          </ul>
-        </div>
-      ) : null}
+      {tab === 'work' ? <WorkDeckTab dayOverride={dayOverride} /> : null}
 
       {tab === 'themes' ? (
         <div className="flex flex-col gap-4">

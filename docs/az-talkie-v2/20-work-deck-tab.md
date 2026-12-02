@@ -33,7 +33,8 @@ Source data: `content/v2/plan/pt-PT.deck.everyday-actions.json` (next to `pt-PT.
 - **The weight job computes `weight` for these items with the same formula as core items** (`17` §4): priority + frequency + survival + chunk. `reuse_count` counts lessons that use the item (0 for most). The fixed weight 30 of `17` §4 stays only for learner-made custom items.
 - `group` from the JSON is kept on the deck's item list (not on the item), so the same word can sit in different groups in different decks.
 - Import lands the deck as `status: published` with `tab: work`. «مواضيع» always excludes any deck that has a `tab`; the deck appears under «الشغل» instead.
-- Re-running the import prints a diff (added / removed / changed) then updates by stable `key`; the JSON is the source of truth. Do not fill `say`.
+- On pool create/update, fill `say` from the pronunciation letter table (`lib/v2/content/translit`) — deterministic code, never the model. Exact core hits are not rewritten. Learners still do not see Arabic-letter `say` in the UI (`00` §2).
+- Re-running the import **prints a diff (added / removed / changed) before writing**, then updates by stable `key`; the JSON is the source of truth.
 
 ### 2.3 The tab's own review
 
@@ -90,8 +91,8 @@ One task per session, in order, tests included, stop at "Done when". Prompt:
 - Done when: docs updated, nothing else changed.
 
 **T1 · Import**
-- A one-command import of `pt-PT.deck.everyday-actions.json` into an official deck with `tab: work`, groups kept per item; **exact** core lookup only; near matches printed not linked; authored fields imported as approved; pool upsert by key; idempotent re-run with a printed diff; deck lands as `published` under «الشغل»; «مواضيع» excludes decks with a `tab`.
-- Tests: exact core match points at the official id; near matches are not auto-linked; re-running creates no duplicates; existing pool key is reused; an item with `tl_f` keeps both forms; every item has a group; a deck with `tab` never appears in «مواضيع».
+- A one-command import of `pt-PT.deck.everyday-actions.json` into an official deck with `tab: work`, groups kept per item; **exact** core lookup only; near matches printed not linked; authored fields imported as approved; pool upsert by key (same id); `say` from the letter table on pool items; idempotent re-run that **prints the diff before writing**; deck lands as `published` under «الشغل»; «مواضيع» excludes decks with a `tab`.
+- Tests: exact core match points at the official id; near matches are not auto-linked; re-running creates no duplicates; existing pool key is reused; pool items get `say` from the letter table; an item with `tl_f` keeps both forms; every item has a group; a deck with `tab` never appears in «مواضيع».
 - Done when: the deck exists in admin with 153 items (or fewer if some matched existing ones, with the matches listed).
 
 **T2 · Weights**

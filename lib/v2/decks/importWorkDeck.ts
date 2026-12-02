@@ -2,11 +2,13 @@
  * Import pt-PT.deck.everyday-actions.json into an official work-tab deck (20 T1).
  *
  * Exact core matches only (lemma + pos). Near matches are reported, never linked.
- * Pool upsert by key — never duplicates. Deck lands as draft; re-run prints a diff.
+ * Pool upsert by key — never duplicates. Pool items get `say` from the letter table.
+ * Deck lands as published (excluded from مواضيع via tab); re-run prints a diff before write.
  */
 import { readFileSync } from 'node:fs';
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
 import type { Item } from '@/lib/v2/content/items';
+import { transliteratePtToSay } from '@/lib/v2/content/translit';
 import {
   V2CustomItemModel,
   V2OfficialDeckModel,
@@ -130,6 +132,8 @@ export type ImportWorkDeckDeps = {
       source: string;
     }
   >;
+  /** Called with the planned diff after loading `before`, before the deck write. */
+  onDiffBeforeWrite?: (diff: ImportDiff, before: DeckListEntry[]) => void;
 };
 
 export type OfficialDeckTabId = 'work';
@@ -394,6 +398,7 @@ async function upsertPoolItem(
   deps: ImportWorkDeckDeps,
 ): Promise<{ item_id: string; created: boolean }> {
   const id = fields.id;
+  const say = transliteratePtToSay(fields.tl);
 
   if (deps.memoryPool) {
     const existing = deps.memoryPool.get(id);
@@ -405,6 +410,7 @@ async function upsertPoolItem(
       existing.survival = fields.survival;
       existing.tl = fields.tl;
       existing.tl_f = fields.tl_f;
+      existing.say = say;
       existing.ar = fields.ar;
       existing.eg_note = fields.eg_note;
       existing.example_tl = fields.example_tl;
@@ -419,6 +425,7 @@ async function upsertPoolItem(
     }
     deps.memoryPool.set(id, {
       ...fields,
+      say,
       deck_ids: fields.deck_ids ? [...fields.deck_ids] : [],
     });
     return { item_id: id, created: true };
@@ -436,6 +443,7 @@ async function upsertPoolItem(
     survival: fields.survival ?? false,
     tl: fields.tl,
     tl_f: fields.tl_f,
+    say,
     ar: fields.ar,
     eg_note: fields.eg_note,
     example_tl: fields.example_tl,
@@ -553,15 +561,16 @@ export async function importWorkDeck(
     source: 'work_deck' as const,
   };
 
+  // Load prior deck + print diff before any write (20 T1).
   let before: DeckListEntry[] = [];
   let deck_id: string;
+  let existingMongoId: string | null = null;
 
   if (deps.memoryDecks) {
     const memKey = `${target_lang}::${WORK_DECK_KEY}`;
     const existing = deps.memoryDecks.get(memKey);
-    before = existing?.items ?? [];
+    before = existing?.items ? existing.items.map((e) => ({ ...e })) : [];
     deck_id = existing?.id ?? `mem.${WORK_DECK_KEY}`;
-    deps.memoryDecks.set(memKey, { id: deck_id, ...deckFields });
   } else {
     if (!mongoConfigured()) throw new Error('MongoDB not configured');
     await connectMongo();
@@ -576,8 +585,23 @@ export async function importWorkDeck(
         group: '',
       }));
     if (existing) {
-      await Model.updateOne({ _id: existing._id }, { $set: deckFields });
-      deck_id = String(existing._id);
+      existingMongoId = String(existing._id);
+      deck_id = existingMongoId;
+    } else {
+      deck_id = ''; // assigned on create below
+    }
+  }
+
+  const diff = computeDeckDiff(before, items);
+  deps.onDiffBeforeWrite?.(diff, before);
+
+  if (deps.memoryDecks) {
+    const memKey = `${target_lang}::${WORK_DECK_KEY}`;
+    deps.memoryDecks.set(memKey, { id: deck_id, ...deckFields });
+  } else {
+    const Model = V2OfficialDeckModel();
+    if (existingMongoId) {
+      await Model.updateOne({ _id: existingMongoId }, { $set: deckFields });
     } else {
       const created = await Model.create(deckFields);
       deck_id = String(created._id);
@@ -596,8 +620,6 @@ export async function importWorkDeck(
       );
     }
   }
-
-  const diff = computeDeckDiff(before, items);
 
   return {
     deck_id,
