@@ -1,6 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  arDigits,
+  LibraryErrorCard,
+  STATUS_LABEL_AR,
+} from '@/components/v2/admin/libraryAdminUi';
 
 type Token = {
   surface: string;
@@ -24,6 +29,8 @@ type Props = {
   onStagesChange?: () => void;
 };
 
+const STAR_MAX = 5;
+
 export default function LibraryTokensSection({
   slug,
   scriptReady,
@@ -37,6 +44,7 @@ export default function LibraryTokensSection({
     line: number;
     token: number;
   } | null>(null);
+  const [draft, setDraft] = useState<Partial<Token>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -80,6 +88,15 @@ export default function LibraryTokensSection({
     return () => clearInterval(t);
   }, [running, jobId, load, onStagesChange]);
 
+  const starCount = useMemo(
+    () =>
+      lines.reduce(
+        (n, line) => n + line.tokens.filter((t) => t.key).length,
+        0,
+      ),
+    [lines],
+  );
+
   async function analyse() {
     if (running) return;
     setBusy(true);
@@ -101,7 +118,7 @@ export default function LibraryTokensSection({
     await load();
   }
 
-  async function saveEdit(lemma: string, meaning_ar: string) {
+  async function saveEdit() {
     if (!selected) return;
     const res = await fetch(`/api/v2/admin/library/episodes/${slug}/tokens`, {
       method: 'PATCH',
@@ -111,8 +128,12 @@ export default function LibraryTokensSection({
         action: {
           type: 'edit',
           token_index: selected.token,
-          lemma,
-          meaning_ar,
+          lemma: draft.lemma,
+          meaning_ar: draft.meaning_ar,
+          say: draft.say,
+          tense: draft.tense,
+          person: draft.person,
+          pos: draft.pos,
         },
       }),
     });
@@ -124,43 +145,83 @@ export default function LibraryTokensSection({
     await load();
   }
 
-  async function mergeSelected(lineIndex: number, from: number, to: number) {
+  async function mergeWithNext() {
+    if (!selected) return;
     await fetch(`/api/v2/admin/library/episodes/${slug}/tokens`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        line_index: lineIndex,
-        action: { type: 'merge', from, to },
+        line_index: selected.line,
+        action: {
+          type: 'merge',
+          from: selected.token,
+          to: selected.token + 1,
+        },
       }),
     });
+    setSelected(null);
     await load();
   }
 
-  async function splitChunk(lineIndex: number, chunk_id: string) {
+  async function splitSelectedChunk() {
+    if (!selected) return;
+    const tok = lines.find((l) => l.line_index === selected.line)?.tokens[
+      selected.token
+    ];
+    if (!tok?.chunk_id) return;
     await fetch(`/api/v2/admin/library/episodes/${slug}/tokens`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        line_index: lineIndex,
-        action: { type: 'split', chunk_id },
+        line_index: selected.line,
+        action: { type: 'split', chunk_id: tok.chunk_id },
+      }),
+    });
+    setSelected(null);
+    await load();
+  }
+
+  async function toggleStar() {
+    if (!selected) return;
+    const tok = lines.find((l) => l.line_index === selected.line)?.tokens[
+      selected.token
+    ];
+    if (!tok) return;
+    if (!tok.key && starCount >= STAR_MAX) {
+      setError(`الحد الأقصى ${arDigits(STAR_MAX)} نجوم في الحلقة`);
+      return;
+    }
+    await fetch(`/api/v2/admin/library/episodes/${slug}/tokens`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        line_index: selected.line,
+        action: {
+          type: 'star',
+          token_index: selected.token,
+          key: !tok.key,
+        },
       }),
     });
     await load();
   }
 
   const selTok =
-    selected && lines[selected.line]?.tokens[selected.token]
-      ? lines[selected.line].tokens[selected.token]
-      : null;
+    selected && lines.find((l) => l.line_index === selected.line)?.tokens[selected.token];
 
   return (
     <section
       id="stage-tokens"
-      className="space-y-4 rounded-v2-card border border-v2-line bg-v2-card p-4"
+      className="space-y-4 rounded-v2-card border border-v2-line bg-v2-card p-4 shadow-v2-soft"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-medium text-v2-ink">٣. الكلمات</h2>
-        <span className="text-xs text-v2-ink-muted">{status}</span>
+        <h2 className="text-lg font-medium text-v2-ink">الكلمات</h2>
+        <div className="flex items-center gap-3 text-xs text-v2-ink-muted">
+          <span>
+            ★ {arDigits(starCount)} / {arDigits(STAR_MAX)}
+          </span>
+          <span>{STATUS_LABEL_AR[status] ?? status}</span>
+        </div>
       </div>
 
       {!scriptReady ? (
@@ -177,9 +238,7 @@ export default function LibraryTokensSection({
       )}
 
       {error ? (
-        <p className="rounded-v2-row border border-v2-attention bg-v2-attention/15 px-3 py-2 text-sm">
-          {error}
-        </p>
+        <LibraryErrorCard message={error} onRetry={() => void load()} />
       ) : null}
 
       <div className="space-y-4">
@@ -189,15 +248,18 @@ export default function LibraryTokensSection({
               dir="ltr"
               className="text-start text-sm text-v2-ink-muted font-[family-name:var(--font-v2-target)]"
             >
-              {line.line_index}. {line.tl}
+              {arDigits(line.line_index + 1)}. {line.tl}
             </p>
-            <div className="flex flex-wrap gap-1" dir="ltr">
+            <div className="relative flex flex-wrap gap-1" dir="ltr">
               {line.tokens.map((tok, ti) => (
                 <button
                   key={ti}
                   type="button"
-                  onClick={() => setSelected({ line: line.line_index, token: ti })}
-                  className={`rounded-v2-chip border px-2 py-1 text-sm ${
+                  onClick={() => {
+                    setSelected({ line: line.line_index, token: ti });
+                    setDraft({ ...tok });
+                  }}
+                  className={`relative rounded-v2-chip border px-2 py-1 text-sm ${
                     tok.flagged
                       ? 'border-v2-attention bg-v2-attention/20 text-v2-ink'
                       : 'border-v2-line bg-v2-paper text-v2-ink'
@@ -207,101 +269,137 @@ export default function LibraryTokensSection({
                 >
                   {tok.key ? '★ ' : ''}
                   {tok.surface}
+                  {tok.hand_edited ? (
+                    <span className="absolute -end-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-v2-primary" />
+                  ) : null}
                 </button>
               ))}
+
+              {selected?.line === line.line_index && selTok ? (
+                <div className="absolute start-0 top-full z-10 mt-1 w-72 rounded-v2-card border border-v2-line bg-v2-card p-3 text-start shadow-v2-soft">
+                  <p
+                    dir="ltr"
+                    className="mb-2 font-[family-name:var(--font-v2-target)] text-base font-medium"
+                  >
+                    {selTok.surface}
+                  </p>
+                  <label className="mb-1 block text-xs">
+                    lemma
+                    <input
+                      dir="ltr"
+                      value={draft.lemma ?? ''}
+                      onChange={(e) =>
+                        setDraft((d) => ({ ...d, lemma: e.target.value }))
+                      }
+                      className="mt-0.5 w-full rounded border border-v2-line px-2 py-1 text-sm"
+                    />
+                  </label>
+                  <label className="mb-1 block text-xs">
+                    POS
+                    <input
+                      dir="ltr"
+                      value={draft.pos ?? ''}
+                      onChange={(e) =>
+                        setDraft((d) => ({ ...d, pos: e.target.value }))
+                      }
+                      className="mt-0.5 w-full rounded border border-v2-line px-2 py-1 text-sm"
+                    />
+                  </label>
+                  <label className="mb-1 block text-xs">
+                    المعنى في السياق
+                    <input
+                      value={draft.meaning_ar ?? ''}
+                      onChange={(e) =>
+                        setDraft((d) => ({ ...d, meaning_ar: e.target.value }))
+                      }
+                      className="mt-0.5 w-full rounded border border-v2-line px-2 py-1 text-sm"
+                    />
+                  </label>
+                  <div className="mb-1 grid grid-cols-2 gap-1">
+                    <label className="block text-xs">
+                      tense
+                      <input
+                        dir="ltr"
+                        value={draft.tense ?? ''}
+                        onChange={(e) =>
+                          setDraft((d) => ({ ...d, tense: e.target.value }))
+                        }
+                        className="mt-0.5 w-full rounded border border-v2-line px-2 py-1 text-sm"
+                      />
+                    </label>
+                    <label className="block text-xs">
+                      person
+                      <input
+                        dir="ltr"
+                        value={draft.person ?? ''}
+                        onChange={(e) =>
+                          setDraft((d) => ({ ...d, person: e.target.value }))
+                        }
+                        className="mt-0.5 w-full rounded border border-v2-line px-2 py-1 text-sm"
+                      />
+                    </label>
+                  </div>
+                  <label className="mb-2 block text-xs">
+                    say
+                    <input
+                      dir="ltr"
+                      value={draft.say ?? ''}
+                      onChange={(e) =>
+                        setDraft((d) => ({ ...d, say: e.target.value }))
+                      }
+                      className="mt-0.5 w-full rounded border border-v2-line px-2 py-1 text-sm"
+                    />
+                  </label>
+                  {selTok.chunk_id ? (
+                    <p className="mb-2 text-xs text-v2-ink-muted">
+                      chunk · {selTok.chunk_id}
+                    </p>
+                  ) : null}
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      className="rounded-v2-chip bg-v2-action px-2 py-1 text-xs text-white"
+                      onClick={() => void saveEdit()}
+                    >
+                      حفظ
+                    </button>
+                    <button
+                      type="button"
+                      className="rounded-v2-chip border border-v2-line px-2 py-1 text-xs"
+                      onClick={() => void toggleStar()}
+                    >
+                      {selTok.key ? 'شيل ★' : '★'}
+                    </button>
+                    <button
+                      type="button"
+                      className="rounded-v2-chip border border-v2-line px-2 py-1 text-xs"
+                      onClick={() => void mergeWithNext()}
+                    >
+                      دمج مع اللي بعده
+                    </button>
+                    {selTok.chunk_id ? (
+                      <button
+                        type="button"
+                        className="rounded-v2-chip border border-v2-line px-2 py-1 text-xs"
+                        onClick={() => void splitSelectedChunk()}
+                      >
+                        فك الـ chunk
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="rounded-v2-chip border border-v2-line px-2 py-1 text-xs"
+                      onClick={() => setSelected(null)}
+                    >
+                      قفل
+                    </button>
+                  </div>
+                </div>
+              ) : null}
             </div>
-            {line.tokens.length >= 2 ? (
-              <button
-                type="button"
-                className="text-xs text-v2-primary underline"
-                onClick={() => void mergeSelected(line.line_index, 0, 1)}
-              >
-                ادمج أول كلمتين
-              </button>
-            ) : null}
-            {line.tokens.some((t) => t.chunk_id) ? (
-              <button
-                type="button"
-                className="ms-2 text-xs text-v2-primary underline"
-                onClick={() => {
-                  const id = line.tokens.find((t) => t.chunk_id)?.chunk_id;
-                  if (id) void splitChunk(line.line_index, id);
-                }}
-              >
-                فك الـ chunk
-              </button>
-            ) : null}
           </div>
         ))}
       </div>
-
-      {selTok && selected ? (
-        <div className="rounded-v2-row border border-v2-line bg-v2-paper p-3 text-sm space-y-2">
-          <p dir="ltr" className="font-[family-name:var(--font-v2-target)] text-base">
-            {selTok.surface}
-          </p>
-          <label className="block">
-            lemma
-            <input
-              dir="ltr"
-              id="tok-lemma"
-              defaultValue={selTok.lemma}
-              className="mt-1 w-full rounded border border-v2-line px-2 py-1"
-            />
-          </label>
-          <label className="block">
-            المعنى
-            <input
-              id="tok-meaning"
-              defaultValue={selTok.meaning_ar}
-              className="mt-1 w-full rounded border border-v2-line px-2 py-1"
-            />
-          </label>
-          <p className="text-xs text-v2-ink-muted">
-            {selTok.pos}
-            {selTok.tense ? ` · ${selTok.tense}/${selTok.person}` : ''}
-            {selTok.flagged ? ' · معلّم' : ''}
-            {selTok.chunk_id ? ` · chunk ${selTok.chunk_id}` : ''}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="rounded-v2-chip bg-v2-action px-3 py-1 text-white"
-              onClick={() => {
-                const lemma = (
-                  document.getElementById('tok-lemma') as HTMLInputElement
-                ).value;
-                const meaning = (
-                  document.getElementById('tok-meaning') as HTMLInputElement
-                ).value;
-                void saveEdit(lemma, meaning);
-              }}
-            >
-              احفظ التعديل
-            </button>
-            <button
-              type="button"
-              className="rounded-v2-chip border border-v2-line px-3 py-1"
-              onClick={() => {
-                void fetch(`/api/v2/admin/library/episodes/${slug}/tokens`, {
-                  method: 'PATCH',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    line_index: selected.line,
-                    action: {
-                      type: 'star',
-                      token_index: selected.token,
-                      key: !selTok.key,
-                    },
-                  }),
-                }).then(() => load());
-              }}
-            >
-              {selTok.key ? 'شيل النجمة' : 'نجّم للكلمة'}
-            </button>
-          </div>
-        </div>
-      ) : null}
     </section>
   );
 }

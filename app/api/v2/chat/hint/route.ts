@@ -2,9 +2,11 @@ import { NextResponse } from 'next/server';
 import { getCurrentV2User, getCurrentV2UserId } from '@/lib/v2/auth/session';
 import { isV2Enabled } from '@/lib/v2/flags';
 import {
+  currentTask,
   generateChatHint,
   getChatSession,
   lastAssistantText,
+  preferredAcceptedTl,
 } from '@/lib/v2/chat';
 import { learnerCurrentDay } from '@/lib/v2/progress/learnerDay';
 
@@ -34,14 +36,21 @@ export async function POST(req: Request) {
   }
 
   const last = lastAssistantText(session);
-  if (!last) {
+  const lesson = session.lesson;
+  const lessonTask =
+    lesson?.status === 'active' ? currentTask(lesson) : null;
+  if (!last && !lessonTask) {
     return NextResponse.json({ error: 'no_nour_message' }, { status: 400 });
   }
 
   const day = await learnerCurrentDay(userId);
   const hint = await generateChatHint({
-    lastNourMessage: last,
+    lastNourMessage: last ?? '',
     level: `A1, day ${day}`,
+    taskEg: lessonTask?.eg ?? null,
+    preferredTl: lessonTask
+      ? preferredAcceptedTl(lessonTask.accepted_tl, null)
+      : null,
   });
   if (!hint) {
     return NextResponse.json({ error: 'hint_failed' }, { status: 502 });

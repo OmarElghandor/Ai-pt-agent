@@ -966,6 +966,105 @@ export function V2ConvoSessionModel(): Model<V2ConvoSessionDoc> {
 }
 
 /** Free-chat v6 sessions (natural Nour chat — separate from tutor/role-play). */
+const v2ChatLessonItemSchema = new Schema(
+  {
+    tl: { type: String, required: true },
+    eg: { type: String, required: true },
+  },
+  { _id: false },
+);
+
+const v2ChatLessonTaskSchema = new Schema(
+  {
+    eg: { type: String, required: true },
+    // string or { tl, extra?, gender? } — plain Array avoids String cast
+    accepted_tl: { type: Array, required: true },
+    item_indexes: { type: [Number], required: true },
+  },
+  { _id: false },
+);
+
+const v2ChatLessonPlanSchema = new Schema(
+  {
+    topic_eg: { type: String, required: true },
+    title_eg: { type: String, required: true },
+    items: { type: [v2ChatLessonItemSchema], required: true },
+    tasks: { type: [v2ChatLessonTaskSchema], required: true },
+    /** Legacy; never used to switch topic. */
+    suggested_next_topic_eg: { type: String, required: false },
+  },
+  { _id: false },
+);
+
+const v2ChatLessonResultSchema = new Schema(
+  {
+    task_index: { type: Number, required: true },
+    ok: { type: Boolean, required: true },
+    attempts: { type: Number, required: true },
+    last_verdict: { type: String, required: false },
+  },
+  { _id: false },
+);
+
+const v2ChatLessonSchema = new Schema(
+  {
+    status: {
+      type: String,
+      required: true,
+      enum: ['active', 'paused', 'done'],
+    },
+    plan: { type: v2ChatLessonPlanSchema, required: true },
+    step: {
+      type: String,
+      required: true,
+      enum: ['teach', 'task1', 'task2', 'task3', 'done'],
+    },
+    task_index: { type: Number, required: true, default: -1 },
+    attempts: { type: Number, required: true, default: 0 },
+    off_task_streak: { type: Number, required: true, default: 0 },
+    chat_away_streak: { type: Number, required: true, default: 0 },
+    results: { type: [v2ChatLessonResultSchema], required: true, default: [] },
+    taught_items: {
+      type: [v2ChatLessonItemSchema],
+      required: true,
+      default: [],
+    },
+    pending_next_plan: {
+      type: v2ChatLessonPlanSchema,
+      required: false,
+      default: null,
+    },
+    block_index: { type: Number, required: true, default: 0 },
+    bank_topic_id: { type: String, required: false, default: null },
+    repeat: {
+      type: new Schema(
+        {
+          target_tl: { type: String, required: true },
+          attempts: { type: Number, required: true, default: 0 },
+          original: { type: String, required: true },
+          changes: {
+            type: [
+              {
+                // Allow insert markers (empty learner word → '…')
+                from: { type: String, required: true, default: '…' },
+                to: { type: String, required: true },
+              },
+            ],
+            required: true,
+            default: [],
+          },
+        },
+        { _id: false },
+      ),
+      required: false,
+      default: null,
+    },
+    last_verdict: { type: String, required: false },
+    last_verdict_source: { type: String, required: false },
+  },
+  { _id: false },
+);
+
 const v2ChatSessionSchema = new Schema(
   {
     _id: { type: String, required: true },
@@ -975,6 +1074,14 @@ const v2ChatSessionSchema = new Schema(
       required: true,
       enum: ['open', 'closed'],
       default: 'open',
+      index: true,
+    },
+    /** free = كلام حر; custom = دروس مخصصة (§0). */
+    mode: {
+      type: String,
+      required: true,
+      enum: ['free', 'custom'],
+      default: 'free',
       index: true,
     },
     messages: {
@@ -991,12 +1098,20 @@ const v2ChatSessionSchema = new Schema(
     /** UTC YYYY-MM-DD for the daily learner-message counter. */
     day_key: { type: String, required: true, index: true },
     day_learner_count: { type: Number, required: true, default: 0 },
+    /** Code-owned lesson (§3.2c); null/absent when none. Custom mode only. */
+    lesson: { type: v2ChatLessonSchema, required: false, default: null },
+    /** Survives quit — «نكمل» resumes next bank block. */
+    last_bank_topic_id: { type: String, required: false, default: null },
+    last_bank_block_index: { type: Number, required: false, default: null },
+    /** Block-complete filler ids used this session. */
+    used_filler_ids: { type: [String], required: false, default: [] },
   },
   { timestamps: true, collection: 'v2_chat_sessions', _id: false },
 );
 
+/** One open session per user per mode (§0). */
 v2ChatSessionSchema.index(
-  { user_id: 1, status: 1 },
+  { user_id: 1, mode: 1, status: 1 },
   {
     unique: true,
     partialFilterExpression: { status: 'open' },

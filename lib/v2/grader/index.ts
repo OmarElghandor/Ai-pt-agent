@@ -193,6 +193,7 @@ export {
   FREE_TEXT_TIMEOUT_MS,
   FREE_ERROR_TYPES,
   createStubFreeTextGrader,
+  freeTextSoftDropReason,
   gradeFreeText,
   gradeFreeTextDetailed,
   noFreeTextCorrection,

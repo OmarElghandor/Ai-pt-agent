@@ -11,6 +11,12 @@ const EXTRA_BRAZILIAN = [
   'cafe da manha',
   'bacana',
   'que bacana',
+  'legal',
+  'torcer',
+  'torço',
+  'torce',
+  'vocês',
+  'voces',
 ];
 
 const ENGLISH_WORDS = [
@@ -37,17 +43,36 @@ export const CONVO_REACTION_MAX_WORDS = 8;
 
 export type ConvoOutputIssue = 'brazilian' | 'english' | 'length';
 
+/** Unicode-aware whole-lemma match (ASCII `\b` breaks on ô / ê / ç). */
+function hasBrazilianLemma(hay: string, lemma: string): boolean {
+  if (lemma.includes(' ')) return hay.includes(lemma);
+  return new RegExp(
+    `(^|[^\\p{L}\\p{N}_])${escapeRe(lemma)}(?=[^\\p{L}\\p{N}_]|$)`,
+    'iu',
+  ).test(hay);
+}
+
 export function findBrazilianLeak(text: string): string | null {
   const lower = text.toLowerCase();
   for (const br of Object.keys(BRAZILIAN_MAP)) {
-    if (new RegExp(`\\b${escapeRe(br)}\\b`, 'i').test(lower)) return br;
+    if (hasBrazilianLemma(lower, br)) return br;
   }
   for (const br of EXTRA_BRAZILIAN) {
-    if (lower.includes(br)) return br;
+    if (hasBrazilianLemma(lower, br)) return br;
   }
   // Sentence-initial você (generationChecks rule)
-  if (/^\s*você\b/i.test(text)) return 'você';
+  if (/^\s*você\b/iu.test(text)) return 'você';
   return null;
+}
+
+/** Free-chat rewrite note when a Brazilian lemma slips into Nour's reply. */
+export function brazilianRegenNote(lemma: string): string {
+  return (
+    `REWRITE: your previous reply used the Brazilian form «${lemma}». ` +
+    `Rewrite the whole reply in European Portuguese only (Portugal). ` +
+    `Never use legal, torcer, você, or vocês with the learner — use tu / fixe / giro / apoiar. ` +
+    `Keep the same <pt>…</pt> rules.`
+  );
 }
 
 export function findEnglishLeak(text: string): string | null {

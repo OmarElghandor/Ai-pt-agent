@@ -163,6 +163,7 @@
   "pool": [
     {
       "key": "pool_m_1",
+      "who": "João",
       "gender": "m",
       "role": "pool",
       "age_feel": "30s",
@@ -171,6 +172,7 @@
     },
     {
       "key": "pool_m_2",
+      "who": "Paulo",
       "gender": "m",
       "role": "pool",
       "age_feel": "20s",
@@ -195,6 +197,7 @@
     },
     {
       "key": "pool_f_1",
+      "who": "Marta",
       "gender": "f",
       "role": "pool",
       "age_feel": "30s",
@@ -203,6 +206,7 @@
     },
     {
       "key": "pool_f_2",
+      "who": "Daniela",
       "gender": "f",
       "role": "pool",
       "age_feel": "20s",

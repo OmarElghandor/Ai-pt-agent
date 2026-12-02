@@ -6,6 +6,7 @@ import {
   validateFreeTextCorrection,
   type FreeTextCorrection,
 } from '@/lib/v2/grader';
+import { scrubNoteEg } from '@/lib/v2/grader/freeText';
 
 function okCase(
   answer: string,
@@ -325,6 +326,56 @@ describe('v2 grader · free-text correction (K1)', () => {
     if (check.ok) assert.equal(check.value.has_error, false);
   });
 
+  it('drops invented content words (ao lado) not in the learner line', () => {
+    const check = validateFreeTextCorrection(
+      {
+        has_error: true,
+        severity: 'error',
+        corrected_tl: 'ao lado do banco em frente ao café',
+        changes: [{ from: 'de banco', to: 'ao lado do banco' }],
+        main_error: {
+          from: 'de',
+          to: 'ao lado do',
+          type: 'vocabulary/wrong_word',
+        },
+        note_eg: 'بنقول ao lado لما يبقى جنب',
+        ar: 'جنب البنك قدام الكافيه',
+      },
+      'de banco em frente de cafe',
+      { chatLenient: true },
+    );
+    assert.equal(check.ok, true);
+    if (check.ok) assert.equal(check.value.has_error, false);
+  });
+
+  it('keeps function-word fixes without new content words', () => {
+    const check = validateFreeTextCorrection(
+      {
+        has_error: true,
+        severity: 'error',
+        corrected_tl: 'O banco está em frente ao café',
+        changes: [
+          { from: 'de banco', to: 'O banco está' },
+          { from: 'de cafe', to: 'ao café' },
+        ],
+        main_error: {
+          from: 'de',
+          to: 'ao',
+          type: 'grammar/preposition',
+        },
+        note_eg: 'بنقول em frente ao',
+        ar: 'البنك قدام الكافيه',
+      },
+      'de banco em frente de cafe',
+      { chatLenient: true },
+    );
+    assert.equal(check.ok, true);
+    if (check.ok) {
+      assert.equal(check.value.has_error, true);
+      assert.equal(check.value.corrected_tl, 'O banco está em frente ao café');
+    }
+  });
+
   it('drops person drift eu → tu forms', () => {
     const check = validateFreeTextCorrection(
       {
@@ -344,6 +395,34 @@ describe('v2 grader · free-text correction (K1)', () => {
     );
     assert.equal(check.ok, true);
     if (check.ok) assert.equal(check.value.has_error, false);
+  });
+
+  it('keeps Eu é → Eu sou conjugation swap (chatLenient)', () => {
+    const check = validateFreeTextCorrection(
+      {
+        has_error: true,
+        severity: 'error',
+        corrected_tl: 'Eu sou do Egito, mas moro em Lisboa.',
+        changes: [{ from: 'Eu é', to: 'Eu sou' }],
+        main_error: {
+          from: 'é',
+          to: 'sou',
+          type: 'grammar/verb_form',
+        },
+        note_eg: 'بنقول sou مش é لما نتكلم عن نفسنا.',
+        ar: 'أنا من مصر، لكنني أعيش في لشبونة.',
+      },
+      'Eu é do Egito, mas moro em Lisboa.',
+      { chatLenient: true },
+    );
+    assert.equal(check.ok, true);
+    if (check.ok) {
+      assert.equal(check.value.has_error, true);
+      assert.equal(
+        check.value.corrected_tl,
+        'Eu sou do Egito, mas moro em Lisboa.',
+      );
+    }
   });
 
   it('keeps a clean minimal edit', () => {
@@ -397,6 +476,40 @@ describe('v2 grader · free-text correction (K1)', () => {
     );
     assert.equal(check.ok, true);
     if (check.ok) assert.equal(check.value.has_error, false);
+  });
+
+  it('scrubNoteEg clears pronunciation notes', () => {
+    assert.equal(scrubNoteEg('الـ à بتنطق زي a', false), '');
+    assert.equal(scrubNoteEg('فيه همزة على الـ a', true), '');
+    assert.equal(scrubNoteEg('sounds like ah', false), '');
+    assert.equal(scrubNoteEg('انتبه للعلامة: à', false), 'انتبه للعلامة: à');
+    assert.equal(scrubNoteEg('بنقول prefiro مش prefero', false), 'بنقول prefiro مش prefero');
+  });
+
+  it('clears pronunciation note_eg but keeps valid card', () => {
+    const check = validateFreeTextCorrection(
+      {
+        has_error: true,
+        severity: 'accent',
+        corrected_tl: 'Vou à escola.',
+        changes: [{ from: 'a', to: 'à' }],
+        main_error: {
+          from: 'a',
+          to: 'à',
+          type: 'spelling/accent',
+        },
+        note_eg: 'الـ à بتنطق زي حرف a الطويل',
+        ar: 'أذهب إلى المدرسة.',
+      },
+      'Vou a escola',
+      { chatLenient: true },
+    );
+    assert.equal(check.ok, true);
+    if (check.ok) {
+      assert.equal(check.value.has_error, true);
+      assert.equal(check.value.note_eg, '');
+      assert.equal(check.value.corrected_tl, 'Vou à escola.');
+    }
   });
 
   it('clears Cyrillic note_eg but keeps valid card', () => {

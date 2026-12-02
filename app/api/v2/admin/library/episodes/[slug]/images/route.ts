@@ -1,10 +1,18 @@
 import { NextResponse } from 'next/server';
 import { denyUnlessV2Admin } from '@/lib/v2/generation/adminGate';
 import { mongoConfigured } from '@/lib/mongo';
+import { drainDeckImageJobs } from '@/lib/v2/generation/drainImages';
 import { libraryErrorResponse } from '@/lib/v2/library/routeErrors';
-import { getEpisodeImages, setEpisodeImage } from '@/lib/v2/library/images';
+import {
+  enqueueLibraryEpisodeImages,
+  getEpisodeImages,
+  saveEpisodeTopicPrompt,
+  setEpisodeImage,
+} from '@/lib/v2/library/images';
+import { cloudinaryConfigured } from '@/lib/v2/images/storage';
 
 export const runtime = 'nodejs';
+export const maxDuration = 300;
 
 export async function GET(
   _req: Request,
@@ -34,29 +42,66 @@ export async function POST(
   }
   try {
     const { slug } = await ctx.params;
-    const body = (await req.json()) as {
-      key: string;
+    const body = (await req.json().catch(() => ({}))) as {
+      action?: 'generate' | 'set' | 'save_prompt';
+      prompt?: string;
+      force?: boolean;
+      key?: string;
       url?: string;
       spec?: string;
-      /** Stub generate: marks ready with a placeholder url. */
+      /** @deprecated stub path removed — use action: 'generate' */
       generate?: boolean;
     };
+
+    if (body.action === 'save_prompt') {
+      if (!body.prompt?.trim()) {
+        return NextResponse.json({ error: 'prompt required' }, { status: 400 });
+      }
+      return NextResponse.json(
+        await saveEpisodeTopicPrompt(slug, body.prompt),
+      );
+    }
+
+    if (body.action === 'generate' || body.generate === true) {
+      const enqueued = await enqueueLibraryEpisodeImages(slug, {
+        prompt: body.prompt,
+        force: body.force === true,
+      });
+      if (enqueued.jobIds.length > 0) {
+        void drainDeckImageJobs({
+          workerId: `admin-library-img-${slug}-${Date.now().toString(36)}`,
+        })
+          .then((n) => {
+            console.info(
+              '[v2-admin library images] drain done',
+              slug,
+              `processed=${n}`,
+            );
+          })
+          .catch((err) => {
+            const msg = err instanceof Error ? err.message : String(err);
+            console.error('[v2-admin library images] drain failed', slug, msg);
+          });
+      }
+      const view = await getEpisodeImages(slug);
+      return NextResponse.json({
+        ...enqueued,
+        ...view,
+        queued: true,
+        started: enqueued.jobIds.length > 0,
+        ok: true,
+        storage: cloudinaryConfigured() ? 'cloudinary' : 'local',
+      });
+    }
+
     if (!body.key) {
       return NextResponse.json({ error: 'key required' }, { status: 400 });
     }
-    if (body.generate) {
-      await setEpisodeImage(slug, body.key, {
-        url: body.url ?? `stub://generated/${body.key}`,
-        status: 'ready',
-        spec: body.spec,
-      });
-    } else {
-      await setEpisodeImage(slug, body.key, {
-        url: body.url,
-        status: body.url ? 'ready' : undefined,
-        spec: body.spec,
-      });
-    }
+    await setEpisodeImage(slug, body.key, {
+      url: body.url,
+      status: body.url ? 'ready' : undefined,
+      spec: body.spec,
+    });
     return NextResponse.json({ ok: true, ...(await getEpisodeImages(slug)) });
   } catch (e) {
     return libraryErrorResponse(e);

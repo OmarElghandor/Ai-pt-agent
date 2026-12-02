@@ -1,0 +1,141 @@
+{
+  "id": "greetings",
+  "topic_eg": "التحيات",
+  "keywords": [
+    "تحيات",
+    "سلام",
+    "صباح",
+    "مساء",
+    "hello",
+    "olá",
+    "bom dia",
+    "ازيك",
+    "إزيك",
+    "مرحبا"
+  ],
+  "blocks": [
+    {
+      "topic_eg": "التحيات",
+      "title_eg": "أهلا وصباح ومساء",
+      "items": [
+        {
+          "tl": "Olá",
+          "eg": "أهلاً"
+        },
+        {
+          "tl": "Bom dia",
+          "eg": "صباح الخير"
+        },
+        {
+          "tl": "Boa tarde",
+          "eg": "مساء الخير"
+        }
+      ],
+      "tasks": [
+        {
+          "eg": "قابلت صاحبك الصبح. سلّم عليه.",
+          "accepted_tl": [
+            "Olá!",
+            "Bom dia!"
+          ],
+          "item_indexes": [
+            0,
+            1
+          ]
+        },
+        {
+          "eg": "قابلت حد بعد الضهر. قوله مساء الخير.",
+          "accepted_tl": [
+            "Boa tarde!"
+          ],
+          "item_indexes": [
+            2
+          ]
+        },
+        {
+          "eg": "صاحبك قال صباح الخير. رد عليه.",
+          "accepted_tl": [
+            "Bom dia!",
+            "Olá!"
+          ],
+          "item_indexes": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "topic_eg": "التحيات",
+      "title_eg": "إزيك وكويس وشكرا",
+      "items": [
+        {
+          "tl": "Como estás?",
+          "eg": "إزيك؟"
+        },
+        {
+          "tl": "Estou bem",
+          "eg": "أنا كويس"
+        },
+        {
+          "tl": "Obrigado",
+          "eg": "شكراً"
+        }
+      ],
+      "tasks": [
+        {
+          "eg": "عايز تسأل صاحبك إزيك. اسأل.",
+          "accepted_tl": [
+            "Como estás?",
+            "Como estás tu?"
+          ],
+          "item_indexes": [
+            0
+          ]
+        },
+        {
+          "eg": "حد سألك إزيك. قوله كويس.",
+          "accepted_tl": [
+            "Estou bem.",
+            {
+              "tl": "Estou bem, obrigado.",
+              "gender": "m"
+            },
+            {
+              "tl": "Estou bem, obrigada.",
+              "gender": "f"
+            }
+          ],
+          "item_indexes": [
+            1,
+            2
+          ]
+        },
+        {
+          "eg": "حد ساعدك. قوله شكراً.",
+          "accepted_tl": [
+            {
+              "tl": "Obrigado.",
+              "gender": "m"
+            },
+            {
+              "tl": "Obrigada.",
+              "gender": "f"
+            },
+            {
+              "tl": "Muito obrigado.",
+              "gender": "m"
+            },
+            {
+              "tl": "Muito obrigada.",
+              "gender": "f"
+            }
+          ],
+          "item_indexes": [
+            2
+          ]
+        }
+      ]
+    }
+  ]
+}

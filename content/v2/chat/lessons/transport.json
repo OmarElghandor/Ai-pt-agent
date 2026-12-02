@@ -1,0 +1,122 @@
+{
+  "id": "transport",
+  "topic_eg": "المواصلات",
+  "keywords": [
+    "مواصلات",
+    "مترو",
+    "أتوبيس",
+    "اتوبيس",
+    "تاكسي",
+    "transport",
+    "comboio",
+    "autocarro",
+    "metro",
+    "محطة"
+  ],
+  "blocks": [
+    {
+      "topic_eg": "المواصلات",
+      "title_eg": "أوتوبيس ومترو وقطر",
+      "items": [
+        {
+          "tl": "vou de autocarro",
+          "eg": "هروح بالأوتوبيس"
+        },
+        {
+          "tl": "vou de metro",
+          "eg": "هروح بالمترو"
+        },
+        {
+          "tl": "vou de comboio",
+          "eg": "هروح بالقطار"
+        }
+      ],
+      "tasks": [
+        {
+          "eg": "عايز تروح بالمترو. قوله هروح بالمترو.",
+          "accepted_tl": [
+            "Vou de metro.",
+            "Vou no metro."
+          ],
+          "item_indexes": [
+            1
+          ]
+        },
+        {
+          "eg": "صاحبك سألك هتركب إيه. قوله الأوتوبيس.",
+          "accepted_tl": [
+            "Vou de autocarro.",
+            "De autocarro."
+          ],
+          "item_indexes": [
+            0
+          ]
+        },
+        {
+          "eg": "عايز القطار. قوله هروح بالقطار.",
+          "accepted_tl": [
+            "Vou de comboio.",
+            "Vou no comboio."
+          ],
+          "item_indexes": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "topic_eg": "المواصلات",
+      "title_eg": "تذكرة ومحطة وميعاد",
+      "items": [
+        {
+          "tl": "um bilhete",
+          "eg": "تذكرة"
+        },
+        {
+          "tl": "Onde é a paragem?",
+          "eg": "فين محطة الأتوبيس؟"
+        },
+        {
+          "tl": "Quando chega?",
+          "eg": "هيوصل امتى؟"
+        }
+      ],
+      "tasks": [
+        {
+          "eg": "عايز تذكرة. اطلب تذكرة من فضلك.",
+          "accepted_tl": [
+            "Um bilhete, por favor.",
+            "Um bilhete.",
+            {
+              "tl": "Queria um bilhete.",
+              "extra": true
+            }
+          ],
+          "item_indexes": [
+            0
+          ]
+        },
+        {
+          "eg": "ضايع وعايز تعرف فين الوقفة. اسأل فين الوقفة.",
+          "accepted_tl": [
+            "Onde é a paragem?",
+            "Onde fica a paragem?"
+          ],
+          "item_indexes": [
+            1
+          ]
+        },
+        {
+          "eg": "مستني الأوتوبيس وعايز تعرف هيوصل امتى. اسأل.",
+          "accepted_tl": [
+            "Quando chega?",
+            "Quando chega o autocarro?"
+          ],
+          "item_indexes": [
+            2
+          ]
+        }
+      ]
+    }
+  ]
+}

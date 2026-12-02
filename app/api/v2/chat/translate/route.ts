@@ -14,14 +14,18 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
 
-  const body = (await req.json().catch(() => null)) as { text?: string } | null;
+  const body = (await req.json().catch(() => null)) as {
+    text?: string;
+    context?: string;
+  } | null;
   const text = body?.text?.trim() ?? '';
   if (!text) {
     return NextResponse.json({ error: 'text required' }, { status: 400 });
   }
+  const context = body?.context?.trim() || undefined;
 
   try {
-    const ar = await translatePtToAr(text);
+    const ar = await translatePtToAr(text, { context });
     return NextResponse.json({ ar });
   } catch (err) {
     console.error('[api/v2/chat/translate]', err);

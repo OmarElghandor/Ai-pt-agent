@@ -6,6 +6,10 @@ import {
   checkPtScript,
   findForbiddenScript,
 } from '@/lib/v2/convo/output/scriptGuard';
+import {
+  functionWordSets,
+  normToken,
+} from '@/lib/v2/generation/lesson/functionWords';
 import { z } from 'zod';
 
 /** 00 §8 taxonomy scopes used in free-text corrections. */
@@ -57,6 +61,12 @@ export type FreeTextRequest = {
    * even if note_eg is thin / missing_main_error.
    */
   chatLenient?: boolean;
+  /**
+   * Code-owned lesson target(s). Prefer correcting toward these
+   * (same meaning as the task's accepted answers).
+   */
+  target_answers?: string[];
+  task_eg?: string;
 };
 
 export type FreeTextGradeResult = {
@@ -144,8 +154,8 @@ OUTPUT
 - corrected_tl: the LEARNER_MESSAGE with ALL mistakes fixed. Same length/shape — never Nour's previous line.
 - changes: up to 3 {from, to} for the visible diff (the important edits).
 - main_error: the single most important {from, to, type}. type must be one of: grammar/verb_form, grammar/agreement, grammar/sentence_structure, grammar/preposition, vocabulary/forgot_word, vocabulary/wrong_word, vocabulary/brazilian, spelling/accent, spelling/spelling, pronunciation/sound. null when none.
-- note_eg: 1–2 short lines in Egyptian colloquial Arabic only (no English, no MSA, no made-up grammar origins like «من الفعل…»). Portuguese words inline OK. Example: بنقول prefiro مش prefero. For accent: انتبه للعلامة: à
-- ar: simple MSA translation of corrected_tl (Arabic script only). Empty when none.
+- note_eg: 1–2 short lines in Egyptian colloquial Arabic only (no English, no MSA, no made-up grammar origins like «من الفعل…»). Portuguese words inline OK. Example: بنقول prefiro مش prefero. For accent: انتبه للعلامة: à only — never explain how a letter sounds, never «تنطق», «همزة», «صوت», pronunciation.
+- ar: simple, correct everyday Arabic meaning of corrected_tl (Arabic script only). Use common words (vira → لف/اتجه not ادرس; contigo → وانتَ/وإنتِ not وإياك). Empty when none.
 
 Never invent a wrong correction. If unsure, severity=none.
 
@@ -221,13 +231,22 @@ function applyAlwaysSpellingFixes(answer: string): FreeTextCorrection | null {
 }
 
 function buildFreeTextUserMessage(req: FreeTextRequest): string {
+  const targets = (req.target_answers ?? []).map((t) => t.trim()).filter(Boolean);
   return [
     `LEVEL: ${req.level ?? 'A1'}`,
     `CONTEXT_NOUR_LAST_PT (do not correct, do not copy into corrected_tl): ${req.character_tl?.trim() || '(none)'}`,
     `FRAME_TL: ${req.frame_tl?.trim() || '(none)'}`,
     `FRAME_CHIPS: ${(req.frame_chips ?? []).join(' | ') || '(none)'}`,
+    req.task_eg?.trim()
+      ? `LESSON_TASK_EG: ${req.task_eg.trim()}`
+      : null,
+    targets.length
+      ? `LESSON_ACCEPTED_ANSWERS (prefer correcting toward one of these): ${JSON.stringify(targets)}`
+      : null,
     `LEARNER_MESSAGE (correct ONLY this): ${req.answer.trim()}`,
-  ].join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 const SUBJECT_PRONOUN_RE =
@@ -326,6 +345,59 @@ export function hasNourBleed(
   return false;
 }
 
+/**
+ * True when corrected_tl adds content words that aren't in the learner's
+ * text and aren't a fix of one of their words. Function words (ao / do /
+ * da / está / …) may be inserted freely.
+ *
+ * Matching is 1:1 on content tokens (exact first, then nearest edit
+ * distance), so messy spelling / agreement fixes keep the card, while
+ * unmatched additions like inventing «lado» drop it.
+ */
+export function hasInventedContentWords(
+  answer: string,
+  corrected: string,
+): boolean {
+  const fw = functionWordSets('pt-PT');
+  const allOf = (text: string) =>
+    freeTextTokens(text)
+      .map((t) => normToken(t))
+      .filter(Boolean);
+  const contentOf = (text: string) =>
+    allOf(text).filter((t) => !fw.tokens.has(t));
+
+  const learnerContent = contentOf(answer);
+  const learnerAll = allOf(answer);
+  const correctedAll = allOf(corrected);
+  const correctedWords = contentOf(corrected);
+  const usedLearner = new Set<number>();
+
+  // Same token count → pure substitutions (é→sou). Include learner
+  // function-word slots so accent-folded copulas aren't dropped as invented.
+  const pool =
+    learnerAll.length === correctedAll.length ? learnerAll : learnerContent;
+
+  for (const w of correctedWords) {
+    let idx = pool.findIndex((lw, i) => !usedLearner.has(i) && lw === w);
+    if (idx < 0) {
+      let bestIdx = -1;
+      let bestDist = Infinity;
+      for (let i = 0; i < pool.length; i++) {
+        if (usedLearner.has(i)) continue;
+        const d = levenshtein(w, pool[i]!);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+      idx = bestIdx;
+    }
+    if (idx < 0) return true;
+    usedLearner.add(idx);
+  }
+  return false;
+}
+
 /** Learner said «eu»; corrected drops eu and rewrites as 2nd person about them. */
 export function hasPersonDrift(answer: string, corrected: string): boolean {
   const a = normalizeFreeCompare(answer);
@@ -335,7 +407,11 @@ export function hasPersonDrift(answer: string, corrected: string): boolean {
   return SECOND_PERSON_RE.test(c);
 }
 
-function scrubNoteEg(note: string, lenient: boolean): string {
+/** Clear notes that talk about sounds / pronunciation (keep the card). */
+const NOTE_PRONUNCIATION_RE =
+  /تنطق|ينطق|نطق|همزة|صوت|pronounc|sounds?\s+like/i;
+
+export function scrubNoteEg(note: string, lenient: boolean): string {
   let noteEg = note
     .split(/\n+/)
     .map((l) => l.trim())
@@ -343,6 +419,9 @@ function scrubNoteEg(note: string, lenient: boolean): string {
     .slice(0, 2)
     .join('\n');
   if (!noteEg) return '';
+  if (NOTE_PRONUNCIATION_RE.test(noteEg)) {
+    return '';
+  }
   if (lenient && (NOTE_ORIGIN_RE.test(noteEg) || NOTE_ENGLISH_RE.test(noteEg))) {
     return '';
   }
@@ -437,8 +516,11 @@ export function validateFreeTextCorrection(
     return { ok: true, value: noFreeTextCorrection() };
   }
 
-  // Too long / Nour bleed / person drift → drop card (treat as no error).
+  // Too long / invented content / Nour bleed / person drift → drop card.
   if (isCorrectedMuchLonger(originalAnswer, corrected)) {
+    return { ok: true, value: noFreeTextCorrection() };
+  }
+  if (hasInventedContentWords(originalAnswer, corrected)) {
     return { ok: true, value: noFreeTextCorrection() };
   }
   if (hasNourBleed(originalAnswer, corrected, opts?.character_tl)) {
@@ -551,6 +633,57 @@ export function parseFreeTextCorrection(
   } catch {
     return { ok: false, reason: 'json' };
   }
+}
+
+/**
+ * Why a model payload with has_error became a null card (soft drop).
+ * Used for logging flaky free-chat corrections.
+ */
+export function freeTextSoftDropReason(
+  raw: string,
+  originalAnswer: string,
+  opts?: FreeTextValidateOpts,
+): string | null {
+  let json: unknown;
+  try {
+    json = extractJson(raw);
+  } catch {
+    return 'json';
+  }
+  if (!json || typeof json !== 'object') return 'json';
+  const obj = json as Record<string, unknown>;
+  if (obj.has_error !== true) return null;
+
+  const check = validateFreeTextCorrection(json, originalAnswer, opts);
+  if (!check.ok) return check.reason;
+  if (check.value.has_error) return null;
+
+  const corrected =
+    typeof obj.corrected_tl === 'string' ? obj.corrected_tl.trim() : '';
+  if (!corrected) return 'empty_corrected';
+  if (
+    normalizeFreeCompare(corrected) === normalizeFreeCompare(originalAnswer)
+  ) {
+    return 'same_as_answer';
+  }
+  if (isSubjectPronounOnlyChange(originalAnswer, corrected)) {
+    return 'subject_pronoun_only';
+  }
+  if (isCorrectedMuchLonger(originalAnswer, corrected)) {
+    return 'too_long';
+  }
+  if (hasInventedContentWords(originalAnswer, corrected)) {
+    return 'invented_content';
+  }
+  if (hasNourBleed(originalAnswer, corrected, opts?.character_tl)) {
+    return 'nour_bleed';
+  }
+  if (hasPersonDrift(originalAnswer, corrected)) {
+    return 'person_drift';
+  }
+  const changes = Array.isArray(obj.changes) ? obj.changes : [];
+  if (changes.length === 0) return 'empty_changes';
+  return 'soft_drop';
 }
 
 function isTimeoutError(err: unknown): boolean {

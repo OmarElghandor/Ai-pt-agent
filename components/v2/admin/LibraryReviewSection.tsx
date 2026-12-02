@@ -1,6 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import {
+  arDigits,
+  LEVEL_LABEL,
+  LibraryErrorCard,
+  STATUS_LABEL_AR,
+} from '@/components/v2/admin/libraryAdminUi';
 
 type Props = {
   slug: string;
@@ -24,13 +30,34 @@ type ReviewView = {
     ar: string;
     speaker: string;
     moment?: string;
+    hand_edited?: boolean;
   }[];
   notes: { after_line: number; eg: { text: string }[] }[];
   stages: { review: { status: string; stale?: boolean; stale_reason?: string } };
   intro_eg?: string;
   title_ar?: string;
   title_tl?: string;
+  layout?: string;
+  reopen_lines?: number[];
 };
+
+function ScoreBar({ label, value, max }: { label: string; value: number; max: number }) {
+  const pct = Math.min(100, Math.round((value / Math.max(max, 1)) * 100));
+  return (
+    <div className="space-y-0.5">
+      <div className="flex justify-between text-xs text-v2-ink-muted">
+        <span>{label}</span>
+        <span dir="ltr">{value}</span>
+      </div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-v2-line">
+        <div
+          className="h-full rounded-full bg-v2-primary"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+    </div>
+  );
+}
 
 export default function LibraryReviewSection({
   slug,
@@ -92,65 +119,111 @@ export default function LibraryReviewSection({
         id="stage-review"
         className="rounded-v2-card border border-v2-line bg-v2-paper p-4 opacity-60"
       >
-        <h2 className="text-lg font-medium text-v2-ink">٤. المراجعة</h2>
+        <h2 className="text-lg font-medium text-v2-ink">المراجعة</h2>
         <p className="text-sm text-v2-ink-muted">حلّل الكلمات الأول.</p>
       </section>
     );
   }
 
+  const reopen =
+    view?.reopen_lines ??
+    view?.lines
+      .map((l, i) => (l.hand_edited ? i : -1))
+      .filter((i) => i >= 0) ??
+    [];
+
   return (
     <section
       id="stage-review"
-      className="space-y-4 rounded-v2-card border border-v2-line bg-v2-card p-4"
+      className="space-y-4 rounded-v2-card border border-v2-line bg-v2-card p-4 shadow-v2-soft"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-medium text-v2-ink">٤. المراجعة</h2>
+        <h2 className="text-lg font-medium text-v2-ink">المراجعة</h2>
         <span className="text-xs text-v2-ink-muted">
-          {view?.stages.review.status}
+          {STATUS_LABEL_AR[view?.stages.review.status ?? ''] ??
+            view?.stages.review.status}
           {view?.stages.review.stale ? ' · مفتوحة تاني' : ''}
         </span>
       </div>
 
       {error ? (
-        <p className="rounded-v2-row border border-v2-attention bg-v2-attention/15 px-3 py-2 text-sm">
-          {error}
-        </p>
+        <LibraryErrorCard message={error} onRetry={() => void load()} />
       ) : null}
 
       {view ? (
         <>
-          <div className="rounded-v2-row border border-v2-line bg-v2-paper p-3 text-sm space-y-1">
-            <p>
-              المستوى المستهدف: <strong>{view.target_level}</strong> · المقاس:{' '}
-              <strong>{view.measured_level}</strong>
+          <div className="rounded-v2-row border border-v2-line bg-v2-paper p-3 space-y-3">
+            <p className="text-sm">
+              المستهدف: <strong>{LEVEL_LABEL[view.target_level]}</strong>
+              {' · '}
+              المقاس: <strong>{LEVEL_LABEL[view.measured_level]}</strong>
             </p>
-            <p className="text-v2-ink-muted">
-              طول الجملة {view.measured_score.sentence_length} · خارج الـ1000{' '}
-              {Math.round(view.measured_score.out_of_1000_share * 100)}% · أزمنة{' '}
-              {view.measured_score.tenses.join(', ') || '—'} · لفات{' '}
-              {view.measured_score.turns}
-            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <ScoreBar
+                label="طول الجملة"
+                value={view.measured_score.sentence_length}
+                max={20}
+              />
+              <ScoreBar
+                label="خارج الـ1000 %"
+                value={Math.round(view.measured_score.out_of_1000_share * 100)}
+                max={100}
+              />
+              <ScoreBar
+                label="لفات"
+                value={view.measured_score.turns}
+                max={40}
+              />
+              <div className="text-xs text-v2-ink-muted">
+                أزمنة:{' '}
+                <span dir="ltr">
+                  {view.measured_score.tenses.join(', ') || '—'}
+                </span>
+              </div>
+            </div>
             <button
               type="button"
               disabled={busy}
-              className="rounded-v2-chip border border-v2-line px-3 py-1"
+              className="rounded-v2-chip border border-v2-line px-3 py-1 text-sm"
               onClick={() => void post({ action: 'accept_level' })}
             >
               اقبل المستوى المقاس
             </button>
           </div>
 
-          <div className="space-y-1 text-sm">
-            <p className="font-medium">اللحظات</p>
+          <div className="space-y-2 text-sm">
+            <p className="font-medium">تغطية اللحظات</p>
             {view.moments.map((m) => (
-              <p key={m.id}>
-                {m.covered ? '✓' : 'ناقصة'} {m.eg}
-                {m.covered
-                  ? ` · أسطر ${m.line_numbers.join(', ')}`
-                  : ''}
-              </p>
+              <div
+                key={m.id}
+                className="flex flex-wrap items-center gap-2 rounded-v2-row border border-v2-line px-2 py-1.5"
+              >
+                <span className={m.covered ? 'text-v2-success-text' : 'text-v2-attention'}>
+                  {m.covered ? '✓' : 'ناقصة'}
+                </span>
+                <span className="flex-1">{m.eg}</span>
+                {m.covered ? (
+                  <span className="text-xs text-v2-ink-muted">
+                    أسطر {m.line_numbers.map((n) => arDigits(n)).join('، ')}
+                  </span>
+                ) : (
+                  <a
+                    href="#stage-script"
+                    className="text-xs text-v2-primary underline"
+                  >
+                    اكتبها تاني
+                  </a>
+                )}
+              </div>
             ))}
           </div>
+
+          {reopen.length > 0 ? (
+            <p className="rounded-v2-row border border-v2-attention bg-v2-attention/15 px-3 py-2 text-sm">
+              سطور اتعدّلت ومحتاجة مراجعة تاني:{' '}
+              {reopen.map((n) => arDigits(n + 1)).join('، ')}
+            </p>
+          ) : null}
 
           <div className="space-y-3">
             <p className="font-medium text-sm">وضع القراءة</p>
@@ -160,16 +233,22 @@ export default function LibraryReviewSection({
             {view.lines.map((line, i) => (
               <div
                 key={i}
-                className="rounded-v2-row border border-v2-line bg-v2-paper p-3 space-y-1"
+                className={`rounded-v2-row border p-3 space-y-1 ${
+                  view.layout === 'stage'
+                    ? 'border-v2-primary/30 bg-v2-primary-tint/30'
+                    : 'border-v2-line bg-v2-paper'
+                }`}
               >
                 <div className="flex flex-wrap gap-2 text-xs text-v2-ink-muted">
-                  <span>{line.speaker}</span>
+                  <span className="rounded-v2-chip bg-v2-primary-tint px-2 py-0.5 text-v2-primary">
+                    {line.speaker}
+                  </span>
                   <button
                     type="button"
                     className="text-v2-primary underline"
                     onClick={() => speakLine(line.tl)}
                   >
-                    اسمع بصوت المتصفح
+                    اسمع
                   </button>
                   <button
                     type="button"
@@ -184,7 +263,7 @@ export default function LibraryReviewSection({
                       });
                     }}
                   >
-                    عدّل السطر
+                    عدّل
                   </button>
                 </div>
                 <p
@@ -208,13 +287,13 @@ export default function LibraryReviewSection({
           </button>
         </>
       ) : (
-        <p className="text-sm text-v2-ink-muted">بيحمّل…</p>
+        <div className="h-24 animate-pulse rounded-v2-row bg-v2-line/40" />
       )}
 
       {editIdx !== null ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
           <div className="w-full max-w-md space-y-2 rounded-v2-card border border-v2-line bg-v2-card p-4">
-            <h3 className="font-medium">تعديل السطر {editIdx}</h3>
+            <h3 className="font-medium">تعديل السطر {arDigits(editIdx + 1)}</h3>
             {(['tl', 'tl_f', 'ar', 'speaker'] as const).map((k) => (
               <label key={k} className="block text-sm">
                 {k}

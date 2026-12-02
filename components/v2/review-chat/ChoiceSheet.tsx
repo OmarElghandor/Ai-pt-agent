@@ -26,13 +26,25 @@ export function ChoiceSheet({
       {options.map((opt) => {
         const active = selected === opt.id;
         return (
-          <button
+          <div
             key={opt.id}
-            type="button"
-            disabled={disabled}
-            onClick={() => onSelect(opt.id)}
+            role="button"
+            tabIndex={disabled ? -1 : 0}
+            aria-disabled={disabled || undefined}
+            aria-pressed={active}
+            onClick={() => {
+              if (!disabled) onSelect(opt.id);
+            }}
+            onKeyDown={(e) => {
+              if (disabled) return;
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onSelect(opt.id);
+              }
+            }}
             className={[
-              'flex w-full items-center justify-between rounded-2xl border px-3.5 py-2.5 text-right transition-colors',
+              'flex w-full cursor-pointer items-center justify-between rounded-2xl border px-3.5 py-2.5 text-right transition-colors',
+              disabled ? 'opacity-50' : '',
               active
                 ? 'border-2 border-v2-primary bg-v2-primary-tint'
                 : 'border-v2-line bg-v2-paper hover:bg-v2-panel',
@@ -46,9 +58,14 @@ export function ChoiceSheet({
               {opt.label}
             </span>
             {opt.tl !== false ? (
-              <AudioButton text={opt.label} size="chip" label="استماع" />
+              <span
+                onClick={(e) => e.stopPropagation()}
+                onKeyDown={(e) => e.stopPropagation()}
+              >
+                <AudioButton text={opt.label} size="chip" label="استماع" />
+              </span>
             ) : null}
-          </button>
+          </div>
         );
       })}
       <button

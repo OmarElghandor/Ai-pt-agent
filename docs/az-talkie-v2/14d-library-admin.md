@@ -37,7 +37,7 @@ Rules between stages:
 
 ## 2. Screens (admin, desktop-first, RTL)
 
-All under `/v2-admin/library`, inside the existing v2 admin layout and guard (`denyUnlessV2Admin`, `00` §0b). Admin UI text is Egyptian; content shows as it is. Admin chrome follows the existing v2 admin pages.
+All under `/v2-admin/library`, inside the existing v2 admin layout and guard (`denyUnlessV2Admin`, `00` §0b). Admin UI text is Egyptian; content shows as it is. Admin chrome follows the existing v2 admin pages. **Page-level layout and behaviour:** see `14g-library-admin-pages.md` (wins over this §2 where they disagree).
 
 ### 2.1 Episodes list — `/v2-admin/library`
 

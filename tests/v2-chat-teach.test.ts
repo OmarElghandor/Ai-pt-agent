@@ -1,0 +1,188 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import {
+  extractTask,
+  filterNonTeachReply,
+  looksLikeTeachRecap,
+  stripTaskTags,
+} from '../lib/v2/chat/parsePtSpans';
+import {
+  findWrongGenderAddress,
+  genderFromLearnerLine,
+} from '../lib/v2/chat/genderAddress';
+import {
+  CHAT_HISTORY_LIMIT,
+  TEACH_HISTORY_LIMIT,
+  messagesForModel,
+} from '../lib/v2/chat/historyWindow';
+import {
+  buildChatTrailerMessage,
+  loadNourChatPrompt,
+} from '../lib/v2/chat/promptFiles';
+import {
+  isMostlyArabicScript,
+  isPortugueseTeachRequest,
+  isTeachTurn,
+} from '../lib/v2/chat/teachRequest';
+import { extractUsageTokenCounts } from '../lib/v2/chat/usageTokens';
+
+describe('chat teach routing (§3.2b keywords; no sticky)', () => {
+  it('treats mostly-Arabic messages as teach (incl. ازاي اقول…)', () => {
+    assert.equal(
+      isMostlyArabicScript('ازاي اقول اتجه يسارا ثم الي الامام'),
+      true,
+    );
+    assert.equal(
+      isTeachTurn({
+        learnerText: 'ازاي اقول اتجه يسارا ثم الي الامام',
+      }),
+      true,
+    );
+    assert.equal(isTeachTurn({ learnerText: 'علّميني الاتجاهات' }), true);
+  });
+
+  it('keeps PT howto and why-questions (with ?), not bare porque', () => {
+    assert.equal(isPortugueseTeachRequest('Como se diz metro?'), true);
+    assert.equal(isPortugueseTeachRequest('Como digo «على طول»?'), true);
+    assert.equal(isPortugueseTeachRequest('Porquê à e não a?'), true);
+    assert.equal(isPortugueseTeachRequest('Por que é que é à?'), true);
+    assert.equal(
+      isPortugueseTeachRequest('Estou cansado porque trabalhei'),
+      false,
+    );
+    assert.equal(
+      isTeachTurn({ learnerText: 'Estou cansado porque trabalhei' }),
+      false,
+    );
+    // Why word without ? is not a teach request
+    assert.equal(isPortugueseTeachRequest('Não sei porquê'), false);
+  });
+
+  it('does not sticky-teach on open <task> alone', () => {
+    const last =
+      'يمين <pt>à direita</pt>.\n<task>قول بالبرتغالي إن الكافيه على اليمين.</task>';
+    assert.equal(
+      isTeachTurn({
+        learnerText: 'O café está à direita.',
+        lastAssistantText: last,
+      }),
+      false,
+    );
+  });
+
+  it('extracts and strips <task>', () => {
+    const raw =
+      '<pt>Isso!</pt>\n<task>إنت في الشارع. قول إن الصيدلية على الشمال.</task>';
+    assert.equal(
+      extractTask(raw),
+      'إنت في الشارع. قول إن الصيدلية على الشمال.',
+    );
+    assert.equal(stripTaskTags(raw), '<pt>Isso!</pt>');
+  });
+
+  it('filterNonTeachReply strips hallucinated <task>', () => {
+    const raw =
+      '<pt>Olá!</pt>\n<task>قول مرحبا.</task>';
+    const filtered = filterNonTeachReply(raw, false);
+    assert.equal(extractTask(filtered), null);
+    assert.match(filtered, /Olá/);
+  });
+
+  it('detects teach recap without task', () => {
+    assert.equal(
+      looksLikeTeachRecap(
+        'دلوقتي تقدر تقول يمين وشمال. عايز تتعلم إيه تاني؟',
+      ),
+      true,
+    );
+    assert.equal(
+      looksLikeTeachRecap(
+        'كده إنت بقيت تعرف تقول à direita. عايز نتعلم إزاي تسأل فين ولا نسيبها لبكرة؟',
+      ),
+      true,
+    );
+    assert.equal(
+      looksLikeTeachRecap(
+        'يمين <pt>à direita</pt>.\n<task>قول يمين.</task>',
+      ),
+      false,
+    );
+  });
+
+  it('teach history window is 16; chat stays at 30', () => {
+    assert.equal(TEACH_HISTORY_LIMIT, 16);
+    assert.equal(CHAT_HISTORY_LIMIT, 30);
+    const msgs = Array.from({ length: 40 }, (_, i) => ({
+      role: (i % 2 === 0 ? 'user' : 'assistant') as 'user' | 'assistant',
+      text: `m${i}`,
+      at: new Date(0).toISOString(),
+    }));
+    assert.equal(messagesForModel(msgs, TEACH_HISTORY_LIMIT).length, 16);
+    assert.equal(messagesForModel(msgs).length, 30);
+    assert.equal(messagesForModel(msgs, TEACH_HISTORY_LIMIT)[0]?.content, 'm24');
+  });
+
+  it('loads chat trailer with app-not-learner prefix', () => {
+    const chatMd = loadNourChatPrompt();
+    assert.match(chatMd, /CHAT TURN/);
+    assert.match(chatMd, /Don't comment on how they said it/);
+    const trailer = buildChatTrailerMessage(chatMd);
+    assert.match(trailer, /not the learner/);
+    assert.match(trailer, /CHAT TURN/);
+  });
+
+  it('extractUsageTokenCounts prefers inputTokenDetails.cacheReadTokens', () => {
+    const counts = extractUsageTokenCounts({
+      inputTokens: 1000,
+      outputTokens: 40,
+      cachedInputTokens: 1,
+      inputTokenDetails: {
+        cacheReadTokens: 800,
+        noCacheTokens: 200,
+      },
+      raw: {
+        prompt_tokens: 1000,
+        prompt_tokens_details: { cached_tokens: 50 },
+      },
+    });
+    assert.equal(counts.cachedInputTokens, 800);
+    assert.equal(counts.uncachedInputTokens, 200);
+    assert.equal(counts.inputTokens, 1000);
+
+    const fromLegacy = extractUsageTokenCounts({
+      inputTokens: 500,
+      cachedInputTokens: 100,
+    });
+    assert.equal(fromLegacy.cachedInputTokens, 100);
+    assert.equal(fromLegacy.uncachedInputTokens, 400);
+
+    const fromRaw = extractUsageTokenCounts({
+      inputTokens: 500,
+      raw: { prompt_tokens_details: { cached_tokens: 300 } },
+    });
+    assert.equal(fromRaw.cachedInputTokens, 300);
+    assert.equal(fromRaw.uncachedInputTokens, 200);
+  });
+
+  it('flags wrong-gender address forms', () => {
+    assert.equal(
+      genderFromLearnerLine('Learner: Omar, gender male, level A1.'),
+      'male',
+    );
+    assert.deepEqual(
+      findWrongGenderAddress('صاحبك واقف معاكي', 'male'),
+      ['معاكي'],
+    );
+    assert.deepEqual(
+      findWrongGenderAddress('إنتي عايزة تتعلمي', 'male').sort(),
+      ['إنتي', 'عايزة'].sort(),
+    );
+    assert.ok(
+      findWrongGenderAddress('إنت عايز تتعلم', 'female').length >= 1,
+    );
+    assert.deepEqual(
+      findWrongGenderAddress('إنت عايز تتعلم', 'male'),
+      [],
+    );
+  });
+});

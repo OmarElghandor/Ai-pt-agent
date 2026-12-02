@@ -12,8 +12,17 @@ const memory = new Map<string, CacheEntry>();
 const TTL_MS = 24 * 60 * 60 * 1000;
 const MAX = 500;
 
-function cacheKey(text: string): string {
-  return createHash('sha256').update(text.trim().toLowerCase()).digest('hex');
+/** Shared meaning rules for translate + correction card `ar`. */
+export const PT_AR_MEANING_RULES = `Translate European Portuguese into simple, correct Modern Standard Arabic for Egyptian learners.
+- Everyday words only (vira / virar → لف or اتجه — never ادرس; contigo → وانتَ or وإنتِ — never وإياك).
+- Use the full line as context when given (names stay names; Ali is a person, not علي as a preposition).
+- Reply with ONLY the Arabic meaning, one short line, no quotes.`;
+
+function cacheKey(text: string, context?: string): string {
+  const raw = context?.trim()
+    ? `${text.trim().toLowerCase()}||${context.trim().toLowerCase()}`
+    : text.trim().toLowerCase();
+  return createHash('sha256').update(raw).digest('hex');
 }
 
 function prune() {
@@ -30,22 +39,31 @@ function prune() {
 }
 
 /**
- * Translate one Portuguese sentence to simple Arabic for tap-to-reveal.
- * Cached in memory by hash. Never asks the chat model.
+ * Translate one Portuguese sentence/span to simple Arabic for tap-to-reveal.
+ * Optional `context` is the full line (keeps names like Ali from becoming علي).
  */
-export async function translatePtToAr(text: string): Promise<string> {
+export async function translatePtToAr(
+  text: string,
+  opts?: { context?: string },
+): Promise<string> {
   const trimmed = text.trim();
   if (!trimmed) return '';
-  const key = cacheKey(trimmed);
+  const context = opts?.context?.trim() || '';
+  const key = cacheKey(trimmed, context || undefined);
   const hit = memory.get(key);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.ar;
 
   const spec = parseV2ChatTranslateModelSpec();
+  const prompt =
+    context && context !== trimmed
+      ? `Full line (context): ${context}\n\nTranslate this Portuguese span only: ${trimmed}`
+      : context
+        ? `Full line (context): ${context}\n\nTranslate: ${trimmed}`
+        : trimmed;
   const result = await generateText({
     model: getV2ChatTranslateModel(),
-    system:
-      'You translate European Portuguese into simple Modern Standard Arabic for Egyptian learners. Reply with ONLY the Arabic meaning, one short line, no quotes.',
-    prompt: trimmed,
+    system: PT_AR_MEANING_RULES,
+    prompt,
     maxOutputTokens: 80,
     ...(spec.provider === 'anthropic'
       ? { providerOptions: ANTHROPIC_NO_THINKING }

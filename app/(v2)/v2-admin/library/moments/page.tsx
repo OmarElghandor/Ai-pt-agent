@@ -1,7 +1,11 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import LibrarySubNav from '@/components/v2/admin/LibrarySubNav';
+import {
+  arDigits,
+  LibraryErrorCard,
+} from '@/components/v2/admin/libraryAdminUi';
 
 type BankMoment = {
   id: string;
@@ -23,11 +27,12 @@ export default function LibraryMomentsPage() {
   const [showArchived, setShowArchived] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [editing, setEditing] = useState<{ id: string; eg: string; must_say: string } | null>(
-    null,
-  );
-  const [adding, setAdding] = useState<{ eg: string; must_say: string } | null>(null);
-  const [newPlace, setNewPlace] = useState('');
+  const [editing, setEditing] = useState<{
+    id: string;
+    eg: string;
+    must_say: string;
+  } | null>(null);
+  const [newRow, setNewRow] = useState({ eg: '', must_say: '' });
 
   const load = useCallback(async () => {
     const res = await fetch('/api/v2/admin/library/moments?archived=1');
@@ -36,26 +41,28 @@ export default function LibraryMomentsPage() {
       return;
     }
     setMoments(((await res.json()) as { moments: BankMoment[] }).moments);
+    setError(null);
   }, []);
 
   useEffect(() => {
-    void (async () => {
-      const res = await fetch('/api/v2/admin/library/moments?archived=1');
-      if (!res.ok) {
-        setError(`تعذر التحميل (${res.status})`);
-        return;
-      }
-      setMoments(((await res.json()) as { moments: BankMoment[] }).moments);
-    })();
-  }, []);
+    void load();
+  }, [load]);
 
-  const places = useMemo(() => [...new Set(moments.map((m) => m.place))].sort(), [moments]);
+  const places = useMemo(
+    () => [...new Set(moments.map((m) => m.place))].sort(),
+    [moments],
+  );
   const activePlace = place || places[0] || '';
   const rows = moments.filter(
     (m) => m.place === activePlace && (showArchived || !m.archived),
   );
 
-  async function send(url: string, method: string, body: unknown, key: string) {
+  async function send(
+    url: string,
+    method: string,
+    body: unknown,
+    key: string,
+  ) {
     setBusy(key);
     setError(null);
     try {
@@ -76,13 +83,17 @@ export default function LibraryMomentsPage() {
     }
   }
 
-  async function add() {
-    const target = newPlace.trim() || activePlace;
-    if (!adding || !target) return;
-    if (await send('/api/v2/admin/library/moments', 'POST', { place: target, eg: adding.eg, must_say: adding.must_say }, 'add')) {
-      setAdding(null);
-      setNewPlace('');
-      setPlace(target.toLowerCase());
+  async function addInline() {
+    if (!activePlace || !newRow.eg.trim()) return;
+    if (
+      await send(
+        '/api/v2/admin/library/moments',
+        'POST',
+        { place: activePlace, eg: newRow.eg, must_say: newRow.must_say },
+        'add',
+      )
+    ) {
+      setNewRow({ eg: '', must_say: '' });
     }
   }
 
@@ -103,25 +114,20 @@ export default function LibraryMomentsPage() {
   return (
     <main
       dir="rtl"
-      className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 overflow-y-auto pb-12 font-[family-name:var(--font-v2-arabic)]"
+      className="flex w-full flex-1 flex-col gap-4 overflow-y-auto pb-12 font-[family-name:var(--font-v2-arabic)]"
     >
-      <p className="text-sm text-v2-ink-muted">
-        <Link href="/v2-admin/library" className="underline">
-          المكتبة
-        </Link>
-        {' · '}بنك اللحظات
-      </p>
-      <h1 className="font-[family-name:var(--font-v2-display-ar)] text-3xl text-v2-ink">
-        بنك اللحظات
-      </h1>
-      <p className="text-sm text-v2-ink-muted">
-        اللحظات الصغيرة اللي بتحصل في كل مكان. اللحظة المأرشفة بتفضل في الـ briefs اللي بتستخدمها.
-      </p>
+      <LibrarySubNav />
+      <header>
+        <h1 className="font-[family-name:var(--font-v2-display-ar)] text-3xl text-v2-ink">
+          اللحظات
+        </h1>
+        <p className="mt-1 text-sm text-v2-ink-muted">
+          بنك اللحظات حسب المكان. المأرشفة مخفية إلا لو فتحت العرض.
+        </p>
+      </header>
 
       {error ? (
-        <p className="rounded-v2-row border border-v2-attention bg-v2-attention/15 px-3 py-2 text-sm text-v2-ink">
-          {error}
-        </p>
+        <LibraryErrorCard message={error} onRetry={() => void load()} />
       ) : null}
 
       <div role="tablist" className="flex flex-wrap gap-1.5">
@@ -139,7 +145,11 @@ export default function LibraryMomentsPage() {
                 : 'border-v2-line bg-v2-card text-v2-ink-muted'
             }`}
           >
-            {p} ({moments.filter((m) => m.place === p && !m.archived).length})
+            {p} (
+            {arDigits(
+              moments.filter((m) => m.place === p && !m.archived).length,
+            )}
+            )
           </button>
         ))}
       </div>
@@ -153,6 +163,34 @@ export default function LibraryMomentsPage() {
         اعرض المأرشف
       </label>
 
+      {activePlace ? (
+        <div className="space-y-2 rounded-v2-card border border-dashed border-v2-primary/40 bg-v2-primary-tint/20 p-3">
+          <p className="text-sm font-medium text-v2-ink">لحظة جديدة</p>
+          <textarea
+            rows={2}
+            value={newRow.eg}
+            placeholder="الوصف بالمصري"
+            onChange={(e) => setNewRow({ ...newRow, eg: e.target.value })}
+            className={inputClass}
+          />
+          <input
+            dir="ltr"
+            value={newRow.must_say}
+            placeholder="must_say (اختياري)"
+            onChange={(e) => setNewRow({ ...newRow, must_say: e.target.value })}
+            className={`${inputClass} font-[family-name:var(--font-v2-target)]`}
+          />
+          <button
+            type="button"
+            disabled={busy !== null || !newRow.eg.trim()}
+            onClick={() => void addInline()}
+            className="rounded-v2-chip bg-v2-action px-3 py-1.5 text-sm text-white disabled:opacity-50"
+          >
+            ضيف
+          </button>
+        </div>
+      ) : null}
+
       <ul className="space-y-2">
         {rows.length === 0 ? (
           <li className="text-sm text-v2-ink-muted">مفيش لحظات في المكان ده.</li>
@@ -160,7 +198,7 @@ export default function LibraryMomentsPage() {
         {rows.map((m) => (
           <li
             key={m.id}
-            className={`space-y-2 rounded-v2-card border border-v2-line bg-v2-card p-3 ${
+            className={`space-y-2 rounded-v2-card border border-v2-line bg-v2-card p-3 shadow-v2-soft ${
               m.archived ? 'opacity-60' : ''
             }`}
           >
@@ -169,14 +207,18 @@ export default function LibraryMomentsPage() {
                 <textarea
                   rows={2}
                   value={editing.eg}
-                  onChange={(e) => setEditing({ ...editing, eg: e.target.value })}
+                  onChange={(e) =>
+                    setEditing({ ...editing, eg: e.target.value })
+                  }
                   className={inputClass}
                 />
                 <input
                   dir="ltr"
                   value={editing.must_say}
                   placeholder="must_say (اختياري)"
-                  onChange={(e) => setEditing({ ...editing, must_say: e.target.value })}
+                  onChange={(e) =>
+                    setEditing({ ...editing, must_say: e.target.value })
+                  }
                   className={`${inputClass} font-[family-name:var(--font-v2-target)]`}
                 />
                 <div className="flex gap-2">
@@ -188,7 +230,11 @@ export default function LibraryMomentsPage() {
                   >
                     حفظ
                   </button>
-                  <button type="button" onClick={() => setEditing(null)} className={smallBtn}>
+                  <button
+                    type="button"
+                    onClick={() => setEditing(null)}
+                    className={smallBtn}
+                  >
                     إلغاء
                   </button>
                 </div>
@@ -206,13 +252,19 @@ export default function LibraryMomentsPage() {
                 ) : null}
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs text-v2-ink-muted">
-                    مستخدمة في {m.used_in.toLocaleString('ar-EG')} حلقة
+                    مستخدمة في {arDigits(m.used_in)} حلقة
                     {m.archived ? ' · مأرشفة' : ''}
                   </span>
                   <span className="flex-1" />
                   <button
                     type="button"
-                    onClick={() => setEditing({ id: m.id, eg: m.eg, must_say: m.must_say })}
+                    onClick={() =>
+                      setEditing({
+                        id: m.id,
+                        eg: m.eg,
+                        must_say: m.must_say,
+                      })
+                    }
                     className={smallBtn}
                   >
                     عدّل
@@ -238,53 +290,6 @@ export default function LibraryMomentsPage() {
           </li>
         ))}
       </ul>
-
-      {adding ? (
-        <div className="space-y-2 rounded-v2-card border border-v2-line bg-v2-card p-3">
-          <input
-            dir="ltr"
-            value={newPlace}
-            placeholder={`المكان (الافتراضي: ${activePlace || '—'})`}
-            onChange={(e) => setNewPlace(e.target.value)}
-            className={inputClass}
-          />
-          <textarea
-            rows={2}
-            value={adding.eg}
-            placeholder="وصف اللحظة بالمصري"
-            onChange={(e) => setAdding({ ...adding, eg: e.target.value })}
-            className={inputClass}
-          />
-          <input
-            dir="ltr"
-            value={adding.must_say}
-            placeholder="must_say (اختياري)"
-            onChange={(e) => setAdding({ ...adding, must_say: e.target.value })}
-            className={`${inputClass} font-[family-name:var(--font-v2-target)]`}
-          />
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={busy !== null || !adding.eg.trim()}
-              onClick={() => void add()}
-              className="rounded-v2-chip bg-v2-action px-3 py-1.5 text-sm text-white disabled:opacity-50"
-            >
-              ضيف
-            </button>
-            <button type="button" onClick={() => setAdding(null)} className={smallBtn}>
-              إلغاء
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setAdding({ eg: '', must_say: '' })}
-          className="self-start rounded-v2-chip bg-v2-action px-4 py-2 text-sm text-white"
-        >
-          + لحظة جديدة
-        </button>
-      )}
     </main>
   );
 }

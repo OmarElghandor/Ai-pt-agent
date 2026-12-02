@@ -1,21 +1,16 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { V2User } from '@/lib/v2/auth/types';
+import { learnerGenderFromUser } from '@/lib/v2/auth/session';
+import { capitalizeLearnerName } from '@/lib/v2/convo/free/opening';
 import { learnerCurrentDay } from '@/lib/v2/progress/learnerDay';
 import { loadSuggestedSurfacesForUser } from '@/lib/v2/convo/session/suggestedWords';
 
-const SYSTEM_PATH = join(
-  process.cwd(),
-  'content/v2/chat/nour.system.md',
-);
-
-let cachedSystem: string | null = null;
-
-export function loadNourSystemPrompt(): string {
-  if (cachedSystem != null) return cachedSystem;
-  cachedSystem = readFileSync(SYSTEM_PATH, 'utf8').trim();
-  return cachedSystem;
-}
+export {
+  buildChatTrailerMessage,
+  buildNourSystemPrompt,
+  loadNourChatPrompt,
+  loadNourSystemPrompt,
+  loadNourTeachPrompt,
+} from './promptFiles';
 
 function proficiencyLabel(
   proficiency: V2User['proficiency'],
@@ -38,16 +33,13 @@ export type LearnerLineInput = {
 
 /** Short learner context line inserted below the system prompt. */
 export function formatLearnerLine(input: LearnerLineInput): string {
-  const name =
+  const rawName =
     input.user.name?.trim().split(/\s+/)[0] ||
     input.user.username?.trim() ||
     'learner';
-  const gender =
-    input.user.gender === 'f'
-      ? 'female'
-      : input.user.gender === 'm'
-        ? 'male'
-        : 'unspecified';
+  const name = capitalizeLearnerName(rawName) || rawName;
+  // 00 §4: default male when unset.
+  const gender = learnerGenderFromUser(input.user) === 'f' ? 'female' : 'male';
   const day = input.day ?? 1;
   const level = proficiencyLabel(input.user.proficiency, day);
   const words = (input.recentWords ?? []).slice(0, 20);

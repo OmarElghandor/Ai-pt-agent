@@ -8,6 +8,27 @@ No code in this document by design.
 
 ---
 
+## 0. Two modes (decided 2026-12-01, overrides anything below)
+
+Like Praktika, two separate entries:
+
+1. **Custom lessons («دروس مخصصة»).**
+   - The learner picks a topic from the bank (directions, café, prices, greetings, food, transport) or types his own («علّمني…» → live planner).
+   - This is the code-owned lesson engine of §3.2c: tasks, judge, repeat card, chips and pause.
+   - It only runs here.
+2. **Free talk («كلام حر»).** An open chat with Nour, like ChatGPT, with no lesson engine: no plan, no tasks, no judge, no chips, no task cards. The learner can:
+   - talk about anything;
+   - ask what a word means;
+   - ask about a rule;
+   - send a sentence and ask why it is built that way;
+   - ask in Arabic «إزاي أقول…».
+
+   Nour answers directly. When it helps, she explains with the Portuguese, one Egyptian "why", and an example. She doesn't give tasks, quizzes, or «جرّب تقول».
+   - Explanation questions (meaning, rule, why, how to say) use `V2_CHAT_TEACH_MODEL`. The chat filter does not run on them.
+   - Plain chat uses `V2_CHAT_MODEL` with the filter.
+   - The correction card, the hint, and translate-on-tap stay.
+   - A teach request in free talk never starts a lesson. Nour just answers it.
+
 ## 1. Why
 
 Every version that put structure on free talk (goal lists, director/judge, locked topics, code-owned teach and try beats) made it feel like a quiz and still broke in new ways. The structure was the problem. Claude is good at this when you let it talk: it follows you, explains when you ask, corrects you kindly, and keeps the context. We give the model that freedom and remove the constraints.
@@ -26,10 +47,10 @@ Every version that put structure on free talk (goal lists, director/judge, locke
 - **Model (changed 2026-11-29, cost):** every call in free chat — the chat turn, the correction, the hint and the translation — runs on **Qwen via DeepInfra**, each with its own env var (`V2_CHAT_MODEL`, `V2_CHAT_CORRECT_MODEL`, `V2_CHAT_HINT_MODEL`, `V2_CHAT_TRANSLATE_MODEL`). Instruct (non-thinking) variants only, for speed. The chat model is chosen by an A/B run of dialogue 6 on 2–3 Qwen models (not the 7B); Omar reads and picks. Claude models stay possible through the same env vars but are not the default.
 - **Decided 2026-11-30 after the A/B runs:**
   - `V2_CHAT_MODEL`, `V2_CHAT_CORRECT_MODEL`, `V2_CHAT_HINT_MODEL`, `V2_CHAT_TRANSLATE_MODEL` = `Qwen/Qwen3-235B-A22B-Instruct-2507` (cheap, fast, good at plain chat).
-  - `V2_CHAT_TEACH_MODEL` = `Qwen/Qwen3.8-Max`, used only on teaching turns: the learner's message is a teaching request (إزاي / ليه / علّميني / يعني إيه / عايز أتعلم / como se diz / como digo / porquê). About 5–35% of turns.
+  - `V2_CHAT_TEACH_MODEL` = `Qwen/Qwen3.8-Max`, used only on teaching turns (§3.2b). About 5–35% of turns.
   - **Chat-turn filter (code):** on non-teach turns, any Egyptian line that contains Portuguese (a `<pt>` span or Latin words) is dropped. 235B ignores the prompt and invents teaching and pronunciation lines; teaching lives in the teach turns, the correction card and translate-on-tap instead.
   - Later options if needed: re-run a chat turn on the teach model when its draft tries to teach; plan-based routing (paid users get more teach-model turns); a daily cap on teach-model turns.
-- **Streamed** text. **(changed 2026-11-29)** The only markup is `<pt>…</pt>` around every piece of Portuguese, so Nour can mix Egyptian and Portuguese inside one sentence the way Egyptians in Lisbon talk. Everything outside `<pt>` is Egyptian. No other tags, no JSON, no hidden lines.
+- **Streamed** text. **(changed 2026-11-29)** Markup is `<pt>…</pt>` around every piece of Portuguese; on teaching turns the model may also emit one `<task>…</task>` (§3.2b). Everything outside those tags is Egyptian. No JSON, no hidden lines.
 - **Input:**
   1. the system prompt (§4), cached;
   2. a short learner line: name, gender, level («A1, studied up to day N»), and up to 20 words they learned recently (optional hint, not a rule);
@@ -46,9 +67,53 @@ Every version that put structure on free talk (goal lists, director/judge, locke
 - **Daily cap and cost log:** a message cap per user per day from env (plan-based later), and tokens per turn in the dev panel.
 - **Safety:** the model's own judgment plus the system prompt. No code filters on the reply.
 
+### 3.2b Teaching turns and tasks (added 2026-11-30)
+
+- **Which turns teach:** any learner message that is mostly Arabic script, plus Portuguese teach requests (`como se diz` / `como digo`; `porquê` / `por que é que` only when the message is a question ending in `?` — never bare `porque`). Arabic is normalized before matching (إأآ → ا، ى → ي، no diacritics or tatweel). These turns use `V2_CHAT_TEACH_MODEL` and are not filtered.
+- **Teach addendum:** on teaching turns, `content/v2/chat/nour.teach.md` is appended (style rules). Structure lives in the code-owned lesson plan (§3.2c).
+- **Sticky lesson:** replaced by the lesson plan in §3.2c (2026-12-01). The lesson no longer depends on the model remembering to write `<task>`.
+- **UI:** a task card at the end of Nour's bubble («🎯 جرّب») shows the plan's task text from code, with the mic/input focused. The «ساعدني أرد» hint uses the task as context when there is one.
+
+### 3.2c Lessons are owned by code (added 2026-12-01; continuous blocks same day)
+
+Free chat stays free. But once a lesson starts, the goals live in code, not in the model's turns. The model writes the words; code decides what the lesson is, which task comes next, whether the learner met it, and when the lesson ends.
+
+Why this is not v5 again: v5 put goals on the whole conversation and code chose a move on every turn, so the model fought the code and looped. Here the plan exists only inside a lesson the learner asked for, it moves in short blocks (teach, 3 tasks, a one-line recap), every task has a hard attempt limit, and the learner can always leave.
+
+- **Topic bank (preferred).** Offline JSON under `content/v2/chat/lessons/` (`directions`, `cafe`, `prices`, `greetings`, `ordering-food`, `transport`). Teach routing: keyword match → else 235B classify `{topic_id}` → else live planner on Max (**8 s** timeout, one retry) → else nearest bank topic with a short EG aside → else Nour asks what to learn. **Never** start a plan-less / card-less teach. Bank hits report `planner_ms=0`.
+- **Lesson start (live planner).** When the bank misses, Max returns JSON validated by code: topic; 1–3 items; exactly 3 tasks with Egyptian situations, accepted pt-PT «tu» answers (**1–4** variants), and item indexes. Unknown-word / must_teach answers are **dropped** (reject only if a task ends with 0 answers). Also reject translate-style tasks, Arabic in answers, você, bad indexes. Session keeps `last_bank_topic_id` / `last_bank_block_index` across quit so «نكمل» / «يلا» / «كمّل» resumes the next bank block (or asks what to learn — no planner).
+- **State in the session.** `v2_chat_sessions` keeps the active lesson: plan, step (task 1–3), `taught_items`, `pending_next_plan`, `block_index`, `bank_topic_id`, `repeat`, attempts, results, `chat_away_streak`. Status is `active`, `paused`, or `done`. Sticky model `<task>` routing is removed.
+- **Task text is from code.** The task card shows the plan's task text, rendered by code. The model never writes or invents a task. Model «جرب تقول…» / «Tenta…» lines and `<task>` tags are stripped.
+- **Checking the answer (code first).** Exact match (case/punct ignored, **accents count**) → `correct`. Accent-stripped meaning near-match → `correct_form` with closest accepted. Else judge (235B JSON): `correct`, `correct_form` (+ `corrected_tl` ∈ accepted), `wrong_meaning`, `off_task`, `quit`, `new_lesson`, `chat`. The judge must separate `off_task` (about the lesson: «ليه à؟», «نكمل», gibberish, Arabic answer) from `chat` (outside the lesson).
+- **Verdicts:**
+  - `correct` → next task.
+  - `correct_form` → lesson does **not** move on. Judge/code returns one accepted sentence. Nour: one short Egyptian line; task card replaced by **«قولها تاني»** (corrected sentence, changed words highlighted, play). Next message checked against that sentence (same words/order; accent-only diffs pass but are highlighted). Max 2 failed repeats, then answer plays and lesson moves on. Background grader is **skipped** on lesson turns.
+  - `wrong_meaning` → same task; after 2 wrongs give answer and move on (`gave_answer`, a miss for weak spots — not logged as `correct`). Miss type: `meaning`.
+  - Forced move after 2 failed **repeats** is also `gave_answer` (miss type: `form`), not `correct`.
+  - `off_task` → side question about the lesson, continue word («نكمل»), gibberish, or an Arabic answer. Nour answers briefly (for Arabic: asks him to say it in Portuguese), same task card, no leave chips. Does not count as an attempt.
+  - `quit` → end with no recap; `new_lesson` → new topic, stay in lesson.
+  - **Leaving the lesson by talking (changed 2026-12-01).** `chat` = something **outside the lesson**. Nour answers briefly like a friend, **no task card**, and two chips appear: **«نكمل الدرس»** / **«ندردش عادي»**. A `chat_away_streak` increments only on `chat` and resets to 0 on «نكمل الدرس», any continue cue («نكمل»), or any judged task answer. Only two `chat`s in a row with no reset pause the lesson.
+    - «نكمل الدرس» → one short line back to the lesson and the same task card (streak = 0).
+    - «ندردش عادي» → lesson **paused** at the same task; next turns are normal free chat. On the pause turn: plain free-chat reply, **no** leave chips; «كمّل الدرس» appears above the input.
+    - If he ignores the chips and types: a task answer is judged normally (chips disappear, streak = 0); another outside message (= second `chat`) pauses like «ندردش عادي».
+    - While paused, «كمّل الدرس», «نكمل», or «نكمل الاتجاهات» resumes at the same block and step (no planner). A new teach request or «محادثة جديدة» ends the paused lesson.
+- **The lesson runs until the learner leaves.** Blocks of 3 tasks; after task 3: recap + teach new items + task1 same message; prefetch via topic + `taught_items`. «خلّصنا الدرس» always visible while `active`.
+- **Block-complete filler.** When a block of 3 tasks ends: show a small «✅ خلصت المرحلة N» card with a short success sound; then one encouraging Egyptian line from `content/v2/chat/lessons/fillers.json` (male/female by learner gender, no repeats in a session, optional topic-specific lines). The filler is **code-written** — the model never writes it. Then the recap, new items, and next task card, revealed line by line.
+- **Guided lesson messages (added 2026-12-02).** Code writes the lesson's guiding lines from templates and shows them as separate bubbles, revealed one by one:
+  1. **Intro:** «خلينا الأول نشوف الكلمات اللي هنحتاجها عشان نتكلم عن {topic}. هنبدأ بـ:», then one line per item («على اليمين = <pt>à direita</pt>»), then at most one "why" line (written by the model, optional).
+  2. **Practice:** «خلينا نستخدمهم سوا» + the task card.
+  3. **Block end:** the ✅ card + filler, then «إنت كده بقيت عارف تقول {meanings of the block's items}», then «خلينا ننتقل لـ {next block title_eg}», then the next block's intro (items), then «خلينا نستخدمهم سوا» + the task card.
+
+  Each bank block gets a `title_eg` (directions: «يمين وشمال»، «على طول وقريب وبعيد»، «أول شارع وتاني شارع وجنب»، «تسأل فين المكان»). The live planner returns one too. Review blocks use fixed «خلينا نراجع اللي اتعلمناه». The model never writes these lines, and there are no meta lines about cards. Applies to every custom lesson (bank, live planner, review) — not free talk, not role-play.
+- **What the model gets.** Learner message as-is + lesson trailer (items/verdict lines only). Static teach style rules live in the **cached system** prefix on lesson turns. Dev panel shows the trailer.
+- **R1 / R2 result and the topic bank.** R1 may pin bank `directions` blocks 0–1 (or load them from disk). R2 uses **no pins** — «علّميني الاتجاهات» must hit the bank instantly (`planner_ms=0`) and share the **same This-run PASS table** as R1 (`gave_answer` on T4, etc.). Reactions run on 235B. DeepInfra does **not** cache 235B prompt tokens — do not chase `cached_in` on that SKU.
+- **Debug panel:** hidden by default. It shows only with a dev flag (`NEXT_PUBLIC_V2_CHAT_DEV_PANEL` or a hidden toggle in the ⋯ menu), never in a normal user session.
+- **Dev panel.** Topic, step, task #, attempts, verdict/source, block, trailer, repeat.
+- **Acceptance.** All correct; wrong then correct; two wrong; question mid; خلاص; form→good repeat; form→2 bad repeats→force; 9 correct; chat mid; new teach; exit chip. C2 (barber) prints guided bubbles in order. Hard checks: never end without quit; `correct_form` never advances without a repeat; no model `<task>`; no third attempt on task or repeat.
+
 ### 3.3 What is removed from free chat
 
-Goals and goal banks, the planner, the router and topic lock, threads, teach/try moves, the level guard, the anti-robot regeneration, the Brazilian regeneration, the explain detection and explain cards, the side coach note, the side-channel coach call, the facts mechanism, the 40-turn flat-prompt budget test (replaced by §6). None of this runs in free chat. Role-play keeps what it uses.
+Goals and goal banks, the planner, the router and topic lock, threads, teach/try moves, the level guard, the anti-robot regeneration, the Brazilian regeneration, the explain detection and explain cards, the side coach note, the side-channel coach call, the facts mechanism, the 40-turn flat-prompt budget test (replaced by §6). None of this runs in free chat. Role-play keeps what it uses. Exception (2026-12-01): a short code-owned plan exists inside a lesson the learner asked for (§3.2c); normal chat turns still have no goals.
 
 ### 3.4 Corrections (side helper, never blocks the chat)
 

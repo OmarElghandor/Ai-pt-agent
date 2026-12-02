@@ -1,7 +1,18 @@
 import type { NextConfig } from "next";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const projectRoot = dirname(fileURLToPath(import.meta.url));
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Keep Turbopack / tracing rooted on this app so a parent package-lock.json
+  // outside the git repo does not trigger the Next.js Issues overlay.
+  outputFileTracingRoot: projectRoot,
+  turbopack: {
+    root: projectRoot,
+  },
+  // Hide the idle «1 Issue» / Next DevTools badge in local UI testing.
+  devIndicators: false,
 };
 
 export default nextConfig;

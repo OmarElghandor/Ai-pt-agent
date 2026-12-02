@@ -4,11 +4,52 @@ import {
   loadConvoItemSurfaces,
   surfaceTlFor,
 } from '@/lib/v2/convo/pack';
-import { getCoreItemsDay } from '@/lib/v2/generation/lesson/coreItems';
+import { isCustomItemId } from '@/lib/v2/decks/keys';
+import {
+  findCoreItemById,
+  getCoreItemsDay,
+} from '@/lib/v2/generation/lesson/coreItems';
 import { getDayPlan } from '@/lib/v2/generation/lesson/plan';
 import { loadWeakItemIds } from '@/lib/v2/progress/weakItems';
 
 const MAX_SUGGESTED = 15;
+
+const ID_SHAPED_RE = /^(word|phrase|verb|ugc|pattern)\./i;
+const UGC_POS_RE = /^(noun|verb|adjective|phrase)$/i;
+
+/** Extract Portuguese lemma from `ugc.{lang}.{lemma}.{pos}` (lemma may contain spaces). */
+export function lemmaFromUgcItemId(itemId: string): string | null {
+  if (!isCustomItemId(itemId)) return null;
+  const rest = itemId.slice('ugc.'.length);
+  const langDot = rest.indexOf('.');
+  if (langDot < 0) return null;
+  const afterLang = rest.slice(langDot + 1);
+  const lastDot = afterLang.lastIndexOf('.');
+  if (lastDot <= 0) return null;
+  const pos = afterLang.slice(lastDot + 1).trim();
+  if (pos && !UGC_POS_RE.test(pos)) return null;
+  const lemma = afterLang.slice(0, lastDot).replace(/\.+$/g, '').trim();
+  return lemma || null;
+}
+
+/** Resolve an item id to a clean Portuguese surface for prompt hints. */
+export function surfaceHintForItemId(
+  surfaces: ReturnType<typeof loadConvoItemSurfaces>,
+  itemId: string,
+): string | null {
+  const fromSurface = surfaceTlFor(surfaces, itemId).trim();
+  if (fromSurface && fromSurface !== itemId && !ID_SHAPED_RE.test(fromSurface)) {
+    return fromSurface;
+  }
+  const coreTl = findCoreItemById(itemId)?.tl?.trim();
+  if (coreTl) return coreTl;
+  const ugcLemma = lemmaFromUgcItemId(itemId);
+  if (ugcLemma) return ugcLemma;
+  if (!fromSurface || fromSurface === itemId || ID_SHAPED_RE.test(fromSurface)) {
+    return null;
+  }
+  return fromSurface;
+}
 
 /** Core-item TLS for open mode while a day is preparing (P4). */
 export function suggestedWordsForDay(
@@ -83,7 +124,7 @@ export async function loadSuggestedSurfacesForUser(
   const words: string[] = [];
   const wordSeen = new Set<string>();
   for (const id of orderedIds) {
-    const tl = surfaceTlFor(surfaces, id).trim();
+    const tl = surfaceHintForItemId(surfaces, id);
     if (!tl) continue;
     const key = tl.toLowerCase();
     if (wordSeen.has(key)) continue;

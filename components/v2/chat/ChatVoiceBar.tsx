@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMicRecorder } from '@/hooks/useMicRecorder';
 
 const ACCENTS = [
@@ -27,6 +27,10 @@ type Props = {
   hintLabel?: string;
   fillText?: string | null;
   onFillConsumed?: () => void;
+  /** Bumps when a new open `<task>` arrives — focus mic/input. */
+  taskFocusKey?: string | null;
+  /** Flush paced Nour lines when the learner starts typing / focusing. */
+  onRevealFlush?: () => void;
 };
 
 /**
@@ -41,10 +45,14 @@ export function ChatVoiceBar({
   hintLabel = 'ساعدني أرد',
   fillText,
   onFillConsumed,
+  taskFocusKey,
+  onRevealFlush,
 }: Props) {
   const [mode, setMode] = useState<'voice' | 'text'>('voice');
   const [text, setText] = useState('');
   const [accentsOpen, setAccentsOpen] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const micBtnRef = useRef<HTMLButtonElement | null>(null);
   // No language → Whisper auto-detect (PT / Egyptian / mix).
   const mic = useMicRecorder();
 
@@ -54,6 +62,15 @@ export function ChatVoiceBar({
     setMode('text');
     onFillConsumed?.();
   }, [fillText, onFillConsumed]);
+
+  useEffect(() => {
+    if (!taskFocusKey) return;
+    if (mode === 'text') {
+      textareaRef.current?.focus();
+    } else {
+      micBtnRef.current?.focus();
+    }
+  }, [taskFocusKey, mode]);
 
   async function toggleMic() {
     if (busy) return;
@@ -113,11 +130,16 @@ export function ChatVoiceBar({
               ã
             </button>
             <textarea
+              ref={textareaRef}
               dir="auto"
               rows={2}
               value={text}
               disabled={busy}
-              onChange={(e) => setText(e.target.value)}
+              onFocus={() => onRevealFlush?.()}
+              onChange={(e) => {
+                onRevealFlush?.();
+                setText(e.target.value);
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();
@@ -155,6 +177,7 @@ export function ChatVoiceBar({
             </p>
           ) : null}
           <button
+            ref={micBtnRef}
             type="button"
             disabled={busy || mic.transcribing}
             onClick={() => void toggleMic()}

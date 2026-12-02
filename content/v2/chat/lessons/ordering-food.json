@@ -1,0 +1,124 @@
+{
+  "id": "ordering-food",
+  "topic_eg": "طلب الأكل",
+  "keywords": [
+    "أكل",
+    "طلب",
+    "مطعم",
+    "food",
+    "order",
+    "menu",
+    "queria",
+    "pedir",
+    "وجبة",
+    "غدا"
+  ],
+  "blocks": [
+    {
+      "topic_eg": "طلب الأكل",
+      "title_eg": "عايز شوربة وسمك",
+      "items": [
+        {
+          "tl": "Queria",
+          "eg": "عايز (بأدب)"
+        },
+        {
+          "tl": "a sopa",
+          "eg": "الشوربة"
+        },
+        {
+          "tl": "o peixe",
+          "eg": "السمك"
+        }
+      ],
+      "tasks": [
+        {
+          "eg": "إنت في مطعم وعايز شوربة. اطلب.",
+          "accepted_tl": [
+            "Queria a sopa.",
+            "Queria a sopa, por favor."
+          ],
+          "item_indexes": [
+            0,
+            1
+          ]
+        },
+        {
+          "eg": "عايز سمك. اطلب.",
+          "accepted_tl": [
+            "Queria o peixe.",
+            "Queria o peixe, por favor."
+          ],
+          "item_indexes": [
+            0,
+            2
+          ]
+        },
+        {
+          "eg": "عايز شوربة وسمك. اطلبهم.",
+          "accepted_tl": [
+            "Queria a sopa e o peixe.",
+            "Queria a sopa e o peixe, por favor."
+          ],
+          "item_indexes": [
+            0,
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "topic_eg": "طلب الأكل",
+      "title_eg": "الحساب وعيش كمان",
+      "items": [
+        {
+          "tl": "a conta",
+          "eg": "الحساب"
+        },
+        {
+          "tl": "está bom",
+          "eg": "حلو"
+        },
+        {
+          "tl": "mais pão",
+          "eg": "عيش كمان"
+        }
+      ],
+      "tasks": [
+        {
+          "eg": "خلّصت وعايز الحساب. اطلبه.",
+          "accepted_tl": [
+            "A conta, por favor.",
+            "Queria a conta.",
+            "A conta."
+          ],
+          "item_indexes": [
+            0
+          ]
+        },
+        {
+          "eg": "الأكل عجبك. قول للجرسون إنه حلو.",
+          "accepted_tl": [
+            "Está bom.",
+            "Está muito bom."
+          ],
+          "item_indexes": [
+            1
+          ]
+        },
+        {
+          "eg": "عايز عيش كمان. اطلب.",
+          "accepted_tl": [
+            "Mais pão, por favor.",
+            "Queria mais pão.",
+            "Mais pão."
+          ],
+          "item_indexes": [
+            2
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,7 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import LibrarySubNav from '@/components/v2/admin/LibrarySubNav';
+import {
+  arDigits,
+  LibraryErrorCard,
+} from '@/components/v2/admin/libraryAdminUi';
 
 type Voice = {
   key: string;
@@ -14,6 +19,7 @@ type Voice = {
   similarity?: unknown;
   style?: unknown;
   approved: boolean;
+  used_in?: number;
 };
 
 type Settings = {
@@ -25,11 +31,44 @@ type Settings = {
   api_key_status?: 'set' | 'missing';
 };
 
+const GROUPS: { id: string; label: string; match: (v: Voice) => boolean }[] = [
+  {
+    id: 'learner',
+    label: 'الطالب',
+    match: (v) => v.key === 'yassin' || v.key === 'learner_f' || v.kind === 'learner_f',
+  },
+  {
+    id: 'hosts',
+    label: 'المذيعين والمدرّسة',
+    match: (v) => ['ines', 'nour', 'duarte', 'teresa'].includes(v.key),
+  },
+  {
+    id: 'narrator',
+    label: 'الراوي',
+    match: (v) => v.key === 'narrator' || v.kind === 'narrator',
+  },
+  {
+    id: 'pool',
+    label: 'الـ pool',
+    match: (v) => v.kind === 'pool',
+  },
+  {
+    id: 'cast',
+    label: 'الشخصيات',
+    match: (v) =>
+      v.kind === 'cast' &&
+      !['yassin', 'learner_f', 'ines', 'nour', 'duarte', 'teresa', 'narrator'].includes(
+        v.key,
+      ),
+  },
+];
+
 export default function LibraryVoicesPage() {
   const [voices, setVoices] = useState<Voice[]>([]);
   const [settings, setSettings] = useState<Settings>({});
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [filter, setFilter] = useState<'all' | 'missing'>('all');
 
   const load = useCallback(async () => {
     const res = await fetch('/api/v2/admin/library/voices/manage');
@@ -43,6 +82,7 @@ export default function LibraryVoicesPage() {
     };
     setVoices(json.voices);
     setSettings(json.settings ?? {});
+    setError(null);
   }, []);
 
   useEffect(() => {
@@ -64,98 +104,215 @@ export default function LibraryVoicesPage() {
     await load();
   }
 
+  const visible = useMemo(
+    () =>
+      filter === 'missing'
+        ? voices.filter((v) => v.status === 'missing')
+        : voices,
+    [voices, filter],
+  );
+
+  const grouped = useMemo(() => {
+    const used = new Set<string>();
+    return GROUPS.map((g) => {
+      const rows = visible.filter((v) => {
+        if (used.has(v.key)) return false;
+        if (g.match(v)) {
+          used.add(v.key);
+          return true;
+        }
+        return false;
+      });
+      return { ...g, rows };
+    }).filter((g) => g.rows.length > 0);
+  }, [visible]);
+
   const missing = voices.filter((v) => v.status === 'missing').length;
+  const apiOk = settings.api_key_status === 'set';
 
   return (
     <main
       dir="rtl"
-      className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 pb-12 font-[family-name:var(--font-v2-arabic)]"
+      className="flex w-full flex-1 flex-col gap-4 overflow-y-auto pb-12 font-[family-name:var(--font-v2-arabic)]"
     >
-      <p className="text-sm text-v2-ink-muted">
-        <Link href="/v2-admin/library" className="underline">
-          المكتبة
-        </Link>
-        {' · الأصوات'}
+      <LibrarySubNav />
+      <header>
+        <h1 className="font-[family-name:var(--font-v2-display-ar)] text-3xl text-v2-ink">
+          الأصوات
+        </h1>
+      </header>
+
+      <p className="rounded-v2-row border border-v2-line bg-v2-note px-3 py-2 text-sm">
+        الـ IDs بتتقرا من <code dir="ltr">.env.local</code>. بعد أي تعديل اعمل
+        restart.
       </p>
-      <h1 className="text-2xl text-v2-ink">أصوات المكتبة</h1>
-      <p className="text-sm text-v2-ink-muted">
-        الـ voice ids في الـ env بس (<code className="text-xs">LIBRARY_VOICE_*</code>
-        ). الصفحة دي للعرض والحالة — مش للتعديل.
-      </p>
+
       {error ? (
-        <p className="rounded-v2-row border border-v2-attention bg-v2-attention/15 px-3 py-2 text-sm">
-          {error}
-        </p>
+        <LibraryErrorCard message={error} onRetry={() => void load()} />
       ) : null}
       {message ? (
         <p className="text-sm text-v2-success-text">{message}</p>
       ) : null}
 
-      <div className="rounded-v2-card border border-v2-line bg-v2-card p-4 text-sm">
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setFilter('all')}
+          className={`rounded-v2-chip px-3 py-1.5 text-sm ${
+            filter === 'all'
+              ? 'bg-v2-primary-tint text-v2-primary'
+              : 'border border-v2-line'
+          }`}
+        >
+          الكل
+        </button>
+        <button
+          type="button"
+          onClick={() => setFilter('missing')}
+          className={`rounded-v2-chip px-3 py-1.5 text-sm ${
+            filter === 'missing'
+              ? 'bg-v2-primary-tint text-v2-primary'
+              : 'border border-v2-line'
+          }`}
+        >
+          الناقص بس ({arDigits(missing)})
+        </button>
+      </div>
+
+      <div className="rounded-v2-card border border-v2-line bg-v2-card p-4 text-sm space-y-1">
+        <p>
+          model:{' '}
+          <span
+            className={!settings.model ? 'text-v2-attention' : ''}
+            dir="ltr"
+          >
+            {String(settings.model ?? 'ناقص')}
+          </span>
+        </p>
+        <p>
+          output format:{' '}
+          <span
+            className={!settings.output_format ? 'text-v2-attention' : ''}
+            dir="ltr"
+          >
+            {String(settings.output_format ?? 'ناقص')}
+          </span>
+        </p>
+        <p>
+          الحد الشهري:{' '}
+          <span
+            className={!settings.monthly_char_limit ? 'text-v2-attention' : ''}
+            dir="ltr"
+          >
+            {String(settings.monthly_char_limit ?? 'ناقص')}
+          </span>
+        </p>
         <p>
           ELEVENLABS_API_KEY:{' '}
-          <strong>
-            {settings.api_key_status === 'set' ? 'set' : 'missing'}
+          <strong className={apiOk ? 'text-v2-success-text' : 'text-v2-attention'}>
+            {apiOk ? '✓' : 'ناقص'}
           </strong>
         </p>
-        <p>
-          أصوات ناقصة: <strong>{missing}</strong> / {voices.length}
-        </p>
         <p className="text-v2-ink-muted">
-          model: {String(settings.model ?? '—')} · format:{' '}
-          {String(settings.output_format ?? '—')}
+          السرعات:{' '}
+          <span dir="ltr">
+            {Object.entries(settings.speed_by_level ?? {})
+              .map(([k, v]) => `${k}=${v}`)
+              .join(' · ') || '—'}
+          </span>
         </p>
       </div>
 
-      <div className="overflow-x-auto rounded-v2-card border border-v2-line bg-v2-card">
-        <table className="w-full min-w-[640px] text-sm">
-          <thead className="border-b border-v2-line text-v2-ink-muted">
-            <tr>
-              <th className="px-3 py-2 text-start">key</th>
-              <th className="px-3 py-2 text-start">who</th>
-              <th className="px-3 py-2 text-start">gender</th>
-              <th className="px-3 py-2 text-start">env</th>
-              <th className="px-3 py-2 text-start">status</th>
-              <th className="px-3 py-2 text-start">settings</th>
-            </tr>
-          </thead>
-          <tbody>
-            {voices.map((v) => (
-              <tr key={v.key} className="border-b border-v2-line/60">
-                <td className="px-3 py-2 font-[family-name:var(--font-v2-target)]" dir="ltr">
-                  {v.key}
-                </td>
-                <td className="px-3 py-2">{v.who || '—'}</td>
-                <td className="px-3 py-2">{v.gender ?? '—'}</td>
-                <td
-                  className="px-3 py-2 font-[family-name:var(--font-v2-target)] text-xs"
-                  dir="ltr"
-                >
-                  {v.env_key}
-                </td>
-                <td className="px-3 py-2">
-                  <span
-                    className={
-                      v.status === 'set'
-                        ? 'text-v2-success-text'
-                        : 'text-v2-attention'
-                    }
-                  >
-                    {v.status === 'set' ? 'set' : 'missing'}
-                  </span>
-                </td>
-                <td
-                  className="px-3 py-2 font-[family-name:var(--font-v2-target)] text-xs text-v2-ink-muted"
-                  dir="ltr"
-                >
-                  s={String(v.stability ?? '—')} · sim=
-                  {String(v.similarity ?? '—')} · sty={String(v.style ?? '—')}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {grouped.map((g) => (
+        <section key={g.id} className="space-y-2">
+          <h2 className="text-lg font-medium text-v2-ink">{g.label}</h2>
+          <div className="overflow-x-auto rounded-v2-card border border-v2-line bg-v2-card">
+            <table className="w-full min-w-[720px] text-sm">
+              <thead className="border-b border-v2-line text-xs text-v2-ink-muted">
+                <tr>
+                  <th className="px-3 py-2 text-start">key</th>
+                  <th className="px-3 py-2 text-start">مين</th>
+                  <th className="px-3 py-2 text-start">النوع</th>
+                  <th className="px-3 py-2 text-start">env</th>
+                  <th className="px-3 py-2 text-start">الحالة</th>
+                  <th className="px-3 py-2 text-start">مستخدم في</th>
+                  <th className="px-3 py-2 text-start">الإعدادات</th>
+                  <th className="px-3 py-2 text-start">عينة</th>
+                </tr>
+              </thead>
+              <tbody>
+                {g.rows.map((v) => (
+                  <tr key={v.key} className="border-b border-v2-line/60">
+                    <td
+                      className="px-3 py-2 font-[family-name:var(--font-v2-target)]"
+                      dir="ltr"
+                    >
+                      {v.key}
+                    </td>
+                    <td className="px-3 py-2">{v.who || '—'}</td>
+                    <td className="px-3 py-2">{v.kind}</td>
+                    <td className="px-3 py-2">
+                      {v.env_key ? (
+                        <button
+                          type="button"
+                          dir="ltr"
+                          className="font-[family-name:var(--font-v2-target)] text-xs text-v2-primary underline"
+                          onClick={() => void navigator.clipboard?.writeText(v.env_key!)}
+                        >
+                          {v.env_key}
+                        </button>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td className="px-3 py-2">
+                      <span
+                        className={
+                          v.status === 'set'
+                            ? 'text-v2-success-text'
+                            : 'text-v2-attention'
+                        }
+                      >
+                        {v.status === 'set' ? '✓' : 'ناقص'}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2">
+                      <Link
+                        href={`/v2-admin/library?q=${encodeURIComponent(v.key)}`}
+                        className="text-v2-primary underline"
+                      >
+                        {arDigits(v.used_in ?? 0)} حلقة
+                      </Link>
+                    </td>
+                    <td
+                      className="px-3 py-2 font-[family-name:var(--font-v2-target)] text-xs text-v2-ink-muted"
+                      dir="ltr"
+                    >
+                      s={String(v.stability ?? '—')} · sim=
+                      {String(v.similarity ?? '—')} · sty=
+                      {String(v.style ?? '—')}
+                    </td>
+                    <td className="px-3 py-2 text-xs text-v2-ink-muted">
+                      {apiOk ? (
+                        <button
+                          type="button"
+                          disabled
+                          title="قريبًا"
+                          className="underline opacity-50"
+                        >
+                          اسمع العينة
+                        </button>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))}
 
       <label className="block space-y-1 text-sm">
         <span>نص اختبار الصوت (check script)</span>

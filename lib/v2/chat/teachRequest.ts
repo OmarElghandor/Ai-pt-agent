@@ -1,12 +1,113 @@
-/**
- * Detect learner turns that ask for teaching / explanation.
- * Those turns may use V2_CHAT_TEACH_MODEL; others stay on V2_CHAT_MODEL.
- */
-const TEACH_RE =
-  /إزاي|ليه|علّميني|علمني|يعني\s*إيه|عايز(?:ة)?\s*أتعلم|como\s+se\s+diz|como\s+digo|porquê|\bporque\b/i;
+import { normalizeAr } from '@/lib/v2/convo/sideChannel/normalizeAr';
 
-export function isTeachRequest(text: string): boolean {
+const ARABIC_LETTER_RE =
+  /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/g;
+const LATIN_LETTER_RE = /[A-Za-zÀ-ÖØ-öø-ÿ]/g;
+
+const PT_HOWTO_RE = /como\s+se\s+diz|como\s+digo/i;
+/** Why-questions only — never bare «porque» in a statement. */
+const PT_WHY_Q_RE = /porqu[eê]|por\s+que\s+é\s+que/i;
+
+export type TeachTurnInput = {
+  learnerText: string;
+  /** Ignored — sticky `<task>` routing removed (§3.2c). */
+  lastAssistantText?: string | null;
+  /** Ignored — sticky streak removed. */
+  priorTeachStreak?: number;
+  /** Ignored — sticky always off. Kept for call-site compat. */
+  allowSticky?: boolean;
+};
+
+/** Among letters, Arabic count ≥ Latin and Arabic > 0. */
+export function isMostlyArabicScript(text: string): boolean {
   const t = text.trim();
   if (!t) return false;
-  return TEACH_RE.test(t);
+  const ar = (t.match(ARABIC_LETTER_RE) ?? []).length;
+  const la = (t.match(LATIN_LETTER_RE) ?? []).length;
+  return ar > 0 && ar >= la;
+}
+
+/** Portuguese howto / why-question teach requests (not Arabic keywords). */
+export function isPortugueseTeachRequest(text: string): boolean {
+  const t = text.trim();
+  if (!t) return false;
+  if (PT_HOWTO_RE.test(t)) return true;
+  if (t.endsWith('?') && PT_WHY_Q_RE.test(t)) return true;
+  return false;
+}
+
+/**
+ * Mid-lesson / paused: a real request for a *new* topic (not any Arabic chat).
+ * Folded Arabic keywords + PT howto. «ليه à؟» / football chat → false.
+ */
+export function isNewLessonRequest(text: string): boolean {
+  const learner = text.trim();
+  if (!learner) return false;
+  if (isPortugueseTeachRequest(learner)) return true;
+  const folded = normalizeAr(learner);
+  // علّمني / علمني / عايز أتعلم / عايز اتعلم / إزاي أقول / ازاي اقول / ازاي نقول
+  if (
+    /(?:^|\s)(علمني|علميني|عايز\s+اتعلم|عايزة\s+اتعلم|ازاي\s+اقول|ازاي\s+نقول|ازاي\s+يقول)/u.test(
+      folded,
+    )
+  ) {
+    return true;
+  }
+  if (/como\s+(aprendo|estudo)/i.test(learner)) return true;
+  return false;
+}
+
+/**
+ * Free-talk explanation turns (§0): meaning, rule, why, how-to, teach-me.
+ * Not bare mostly-Arabic chat (football, day chat stay on V2_CHAT_MODEL).
+ */
+export function isExplanationTurn(text: string): boolean {
+  const learner = text.trim();
+  if (!learner) return false;
+  if (isPortugueseTeachRequest(learner)) return true;
+  if (isNewLessonRequest(learner)) return true;
+
+  const folded = normalizeAr(learner);
+  // يعني ايه / معناه ايه / ليه / ليه بنقول / امتى استخدم / ازاي / مش عارف اقول
+  if (
+    /يعني\s+ايه|معناه\s+ايه|معني\s+ايه|ليه\b|ليه\s+بنقول|امتى\s*(استخدم|اقول|نستخدم)?|ازاي\b|مش\s+عارف[ةه]?\s+اقول|عايز\s+اقول/u.test(
+      folded,
+    )
+  ) {
+    return true;
+  }
+  // «إمتى tu / você» style (PT pronouns inside Arabic question)
+  if (/امتى/.test(folded) && /tu|voc[eê]|senhor/i.test(learner)) {
+    return true;
+  }
+  // Mixed: Portuguese sentence + Arabic why (e.g. «Vou ao… ليه ao؟»)
+  if (
+    LATIN_LETTER_RE.test(learner) &&
+    /ليه|يعني|ازاي/u.test(folded)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Detect teaching / lesson-start turns.
+ * Free mode should prefer `isExplanationTurn` for the teach SKU.
+ * Custom mode still uses this for broader mostly-Arabic routing when needed.
+ */
+export function isTeachTurn(input: TeachTurnInput): boolean {
+  const learner = input.learnerText.trim();
+  if (!learner) return false;
+
+  const folded = normalizeAr(learner);
+  if (isMostlyArabicScript(learner) || isMostlyArabicScript(folded)) {
+    return true;
+  }
+  if (isPortugueseTeachRequest(learner)) return true;
+  return false;
+}
+
+/** @deprecated Prefer isTeachTurn — kept for call sites that only have text. */
+export function isTeachRequest(text: string): boolean {
+  return isTeachTurn({ learnerText: text });
 }

@@ -119,11 +119,12 @@ export async function processImageJob(job: JobView): Promise<void> {
     }
     const force = Boolean(input.force);
 
-    // Custom-deck / micro paths: no lesson manifest; use stored spec.
+    // Custom-deck / micro / library paths: no lesson manifest; use stored spec.
     if (
       input.source === 'custom_deck' ||
       input.source === 'micro' ||
-      input.source === 'micro_icon'
+      input.source === 'micro_icon' ||
+      input.source === 'library'
     ) {
       const source = input.source;
       const existing = await getImageByKey(key);
@@ -131,33 +132,55 @@ export async function processImageJob(job: JobView): Promise<void> {
       if (!spec) {
         spec = {
           type: 'object',
-          subject: key.replace(/^(word\.|icon\.)/, ''),
+          subject: key.replace(/^(word\.|icon\.|library\.)/, ''),
           characters: [],
           must_avoid: ['text', 'letters', 'numbers'],
         };
       }
       spec = { ...spec, characters: [] };
+      const librarySlug =
+        typeof (input as { library_slug?: string }).library_slug === 'string'
+          ? (input as { library_slug?: string }).library_slug
+          : job.lesson_id?.startsWith('library.')
+            ? job.lesson_id.slice('library.'.length)
+            : undefined;
       const usedBy = [
         ...(input.deck_id ? [`deck:${input.deck_id}`] : []),
         ...(source === 'micro' || source === 'micro_icon'
           ? [`micro:${job.lesson_id?.replace(/^micro\./, '') ?? 'series'}`]
           : []),
+        ...(source === 'library' && librarySlug
+          ? [`library:${librarySlug}`]
+          : []),
       ];
-      const ratio: '1:1' | '4:3' =
-        source === 'micro' ? '4:3' : '1:1';
+      const ratio: '1:1' | '4:3' | '16:9' =
+        source === 'micro'
+          ? '4:3'
+          : source === 'library' && input.aspect === '16:9'
+            ? '16:9'
+            : '1:1';
       const quality =
         input.quality ??
         (source === 'micro'
           ? 'medium'
           : qualityForImageType(spec.type));
+      const inputOverride =
+        typeof (input as { prompt_override?: string }).prompt_override ===
+        'string'
+          ? (input as { prompt_override?: string }).prompt_override!.trim()
+          : '';
+      const scenePrompt =
+        existing?.prompt_override?.trim() || inputOverride || undefined;
       let result = await generateContentImage({
         key,
         spec,
         usedBy,
-        force,
+        force: source === 'library' ? true : force,
         quality,
         model: input.model,
-        ratio,
+        ratio: ratio === '16:9' ? '16:9' : ratio,
+        scenePrompt,
+        promptSource: scenePrompt ? 'override' : undefined,
       });
       if (result.skipped) {
         const resolved = await resolveLockSkip({
@@ -211,6 +234,23 @@ export async function processImageJob(job: JobView): Promise<void> {
           await refreshDeckImagesStatus(input.deck_id);
         } catch {
           // best-effort status refresh
+        }
+      }
+      if (
+        source === 'library' &&
+        librarySlug &&
+        status === 'ready' &&
+        result.doc.url
+      ) {
+        try {
+          const { syncEpisodeImageUrls } = await import(
+            '@/lib/v2/library/images'
+          );
+          await syncEpisodeImageUrls(librarySlug, [
+            { key, url: String(result.doc.url) },
+          ]);
+        } catch {
+          // best-effort denormalize onto episode.images
         }
       }
       await finishJobSuccess({

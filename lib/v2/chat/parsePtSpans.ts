@@ -60,6 +60,39 @@ export function stripPtTags(text: string): string {
   return text.replace(/<\/?pt>/gi, '');
 }
 
+const TASK_RE = /<task>([\s\S]*?)<\/task>/i;
+
+/** Inner text of the first `<task>…</task>`, or null. */
+export function extractTask(text: string): string | null {
+  if (!text) return null;
+  const m = text.match(TASK_RE);
+  if (!m) return null;
+  const inner = (m[1] ?? '').trim();
+  return inner || null;
+}
+
+/** Remove `<task>…</task>` blocks (and leftover empty lines). */
+export function stripTaskTags(text: string): string {
+  if (!text) return text;
+  return text
+    .replace(/<task>[\s\S]*?<\/task>/gi, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+/**
+ * Closing teach turn: no `<task>`, Egyptian close that lists what they can
+ * say / asks what next.
+ */
+export function looksLikeTeachRecap(text: string): boolean {
+  if (extractTask(text)) return false;
+  const body = stripTaskTags(stripPtTags(text));
+  if (!body.trim()) return false;
+  return /عايز\s*(ن|ت)?ت?علم|بقيت\s*تعرف|تقدر\s*تقول|دلوقتي|خلّ?صت|إيه\s*كمان|تحب\s*(ن|ت)?ت?علم|جاهز\s*تقول|عايز\s*تجرب|تحب\s*نكمل|إيه\s*تاني|نسيبها\s*لبكرة/.test(
+    body,
+  );
+}
+
 function classifyLine(spans: ChatSpan[]): ChatLineKind {
   const hasPt = spans.some((s) => s.kind === 'pt' && s.text.trim());
   const hasEg = spans.some((s) => s.kind === 'eg' && s.text.trim());
@@ -267,17 +300,21 @@ export function serializeChatReply(lines: ChatLine[]): string {
 
 /**
  * On non-teach turns, drop Egyptian lines that contain Portuguese
- * (`kind === 'mix'` after parse — covers `<pt>` and untagged Latin).
+ * (`kind === 'mix'` after parse — covers `<pt>` and untagged Latin),
+ * and strip any hallucinated `<task>` blocks.
  * Teach turns pass through unchanged. If nothing would remain, keep original.
  */
 export function filterNonTeachReply(text: string, teach: boolean): string {
-  if (teach || !text.trim()) return text;
-  const lines = parsePtReply(text);
+  if (!text.trim()) return text;
+  if (teach) return text;
+  const withoutTask = stripTaskTags(text);
+  const lines = parsePtReply(withoutTask);
   const kept = lines.filter((line) => line.kind !== 'mix');
-  if (kept.length === 0) return text;
-  if (kept.length === lines.length) {
+  if (kept.length === 0) return withoutTask || text;
+  if (kept.length === lines.length && withoutTask === text) {
     // Nothing dropped — prefer original tagging.
     return text;
   }
+  if (kept.length === lines.length) return withoutTask;
   return serializeChatReply(kept);
 }

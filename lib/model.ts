@@ -160,6 +160,9 @@ export function getExplainModel(override?: string | null): LanguageModel {
 /** Free-chat default for chat / correct / hint / translate (dialogue-6 A/B pick). */
 export const DEFAULT_CHAT_QWEN = 'Qwen/Qwen3-235B-A22B-Instruct-2507';
 
+/** Teaching-request turns — never falls back to the chat model. */
+export const DEFAULT_CHAT_TEACH_QWEN = 'Qwen/Qwen3.8-Max';
+
 /**
  * Free-chat v6 model specs. Default Qwen on DeepInfra (instruct / non-thinking).
  * Never defaults to Qwen2.5-7B. Claude still possible via env (`haiku` / `anthropic:…`).
@@ -229,14 +232,14 @@ export function getV2ChatTranslateModel(
 
 /**
  * Teaching-request turns — `V2_CHAT_TEACH_MODEL`.
- * Falls back to `V2_CHAT_MODEL` / DEFAULT_CHAT_QWEN when unset.
+ * Defaults to DEFAULT_CHAT_TEACH_QWEN when unset. Never falls back to the chat model.
  */
 export function parseV2ChatTeachModelSpec(
   raw?: string | null,
 ): ConvoModelSpec {
   const teach = (raw ?? process.env.V2_CHAT_TEACH_MODEL ?? '').trim();
   if (teach) return parseV2ChatModelSpec(teach, null);
-  return parseV2ChatModelSpec(undefined, process.env.V2_CHAT_MODEL);
+  return parseV2ChatModelSpec(DEFAULT_CHAT_TEACH_QWEN, null);
 }
 
 export function getV2ChatTeachModel(override?: string | null): LanguageModel {

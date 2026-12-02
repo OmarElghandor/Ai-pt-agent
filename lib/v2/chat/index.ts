@@ -11,3 +11,8 @@ export * from './writeMistake';
 export * from './hint';
 export * from './dialectGuard';
 export * from './teachRequest';
+export * from './genderAddress';
+export * from './usageTokens';
+export * from './historyWindow';
+export * from './outputFixes';
+export * from './lesson';

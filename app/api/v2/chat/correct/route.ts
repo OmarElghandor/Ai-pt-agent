@@ -2,7 +2,10 @@ import { NextResponse } from 'next/server';
 import { getV2ChatCorrectModel } from '@/lib/model';
 import { getCurrentV2UserId } from '@/lib/v2/auth/session';
 import { isV2Enabled } from '@/lib/v2/flags';
-import { gradeFreeTextDetailed } from '@/lib/v2/grader';
+import {
+  freeTextSoftDropReason,
+  gradeFreeTextDetailed,
+} from '@/lib/v2/grader';
 import { shouldFireFreeTextCorrection } from '@/lib/v2/convo/correction/shouldFire';
 import { learnerCurrentDay } from '@/lib/v2/progress/learnerDay';
 import {
@@ -59,6 +62,11 @@ export async function POST(req: Request) {
     (fromSession ? extractPtOnly(fromSession) : undefined) ||
     undefined;
 
+  // Lesson turns: match/judge own correction via «قولها تاني» — skip grader.
+  if (session.lesson?.status === 'active') {
+    return NextResponse.json({ correction: null, raw: '', timeouts: 0 });
+  }
+
   try {
     const { correction, raw, timeouts } = await gradeFreeTextDetailed({
       answer: text,
@@ -72,6 +80,20 @@ export async function POST(req: Request) {
       !correction.has_error ||
       (correction.severity !== 'accent' && correction.severity !== 'error')
     ) {
+      const drop = freeTextSoftDropReason(raw, text, {
+        chatLenient: true,
+        character_tl,
+      });
+      if (drop) {
+        console.info(
+          JSON.stringify({
+            tag: 'v2_chat_correct_drop',
+            reason: drop,
+            answer: text.slice(0, 120),
+            raw: raw.slice(0, 400),
+          }),
+        );
+      }
       return NextResponse.json({ correction: null, raw, timeouts });
     }
 

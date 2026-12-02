@@ -6,12 +6,15 @@ import { Icon } from '@/components/v2/Icon';
 
 const STORAGE_KEY = 'v2.talk.lastMode';
 
-export type TalkMode = 'practice' | 'learn';
+export type TalkMode = 'free' | 'custom' | 'roleplay';
 
 function readLastMode(): TalkMode | null {
   try {
     const v = localStorage.getItem(STORAGE_KEY);
-    if (v === 'practice' || v === 'learn') return v;
+    if (v === 'free' || v === 'custom' || v === 'roleplay') return v;
+    // Legacy keys from before §0
+    if (v === 'practice') return 'free';
+    if (v === 'learn') return 'roleplay';
   } catch {
     /* ignore */
   }
@@ -29,21 +32,24 @@ function writeLastMode(mode: TalkMode): void {
 const MODES: Array<{
   id: TalkMode;
   href: string;
-  emoji: string;
   title: string;
   subtitle: string;
 }> = [
   {
-    id: 'practice',
+    id: 'free',
     href: '/talk/chat',
-    emoji: '🗣️',
-    title: 'اتكلّم',
-    subtitle: 'دردشة حرة مع نور',
+    title: 'كلام حر',
+    subtitle: 'دردشة مع نور — اسأل واشرح، من غير درس',
   },
   {
-    id: 'learn',
+    id: 'custom',
+    href: '/talk/custom',
+    title: 'دروس مخصصة',
+    subtitle: 'موضوع من البنك أو اكتب علّمني…',
+  },
+  {
+    id: 'roleplay',
     href: '/roleplay',
-    emoji: '🗺️',
     title: 'رول بلاي',
     subtitle: 'مواقف حقيقية في لشبونة — كافيه، محطة، Finanças',
   },
@@ -71,7 +77,7 @@ export function TalkModeScreen() {
             محادثة
           </h1>
           <p className="font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
-            اتكلّم بحريّة، أو رول بلاي بمهمة
+            كلام حر، دروس مخصصة، أو رول بلاي
           </p>
         </div>
       </header>
@@ -93,9 +99,6 @@ export function TalkModeScreen() {
                 aria-current={selected ? 'true' : undefined}
               >
                 <span className="font-[family-name:var(--font-v2-display-ar)] text-2xl font-bold">
-                  <span aria-hidden className="me-2">
-                    {mode.emoji}
-                  </span>
                   {mode.title}
                 </span>
                 <span

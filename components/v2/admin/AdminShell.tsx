@@ -60,13 +60,13 @@ const RAIL: NavItem[] = [
     href: '/v2-admin/cost',
     label: 'التكلفة',
     short: 'ت',
-    match: (p) => p.startsWith('/v2-admin/cost') || p.startsWith('/v2-admin/library/cost'),
+    match: (p) => p.startsWith('/v2-admin/cost'),
   },
   {
     href: '/v2-admin/library',
     label: 'المكتبة',
     short: 'م',
-    match: (p) => p.startsWith('/v2-admin/library') && !p.startsWith('/v2-admin/library/cost'),
+    match: (p) => p.startsWith('/v2-admin/library'),
   },
   {
     href: '/v2-admin/micro',

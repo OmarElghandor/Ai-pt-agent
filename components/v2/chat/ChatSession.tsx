@@ -6,22 +6,35 @@ import {
   createIncrementalPtParser,
   extractPtOnly,
   parsePtReply,
+  stripTaskTags,
   type ChatLine,
 } from '@/lib/v2/chat/parsePtSpans';
 import type { ChatMessage, ChatTurnMetrics } from '@/lib/v2/chat/types';
-import { ChatBubble } from './ChatBubble';
+import {
+  ChatBubble,
+  type ChatBlockCompleteData,
+  type ChatLeaveChipData,
+  type ChatRepeatCardData,
+} from './ChatBubble';
 import {
   ChatCorrectionCard,
   type ChatCorrectionData,
 } from './ChatCorrectionCard';
 import { ChatVoiceBar } from './ChatVoiceBar';
 
-const STARTERS = [
-  'علّميني الاتجاهات',
+/** Free talk only — no lesson prompts (§0). */
+const FREE_STARTERS = [
   'يلا ندردش عن يومي',
-  'إزاي أطلب في كافيه؟',
   'Olá, tudo bem?',
+  'إيه أخبارك؟',
 ];
+
+const DEV_PANEL_KEY = 'v2-chat-dev-panel';
+
+function envDevPanelOn(): boolean {
+  const raw = process.env.NEXT_PUBLIC_V2_CHAT_DEV_PANEL?.trim().toLowerCase();
+  return raw === 'true' || raw === '1' || raw === 'yes';
+}
 
 type UiMessage =
   | {
@@ -34,9 +47,43 @@ type UiMessage =
       id: string;
       kind: 'assistant';
       lines: ChatLine[];
+      task?: string | null;
+      repeat?: ChatRepeatCardData | null;
+      leaveChips?: ChatLeaveChipData[] | null;
+      blockComplete?: ChatBlockCompleteData | null;
       streaming?: boolean;
       autoPlay?: boolean;
+      /** Card revealed (paced) — gates mic focus. */
+      cardReady?: boolean;
     };
+
+function assistantFromRaw(
+  id: string,
+  raw: string,
+  opts?: {
+    streaming?: boolean;
+    autoPlay?: boolean;
+    task?: string | null;
+    repeat?: ChatRepeatCardData | null;
+    leaveChips?: ChatLeaveChipData[] | null;
+    blockComplete?: ChatBlockCompleteData | null;
+  },
+): Extract<UiMessage, { kind: 'assistant' }> {
+  const body = stripTaskTags(raw);
+  return {
+    id,
+    kind: 'assistant',
+    lines: body.trim() ? parsePtReply(body) : [],
+    // Task / repeat only from code lesson metrics — never extractTask(raw).
+    task: opts?.task ?? null,
+    repeat: opts?.repeat ?? null,
+    leaveChips: opts?.leaveChips ?? null,
+    blockComplete: opts?.blockComplete ?? null,
+    streaming: opts?.streaming,
+    autoPlay: opts?.autoPlay,
+    cardReady: false,
+  };
+}
 
 type HintState = {
   tl: string;
@@ -63,76 +110,186 @@ function parseSseChunk(
   return { events, rest };
 }
 
-export function ChatSession() {
+type ChatModeProp = 'free' | 'custom';
+
+type StartResult = {
+  session_id?: string;
+  messages?: ChatMessage[];
+  lesson?: { status?: string; plan?: { topic_eg?: string } } | null;
+  error?: string;
+  ok?: boolean;
+  status?: number;
+};
+
+/** Shared across Strict Mode remounts so boot only hits /start once (per mode). */
+const bootStartPromises = new Map<string, Promise<StartResult>>();
+
+function fetchChatStart(opts: {
+  mode: ChatModeProp;
+  fresh?: boolean;
+  bankTopicId?: string | null;
+}) {
+  const key = `${opts.mode}:${opts.bankTopicId ?? ''}`;
+  if (!opts.fresh && !opts.bankTopicId && bootStartPromises.has(key)) {
+    return bootStartPromises.get(key)!;
+  }
+  const body: Record<string, unknown> = { mode: opts.mode };
+  if (opts.fresh || opts.bankTopicId) body.fresh = true;
+  if (opts.bankTopicId) body.bank_topic_id = opts.bankTopicId;
+  const p = fetch('/api/v2/chat/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  }).then(async (res) => {
+    const data = (await res.json()) as StartResult;
+    return { ...data, ok: res.ok, status: res.status };
+  });
+  if (!opts.fresh && !opts.bankTopicId) bootStartPromises.set(key, p);
+  return p;
+}
+
+export type ChatSessionProps = {
+  mode?: ChatModeProp;
+  /** Custom: start a bank topic immediately. */
+  bankTopicId?: string | null;
+  /** Custom: first learner line for live planner («علّمني…»). */
+  initialTeachText?: string | null;
+  backHref?: string;
+};
+
+export function ChatSession({
+  mode = 'free',
+  bankTopicId = null,
+  initialTeachText = null,
+  backHref = '/talk',
+}: ChatSessionProps) {
+  const customMode = mode === 'custom';
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [busy, setBusy] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [devPanel, setDevPanel] = useState(false);
   const [bootError, setBootError] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<ChatTurnMetrics | null>(null);
   const [translations, setTranslations] = useState<Record<string, string>>({});
   const [hint, setHint] = useState<HintState>(null);
   const [hintBusy, setHintBusy] = useState(false);
   const [fillText, setFillText] = useState<string | null>(null);
+  const [statusNote, setStatusNote] = useState<string | null>(null);
+  const [lessonActive, setLessonActive] = useState(false);
+  const [lessonPaused, setLessonPaused] = useState(false);
+  /** Bumps to flush paced reveal (tap / type). */
+  const [flushSignal, setFlushSignal] = useState(0);
+  const flushReveal = useCallback(() => {
+    setFlushSignal((n) => n + 1);
+  }, []);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const starting = useRef(false);
+  const bootstrapped = useRef(false);
+  const [pendingBootstrap, setPendingBootstrap] = useState<
+    'open_lesson' | 'teach' | null
+  >(null);
+
+  useEffect(() => {
+    try {
+      setDevPanel(
+        envDevPanelOn() || localStorage.getItem(DEV_PANEL_KEY) === '1',
+      );
+    } catch {
+      setDevPanel(envDevPanelOn());
+    }
+  }, []);
+
+  const toggleDevPanel = useCallback(() => {
+    setDevPanel((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(DEV_PANEL_KEY, next ? '1' : '0');
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+    setMenuOpen(false);
+  }, []);
 
   const scrollDown = useCallback(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, []);
 
-  const loadSession = useCallback(async (fresh = false) => {
-    setBootError(null);
-    setBusy(true);
-    try {
-      const res = await fetch('/api/v2/chat/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(fresh ? { fresh: true } : {}),
-      });
-      const data = (await res.json()) as {
-        session_id?: string;
-        messages?: ChatMessage[];
-        error?: string;
-      };
-      if (!res.ok || !data.session_id) {
-        setBootError(data.error || 'مقدرناش نفتح المحادثة');
-        return;
+  const loadSession = useCallback(
+    async (fresh = false) => {
+      setBootError(null);
+      setBusy(true);
+      try {
+        if (fresh) bootStartPromises.clear();
+        const data = await fetchChatStart({
+          mode,
+          fresh: fresh || Boolean(bankTopicId) || Boolean(initialTeachText),
+          bankTopicId: bankTopicId || null,
+        });
+        if (!data.ok || !data.session_id) {
+          setBootError(data.error || 'مقدرناش نفتح المحادثة');
+          return null;
+        }
+        setSessionId(data.session_id);
+        const ui: UiMessage[] = (data.messages ?? []).map((m, i) =>
+          m.role === 'user'
+            ? { id: `h-u-${i}`, kind: 'user', text: m.text }
+            : assistantFromRaw(`h-a-${i}`, m.text, { autoPlay: false }),
+        );
+        setMessages(ui);
+        setHint(null);
+        setMetrics(null);
+        setStatusNote(null);
+        setLessonActive(
+          customMode && data.lesson?.status === 'active',
+        );
+        setLessonPaused(
+          customMode && data.lesson?.status === 'paused',
+        );
+        return data;
+      } catch {
+        setBootError('مقدرناش نفتح المحادثة');
+        return null;
+      } finally {
+        setBusy(false);
       }
-      setSessionId(data.session_id);
-      const ui: UiMessage[] = (data.messages ?? []).map((m, i) =>
-        m.role === 'user'
-          ? { id: `h-u-${i}`, kind: 'user', text: m.text }
-          : {
-              id: `h-a-${i}`,
-              kind: 'assistant',
-              lines: parsePtReply(m.text),
-              autoPlay: false,
-            },
-      );
-      setMessages(ui);
-      setHint(null);
-      setMetrics(null);
-    } catch {
-      setBootError('مقدرناش نفتح المحادثة');
-    } finally {
-      setBusy(false);
-    }
-  }, []);
+    },
+    [mode, bankTopicId, initialTeachText, customMode],
+  );
 
   useEffect(() => {
     if (starting.current) return;
     starting.current = true;
-    void loadSession(false);
-  }, [loadSession]);
+    void (async () => {
+      const data = await loadSession(false);
+      if (!data?.session_id || bootstrapped.current) return;
+      bootstrapped.current = true;
+      if (customMode && bankTopicId && data.lesson?.status === 'active') {
+        setPendingBootstrap('open_lesson');
+      } else if (customMode && initialTeachText?.trim()) {
+        setPendingBootstrap('teach');
+      }
+    })();
+  }, [loadSession, customMode, bankTopicId, initialTeachText]);
 
   useEffect(() => {
     scrollDown();
   }, [messages, scrollDown]);
 
-  async function send(text: string) {
-    if (!sessionId || busy || !text.trim()) return;
-    const userText = text.trim();
+  async function send(
+    text: string,
+    opts?: {
+      quit_lesson?: boolean;
+      continue_lesson?: boolean;
+      pause_lesson?: boolean;
+      resume_lesson?: boolean;
+      open_lesson?: boolean;
+    },
+  ) {
+    if (!sessionId || busy || (!text.trim() && !opts?.open_lesson)) return;
+    const userText = text.trim() || (opts?.open_lesson ? 'يلا نبدأ' : '');
     const userId = `u-${Date.now()}`;
     const asstId = `a-${Date.now()}`;
     setMessages((prev) => [
@@ -148,51 +305,66 @@ export function ChatSession() {
     ]);
     setBusy(true);
     setHint(null);
+    setStatusNote(null);
 
     const splitter = createIncrementalPtParser();
     let raw = '';
 
-    // Correction runs in parallel and never delays the reply.
-    const lastAsst = [...messages]
-      .reverse()
-      .find((m) => m.kind === 'assistant');
-    const character_tl =
-      lastAsst && lastAsst.kind === 'assistant'
-        ? lastAsst.lines
-            .flatMap((l) => l.spans.filter((s) => s.kind === 'pt').map((s) => s.text))
-            .join(' ')
-            .trim() || extractPtOnly(lastAsst.lines.map((l) => l.text).join('\n'))
-        : undefined;
-    void fetch('/api/v2/chat/correct', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        session_id: sessionId,
-        text: userText,
-        character_tl,
-      }),
-    })
-      .then(async (r) => {
-        if (!r.ok) return;
-        const data = (await r.json()) as {
-          correction?: ChatCorrectionData | null;
-        };
-        if (!data.correction) return;
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === userId && m.kind === 'user'
-              ? { ...m, correction: data.correction }
-              : m,
-          ),
-        );
+    // Background grader skipped on active lesson turns — repeat card is the correction.
+    // While paused, free-chat correction still runs. Free mode always grades.
+    if (!opts?.quit_lesson && !opts?.open_lesson && !lessonActive) {
+      const lastAsst = [...messages]
+        .reverse()
+        .find((m) => m.kind === 'assistant');
+      const character_tl =
+        lastAsst && lastAsst.kind === 'assistant'
+          ? lastAsst.lines
+              .flatMap((l) =>
+                l.spans.filter((s) => s.kind === 'pt').map((s) => s.text),
+              )
+              .join(' ')
+              .trim() ||
+            extractPtOnly(lastAsst.lines.map((l) => l.text).join('\n'))
+          : undefined;
+      void fetch('/api/v2/chat/correct', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          session_id: sessionId,
+          text: userText,
+          character_tl,
+        }),
       })
-      .catch(() => undefined);
+        .then(async (r) => {
+          if (!r.ok) return;
+          const data = (await r.json()) as {
+            correction?: ChatCorrectionData | null;
+          };
+          if (!data.correction) return;
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === userId && m.kind === 'user'
+                ? { ...m, correction: data.correction }
+                : m,
+            ),
+          );
+        })
+        .catch(() => undefined);
+    }
 
     try {
       const res = await fetch('/api/v2/chat/turn', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: sessionId, text: userText }),
+        body: JSON.stringify({
+          session_id: sessionId,
+          text: userText,
+          ...(opts?.quit_lesson ? { quit_lesson: true } : {}),
+          ...(opts?.continue_lesson ? { continue_lesson: true } : {}),
+          ...(opts?.pause_lesson ? { pause_lesson: true } : {}),
+          ...(opts?.resume_lesson ? { resume_lesson: true } : {}),
+          ...(opts?.open_lesson ? { open_lesson: true } : {}),
+        }),
       });
       if (res.status === 429) {
         setMessages((prev) =>
@@ -222,7 +394,10 @@ export function ChatSession() {
             metrics?: ChatTurnMetrics;
             message?: string;
           };
-          if (e.type === 'delta' && e.text) {
+          if (e.type === 'status' && e.message) {
+            setStatusNote(e.message);
+          } else if (e.type === 'delta' && e.text) {
+            setStatusNote(null);
             raw += e.text;
             const finished = splitter.push(e.text);
             if (finished.length) {
@@ -240,22 +415,54 @@ export function ChatSession() {
               );
             }
           } else if (e.type === 'done') {
-            const tail = splitter.flush();
-            const finalLines =
-              e.reply != null ? parsePtReply(e.reply) : undefined;
-            setMessages((prev) =>
-              prev.map((m) =>
-                m.id === asstId && m.kind === 'assistant'
+            setStatusNote(null);
+            splitter.flush();
+            if (e.reply != null) {
+              const lessonTask = e.metrics?.lesson?.task_eg ?? null;
+              const repeat = e.metrics?.lesson?.repeat ?? null;
+              const leaveChips = e.metrics?.lesson?.chips ?? null;
+              const blockComplete = e.metrics?.lesson?.block_complete ?? null;
+              const final = assistantFromRaw(asstId, e.reply, {
+                streaming: false,
+                autoPlay: true,
+                task: lessonTask,
+                repeat: repeat
                   ? {
-                      ...m,
-                      lines: finalLines ?? [...m.lines, ...tail],
-                      streaming: false,
-                      autoPlay: true,
+                      target_tl: repeat.target_tl,
+                      changes: repeat.changes,
+                      attempts: repeat.attempts,
                     }
-                  : m,
-              ),
-            );
-            if (e.metrics) setMetrics(e.metrics);
+                  : null,
+                leaveChips: leaveChips?.length ? leaveChips : null,
+                blockComplete,
+              });
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === asstId && m.kind === 'assistant' ? final : m,
+                ),
+              );
+            } else {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === asstId && m.kind === 'assistant'
+                    ? { ...m, streaming: false, autoPlay: true }
+                    : m,
+                ),
+              );
+            }
+            if (e.metrics) {
+              setMetrics(e.metrics);
+              if (customMode) {
+                setLessonActive(e.metrics.lesson?.status === 'active');
+                setLessonPaused(
+                  e.metrics.lesson_paused === true ||
+                    e.metrics.lesson?.status === 'paused',
+                );
+              } else {
+                setLessonActive(false);
+                setLessonPaused(false);
+              }
+            }
           } else if (e.type === 'error') {
             throw new Error(e.message || 'turn error');
           }
@@ -288,13 +495,25 @@ export function ChatSession() {
     }
   }
 
-  async function onTapTranslate(tl: string) {
+  useEffect(() => {
+    if (!pendingBootstrap || !sessionId || busy) return;
+    const kind = pendingBootstrap;
+    setPendingBootstrap(null);
+    if (kind === 'open_lesson') {
+      void send('يلا نبدأ', { open_lesson: true });
+    } else if (kind === 'teach' && initialTeachText?.trim()) {
+      void send(initialTeachText.trim());
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- bootstrap once after start
+  }, [pendingBootstrap, sessionId, busy]);
+
+  async function onTapTranslate(tl: string, context?: string) {
     if (translations[tl]) return;
     try {
       const res = await fetch('/api/v2/chat/translate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: tl }),
+        body: JSON.stringify({ text: tl, context: context || tl }),
       });
       if (!res.ok) return;
       const data = (await res.json()) as { ar?: string };
@@ -331,12 +550,23 @@ export function ChatSession() {
   }
 
   const empty = messages.length === 0 && !busy;
+  const openTask = [...messages]
+    .reverse()
+    .find((m): m is Extract<UiMessage, { kind: 'assistant' }> =>
+      m.kind === 'assistant' &&
+      Boolean(m.task || m.repeat) &&
+      !m.streaming &&
+      Boolean(m.cardReady),
+    );
+  const taskFocusKey = openTask
+    ? `${openTask.id}:${(openTask.task || openTask.repeat?.target_tl || '').slice(0, 40)}`
+    : null;
 
   return (
-    <div className="mx-auto flex h-[100dvh] max-w-[390px] flex-col bg-[var(--ft-canvas,#f7faf8)]">
+    <div className="mx-auto flex h-[100dvh] w-full max-w-[390px] flex-col bg-[var(--ft-canvas,#f7faf8)]">
       <header className="relative flex items-center gap-2 border-b border-[var(--ft-border)] bg-white px-3 py-2">
         <Link
-          href="/talk"
+          href={backHref}
           className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--ft-ink)]"
           aria-label="رجوع"
         >
@@ -370,6 +600,13 @@ export function ChatSession() {
             >
               محادثة جديدة
             </button>
+            <button
+              type="button"
+              onClick={toggleDevPanel}
+              className="block w-full rounded-xl px-3 py-2 text-start font-[family-name:var(--font-ft-ar)] text-[14px] hover:bg-[var(--ft-mist)]"
+            >
+              {devPanel ? 'إخفاء لوحة التطوير' : 'لوحة التطوير'}
+            </button>
           </div>
         ) : null}
       </header>
@@ -383,17 +620,97 @@ export function ChatSession() {
         </p>
       ) : null}
 
-      {metrics && process.env.NODE_ENV !== 'production' ? (
-        <p className="px-3 pt-1 font-mono text-[10px] text-[var(--ft-text-secondary)]">
-          ttft {metrics.ttft_ms}ms · in {metrics.input_tokens} · out{' '}
-          {metrics.output_tokens} · {metrics.model}
+      {metrics && devPanel ? (
+        <div className="px-3 pt-1 font-mono text-[10px] leading-snug text-[var(--ft-text-secondary)]">
+          <p>
+            mode: {mode} · teach: {metrics.teach ? 'yes' : 'no'}
+            {metrics.explanation ? ' · explain' : ''} · task:{' '}
+            {metrics.task ? 'yes' : 'no'} · {metrics.model}
+            <br />
+            ttft {metrics.ttft_ms}ms · in {metrics.input_tokens}
+            {metrics.cached_input_tokens != null
+              ? ` · cached ${metrics.cached_input_tokens}`
+              : ''}
+            {metrics.uncached_input_tokens != null
+              ? ` · uncached ${metrics.uncached_input_tokens}`
+              : ''}{' '}
+            · out {metrics.output_tokens}
+            {metrics.learner_line ? (
+              <>
+                <br />
+                {metrics.learner_line}
+              </>
+            ) : null}
+          </p>
+          {metrics.teach_model_mismatch ? (
+            <p className="mt-0.5 font-semibold text-red-600">
+              Teach turn on {metrics.model}; expected{' '}
+              {metrics.expected_teach_model}
+            </p>
+          ) : null}
+          {metrics.lesson ? (
+            <p className="mt-0.5">
+              lesson: {metrics.lesson.topic_eg} · {metrics.lesson.step} · task{' '}
+              {metrics.lesson.task_index >= 0
+                ? metrics.lesson.task_index + 1
+                : '—'}{' '}
+              · attempts {metrics.lesson.attempts}
+              {metrics.lesson.block_index != null
+                ? ` · block ${metrics.lesson.block_index + 1}`
+                : ''}
+              {metrics.lesson.verdict
+                ? ` · ${metrics.lesson.verdict}/${metrics.lesson.verdict_source ?? '?'}`
+                : ''}
+              {metrics.planner_ms != null
+                ? ` · planner ${metrics.planner_ms}ms`
+                : ''}
+            </p>
+          ) : null}
+          {metrics.lesson?.trailer ? (
+            <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words text-[10px] text-[var(--ft-text-secondary)]">
+              trailer:{'\n'}
+              {metrics.lesson.trailer}
+            </pre>
+          ) : null}
+        </div>
+      ) : null}
+
+      {statusNote ? (
+        <p
+          dir="rtl"
+          className="mx-3 mt-1 font-[family-name:var(--font-ft-ar)] text-[12px] text-[var(--ft-text-secondary)]"
+        >
+          {statusNote}
         </p>
       ) : null}
 
+      {customMode && (lessonActive || lessonPaused) && !busy ? (
+        <div className="mx-3 mt-1 flex flex-wrap gap-2" dir="rtl">
+          {lessonActive ? (
+            <button
+              type="button"
+              className="rounded-full border border-[var(--ft-border)] bg-white px-3 py-1.5 font-[family-name:var(--font-ft-ar)] text-[13px] shadow-sm"
+              onClick={() => void send('خلّصنا الدرس', { quit_lesson: true })}
+            >
+              خلّصنا الدرس
+            </button>
+          ) : null}
+          {lessonPaused ? (
+            <button
+              type="button"
+              className="rounded-full border border-[var(--ft-sage)]/40 bg-white px-3 py-1.5 font-[family-name:var(--font-ft-ar)] text-[13px] shadow-sm"
+              onClick={() => void send('كمّل الدرس', { resume_lesson: true })}
+            >
+              كمّل الدرس
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-3 py-3">
-        {empty ? (
+        {!customMode && empty ? (
           <div className="mt-6 flex flex-wrap justify-center gap-2">
-            {STARTERS.map((s) => (
+            {FREE_STARTERS.map((s) => (
               <button
                 key={s}
                 type="button"
@@ -410,7 +727,7 @@ export function ChatSession() {
         {messages.map((m) =>
           m.kind === 'user' ? (
             <div key={m.id} className="flex flex-col items-end gap-0 self-end">
-              <div className="max-w-[85%] rounded-[20px] rounded-se-md bg-[var(--ft-sage)] px-3.5 py-2.5 text-[var(--ft-on-sage,#fff)]">
+              <div className="w-[85%] rounded-[20px] rounded-se-md bg-[var(--ft-sage)] px-3.5 py-2.5 text-[var(--ft-on-sage,#fff)]">
                 <p dir="auto" className="text-[15px] leading-snug">
                   {m.text}
                 </p>
@@ -422,9 +739,34 @@ export function ChatSession() {
           ) : (
             <ChatBubble
               key={m.id}
+              leaveChips={customMode ? m.leaveChips : null}
+              onLeaveChip={
+                customMode
+                  ? (id) => {
+                      if (id === 'continue_lesson') {
+                        void send('نكمل الدرس', { continue_lesson: true });
+                      } else if (id === 'pause_lesson') {
+                        void send('ندردش عادي', { pause_lesson: true });
+                      }
+                    }
+                  : undefined
+              }
               lines={m.lines}
               streaming={m.streaming}
               autoPlay={m.autoPlay}
+              task={customMode ? m.task : null}
+              repeat={customMode ? m.repeat : null}
+              blockComplete={customMode ? m.blockComplete : null}
+              flushSignal={flushSignal}
+              onCardReady={() => {
+                setMessages((prev) =>
+                  prev.map((x) =>
+                    x.id === m.id && x.kind === 'assistant'
+                      ? { ...x, cardReady: true }
+                      : x,
+                  ),
+                );
+              }}
               onTapTranslate={onTapTranslate}
               translations={translations}
             />
@@ -483,6 +825,8 @@ export function ChatSession() {
         hintBusy={hintBusy}
         fillText={fillText}
         onFillConsumed={() => setFillText(null)}
+        taskFocusKey={taskFocusKey}
+        onRevealFlush={flushReveal}
       />
     </div>
   );

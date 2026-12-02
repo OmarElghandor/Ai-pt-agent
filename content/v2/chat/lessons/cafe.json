@@ -1,0 +1,122 @@
+{
+  "id": "cafe",
+  "topic_eg": "في الكافيه",
+  "keywords": [
+    "كافيه",
+    "قهوة",
+    "cafe",
+    "café",
+    "قهوه",
+    "كوفي",
+    "مياه",
+    "شاي"
+  ],
+  "blocks": [
+    {
+      "topic_eg": "في الكافيه",
+      "title_eg": "قهوة وشاي ولو سمحت",
+      "items": [
+        {
+          "tl": "um café",
+          "eg": "قهوة (إسبريسو صغير)"
+        },
+        {
+          "tl": "um chá",
+          "eg": "شاي"
+        },
+        {
+          "tl": "por favor",
+          "eg": "من فضلك"
+        }
+      ],
+      "tasks": [
+        {
+          "eg": "إنت في كافيه وعايز قهوة. اطلب قهوة من فضلك.",
+          "accepted_tl": [
+            "Um café, por favor.",
+            "Café, por favor."
+          ],
+          "item_indexes": [
+            0,
+            2
+          ]
+        },
+        {
+          "eg": "عايز شاي. اطلب شاي من فضلك.",
+          "accepted_tl": [
+            "Um chá, por favor.",
+            "Chá, por favor."
+          ],
+          "item_indexes": [
+            1,
+            2
+          ]
+        },
+        {
+          "eg": "عايز قهوة وشاي. اطلبهم من فضلك.",
+          "accepted_tl": [
+            "Um café e um chá, por favor.",
+            "Um café e um chá."
+          ],
+          "item_indexes": [
+            0,
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "topic_eg": "في الكافيه",
+      "title_eg": "مياه ولبن ومن غير سكر",
+      "items": [
+        {
+          "tl": "água",
+          "eg": "مياه"
+        },
+        {
+          "tl": "com leite",
+          "eg": "بلبن"
+        },
+        {
+          "tl": "sem açúcar",
+          "eg": "من غير سكر"
+        }
+      ],
+      "tasks": [
+        {
+          "eg": "عايز مياه. اطلب مياه من فضلك.",
+          "accepted_tl": [
+            "Água, por favor.",
+            "Uma água, por favor."
+          ],
+          "item_indexes": [
+            0
+          ]
+        },
+        {
+          "eg": "عايز قهوة بلبن. قوله كده.",
+          "accepted_tl": [
+            "Um café com leite.",
+            "Café com leite, por favor.",
+            "Um café com leite, por favor."
+          ],
+          "item_indexes": [
+            1
+          ]
+        },
+        {
+          "eg": "عايز القهوة من غير سكر. قوله.",
+          "accepted_tl": [
+            "Sem açúcar.",
+            "Um café sem açúcar.",
+            "Um café sem açúcar, por favor."
+          ],
+          "item_indexes": [
+            2
+          ]
+        }
+      ]
+    }
+  ]
+}

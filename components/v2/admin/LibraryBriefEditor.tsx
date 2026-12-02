@@ -14,10 +14,20 @@ import {
   speakerRangeHint,
 } from '@/lib/v2/library/formatBeats';
 import type { LibraryFormat } from '@/lib/v2/library/types';
+import Link from 'next/link';
 import LibraryScriptSection from '@/components/v2/admin/LibraryScriptSection';
 import LibraryTokensSection from '@/components/v2/admin/LibraryTokensSection';
 import LibraryReviewSection from '@/components/v2/admin/LibraryReviewSection';
 import LibraryRemainingStages from '@/components/v2/admin/LibraryRemainingStages';
+import LibraryEpisodeRail, {
+  type EpisodeRailData,
+} from '@/components/v2/admin/LibraryEpisodeRail';
+import {
+  LEVEL_LABEL as LEVEL_LABEL_SHARED,
+  LibraryErrorCard,
+  STATUS_LABEL_AR,
+} from '@/components/v2/admin/libraryAdminUi';
+import { layoutFromFormat } from '@/lib/v2/library/types';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -36,7 +46,7 @@ const STAGES = [
 type Stage = (typeof STAGES)[number];
 
 export const STAGE_LABEL: Record<Stage, string> = {
-  brief: 'الـ brief',
+  brief: 'البريف',
   script: 'السكريبت',
   tokens: 'الكلمات',
   review: 'المراجعة',
@@ -74,7 +84,12 @@ const DIRECTION_LABEL: Record<string, string> = {
 type StageState = { status: string; stale?: boolean; stale_reason?: string };
 type Stages = Record<Stage, StageState>;
 
-type CastRow = { voice_key: string; role_eg: string; learner: boolean };
+type CastRow = {
+  voice_key: string;
+  role_eg: string;
+  learner: boolean;
+  accent?: string;
+};
 type BriefMoment = {
   id: string;
   eg: string;
@@ -124,12 +139,24 @@ type BankMoment = {
   used_in: number;
 };
 
-const LEVEL_LABEL: Record<number, string> = {
-  1: 'سهل جداً',
-  2: 'سهل',
-  3: 'متوسط',
-  4: 'أصعب شوية',
-  5: 'صعب',
+const LEVEL_LABEL = LEVEL_LABEL_SHARED;
+
+const ACCENT_OPTIONS = [
+  'var(--color-v2-cast-a)',
+  'var(--color-v2-cast-b)',
+  'var(--color-v2-primary-strong)',
+  'var(--color-v2-attention)',
+] as const;
+
+const LAYOUT_LABEL: Record<string, string> = {
+  stage: 'مسرح',
+  transcript: 'نص',
+};
+
+const EPISODE_STATUS_AR: Record<string, string> = {
+  draft: 'مسودة',
+  published: 'منشورة',
+  hidden: 'مخفية',
 };
 
 const GENDER_LABEL: Record<string, string> = { m: 'ذكر', f: 'أنثى' };
@@ -301,6 +328,19 @@ export default function LibraryBriefEditor({ slug }: { slug: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [episodeMeta, setEpisodeMeta] = useState<{
+    status: string;
+    layout: string | null;
+    measured_level: number | null;
+    lineCount: number;
+    duration_sec: number | null;
+    costs: EpisodeRailData['costs'];
+    warnings: EpisodeRailData['warnings'];
+    audit: EpisodeRailData['audit'];
+    cast: EpisodeRailData['cast'];
+    voices_missing: string[];
+  } | null>(null);
+  const [publishMissing, setPublishMissing] = useState<string[]>([]);
 
   const applyPayload = useCallback((data: BriefPayload) => {
     setPayload(data);
@@ -318,8 +358,59 @@ export default function LibraryBriefEditor({ slug }: { slug: string }) {
     applyPayload((await res.json()) as BriefPayload);
   }, [slug, applyPayload]);
 
+  const refreshEpisode = useCallback(async () => {
+    const [epRes, pubRes] = await Promise.all([
+      fetch(`/api/v2/admin/library/episodes/${slug}`),
+      fetch(`/api/v2/admin/library/episodes/${slug}/publish`),
+    ]);
+    if (epRes.ok) {
+      const json = (await epRes.json()) as {
+        episode?: {
+          status?: string;
+          layout?: string | null;
+          measured_level?: number | null;
+          lines?: unknown[];
+          duration_sec?: number | null;
+          costs?: EpisodeRailData['costs'];
+          warnings?: EpisodeRailData['warnings'];
+          audit?: EpisodeRailData['audit'];
+          cast?: EpisodeRailData['cast'];
+        } | null;
+      };
+      const ep = json.episode;
+      if (ep) {
+        setEpisodeMeta({
+          status: ep.status ?? 'draft',
+          layout: ep.layout ?? null,
+          measured_level: ep.measured_level ?? null,
+          lineCount: Array.isArray(ep.lines) ? ep.lines.length : 0,
+          duration_sec: ep.duration_sec ?? null,
+          costs: ep.costs ?? {},
+          warnings: Array.isArray(ep.warnings) ? ep.warnings : [],
+          audit: Array.isArray(ep.audit) ? ep.audit : [],
+          cast: Array.isArray(ep.cast) ? ep.cast : [],
+          voices_missing: [],
+        });
+      }
+    }
+    if (pubRes.ok) {
+      const json = (await pubRes.json()) as {
+        ok?: boolean;
+        items?: { ok: boolean; label?: string; id?: string }[];
+      };
+      if (Array.isArray(json.items)) {
+        setPublishMissing(
+          json.items.filter((c) => !c.ok).map((c) => c.label ?? c.id ?? ''),
+        );
+      } else {
+        setPublishMissing(json.ok ? [] : ['شروط النشر مش متحققة']);
+      }
+    }
+  }, [slug]);
+
   useEffect(() => {
     void refreshBrief();
+    void refreshEpisode();
     void (async () => {
       const res = await fetch('/api/v2/admin/library/moments?archived=1');
       if (res.ok) setBank(((await res.json()) as { moments: BankMoment[] }).moments);
@@ -328,7 +419,7 @@ export default function LibraryBriefEditor({ slug }: { slug: string }) {
       const res = await fetch('/api/v2/admin/library/voices');
       if (res.ok) setVoices(((await res.json()) as { voices: Voice[] }).voices);
     })();
-  }, [slug, applyPayload, refreshBrief]);
+  }, [slug, applyPayload, refreshBrief, refreshEpisode]);
 
   const voiceByKey = useMemo(() => new Map(voices.map((v) => [v.key, v])), [voices]);
   const archivedIds = useMemo(
@@ -347,14 +438,15 @@ export default function LibraryBriefEditor({ slug }: { slug: string }) {
   }, []);
 
   if (error && !form) {
-    return (
-      <p className="rounded-v2-row border border-v2-attention bg-v2-attention/15 px-3 py-2 text-sm text-v2-ink">
-        {error}
-      </p>
-    );
+    return <LibraryErrorCard message={error} onRetry={() => void refreshBrief()} />;
   }
   if (!form || !payload) {
-    return <p className="text-sm text-v2-ink-muted">بيحمّل…</p>;
+    return (
+      <div className="space-y-3">
+        <div className="h-10 animate-pulse rounded-v2-row bg-v2-line/50" />
+        <div className="h-40 animate-pulse rounded-v2-card bg-v2-line/40" />
+      </div>
+    );
   }
 
   const stages = payload.stages;
@@ -493,55 +585,171 @@ export default function LibraryBriefEditor({ slug }: { slug: string }) {
     update({ cast: form.cast.map((c, k) => (k === i ? { ...c, ...patch } : c)) });
   }
 
+  const layout =
+    episodeMeta?.layout ??
+    (form.format ? layoutFromFormat(form.format as LibraryFormat) : null);
+  const epStatus = episodeMeta?.status ?? 'draft';
+  const canPublish = publishMissing.length === 0;
+  const titleAr =
+    payload.episode?.title_ar ?? `حلقة ${arNum(form.number)}`;
+  const measured = episodeMeta?.measured_level;
+
+  const railData: EpisodeRailData = {
+    cast: (form.cast.length
+      ? form.cast.map((c) => ({
+          voice_key: c.voice_key,
+          role_eg: c.role_eg,
+          learner: c.learner,
+          accent: c.accent,
+        }))
+      : episodeMeta?.cast) ?? [],
+    voicesMissing: episodeMeta?.voices_missing ?? [],
+    targetLevel: form.target_level,
+    measuredLevel: measured ?? null,
+    lineCount: episodeMeta?.lineCount ?? 0,
+    durationSec: episodeMeta?.duration_sec ?? null,
+    audioChars: null,
+    costs: episodeMeta?.costs ?? {},
+    warnings: episodeMeta?.warnings ?? [],
+    jobs: [],
+    audit: episodeMeta?.audit ?? [],
+    onJumpLine: (line) => {
+      document
+        .getElementById(`script-line-${line}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    },
+  };
+
+  async function publishOrHide(action: 'publish' | 'hide') {
+    setBusy(action);
+    setError(null);
+    try {
+      const res = await fetch(`/api/v2/admin/library/episodes/${slug}/publish`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setError(data.error ?? `تعذر ${action}`);
+        return;
+      }
+      setMessage(action === 'hide' ? 'اتخفت الحلقة.' : 'اتنشرت.');
+      await refreshEpisode();
+      await refreshBrief();
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return (
     <div className="space-y-4">
-      {/* Sticky stage bar */}
-      <nav
-        aria-label="مراحل الحلقة"
-        className="sticky top-0 z-10 -mx-4 border-b border-v2-line bg-v2-paper/95 px-4 py-2 backdrop-blur"
-      >
-        <ol className="flex flex-wrap gap-1.5">
-          {STAGES.map((s, i) => {
-            const st = stages[s];
-            return (
-              <li key={s}>
-                <a
-                  href={`#stage-${s}`}
-                  title={st.stale ? st.stale_reason : undefined}
-                  aria-current={s === current ? 'step' : undefined}
-                  className={`block rounded-v2-chip border px-2.5 py-1 text-xs ${chipClass(
-                    st.status,
-                    Boolean(st.stale),
-                    s === current,
-                  )}`}
-                >
-                  {arNum(i + 1)}. {STAGE_LABEL[s]} · {STATUS_LABEL[st.status] ?? st.status}
-                  {st.stale ? ' ↻' : ''}
-                </a>
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
-
-      <header className="space-y-1">
-        <h1 className="font-[family-name:var(--font-v2-display-ar)] text-2xl text-v2-ink">
-          {payload.episode?.title_ar ?? `حلقة ${arNum(form.number)}`}
-        </h1>
-        {payload.episode?.title_tl ? (
-          <p
-            dir="ltr"
-            className="text-start text-sm text-v2-ink-muted font-[family-name:var(--font-v2-target)]"
+      {/* Sticky header */}
+      <header className="sticky top-0 z-20 -mx-1 space-y-2 border-b border-v2-line bg-v2-paper/95 px-1 py-2 backdrop-blur">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/v2-admin/library"
+            className="text-sm text-v2-ink-muted underline"
           >
-            {payload.episode.title_tl}
-          </p>
-        ) : null}
+            ← الحلقات
+          </Link>
+          <h1 className="font-[family-name:var(--font-v2-display-ar)] text-xl text-v2-ink sm:text-2xl">
+            {String(form.number).padStart(2, '0')} · {titleAr}
+          </h1>
+          {form.format ? (
+            <span className="rounded-v2-chip bg-v2-paper-deep/50 px-2 py-0.5 text-xs">
+              {FORMAT_LABEL_AR[form.format as LibraryFormat] ?? form.format}
+            </span>
+          ) : null}
+          <span className="rounded-v2-chip border border-v2-line px-2 py-0.5 text-xs">
+            {LEVEL_LABEL[form.target_level]}
+            {measured != null
+              ? ` (المقاس: ${LEVEL_LABEL[measured]})`
+              : ''}
+          </span>
+          {layout ? (
+            <span className="rounded-v2-chip border border-v2-line px-2 py-0.5 text-xs">
+              {LAYOUT_LABEL[layout] ?? layout}
+            </span>
+          ) : null}
+          <span
+            className={`rounded-v2-chip border px-2 py-0.5 text-xs ${chipClass(
+              epStatus === 'published' ? 'published' : epStatus,
+              false,
+              false,
+            )}`}
+          >
+            {EPISODE_STATUS_AR[epStatus] ?? epStatus}
+          </span>
+          <div className="ms-auto flex flex-wrap gap-2">
+            <Link
+              href={`/library/${slug}?preview=1`}
+              target="_blank"
+              className="rounded-v2-chip border border-v2-line px-3 py-1.5 text-sm"
+            >
+              معاينة
+            </Link>
+            {epStatus === 'published' ? (
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={() => void publishOrHide('hide')}
+                className="rounded-v2-chip border border-v2-line px-3 py-1.5 text-sm disabled:opacity-40"
+              >
+                اخفي
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={busy !== null || !canPublish}
+                title={
+                  !canPublish
+                    ? publishMissing.filter(Boolean).join(' · ') || 'لسه مش جاهزة'
+                    : undefined
+                }
+                onClick={() => void publishOrHide('publish')}
+                className="rounded-v2-chip bg-v2-action px-3 py-1.5 text-sm text-white disabled:opacity-40"
+              >
+                انشر
+              </button>
+            )}
+          </div>
+        </div>
+
+        <nav aria-label="مراحل الحلقة">
+          <ol className="flex flex-wrap gap-1.5">
+            {STAGES.map((s) => {
+              const st = stages[s];
+              return (
+                <li key={s}>
+                  <a
+                    href={`#stage-${s}`}
+                    title={
+                      st.stale
+                        ? st.stale_reason
+                        : `${STAGE_LABEL[s]} · ${STATUS_LABEL_AR[st.status] ?? st.status}`
+                    }
+                    aria-current={s === current ? 'step' : undefined}
+                    className={`relative block rounded-v2-chip border px-2.5 py-1 text-xs ${chipClass(
+                      st.status,
+                      Boolean(st.stale),
+                      s === current,
+                    )}`}
+                  >
+                    {STAGE_LABEL[s]}
+                    {st.stale ? (
+                      <span className="absolute -start-0.5 -top-0.5 h-2 w-2 rounded-full bg-v2-attention" />
+                    ) : null}
+                  </a>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
       </header>
 
       {error ? (
-        <p className="rounded-v2-row border border-v2-attention bg-v2-attention/15 px-3 py-2 text-sm text-v2-ink">
-          {error}
-        </p>
+        <LibraryErrorCard message={error} onRetry={() => void refreshBrief()} />
       ) : null}
       {message ? (
         <p className="rounded-v2-row border border-v2-line bg-v2-primary-tint px-3 py-2 text-sm text-v2-primary">
@@ -554,10 +762,12 @@ export default function LibraryBriefEditor({ slug }: { slug: string }) {
         </p>
       ) : null}
 
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,30%)]">
+        <div className="min-w-0 space-y-4">
       {/* a. Brief */}
       <section id="stage-brief" className={sectionClass}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-medium text-v2-ink">١. الـ brief</h2>
+          <h2 className="text-lg font-medium text-v2-ink">البريف</h2>
           <span
             className={`rounded-v2-chip border px-2 py-0.5 text-xs ${chipClass(
               form.status,
@@ -570,19 +780,27 @@ export default function LibraryBriefEditor({ slug }: { slug: string }) {
           </span>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2">
           <label className={labelClass}>
-            <span>الـ slug (ثابت بعد أول حفظ)</span>
+            <span>الـ slug (مقفل بعد الحفظ)</span>
             <input value={form.slug} readOnly dir="ltr" className={`${inputClass} bg-v2-paper`} />
           </label>
           <label className={labelClass}>
-            <span>الـ format</span>
+            <span>الشكل</span>
             <select
               value={form.format ?? ''}
               onChange={(e) => {
                 const format = e.target.value as LibraryFormat;
                 if (!format) {
                   update({ format: null });
+                  return;
+                }
+                if (
+                  form.beats.length > 0 &&
+                  !window.confirm(
+                    'تغيير الشكل هيملأ الـ beats من القالب تاني. تكمّل؟',
+                  )
+                ) {
                   return;
                 }
                 update({
@@ -596,15 +814,23 @@ export default function LibraryBriefEditor({ slug }: { slug: string }) {
               <option value="">—</option>
               {LIBRARY_FORMATS.map((f) => (
                 <option key={f} value={f}>
-                  {FORMAT_LABEL_AR[f]} ({f})
+                  {FORMAT_LABEL_AR[f]}
                 </option>
               ))}
             </select>
           </label>
           <label className={labelClass}>
-            <span>النوع (من الـ format)</span>
+            <span>النوع (من الشكل)</span>
             <input
               value={form.type === 'story' ? 'قصة' : 'بودكاست'}
+              readOnly
+              className={`${inputClass} bg-v2-paper`}
+            />
+          </label>
+          <label className={labelClass}>
+            <span>العرض (layout)</span>
+            <input
+              value={layout ? LAYOUT_LABEL[layout] ?? layout : '—'}
               readOnly
               className={`${inputClass} bg-v2-paper`}
             />
@@ -618,10 +844,20 @@ export default function LibraryBriefEditor({ slug }: { slug: string }) {
             >
               {[1, 2, 3, 4, 5].map((l) => (
                 <option key={l} value={l}>
-                  {l} · {LEVEL_LABEL[l]}
+                  {LEVEL_LABEL[l]}
                 </option>
               ))}
             </select>
+          </label>
+          <label className={labelClass}>
+            <span>حلقة مربوطة</span>
+            <input
+              value={form.linked_episode ?? ''}
+              dir="ltr"
+              placeholder="slug"
+              onChange={(e) => update({ linked_episode: e.target.value || null })}
+              className={inputClass}
+            />
           </label>
         </div>
         {form.format ? (
@@ -637,7 +873,7 @@ export default function LibraryBriefEditor({ slug }: { slug: string }) {
           </p>
         ) : null}
 
-        <label className={labelClass}>
+        <label className={`${labelClass} sm:col-span-2`}>
           <span>الموقف (intro_eg)</span>
           <textarea
             rows={2}
@@ -649,61 +885,128 @@ export default function LibraryBriefEditor({ slug }: { slug: string }) {
 
         {/* Cast */}
         <div className="space-y-2">
-          <h3 className="text-sm font-medium text-v2-ink">الشخصيات (cast)</h3>
-          {form.cast.map((c, i) => {
-            const v = voiceByKey.get(c.voice_key);
-            return (
-              <div key={i} className="flex flex-wrap items-center gap-2">
-                <input
-                  value={c.role_eg}
-                  placeholder="الدور"
-                  onChange={(e) => updateCast(i, { role_eg: e.target.value })}
-                  className={`${inputClass} sm:w-48`}
-                />
-                <select
-                  value={c.voice_key}
-                  onChange={(e) => updateCast(i, { voice_key: e.target.value })}
-                  className={`${inputClass} sm:w-64`}
-                  dir="ltr"
-                >
-                  {!v && c.voice_key ? <option value={c.voice_key}>{c.voice_key} (مش في الـ registry)</option> : null}
-                  <option value="" disabled>
-                    اختار صوت
-                  </option>
-                  {voices.map((vv) => (
-                    <option key={vv.key} value={vv.key}>
-                      {vv.key}
-                      {vv.gender ? ` · ${vv.gender === 'm' ? '♂' : '♀'}` : ''}
-                      {vv.who ? ` · ${vv.who}` : ''}
-                    </option>
-                  ))}
-                </select>
-                <span className="text-xs text-v2-ink-muted">
-                  {v?.gender ? GENDER_LABEL[v.gender] : '—'}
-                </span>
-                <label className="flex items-center gap-1 text-sm text-v2-ink">
-                  <input
-                    type="checkbox"
-                    checked={c.learner}
-                    onChange={(e) => updateCast(i, { learner: e.target.checked })}
-                  />
-                  المتعلم
-                </label>
-                <button
-                  type="button"
-                  aria-label="امسح"
-                  onClick={() => update({ cast: form.cast.filter((_, k) => k !== i) })}
-                  className={smallBtn}
-                >
-                  ✕
-                </button>
-              </div>
-            );
-          })}
+          <h3 className="text-sm font-medium text-v2-ink">الشخصيات</h3>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[32rem] text-sm">
+              <thead className="text-xs text-v2-ink-muted">
+                <tr>
+                  <th className="px-1 py-1 text-start">الدور</th>
+                  <th className="px-1 py-1 text-start">الصوت</th>
+                  <th className="px-1 py-1 text-start">متعلم</th>
+                  <th className="px-1 py-1 text-start">اللون</th>
+                  <th className="px-1 py-1" />
+                </tr>
+              </thead>
+              <tbody>
+                {form.cast.map((c, i) => {
+                  const v = voiceByKey.get(c.voice_key);
+                  const gender = v?.gender;
+                  const filtered = gender
+                    ? voices.filter((vv) => !vv.gender || vv.gender === gender)
+                    : voices;
+                  return (
+                    <tr key={i} className="border-t border-v2-line">
+                      <td className="px-1 py-1">
+                        <input
+                          value={c.role_eg}
+                          placeholder="الدور"
+                          onChange={(e) => updateCast(i, { role_eg: e.target.value })}
+                          className={inputClass}
+                        />
+                      </td>
+                      <td className="px-1 py-1">
+                        <select
+                          value={c.voice_key}
+                          onChange={(e) => {
+                            const key = e.target.value;
+                            const vv = voiceByKey.get(key);
+                            const accent =
+                              c.accent ||
+                              ACCENT_OPTIONS[i % ACCENT_OPTIONS.length];
+                            updateCast(i, {
+                              voice_key: key,
+                              accent,
+                            });
+                            void vv;
+                          }}
+                          className={inputClass}
+                          dir="ltr"
+                        >
+                          {!v && c.voice_key ? (
+                            <option value={c.voice_key}>
+                              {c.voice_key} (مش في الـ registry)
+                            </option>
+                          ) : null}
+                          <option value="" disabled>
+                            اختار صوت
+                          </option>
+                          {(filtered.length ? filtered : voices).map((vv) => (
+                            <option key={vv.key} value={vv.key}>
+                              {vv.key}
+                              {vv.gender ? ` · ${GENDER_LABEL[vv.gender]}` : ''}
+                              {vv.who ? ` · ${vv.who}` : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="px-1 py-1 text-center">
+                        <input
+                          type="checkbox"
+                          checked={c.learner}
+                          onChange={(e) =>
+                            updateCast(i, { learner: e.target.checked })
+                          }
+                          aria-label="المتعلم"
+                        />
+                      </td>
+                      <td className="px-1 py-1">
+                        <select
+                          value={c.accent ?? ACCENT_OPTIONS[i % ACCENT_OPTIONS.length]}
+                          onChange={(e) => updateCast(i, { accent: e.target.value })}
+                          className={inputClass}
+                          dir="ltr"
+                        >
+                          {ACCENT_OPTIONS.map((a) => (
+                            <option key={a} value={a}>
+                              {a.replace('var(--color-v2-', '').replace(')', '')}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="px-1 py-1">
+                        <button
+                          type="button"
+                          aria-label="امسح"
+                          onClick={() =>
+                            update({
+                              cast: form.cast.filter((_, k) => k !== i),
+                            })
+                          }
+                          className={smallBtn}
+                        >
+                          ✕
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
           <button
             type="button"
             onClick={() =>
-              update({ cast: [...form.cast, { voice_key: '', role_eg: '', learner: false }] })
+              update({
+                cast: [
+                  ...form.cast,
+                  {
+                    voice_key: '',
+                    role_eg: '',
+                    learner: false,
+                    accent: ACCENT_OPTIONS[form.cast.length % ACCENT_OPTIONS.length],
+                  },
+                ],
+              })
             }
             className={smallBtn}
           >
@@ -741,17 +1044,6 @@ export default function LibraryBriefEditor({ slug }: { slug: string }) {
             ltr
           />
         </div>
-
-        <label className={labelClass}>
-          <span>حلقة مربوطة (اختياري)</span>
-          <input
-            value={form.linked_episode ?? ''}
-            dir="ltr"
-            placeholder="slug"
-            onChange={(e) => update({ linked_episode: e.target.value || null })}
-            className={`${inputClass} sm:w-64`}
-          />
-        </label>
 
         {/* Moments */}
         <div className="space-y-3 rounded-v2-row border border-v2-line p-3">
@@ -819,7 +1111,7 @@ export default function LibraryBriefEditor({ slug }: { slug: string }) {
 
           <div className="space-y-2 border-t border-v2-line pt-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm text-v2-ink">من بنك اللحظات:</span>
+              <span className="text-sm font-medium text-v2-ink">من البنك</span>
               <select
                 value={pickPlace}
                 onChange={(e) => setPickPlace(e.target.value)}
@@ -919,8 +1211,8 @@ export default function LibraryBriefEditor({ slug }: { slug: string }) {
             {busy === 'approve'
               ? 'بيعتمد…'
               : approved && !dirty
-                ? 'الـ brief معتمد ✓'
-                : 'اعتمد الـ brief'}
+                ? 'البريف معتمد ✓'
+                : 'اعتمد البريف'}
           </button>
           {belowMinimum ? (
             <span className="text-xs text-v2-ink-muted">
@@ -933,26 +1225,44 @@ export default function LibraryBriefEditor({ slug }: { slug: string }) {
       <LibraryScriptSection
         slug={slug}
         briefApproved={approved}
-        onStagesChange={() => void refreshBrief()}
+        onStagesChange={() => {
+          void refreshBrief();
+          void refreshEpisode();
+        }}
       />
 
       <LibraryTokensSection
         slug={slug}
         scriptReady={stages.script.status === 'ready'}
-        onStagesChange={() => void refreshBrief()}
+        onStagesChange={() => {
+          void refreshBrief();
+          void refreshEpisode();
+        }}
       />
 
       <LibraryReviewSection
         slug={slug}
         tokensReady={stages.tokens.status === 'ready'}
-        onStagesChange={() => void refreshBrief()}
+        onStagesChange={() => {
+          void refreshBrief();
+          void refreshEpisode();
+        }}
       />
 
       <LibraryRemainingStages
         slug={slug}
         stages={stages}
-        onStagesChange={() => void refreshBrief()}
+        onStagesChange={() => {
+          void refreshBrief();
+          void refreshEpisode();
+        }}
       />
+        </div>
+
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <LibraryEpisodeRail data={railData} />
+        </div>
+      </div>
     </div>
   );
 }

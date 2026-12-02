@@ -1,0 +1,120 @@
+{
+  "id": "prices",
+  "topic_eg": "الأسعار والتسوق",
+  "keywords": [
+    "أسعار",
+    "اسعار",
+    "بكام",
+    "سعر",
+    "تسوق",
+    "شراء",
+    "prices",
+    "shopping",
+    "quanto",
+    "custa"
+  ],
+  "blocks": [
+    {
+      "topic_eg": "الأسعار والتسوق",
+      "title_eg": "بكام ورخيص",
+      "items": [
+        {
+          "tl": "Quanto custa?",
+          "eg": "بكام؟"
+        },
+        {
+          "tl": "isto",
+          "eg": "ده"
+        },
+        {
+          "tl": "barato",
+          "eg": "رخيص"
+        }
+      ],
+      "tasks": [
+        {
+          "eg": "شايف تيشيرت وعايز تسأل بكام. اسأل.",
+          "accepted_tl": [
+            "Quanto custa?",
+            "Quanto é?"
+          ],
+          "item_indexes": [
+            0
+          ]
+        },
+        {
+          "eg": "البائع قال ١٠ يورو. قوله إنه رخيص.",
+          "accepted_tl": [
+            "É barato.",
+            "Está barato."
+          ],
+          "item_indexes": [
+            2
+          ]
+        },
+        {
+          "eg": "شاورت على شنطة وعايز تعرف سعرها. اسأل.",
+          "accepted_tl": [
+            "Quanto custa isto?",
+            "Quanto é isto?",
+            "Quanto custa?"
+          ],
+          "item_indexes": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "topic_eg": "الأسعار والتسوق",
+      "title_eg": "غالي وأشوف وهاخد",
+      "items": [
+        {
+          "tl": "caro",
+          "eg": "غالي"
+        },
+        {
+          "tl": "posso ver?",
+          "eg": "ممكن أشوف؟"
+        },
+        {
+          "tl": "levo",
+          "eg": "هاخده"
+        }
+      ],
+      "tasks": [
+        {
+          "eg": "السعر غالي. قوله غالي.",
+          "accepted_tl": [
+            "É caro.",
+            "Está caro."
+          ],
+          "item_indexes": [
+            0
+          ]
+        },
+        {
+          "eg": "عايز تشوف الحاجة. اسأل ممكن أشوف؟",
+          "accepted_tl": [
+            "Posso ver?",
+            "Posso ver, por favor?"
+          ],
+          "item_indexes": [
+            1
+          ]
+        },
+        {
+          "eg": "قررت تشتريها. قوله هاخدها.",
+          "accepted_tl": [
+            "Levo.",
+            "Levo isto."
+          ],
+          "item_indexes": [
+            2
+          ]
+        }
+      ]
+    }
+  ]
+}

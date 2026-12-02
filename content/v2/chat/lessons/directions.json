@@ -1,0 +1,253 @@
+{
+  "id": "directions",
+  "topic_eg": "الاتجاهات",
+  "keywords": [
+    "اتجاهات",
+    "اتجاه",
+    "يمين",
+    "شمال",
+    "directions",
+    "direita",
+    "esquerda",
+    "لف",
+    "شارع",
+    "علّميني الاتجاهات",
+    "علميني الاتجاهات"
+  ],
+  "blocks": [
+    {
+      "topic_eg": "الاتجاهات",
+      "title_eg": "يمين وشمال",
+      "items": [
+        {
+          "tl": "à direita",
+          "eg": "على اليمين"
+        },
+        {
+          "tl": "à esquerda",
+          "eg": "على الشمال"
+        },
+        {
+          "tl": "vira",
+          "eg": "لف"
+        }
+      ],
+      "tasks": [
+        {
+          "eg": "صاحبك سألك الصيدلية فين، وهي على يمينكم. قوله على اليمين.",
+          "accepted_tl": [
+            "À direita.",
+            "É à direita.",
+            "Está à direita.",
+            {
+              "tl": "A farmácia está à direita.",
+              "extra": true
+            },
+            {
+              "tl": "A farmácia fica à direita.",
+              "extra": true
+            }
+          ],
+          "item_indexes": [
+            0
+          ]
+        },
+        {
+          "eg": "إنت ماشي مع صاحبك والصيدلية على يمينكم. قوله يلف يمين.",
+          "accepted_tl": [
+            "Vira à direita."
+          ],
+          "item_indexes": [
+            0,
+            2
+          ]
+        },
+        {
+          "eg": "صاحبك عايز يروح السوبرماركت وهو على شماله. قوله يلف شمال.",
+          "accepted_tl": [
+            "Vira à esquerda."
+          ],
+          "item_indexes": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "topic_eg": "الاتجاهات",
+      "title_eg": "على طول وقريب وبعيد",
+      "items": [
+        {
+          "tl": "vai sempre em frente",
+          "eg": "امشي على طول"
+        },
+        {
+          "tl": "perto",
+          "eg": "قريب"
+        },
+        {
+          "tl": "longe",
+          "eg": "بعيد"
+        }
+      ],
+      "tasks": [
+        {
+          "eg": "صاحبك سألك فين المحطة وهي قدامه على طول. قوله يمشي على طول.",
+          "accepted_tl": [
+            "Vai sempre em frente.",
+            "Segue sempre em frente."
+          ],
+          "item_indexes": [
+            0
+          ]
+        },
+        {
+          "eg": "صاحبك سألك عن الكافيه وهو قريب. قوله قريب.",
+          "accepted_tl": [
+            "Está perto.",
+            "É perto.",
+            "Fica perto."
+          ],
+          "item_indexes": [
+            1
+          ]
+        },
+        {
+          "eg": "صاحبك سألك عن المتحف وهو بعيد. قوله بعيد.",
+          "accepted_tl": [
+            "Está longe.",
+            "É longe.",
+            "Fica longe."
+          ],
+          "item_indexes": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "topic_eg": "الاتجاهات",
+      "title_eg": "أول شارع وتاني شارع وجنب",
+      "items": [
+        {
+          "tl": "na primeira",
+          "eg": "في أول شارع"
+        },
+        {
+          "tl": "na segunda",
+          "eg": "في تاني شارع"
+        },
+        {
+          "tl": "ao lado do / da",
+          "eg": "جنب"
+        }
+      ],
+      "tasks": [
+        {
+          "eg": "صاحبك عايز يروح المحطة، ولازم يلف يمين في أول شارع. قوله.",
+          "accepted_tl": [
+            "Vira na primeira à direita.",
+            {
+              "tl": "Vira na primeira rua à direita.",
+              "extra": true
+            }
+          ],
+          "item_indexes": [
+            0
+          ]
+        },
+        {
+          "eg": "قوله يلف شمال في تاني شارع.",
+          "accepted_tl": [
+            "Vira na segunda à esquerda.",
+            {
+              "tl": "Vira na segunda rua à esquerda.",
+              "extra": true
+            }
+          ],
+          "item_indexes": [
+            1
+          ]
+        },
+        {
+          "eg": "صاحبك سألك الصيدلية فين، وهي جنب الكافيه. قوله.",
+          "accepted_tl": [
+            "É ao lado do café.",
+            "Fica ao lado do café.",
+            "Está ao lado do café.",
+            {
+              "tl": "A farmácia está ao lado do café.",
+              "extra": true
+            },
+            {
+              "tl": "A farmácia fica ao lado do café.",
+              "extra": true
+            },
+            {
+              "tl": "A farmácia é ao lado do café.",
+              "extra": true
+            }
+          ],
+          "item_indexes": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "topic_eg": "الاتجاهات",
+      "title_eg": "تسأل فين المكان",
+      "items": [
+        {
+          "tl": "Onde fica",
+          "eg": "فين"
+        },
+        {
+          "tl": "a estação",
+          "eg": "المحطة"
+        },
+        {
+          "tl": "o museu",
+          "eg": "المتحف"
+        }
+      ],
+      "tasks": [
+        {
+          "eg": "إنت عايز تسأل فين المحطة. اسأل.",
+          "accepted_tl": [
+            "Onde fica a estação?",
+            "Onde é a estação?"
+          ],
+          "item_indexes": [
+            0,
+            1
+          ]
+        },
+        {
+          "eg": "عايز تسأل فين المتحف. اسأل.",
+          "accepted_tl": [
+            "Onde fica o museu?",
+            "Onde é o museu?"
+          ],
+          "item_indexes": [
+            0,
+            2
+          ]
+        },
+        {
+          "eg": "اسأل فين المحطة والمتحف.",
+          "accepted_tl": [
+            "Onde fica a estação e o museu?",
+            "Onde é a estação e o museu?"
+          ],
+          "item_indexes": [
+            0,
+            1,
+            2
+          ]
+        }
+      ]
+    }
+  ]
+}

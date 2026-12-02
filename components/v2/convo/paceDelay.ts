@@ -8,8 +8,11 @@
 export const PACE_BASE_MS = 600;
 export const PACE_PER_CHAR_MS = 25;
 export const PACE_CAP_MS = 2_200;
+/** ChatSession line-reveal cap (~1.5 s for long lines). */
+export const CHAT_PACE_CAP_MS = 1_500;
 export const PACE_REDUCED_MS = 150;
 export const PACE_COACH_STRIP_MS = 400;
+export const CHAT_TASK_CARD_DELAY_MS = 500;
 
 export type PaceDelayOpts = {
   charCount: number;
@@ -18,12 +21,22 @@ export type PaceDelayOpts = {
   reducedMotion?: boolean;
 };
 
-export function paceDelayMs(opts: PaceDelayOpts): number {
+export function paceDelayMs(opts: PaceDelayOpts & { capMs?: number }): number {
   const scale = opts.scale ?? 1;
   if (scale <= 0) return 0;
   if (opts.reducedMotion) return Math.round(PACE_REDUCED_MS * scale);
+  const cap = opts.capMs ?? PACE_CAP_MS;
   const raw = PACE_BASE_MS + PACE_PER_CHAR_MS * Math.max(0, opts.charCount);
-  return Math.round(Math.min(PACE_CAP_MS, raw) * scale);
+  return Math.round(Math.min(cap, raw) * scale);
+}
+
+/** Delay between Nour chat lines (600 ms short → 1.5 s long). */
+export function chatLinePaceDelayMs(charCount: number): number {
+  return paceDelayMs({
+    charCount,
+    capMs: CHAT_PACE_CAP_MS,
+    reducedMotion: prefersReducedMotion(),
+  });
 }
 
 export function coachStripDelayMs(opts?: {
