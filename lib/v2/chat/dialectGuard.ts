@@ -9,6 +9,7 @@ export const NON_EGYPTIAN_DIALECT_WORDS = [
   'كيف',
   'راح',
   'بتصير',
+  'يصير',
   'مو',
   'مازال',
   'ديالنا',
@@ -18,6 +19,22 @@ export const NON_EGYPTIAN_DIALECT_WORDS = [
   'هيك',
   'أيش',
   'إياها',
+  'وايد',
+  'وااايد',
+] as const;
+
+/** MSA / formal markers that must not appear in Egyptian teacher/helper lines. */
+export const MSA_IN_EGYPTIAN_WORDS = [
+  'ذهبت',
+  'إلى',
+  'أريد',
+  'ماذا',
+  'لماذا',
+  'هذا',
+  'هذه',
+  'الذي',
+  'سوف',
+  'ليس',
 ] as const;
 
 /** Word-aware match for each banned token (Arabic letters as word chars). */
@@ -33,6 +50,24 @@ export function findNonEgyptianDialect(text: string): string[] {
   DIALECT_RE.lastIndex = 0;
   let m: RegExpExecArray | null;
   while ((m = DIALECT_RE.exec(text)) !== null) {
+    const w = m[1];
+    if (w) found.add(w);
+  }
+  return [...found];
+}
+
+const MSA_IN_EG_RE = new RegExp(
+  `(?:^|[^\\u0600-\\u06FF])(${MSA_IN_EGYPTIAN_WORDS.join('|')})(?![\\u0600-\\u06FF])`,
+  'g',
+);
+
+/** Dialect + MSA markers banned in Egyptian helper fields (note_eg, tap meaning). */
+export function findBadEgyptianHelperText(text: string): string[] {
+  if (!text) return [];
+  const found = new Set(findNonEgyptianDialect(text));
+  MSA_IN_EG_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = MSA_IN_EG_RE.exec(text)) !== null) {
     const w = m[1];
     if (w) found.add(w);
   }

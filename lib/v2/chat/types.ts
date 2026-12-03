@@ -30,6 +30,8 @@ export type ChatSession = {
   /** Learner messages counted toward the daily cap (UTC day). */
   day_key: string;
   day_learner_count: number;
+  /** Explain turns that used the teach SKU today (UTC day). */
+  day_teach_count: number;
   /** Active code-owned lesson (§3.2c), if any — custom mode only. */
   lesson?: ChatLessonState | null;
   /** Last bank topic (survives quit) so «نكمل» can resume. */
@@ -59,6 +61,8 @@ export type ChatTurnMetrics = {
   teach?: boolean;
   /** Free-talk explanation turn (meaning / rule / why / how-to). */
   explanation?: boolean;
+  /** True when teach daily cap forced explain onto V2_CHAT_MODEL. */
+  teach_cap_hit?: boolean;
   /**
    * Product teach SKU (`V2_CHAT_TEACH_MODEL` or default Max).
    * Free-talk teach/explain turns only (Max). Lesson reactions use 235B and omit these.

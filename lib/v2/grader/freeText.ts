@@ -6,6 +6,7 @@ import {
   checkPtScript,
   findForbiddenScript,
 } from '@/lib/v2/convo/output/scriptGuard';
+import { findBadEgyptianHelperText } from '@/lib/v2/chat/dialectGuard';
 import {
   functionWordSets,
   normToken,
@@ -154,8 +155,8 @@ OUTPUT
 - corrected_tl: the LEARNER_MESSAGE with ALL mistakes fixed. Same length/shape — never Nour's previous line.
 - changes: up to 3 {from, to} for the visible diff (the important edits).
 - main_error: the single most important {from, to, type}. type must be one of: grammar/verb_form, grammar/agreement, grammar/sentence_structure, grammar/preposition, vocabulary/forgot_word, vocabulary/wrong_word, vocabulary/brazilian, spelling/accent, spelling/spelling, pronunciation/sound. null when none.
-- note_eg: 1–2 short lines in Egyptian colloquial Arabic only (no English, no MSA, no made-up grammar origins like «من الفعل…»). Portuguese words inline OK. Example: بنقول prefiro مش prefero. For accent: انتبه للعلامة: à only — never explain how a letter sounds, never «تنطق», «همزة», «صوت», pronunciation.
-- ar: simple, correct everyday Arabic meaning of corrected_tl (Arabic script only). Use common words (vira → لف/اتجه not ادرس; contigo → وانتَ/وإنتِ not وإياك). Empty when none.
+- note_eg: 1–2 short lines in Egyptian colloquial Arabic only (no English, no MSA «ذهبت إلى», no Levantine «يصير/شو», no Gulf «وايد», no made-up grammar origins like «من الفعل…»). Portuguese words inline OK. Example: بنقول prefiro مش prefero. For accent: انتبه للعلامة: à only — never explain how a letter sounds, never «تنطق», «همزة», «صوت», pronunciation.
+- ar: simple Egyptian meaning of corrected_tl (Egyptian colloquial, not MSA). Use common words (vira → لف/اتجه not ادرس; contigo → وانتَ/وإنتِ not وإياك; fui → رحت not ذهبت). Empty when none.
 
 Never invent a wrong correction. If unsure, severity=none.
 
@@ -548,6 +549,10 @@ export function validateFreeTextCorrection(
         return { ok: false, reason: 'note_not_arabic' };
       }
     }
+    // Drop MSA / Levantine / Gulf in Egyptian teacher notes.
+    if (noteEg && findBadEgyptianHelperText(noteEg).length) {
+      noteEg = '';
+    }
   }
 
   let ar = data.ar.trim();
@@ -566,6 +571,9 @@ export function validateFreeTextCorrection(
         } else {
           return { ok: false, reason: 'ar_script' };
         }
+      }
+      if (ar && findBadEgyptianHelperText(ar).length) {
+        ar = '';
       }
     }
   }

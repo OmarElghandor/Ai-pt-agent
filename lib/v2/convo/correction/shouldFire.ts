@@ -2,6 +2,8 @@
  * When to skip the async free-text correction call (K2).
  */
 
+import { isExplanationTurn } from '@/lib/v2/chat/teachRequest';
+
 export function countContentTokens(text: string): number {
   return (text.trim().match(/[\p{L}\p{N}]+/gu) ?? []).length;
 }
@@ -32,6 +34,8 @@ export function shouldFireFreeTextCorrection(opts: {
   if (!/[A-Za-zÀ-ÿ]/.test(t)) return false;
   // Mostly Arabic with a stray Latin letter (à / a) — not a PT line to grade.
   if (isMostlyArabic(t)) return false;
+  // Explanation / quoted-PT questions — grade only the learner's own sentence.
+  if (isExplanationTurn(t)) return false;
   return true;
 }
 

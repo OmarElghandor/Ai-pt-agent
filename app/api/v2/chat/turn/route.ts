@@ -14,12 +14,15 @@ import {
   buildLessonTrailerMessage,
   chatDailyCap,
   chatDayKey,
+  chatTeachDailyCap,
   continueAfterChat,
   countLearnerMessagesToday,
+  countTeachTurnsToday,
   currentTask,
   defaultBankTopicId,
   dialectRegenNote,
   encodeChatSse,
+  dropGarbageLines,
   filterNonTeachReply,
   findNonEgyptianDialect,
   buildBlockRollGuidedLines,
@@ -31,6 +34,7 @@ import {
   getChatSession,
   isLessonContinueCue,
   isExplanationTurn,
+  isMostlyArabicScript,
   isNewLessonRequest,
   JUDGE_TIMEOUT_MS,
   judgeLessonAnswer,
@@ -402,6 +406,9 @@ export async function POST(req: Request) {
       { status: 429 },
     );
   }
+  const teachUsed = await countTeachTurnsToday(user.id, dayKey);
+  const teachCap = chatTeachDailyCap();
+  const teachCapHit = teachUsed >= teachCap;
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
@@ -853,6 +860,8 @@ export async function POST(req: Request) {
             : teachModelOverride,
           forceTeach: Boolean(inLesson) && !quitFreeChat,
           forceChat: Boolean(pausedFreeChat || quitFreeChat),
+          // Free-talk explain over daily teach cap → chat SKU, keep explain prompt.
+          preferChatSku: Boolean(!customMode && teachCapHit),
           freeTalkExplainRouting: !customMode,
           trailerOverride: effectiveTrailer,
         };
@@ -948,7 +957,12 @@ export async function POST(req: Request) {
         } else {
           // Free talk: always strip hallucinated tasks; filter only non-explain.
           trimmed = stripTaskTags(trimmed);
-          trimmed = filterNonTeachReply(trimmed, teach || explanation);
+          const dropPureEg =
+            !(teach || explanation) && !isMostlyArabicScript(learnerText);
+          trimmed = filterNonTeachReply(trimmed, teach || explanation, {
+            dropPureEg,
+          });
+          trimmed = dropGarbageLines(trimmed);
         }
 
         // Task cards only from code lesson — never extractTask from model text.
@@ -1054,6 +1068,7 @@ export async function POST(req: Request) {
             { role: 'assistant', text: trimmed, at: replyAt },
           ],
           learnerDelta: 1,
+          teachDelta: metrics.teach === true && !inLesson ? 1 : 0,
         });
 
         emit({

@@ -61,6 +61,27 @@ describe('v2 convo · correction fire (K2)', () => {
     );
   });
 
+  it('skips correction on explanation / quoted-PT questions', () => {
+    assert.equal(
+      shouldFireFreeTextCorrection({
+        learnerText: '"Já almoçaste?" ليه آخرها ste؟',
+      }),
+      false,
+    );
+    assert.equal(
+      shouldFireFreeTextCorrection({
+        learnerText: '"Tenho de ir embora." مش فاهمها',
+      }),
+      false,
+    );
+    assert.equal(
+      shouldFireFreeTextCorrection({
+        learnerText: 'الفرق بين "ser" و"estar" إيه؟',
+      }),
+      false,
+    );
+  });
+
   it('emits correction after character reply; skips Arabic', async () => {
     const store = new MemoryConvoSessionStore();
     const started = await startFreeConvoSession({

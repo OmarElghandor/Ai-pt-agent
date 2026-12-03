@@ -15,4 +15,5 @@ export * from './genderAddress';
 export * from './usageTokens';
 export * from './historyWindow';
 export * from './outputFixes';
+export * from './groupBubbles';
 export * from './lesson';

@@ -163,6 +163,11 @@ export const DEFAULT_CHAT_QWEN = 'Qwen/Qwen3-235B-A22B-Instruct-2507';
 /** Teaching-request turns — never falls back to the chat model. */
 export const DEFAULT_CHAT_TEACH_QWEN = 'Qwen/Qwen3.8-Max';
 
+/** Free-talk acceptance reviewer (tests) — default Claude Sonnet; override via env. */
+export const DEFAULT_CHAT_REVIEW_MODEL = 'anthropic:claude-sonnet-5-5';
+/** @deprecated Use DEFAULT_CHAT_REVIEW_MODEL */
+export const DEFAULT_CHAT_REVIEW_QWEN = DEFAULT_CHAT_REVIEW_MODEL;
+
 /**
  * Free-chat v6 model specs. Default Qwen on DeepInfra (instruct / non-thinking).
  * Never defaults to Qwen2.5-7B. Claude still possible via env (`haiku` / `anthropic:…`).
@@ -260,4 +265,20 @@ export function parseV2ChatTranslateModelSpec(
   raw?: string | null,
 ): ConvoModelSpec {
   return parseV2ChatModelSpec(raw, process.env.V2_CHAT_TRANSLATE_MODEL);
+}
+
+/**
+ * Acceptance reviewer — `V2_CHAT_REVIEW_MODEL`.
+ * Defaults to Claude Sonnet for free-talk tests.
+ */
+export function parseV2ChatReviewModelSpec(
+  raw?: string | null,
+): ConvoModelSpec {
+  const review = (raw ?? process.env.V2_CHAT_REVIEW_MODEL ?? '').trim();
+  if (review) return parseV2ChatModelSpec(review, null);
+  return parseV2ChatModelSpec(DEFAULT_CHAT_REVIEW_MODEL, null);
+}
+
+export function getV2ChatReviewModel(override?: string | null): LanguageModel {
+  return languageModelFromSpec(parseV2ChatReviewModelSpec(override));
 }

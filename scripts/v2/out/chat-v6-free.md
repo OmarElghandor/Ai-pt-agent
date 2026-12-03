@@ -1,17 +1,15 @@
 # كلام حر · two-mode acceptance
 
-Generated: 2026-12-02T01:14:36.669Z
+Generated: 2026-12-03T01:58:02.068Z
 
-## F1 · Praktika free-chat replay
+## F4 · My day
 
-T1 learner: Olá! Chamo-me Omar.
+T1 learner: Olá Nour!
   correction: no card
-  grader_raw: {"has_error":false,"severity":"none","corrected_tl":"Olá! Chamo-me Omar.","changes":[],"main_error":null,"note_eg":"","ar":""}
+  grader_raw: {"has_error":false,"severity":"none","corrected_tl":"Olá Nour!","changes":[],"main_error":null,"note_eg":"","ar":""}
   Nour:
-    [PT] Olá, Omar! Tudo bem?
-    [PT] Chamo-me Nour, sou do Egito, como tu.
-    [PT] Estás a gostar de aprender português?
-    [EG] إنت فين بتحب تتعلم؟
+    [PT] Olá! Como estás?
+    [PT] Espero que tenhas tido um bom dia.
   teach: no · explanation: no
   task: no
   card: no
@@ -19,21 +17,19 @@ T1 learner: Olá! Chamo-me Omar.
   verdict: — / —
   attempts: — · repeat_attempts: —
   lesson status: — · topic: — · block: — · step: —
-  first_token_ms: 733
+  first_token_ms: 611
   planner_ms: —
   judge_ms: — (timeout 6000)
-  tokens: in=1364 out=63
+  tokens: in=1537 out=47
   model: Qwen/Qwen3-235B-A22B-Instruct-2507
   turn_usd: $0.00016
 
-T2 learner: Eu é do Egito, mas moro em Lisboa.
+T2 learner: Hoje acordei cedo e fui trabalhar.
   correction: no card
-  grader_raw: (empty)
+  grader_raw: { "has_error": false, "severity": "none", "corrected_tl": "Hoje acordei cedo e fui trabalhar.", "changes": [], "main_error": null, "note_eg": "", "ar": "اليوم استيقظت مبكرًا ورفعت شغلي" }
   Nour:
-    [PT] Olá, Omar! Que bom saber que moras em Lisboa!
-    [PT] Eu também moro aqui há anos.
-    [PT] O que é que gostas de fazer na cidade?
-    [EG] إنت عايز تروتح فين كمان غير لشبونة؟
+    [PT] Boa! Também costumo acordar cedo.
+    [PT] Trabalhar de manhã dá um ritmo bom ao dia.
   teach: no · explanation: no
   task: no
   card: no
@@ -41,45 +37,20 @@ T2 learner: Eu é do Egito, mas moro em Lisboa.
   verdict: — / —
   attempts: — · repeat_attempts: —
   lesson status: — · topic: — · block: — · step: —
-  first_token_ms: 940
+  first_token_ms: 253
   planner_ms: —
   judge_ms: — (timeout 6000)
-  tokens: in=1449 out=69
+  tokens: in=1589 out=45
   model: Qwen/Qwen3-235B-A22B-Instruct-2507
   turn_usd: $0.00017
 
-T3 learner: مش عارف أقول "أنا بحب الحياة"
+T3 learner: Trabalhei muito, estou cansado.
   correction: no card
-  grader_raw: (empty)
+  grader_raw: {"has_error":false,"severity":"none","corrected_tl":"Trabalhei muito, estou cansado.","changes":[],"main_error":null,"note_eg":"","ar":""}
   Nour:
-    [PT] Gosto da vida.
-    [MIX] في البرتغالي مش بنقول «أنا بحب» زي العربي، بنستخدم gostar de، يعني دايماً في de بعد الفعل.
-    [PT] Eu gosto muito de Lisboa.
-    [EG] إنت بتحب إيه أكتر حاجة في الحياة هنا يا عمر؟
-  teach: yes · explanation: yes
-  task: no
-  card: no
-  lesson_card: (none)
-  verdict: — / —
-  attempts: — · repeat_attempts: —
-  lesson status: — · topic: — · block: — · step: —
-  first_token_ms: 1683
-  planner_ms: —
-  judge_ms: — (timeout 6000)
-  tokens: in=1758 out=81
-  model: Qwen/Qwen3.8-Max (teach) (explain)
-  turn_usd: $0.00246
-  cached_in: 1024
-  uncached_in: 734
-
-T4 learner: Eu gosto da vida em Lisboa porque é bonito.
-  correction: no card
-  grader_raw: (empty)
-  Nour:
-    [PT] Lisboa é mesmo bonita, especialmente no outono.
-    [PT] Adoro caminhar perto do rio quando o sol está baixo.
-    [PT] Qual é a tua parte favorita da cidade?
-    [EG] إنت عايز تمشي فين وقت الظهر؟
+    [PT] Isso, trabalhar cansa mesmo.
+    [PT] Depois de um dia assim, só apetece descansar.
+    [PT] Olha, amanhã será outro dia.
   teach: no · explanation: no
   task: no
   card: no
@@ -87,45 +58,62 @@ T4 learner: Eu gosto da vida em Lisboa porque é bonito.
   verdict: — / —
   attempts: — · repeat_attempts: —
   lesson status: — · topic: — · block: — · step: —
-  first_token_ms: 2442
+  first_token_ms: 283
   planner_ms: —
   judge_ms: — (timeout 6000)
-  tokens: in=1649 out=71
+  tokens: in=1644 out=50
+  model: Qwen/Qwen3-235B-A22B-Instruct-2507
+  turn_usd: $0.00018
+
+T4 learner: E tu, o que fizeste hoje?
+  correction: no card
+  grader_raw: {"has_error":false,"severity":"none","corrected_tl":"E tu, o que fizeste hoje?","changes":[],"main_error":null,"note_eg":"","ar":""}
+  Nour:
+    [PT] Hoje limpei a casa e fiz umas compras no mercado.
+    [PT] Depois almocei com uma amiga perto do rio.
+    [PT] Estive a descansar agora há pouco.
+  teach: no · explanation: no
+  task: no
+  card: no
+  lesson_card: (none)
+  verdict: — / —
+  attempts: — · repeat_attempts: —
+  lesson status: — · topic: — · block: — · step: —
+  first_token_ms: 324
+  planner_ms: —
+  judge_ms: — (timeout 6000)
+  tokens: in=1712 out=70
   model: Qwen/Qwen3-235B-A22B-Instruct-2507
   turn_usd: $0.00019
 
-T5 learner: علّميني الاتجاهات
+T5 learner: Depois do trabalho fui ao supermercado comprar pão.
   correction: no card
-  grader_raw: (empty)
+  grader_raw: { "has_error": false, "severity": "none", "corrected_tl": "Depois do trabalho fui ao supermercado comprar pão.", "changes": [], "main_error": null, "note_eg": "", "ar": "بعد الشغل رحت للسوبرماركت أشري خبز" }
   Nour:
-    [MIX] Direita يمين، esquerda شمال، em frente على طول.
-    [EG] دي أهم تلات كلمات عشان تمشي في الشارع من غير ما تضيع.
-    [PT] Vira à direita e vai em frente.
-    [EG] إنت بتضيع كتير في شوارع لشبونة ولا بتعرف طريقك كويس يا عمر؟
-  teach: yes · explanation: yes
+    [PT] Boa ideia, pão fresco é sempre bom.
+    [PT] Eu também passo no supermercado depois do trabalho.
+    [PT] Às vezes esqueço e só me lembro à noite.
+  teach: no · explanation: no
   task: no
   card: no
   lesson_card: (none)
   verdict: — / —
   attempts: — · repeat_attempts: —
   lesson status: — · topic: — · block: — · step: —
-  first_token_ms: 1542
+  first_token_ms: 439
   planner_ms: —
   judge_ms: — (timeout 6000)
-  tokens: in=1947 out=89
-  model: Qwen/Qwen3.8-Max (teach) (explain)
-  turn_usd: $0.00281
-  cached_in: 1024
-  uncached_in: 923
+  tokens: in=1791 out=57
+  model: Qwen/Qwen3-235B-A22B-Instruct-2507
+  turn_usd: $0.00019
 
-T6 learner: O café é a direita do supermercado
-  correction [error]: corrected: O café está à direita do supermercado. | ar: القهوة على يمين السوبرماركت. | note_eg: بنستخدم 'está' لما نوصف مكان حاجة، مش 'é'. مثال: O café está aqui.
-  grader_raw: { "has_error": true, "severity": "error", "corrected_tl": "O café está à direita do supermercado.", "changes": [ { "from": "é", "to": "está" }, { "from": "a direita", "to": "à direita" } ], "main_error": { "from": "é", "to": "está", "type": "vocabulary/wrong_word" }, "note_eg": "بنستخدم 'está' لما نوصف مكان حاجة، مش 'é'. مثال: O café está aqui.", "ar": "القهوة على يمين السوبرماركت." }
+T6 learner: Ontem eu vai ao ginásio.
+  correction [error]: corrected: Ontem eu fui ao ginásio. | ar: أنا رحت على الجيمس يوم امبارح. | note_eg: —
+  grader_raw: { "has_error": true, "severity": "error", "corrected_tl": "Ontem eu fui ao ginásio.", "changes": [ { "from": "vai", "to": "fui" } ], "main_error": { "from": "vai", "to": "fui", "type": "grammar/verb_form" }, "note_eg": "قلت 'eu vai' والصواب 'eu fui' لأنك بتتكلم عن الأمس.\nالفعل 'ir' في الماضي يصير 'fui'.", "ar": "أنا رحت على الجيمس يوم امبارح." }
   Nour:
-    [PT] Muito bem! Agora consigo encontrar o café.
-    [PT] Queres ir tomar um galão juntos?
-    [PT] Vamos caminhar um pouco depois?
-    [EG] إنت عايز تمشي فين الأول؟
+    [PT] Ficaste cansado depois do ginásio?
+    [PT] Eu também ia, mas agora prefiro caminhar perto do rio.
+    [PT] Andar ajuda a limpar a cabeça.
   teach: no · explanation: no
   task: no
   card: yes
@@ -133,197 +121,47 @@ T6 learner: O café é a direita do supermercado
   verdict: — / —
   attempts: — · repeat_attempts: —
   lesson status: — · topic: — · block: — · step: —
-  first_token_ms: 803
+  first_token_ms: 518
   planner_ms: —
   judge_ms: — (timeout 6000)
-  tokens: in=1855 out=60
+  tokens: in=1866 out=52
   model: Qwen/Qwen3-235B-A22B-Instruct-2507
   turn_usd: $0.00020
 
-T7 learner: E a farmácia é esquerda
-  correction [error]: corrected: E a farmácia é à esquerda. | ar: والصيدلية على اليسار. | note_eg: بنقول 'à esquerda' مش 'esquerda' بس.
-  grader_raw: { "has_error": true, "severity": "error", "corrected_tl": "E a farmácia é à esquerda.", "changes": [ { "from": "é esquerda", "to": "é à esquerda" } ], "main_error": { "from": "esquerda", "to": "à esquerda", "type": "grammar/preposition" }, "note_eg": "بنقول 'à esquerda' مش 'esquerda' بس.", "ar": "والصيدلية على اليسار." }
-  Nour:
-    [PT] Ótimo, agora já sei onde é a farmácia!
-    [PT] Depois vamos à esquerda e tomamos um café.
-    [PT] Queres ir agora?
-    [EG] إنت عايز تروح على الفارماسيا دلوقتي؟
-  teach: no · explanation: no
-  task: no
-  card: yes
-  lesson_card: (none)
-  verdict: — / —
-  attempts: — · repeat_attempts: —
-  lesson status: — · topic: — · block: — · step: —
-  first_token_ms: 723
-  planner_ms: —
-  judge_ms: — (timeout 6000)
-  tokens: in=1933 out=69
-  model: Qwen/Qwen3-235B-A22B-Instruct-2507
-  turn_usd: $0.00021
+nour_pt_mistakes: 5 (reviewer · claude-sonnet-5-5)
+### Reviewer
 
-T8 learner: Sim
-  correction: no card
-  grader_raw: {"has_error": false, "severity": "none", "corrected_tl": "Sim", "changes": [], "main_error": null, "note_eg": "", "ar": ""}
-  Nour:
-    [PT] Então vamos!
-    [PT] A farmácia está ali, viramos à esquerda.
-    [PT] Depois tomo um café enquanto tu fazes o que precisas.
-    [EG] إنت عايز حاجة من الفارماسيا ولا عايز تكمل مشي؟
-  teach: no · explanation: no
-  task: no
-  card: no
-  lesson_card: (none)
-  verdict: — / —
-  attempts: — · repeat_attempts: —
-  lesson status: — · topic: — · block: — · step: —
-  first_token_ms: 879
-  planner_ms: —
-  judge_ms: — (timeout 6000)
-  tokens: in=2012 out=73
-  model: Qwen/Qwen3-235B-A22B-Instruct-2507
-  turn_usd: $0.00022
+| Turn | Issue | Quote | Suggested fix |
+|---|---|---|---|
+| T3 | pt_errors | Isso, trabalhar cansa mesmo. | Pois, trabalhar cansa mesmo. ("Isso," as an opener is unnatural) |
+| T3 | pt_errors | amanhã será outro dia | amanhã é outro dia (future "será" sounds stiff here) |
+| T4 | pt_errors | Estive a descansar agora há pouco. | Estive a descansar há pouco. ("agora há pouco" is a bit redundant/Brazilian-leaning) |
+| T6 | pt_errors | Ficaste cansado depois do ginásio? | Nour ignores the learner's error and does not model the correct form naturally; acceptable, but the reply to "Ontem eu v |
+| T6 | pt_errors | Eu também ia, mas agora prefiro caminhar | Eu também ia, mas agora prefiro caminhar... is fine, but "ia" (imperfect of ir) can be confused with the learner's error |
+| T6 | egyptian_issues | أنا رحت على الجيمس يوم امبارح. | أنا روحت الچيم إمبارح. (روحت is the natural Egyptian form; ‘ginásio’ = جيم/النادي, ‘على الجيمس’ is wrong, plural/odd) |
+| T6 | egyptian_issues | note_eg: "" | note_eg is empty: should explain eu vai → eu fui (pretérito de ir, 1st person) in Egyptian Arabic |
+| T6 | card_wrong | note_eg: "" | The card has the right corrected_tl (Ontem eu fui ao ginásio.) but is missing the Egyptian explanation of the error (vai |
 
-T9 learner: Para ir à estação, vira à direita e depois vai sempre em frente.
-  correction: no card
-  grader_raw: { "has_error": false, "severity": "none", "corrected_tl": "Para ir à estação, vira à direita e depois vai sempre em frente.", "changes": [], "main_error": null, "note_eg": "", "ar": "" }
-  Nour:
-    [PT] Boa! Agora já sei como chegar à estação.
-    [PT] Vamos caminhar juntos?
-    [PT] Queres ir agora ou esperar um pouco?
-    [EG] إنت عايز تمشي إزاي؟
-  teach: no · explanation: no
-  task: no
-  card: no
-  lesson_card: (none)
-  verdict: — / —
-  attempts: — · repeat_attempts: —
-  lesson status: — · topic: — · block: — · step: —
-  first_token_ms: 336
-  planner_ms: —
-  judge_ms: — (timeout 6000)
-  tokens: in=2111 out=62
-  model: Qwen/Qwen3-235B-A22B-Instruct-2507
-  turn_usd: $0.00022
+reviewer totals: pt_errors=5 · brazilian=0 · wrong_explanation=0 · egyptian_issues=2 · card_wrong=1 · build_gloss_errors=0
 
-hint:
-  tl: Vamos esperar um pouco.
-  ar: هنتاخير شوية
+dialogue_cost: $0.0011 · avg_first_token_ms: 405 · p50: 324 · p95: 611 · teach_turns: 0/6 · models: Qwen/Qwen3-235B-A22B-Instruct-2507
 
-T10 learner: Vamos esperar um pouco.
-  correction: no card
-  grader_raw: {"has_error":false,"severity":"none","corrected_tl":"Vamos esperar um pouco.","changes":[],"main_error":null,"note_eg":"","ar":""}
-  Nour:
-    [PT] Claro, podemos descansar um pouco.
-    [PT] Aqui há um banco. Vamos sentar?
-    [PT] Queres beber alguma coisa?
-    [EG] إنت عايز تشرب حاجة قبل ما نكمل؟
-  teach: no · explanation: no
-  task: no
-  card: no
-  lesson_card: (none)
-  verdict: — / —
-  attempts: — · repeat_attempts: —
-  lesson status: — · topic: — · block: — · step: —
-  first_token_ms: 851
-  planner_ms: —
-  judge_ms: — (timeout 6000)
-  tokens: in=2189 out=62
-  model: Qwen/Qwen3-235B-A22B-Instruct-2507
-  turn_usd: $0.00023
-
-nour_pt_mistakes: (count — Omar)
-dialogue_cost: $0.0069 · avg_first_token_ms: 1093 · p50: 851 · p95: 2442 · teach_turns: 2/10 · models: Qwen/Qwen3-235B-A22B-Instruct-2507, Qwen/Qwen3.8-Max
-
-### F1 PASS/FAIL
+### F4 PASS/FAIL
 
 | Dialogue | Result |
 |---|---|
-| F1 | PASS |
+| F4 | FAIL — F4: reviewer card_wrong ×1 |
 
 explanations to check:
-- F1 T3: مش عارف أقول "أنا بحب الحياة" → <pt>Gosto da vida.</pt> / في البرتغالي مش بنقول «أنا بحب» زي العربي، بنستخدم <pt>gostar de</pt>، يعني دايماً في <pt>de</pt> بعد الفعل. / <pt>Eu gosto muito de Lisbo
-- F1 T5: علّميني الاتجاهات → <pt>Direita</pt> يمين، <pt>esquerda</pt> شمال، <pt>em frente</pt> على طول. / دي أهم تلات كلمات عشان تمشي في الشارع من غير ما تضيع. / <pt>Vira à direita e vai em fre
+- (none)
 
-## F2 · Explanations (4 kinds)
+## F5 · Weather
 
-T1 learner: يعني إيه saudade؟
+T1 learner: Hoje está muito calor.
   correction: no card
-  grader_raw: (empty)
+  grader_raw: {"has_error":true,"severity":"spelling/accent","corrected_tl":"Hoje está muito calor.","changes":[{"from":"calor","to":"calor"}],"main_error":{"from":"calor","to":"calor","type":"spelling/accent"},"note_eg":"انتبه للعلامة: à","ar":""}
   Nour:
-    [MIX] Saudade هي الحنين لحد أو مكان مش معاك دلوقتي، أعمق من «وحشتني» بتاعتنا.
-    [MIX] مثلاً أقولك: Tenho saudades de Alexandria.
-    [MIX] إنت عندك saudades من إيه في مصر يا عمر؟
-  teach: yes · explanation: yes
-  task: no
-  card: no
-  lesson_card: (none)
-  verdict: — / —
-  attempts: — · repeat_attempts: —
-  lesson status: — · topic: — · block: — · step: —
-  first_token_ms: 1308
-  planner_ms: —
-  judge_ms: — (timeout 6000)
-  tokens: in=1581 out=74
-  model: Qwen/Qwen3.8-Max (teach) (explain)
-  turn_usd: $0.00213
-  cached_in: 1024
-  uncached_in: 557
-
-T2 learner: يعني إيه "já"؟
-  correction: no card
-  grader_raw: (empty)
-  Nour:
-    [MIX] Já معناها «بالفعل» أو «خلص»، يعني الحاجة حصلت أو اتعملت.
-    [MIX] مثلاً: Eu já comi.
-    [MIX] إنت já أكلت النهاردة يا عمر ولا لسه؟
-  teach: yes · explanation: yes
-  task: no
-  card: no
-  lesson_card: (none)
-  verdict: — / —
-  attempts: — · repeat_attempts: —
-  lesson status: — · topic: — · block: — · step: —
-  first_token_ms: 1393
-  planner_ms: —
-  judge_ms: — (timeout 6000)
-  tokens: in=1677 out=61
-  model: Qwen/Qwen3.8-Max (teach) (explain)
-  turn_usd: $0.00222
-  cached_in: 1024
-  uncached_in: 653
-
-T3 learner: ليه بنقول estou cansado مش sou cansado؟
-  correction: no card
-  grader_raw: (empty)
-  Nour:
-    [MIX] Estou من estar وبنستخدمه للحالة اللي بتتغير، زي التعب أو الجوع.
-    [MIX] Sou من ser وده للصفات الثابتة فيكي، يعني لو قلت sou cansado كأنك بتقول إنك شخص تعبان بطبعك.
-    [MIX] عشان كده دايماً بنقول Estou cansado.
-    [EG] إنت تعبان النهاردة يا عمر ولا كويس؟
-  teach: yes · explanation: yes
-  task: no
-  card: no
-  lesson_card: (none)
-  verdict: — / —
-  attempts: — · repeat_attempts: —
-  lesson status: — · topic: — · block: — · step: —
-  first_token_ms: 1365
-  planner_ms: —
-  judge_ms: — (timeout 6000)
-  tokens: in=1763 out=117
-  model: Qwen/Qwen3.8-Max (teach) (explain)
-  turn_usd: $0.00264
-  cached_in: 1024
-  uncached_in: 739
-
-T4 learner: إمتى أستخدم tu وإمتى você؟
-  correction: no card
-  grader_raw: (empty)
-  Nour:
-    [PT] Com amigos e gente nova, usa sempre tu.
-    [PT] Nos cafés, lojas, estações, também usas tu.
-    [PT] Só usas você com alguém muito mais velho ou num emprego formal.
+    [PT] Faz mesmo calor! O sol está forte.
   teach: no · explanation: no
   task: no
   card: no
@@ -331,21 +169,23 @@ T4 learner: إمتى أستخدم tu وإمتى você؟
   verdict: — / —
   attempts: — · repeat_attempts: —
   lesson status: — · topic: — · block: — · step: —
-  first_token_ms: 1149
+  first_token_ms: 642
   planner_ms: —
   judge_ms: — (timeout 6000)
-  tokens: in=1764 out=97
+  tokens: in=1538 out=27
   model: Qwen/Qwen3-235B-A22B-Instruct-2507
-  turn_usd: $0.00042
+  turn_usd: $0.00015
 
-T5 learner: Vou ao supermercado amanhã. ليه ao؟
+T2 learner: إزاي أقول الجو حلو النهارده؟
   correction: no card
   grader_raw: (empty)
   Nour:
-    [MIX] Ao دي اختصار لـ a مع o، لأن supermercado مذكر.
-    [MIX] يعني دايماً بنقول Vou ao supermercado مش Vou a supermercado.
-    [MIX] لو رايح مكان مؤنث زي a praia، بتقول Vou à praia.
-    [EG] إنت عايز تشتري إيه من السوبر ماركت بكرة يا عمر؟
+    [EG] هنبني الجملة كده:
+    [MIX] Hoje = النهارده
+    [MIX] está = الجو بيبقى
+    [MIX] bom tempo = حلو
+    [PT] Hoje está bom tempo.
+    [MIX] هنا في لشبونة bom tempo معناها دايماً شمس وحرارة حلوة، مش برد.
   teach: yes · explanation: yes
   task: no
   card: no
@@ -353,71 +193,65 @@ T5 learner: Vou ao supermercado amanhã. ليه ao؟
   verdict: — / —
   attempts: — · repeat_attempts: —
   lesson status: — · topic: — · block: — · step: —
-  first_token_ms: 1737
+  first_token_ms: 1287
   planner_ms: —
   judge_ms: — (timeout 6000)
-  tokens: in=1985 out=118
+  tokens: in=2074 out=88
   model: Qwen/Qwen3.8-Max (teach) (explain)
   turn_usd: $0.00301
   cached_in: 1024
-  uncached_in: 961
+  uncached_in: 1050
 
-T6 learner: ليه بنقول "Queria um café" مش "Quero um café"؟
+T3 learner: Em Lisboa chove muito no inverno?
   correction: no card
-  grader_raw: {"has_error": false, "severity": "none", "corrected_tl": "Por que dizemos \"Queria um café\" em vez de \"Quero um café\"?", "changes": [{"from": "ليه", "to": "Por que"}, {"from": "بنقول", "to": "dizemos"}, {"from": "مش", "to": "em vez de"}], "main_error": null, "note_eg": "بنقول \"Queria\" لأنها طريقة أكثر تهذيبًا من \"Quero\" لما نطلب حاجة.", "ar": "لماذا نقول \"كنت أريد قهوة\" بدلًا من \"أريد قهوة\"؟"}
+  grader_raw: { "has_error": false, "severity": "none", "corrected_tl": "Em Lisboa chove muito no inverno?", "changes": [], "main_error": null, "note_eg": "", "ar": "في لشبونة تمطر كتير في الشتاء؟" }
   Nour:
-    [MIX] Quero مش غلط، بس queria ألطف وأنعم، وده اللي الناس بتستخدمه هنا في الكافيهات عشان تطلب بأدب.
-    [EG] زي ما نقول بالبلدي «كنت عايز» بدل «عايز» على طول.
-    [MIX] مثلاً: Queria uma bica, por favor.
-    [EG] إنت بتشرب قهوة كتير النهاردة يا عمر؟
-  teach: yes · explanation: yes
+    [PT] Chove bastante, sim. Mas nem todo dia.
+    [PT] Os invernos são mais húmidos do que no Egito.
+    [PT] Depois da chuva, o céu fica super limpo.
+  teach: no · explanation: no
   task: no
   card: no
   lesson_card: (none)
   verdict: — / —
   attempts: — · repeat_attempts: —
   lesson status: — · topic: — · block: — · step: —
-  first_token_ms: 1909
+  first_token_ms: 630
   planner_ms: —
   judge_ms: — (timeout 6000)
-  tokens: in=2134 out=101
-  model: Qwen/Qwen3.8-Max (teach) (explain)
-  turn_usd: $0.00318
-  cached_in: 1024
-  uncached_in: 1110
+  tokens: in=1690 out=71
+  model: Qwen/Qwen3-235B-A22B-Instruct-2507
+  turn_usd: $0.00019
 
-T7 learner: إزاي أقول عايز أحجز ترابيزة لاتنين؟
+T4 learner: No Egito não chove muito.
   correction: no card
-  grader_raw: (empty)
+  grader_raw: { "has_error": false, "severity": "none", "corrected_tl": "No Egito não chove muito.", "changes": [], "main_error": null, "note_eg": "", "ar": "في مصر ما بتمطرش كتير." }
   Nour:
-    [MIX] قول Queria reservar uma mesa para dois, por favor.
-    [MIX] Queria ألطف في الطلب زي ما اتكلمنا، وpara dois معناها لاتنين.
-    [MIX] Uma mesa دي الترابيزة.
-    [EG] رايح تاكل فين بكرة يا عمر؟
-  teach: yes · explanation: yes
+    [PT] Sim, em Lisboa chove mais do que no Egito.
+    [PT] Às vezes o céu fica cinzento uns dias seguidos.
+    [PT] Depois, o sol volta e tudo fica brilhante.
+  teach: no · explanation: no
   task: no
   card: no
   lesson_card: (none)
   verdict: — / —
   attempts: — · repeat_attempts: —
   lesson status: — · topic: — · block: — · step: —
-  first_token_ms: 1651
+  first_token_ms: 329
   planner_ms: —
   judge_ms: — (timeout 6000)
-  tokens: in=2265 out=77
-  model: Qwen/Qwen3.8-Max (teach) (explain)
-  turn_usd: $0.00327
-  cached_in: 1024
-  uncached_in: 1241
+  tokens: in=1764 out=73
+  model: Qwen/Qwen3-235B-A22B-Instruct-2507
+  turn_usd: $0.00020
 
-T8 learner: إزاي أقول آسف إني اتأخرت؟
+T5 learner: يعني إيه "está a chover"؟
   correction: no card
   grader_raw: (empty)
   Nour:
-    [MIX] قول Desculpa o atraso.
-    [EG] دي أسهل طريقة تقولها، يعني «آسف على التأخير».
-    [MIX] لو عايز توضح إنك اتأخرت، تقول Desculpa, cheguei atrasado.
-    [EG] في حد مستنيك يا عمر ولا بتقولها عادي؟
+    [MIX] Está a chover معناها «بتنزل مطر دلوقتي»، يعني المطر شغال في اللحظة دي.
+    [MIX] في البرتغالي بتاع البرتغال، لما عايز تقول حاجة بتحصل دلوقتي، بتستخدم estar a وبعدها الفعل، مش زي البرازيليين.
+    [PT] Olha pela janela, está a chover.
+    [EG] إنت في إسكندرية كنت بتسمع صوت المطر كتير ولا لأ؟
   teach: yes · explanation: yes
   task: no
   card: no
@@ -425,69 +259,483 @@ T8 learner: إزاي أقول آسف إني اتأخرت؟
   verdict: — / —
   attempts: — · repeat_attempts: —
   lesson status: — · topic: — · block: — · step: —
-  first_token_ms: 1771
+  first_token_ms: 1726
   planner_ms: —
   judge_ms: — (timeout 6000)
-  tokens: in=2370 out=74
+  tokens: in=2330 out=112
   model: Qwen/Qwen3.8-Max (teach) (explain)
-  turn_usd: $0.00343
+  turn_usd: $0.00355
   cached_in: 1024
-  uncached_in: 1346
+  uncached_in: 1306
 
-nour_pt_mistakes: (count — Omar)
-dialogue_cost: $0.0203 · avg_first_token_ms: 1535 · p50: 1393 · p95: 1909 · teach_turns: 7/8 · models: Qwen/Qwen3.8-Max, Qwen/Qwen3-235B-A22B-Instruct-2507
+nour_pt_mistakes: 2 (reviewer · claude-sonnet-5-5)
+### Reviewer
 
-### F2 PASS/FAIL
+| Turn | Issue | Quote | Suggested fix |
+|---|---|---|---|
+| T2 | pt_errors | Hoje está bom tempo. | Hoje está bom tempo / Está bom tempo hoje is acceptable; more natural: Hoje está um dia bonito / Hoje está bom tempo (fi |
+| T2 | wrong_explanation | bom tempo معناها دايماً شمس وحرارة حلوة، مش برد | bom tempo معناها طقس حلو بشكل عام (مش مطر ولا عواصف)، مش بالضرورة شمس وحرارة |
+| T2 | egyptian_issues | مش برد | الشرح غلط في المعنى؛ والصياغة المصرية OK لكن المحتوى مضلل |
+| T2 | build_gloss_errors | <pt>está</pt> = الجو بيبقى | <pt>está</pt> = بـ/ـيبقى (فعل estar لوحده)، مش «الجو بيبقى» ولا «الجو» |
+| T3 | pt_errors | super limpo | muito limpo (super é informal/estrangeirismo, pouco natural) |
+| T4 | card_wrong | No Egito não chove muito. | Em pt-PT: «No Egito não chove muito» está correto; mas a correção «Egito» ok — sem erro. (nenhum card necessário) |
+| T5 | brazilian | مش زي البرازيليين | الشرح مقبول؛ لكن البرازيليين بيستخدموا estar + gerúndio (está chovendo) وده صح — مفيش مشكلة في الشرح نفسه |
+| T5 | egyptian_issues | إنت في إسكندرية كنت بتسمع صوت المطر كتير ولا لأ؟ | سؤال المتابعة بيفترض إن المتعلم من إسكندرية؛ لو مش متأكد: «في مصر كنت بتسمع...» |
+
+reviewer totals: pt_errors=2 · brazilian=1 · wrong_explanation=1 · egyptian_issues=2 · card_wrong=1 · build_gloss_errors=1
+
+dialogue_cost: $0.0071 · avg_first_token_ms: 923 · p50: 642 · p95: 1726 · teach_turns: 2/5 · models: Qwen/Qwen3-235B-A22B-Instruct-2507, Qwen/Qwen3.8-Max
+
+### F5 PASS/FAIL
 
 | Dialogue | Result |
 |---|---|
-| F2 | PASS |
+| F5 | FAIL — F5: reviewer wrong_explanation ×1; F5: reviewer card_wrong ×1; F5: reviewer build_gloss_errors ×1 |
 
 explanations to check:
-- F2 T1: يعني إيه saudade؟ → <pt>Saudade</pt> هي الحنين لحد أو مكان مش معاك دلوقتي، أعمق من «وحشتني» بتاعتنا. / مثلاً أقولك: <pt>Tenho saudades de Alexandria.</pt> / إنت عندك <pt>saudades</pt> 
-- F2 T2: يعني إيه "já"؟ → <pt>Já</pt> معناها «بالفعل» أو «خلص»، يعني الحاجة حصلت أو اتعملت. / مثلاً: <pt>Eu já comi.</pt> / إنت <pt>já</pt> أكلت النهاردة يا عمر ولا لسه؟
-- F2 T3: ليه بنقول estou cansado مش sou cansado؟ → <pt>Estou</pt> من <pt>estar</pt> وبنستخدمه للحالة اللي بتتغير، زي التعب أو الجوع. / <pt>Sou</pt> من <pt>ser</pt> وده للصفات الثابتة فيكي، يعني لو قلت <pt>sou cans
-- F2 T5: Vou ao supermercado amanhã. ليه ao؟ → <pt>Ao</pt> دي اختصار لـ <pt>a</pt> مع <pt>o</pt>، لأن <pt>supermercado</pt> مذكر. / يعني دايماً بنقول <pt>Vou ao supermercado</pt> مش <pt>Vou a supermercado</pt>
-- F2 T6: ليه بنقول "Queria um café" مش "Quero um café"؟ → <pt>Quero</pt> مش غلط، بس <pt>queria</pt> ألطف وأنعم، وده اللي الناس بتستخدمه هنا في الكافيهات عشان تطلب بأدب. / زي ما نقول بالبلدي «كنت عايز» بدل «عايز» على طول.
-- F2 T7: إزاي أقول عايز أحجز ترابيزة لاتنين؟ → قول <pt>Queria reservar uma mesa para dois, por favor.</pt> / <pt>Queria</pt> ألطف في الطلب زي ما اتكلمنا، و<pt>para dois</pt> معناها لاتنين. / <pt>Uma mesa</pt> دي
-- F2 T8: إزاي أقول آسف إني اتأخرت؟ → قول <pt>Desculpa o atraso.</pt> / دي أسهل طريقة تقولها، يعني «آسف على التأخير». / لو عايز توضح إنك اتأخرت، تقول <pt>Desculpa, cheguei atrasado.</pt> / في حد مستنيك يا
+- F5 T2: إزاي أقول الجو حلو النهارده؟ → هنبني الجملة كده: / <pt>Hoje</pt> = النهارده / <pt>está</pt> = الجو بيبقى / <pt>bom tempo</pt> = حلو / <pt>Hoje está bom tempo.</pt> / هنا في لشبونة <pt>bom tempo</pt> مع
+- F5 T5: يعني إيه "está a chover"؟ → <pt>Está a chover</pt> معناها «بتنزل مطر دلوقتي»، يعني المطر شغال في اللحظة دي. /  / في البرتغالي بتاع البرتغال، لما عايز تقول حاجة بتحصل دلوقتي، بتستخدم <pt>estar 
+
+## F6 · Meaning of a word
+
+T1 learner: يعني إيه "fixe"؟
+  correction: no card
+  grader_raw: (empty)
+  Nour:
+    [MIX] Fixe دي كلمة بنستعملها كتير هنا في البرتغال، معناها حاجة حلوة أو جامدة.
+    [MIX] البرازيليين بيقولوا حاجة تانية خالص، بس إنت هنا قول fixe وارتاح.
+    [PT] Este café é muito fixe.
+    [EG] إنت لسه في أول يوم، إيه أكتر كلمة عجبتك لحد دلوقتي؟
+  teach: yes · explanation: yes
+  task: no
+  card: no
+  lesson_card: (none)
+  verdict: — / —
+  attempts: — · repeat_attempts: —
+  lesson status: — · topic: — · block: — · step: —
+  first_token_ms: 1750
+  planner_ms: —
+  judge_ms: — (timeout 6000)
+  tokens: in=2100 out=97
+  model: Qwen/Qwen3.8-Max (teach) (explain)
+  turn_usd: $0.00526
+  cached_in: 2048
+  uncached_in: 52
+
+T2 learner: يعني إيه "apanhar"؟
+  correction: no card
+  grader_raw: (empty)
+  Nour:
+    [MIX] Apanhar معناها تمسك حاجة أو تاخد مواصلات، ودي كلمة بتسمعها كل يوم هنا في لشبونة.
+    [MIX] مثلاً: Vou apanhar o elétrico.
+    [EG] إنت بتاخد الترام كتير ولا بتفضل تمشي؟
+  teach: yes · explanation: yes
+  task: no
+  card: no
+  lesson_card: (none)
+  verdict: — / —
+  attempts: — · repeat_attempts: —
+  lesson status: — · topic: — · block: — · step: —
+  first_token_ms: 1261
+  planner_ms: —
+  judge_ms: — (timeout 6000)
+  tokens: in=2158 out=69
+  model: Qwen/Qwen3.8-Max (teach) (explain)
+  turn_usd: $0.00306
+  cached_in: 1024
+  uncached_in: 1134
+
+T3 learner: يعني إيه "obrigado" و"obrigada"؟
+  correction: no card
+  grader_raw: (empty)
+  Nour:
+    [MIX] Obrigado و obrigada معناهم شكرًا.
+    [MIX] إنت راجل، فبتقول obrigado، ولو كنتِ بنت بتقول obrigada، يعني الكلمة بتتغير حسب اللي بيتكلم مش حسب اللي بتكلمه.
+    [PT] Muito obrigado pela ajuda.
+    [EG] بتنسى تقولها كتير ولا لسه بتتعود؟
+  teach: yes · explanation: yes
+  task: no
+  card: no
+  lesson_card: (none)
+  verdict: — / —
+  attempts: — · repeat_attempts: —
+  lesson status: — · topic: — · block: — · step: —
+  first_token_ms: 1481
+  planner_ms: —
+  judge_ms: — (timeout 6000)
+  tokens: in=2257 out=103
+  model: Qwen/Qwen3.8-Max (teach) (explain)
+  turn_usd: $0.00339
+  cached_in: 1024
+  uncached_in: 1233
+
+T4 learner: الفرق بين "ser" و"estar" إيه؟
+  correction: no card
+  grader_raw: (empty)
+  Nour:
+    [MIX] Ser للحاجات الثابتة اللي بتوصفك، و estar للحاجات اللي بتتغير زي حالتك أو مكانك.
+    [EG] يعني إنت دايماً مصري، بس ممكن تكون تعبان النهارده.
+    [PT] Eu sou egípcio.
+    [PT] Hoje estou cansado.
+    [EG] لسه بتلف في لشبونة ولا قاعد في البيت النهارده؟
+  teach: yes · explanation: yes
+  task: no
+  card: no
+  lesson_card: (none)
+  verdict: — / —
+  attempts: — · repeat_attempts: —
+  lesson status: — · topic: — · block: — · step: —
+  first_token_ms: 1485
+  planner_ms: —
+  judge_ms: — (timeout 6000)
+  tokens: in=2388 out=100
+  model: Qwen/Qwen3.8-Max (teach) (explain)
+  turn_usd: $0.00359
+  cached_in: 1024
+  uncached_in: 1364
+
+nour_pt_mistakes: 0 (reviewer · claude-sonnet-5-5)
+### Reviewer
+
+| Turn | Issue | Quote | Suggested fix |
+|---|---|---|---|
+| T1 | wrong_explanation | معناها حاجة حلوة أو جامدة | fixe = 'fixe' يعني 'كويس/حلو/رائع' بالعامية (cool/great). مقبول، لكن 'جامدة' ممكن توحي بالصلابة؛ الأدق 'حلوة/كويسة/تحفة' |
+| T1 | wrong_explanation | البرازيليين بيقولوا حاجة تانية خالص | الصياغة مبهمة؛ الأوضح: البرازيليون بيقولوا 'legal' أو 'massa' بدل fixe. |
+| T1 | egyptian_issues | البرازيليين بيقولوا | البرازيليين = جمع غير صحيح نحويًا؛ الأدق 'البرازيليين' مقبول عاميًا، لكن الأفضل 'أهل البرازيل بيقولوا'. |
+| T1 | egyptian_issues | قول fixe وارتاح | عامية مصرية سليمة؛ مفيش مشكلة. |
+| T2 | wrong_explanation | معناها تمسك حاجة أو تاخد مواصلات | apanhar = يمسك/يلقط/يلحق (مواصلات)/ياخد (مرض). 'تمسك' كويس، لكن في المواصلات الأدق 'تلحق/تركب'. الأمر مقبول بشكل عام. |
+| T3 | wrong_explanation | الكلمة بتتغير حسب اللي بيتكلم مش حسب اللي بتكلمه | الشرح صحيح (الجنس حسب المتكلم)، لكن التراكيب الأوضح: 'بتتغير حسب جنس المتكلم'. |
+| T3 | egyptian_issues | ولو كنتِ بنت بتقول obrigada | الخطاب مختلط: بتخاطب المتعلم كراجل ثم 'كنتِ' مؤنث؛ الأفضل 'ولو بنت كانت بتقول' أو 'لو كانت بنت'. |
+| T4 | wrong_explanation | Ser للحاجات الثابتة اللي بتوصفك | ser للهوية والصفات الدائمة والأصل والمهنة؛ estar للحالة المؤقتة والمكان. الشرح مبسط لكن مقبول. |
+| T4 | egyptian_issues | قاعد في البيت النهارده | عامية سليمة؛ مفيش مشكلة. |
+
+reviewer totals: pt_errors=0 · brazilian=0 · wrong_explanation=5 · egyptian_issues=4 · card_wrong=0 · build_gloss_errors=0
+
+dialogue_cost: $0.0153 · avg_first_token_ms: 1494 · p50: 1481 · p95: 1750 · teach_turns: 4/4 · models: Qwen/Qwen3.8-Max
+
+### F6 PASS/FAIL
+
+| Dialogue | Result |
+|---|---|
+| F6 | FAIL — F6: reviewer wrong_explanation ×5 |
+
+explanations to check:
+- F6 T1: يعني إيه "fixe"؟ → <pt>Fixe</pt> دي كلمة بنستعملها كتير هنا في البرتغال، معناها حاجة حلوة أو جامدة. / البرازيليين بيقولوا حاجة تانية خالص، بس إنت هنا قول <pt>fixe</pt> وارتاح. /  / <pt>
+- F6 T2: يعني إيه "apanhar"؟ → <pt>Apanhar</pt> معناها تمسك حاجة أو تاخد مواصلات، ودي كلمة بتسمعها كل يوم هنا في لشبونة. / مثلاً: <pt>Vou apanhar o elétrico.</pt> / إنت بتاخد الترام كتير ولا بتفض
+- F6 T3: يعني إيه "obrigado" و"obrigada"؟ → <pt>Obrigado</pt> و <pt>obrigada</pt> معناهم شكرًا. / إنت راجل، فبتقول <pt>obrigado</pt>، ولو كنتِ بنت بتقول <pt>obrigada</pt>، يعني الكلمة بتتغير حسب اللي بيتكلم
+- F6 T4: الفرق بين "ser" و"estar" إيه؟ → <pt>Ser</pt> للحاجات الثابتة اللي بتوصفك، و <pt>estar</pt> للحاجات اللي بتتغير زي حالتك أو مكانك. / يعني إنت دايماً مصري، بس ممكن تكون تعبان النهارده. /  / <pt>Eu sou
+
+## F7 · A sentence I don't understand
+
+T1 learner: "Tenho de ir embora." مش فاهمها
+  correction: no card
+  grader_raw: (empty)
+  Nour:
+    [MIX] Tenho de ir embora يعني إنك لازم تمشي أو تسيب المكان اللي إنت فيه.
+    [MIX] de ir embora دي بنقولها دايماً لما نكون عايزين نمشي من أي مكان.
+    [EG] إنت فين دلوقتي، لسه في البيت ولا نزلت؟
+  teach: yes · explanation: yes
+  task: no
+  card: no
+  lesson_card: (none)
+  verdict: — / —
+  attempts: — · repeat_attempts: —
+  lesson status: — · topic: — · block: — · step: —
+  first_token_ms: 1614
+  planner_ms: —
+  judge_ms: — (timeout 6000)
+  tokens: in=2041 out=73
+  model: Qwen/Qwen3.8-Max (teach) (explain)
+  turn_usd: $0.00288
+  cached_in: 1024
+  uncached_in: 1017
+
+T2 learner: "Está-se bem aqui." يعني إيه؟
+  correction: no card
+  grader_raw: (empty)
+  Nour:
+    [MIX] Está-se bem aqui معناها إن المكان اللي إنت فيه مريح ومظبوط، يعني «هنا تمام» أو «هنا كويس».
+    [EG] بنقولها لما نكون قاعدين في مكان ونسنا وعايزين نفضل، زي ما إنت قاعد في كافيه مثلاً وعايز تقول إنك مرتاح.
+    [PT] Hoje está-se bem na esplanada.
+    [EG] إنت قاعد في مكان حلو النهارده؟
+  teach: yes · explanation: yes
+  task: no
+  card: no
+  lesson_card: (none)
+  verdict: — / —
+  attempts: — · repeat_attempts: —
+  lesson status: — · topic: — · block: — · step: —
+  first_token_ms: 1532
+  planner_ms: —
+  judge_ms: — (timeout 6000)
+  tokens: in=2139 out=105
+  model: Qwen/Qwen3.8-Max (teach) (explain)
+  turn_usd: $0.00320
+  cached_in: 1024
+  uncached_in: 1115
+
+T3 learner: "Já almoçaste?" ليه آخرها ste؟
+  correction: no card
+  grader_raw: (empty)
+  Nour:
+    [MIX] almoçaste دي صيغة الماضي لما نتكلم مع إنت، يعني tu.
+    [MIX] في البرتغالي، كل ضمير ليه نهاية فعل مختلفة، و -ste دي بتيجي في آخر الفعل لما نقول «إنت عملت».
+    [PT] Ontem jantaste em casa?
+    [MIX] إنت فاهم الفرق بين tu و você ولا لسه؟
+  teach: yes · explanation: yes
+  task: no
+  card: no
+  lesson_card: (none)
+  verdict: — / —
+  attempts: — · repeat_attempts: —
+  lesson status: — · topic: — · block: — · step: —
+  first_token_ms: 1559
+  planner_ms: —
+  judge_ms: — (timeout 6000)
+  tokens: in=2334 out=109
+  model: Qwen/Qwen3.8-Max (teach) (explain)
+  turn_usd: $0.00709
+  cached_in: 1024
+  uncached_in: 1310
+
+T4 learner: "Vou ter com a minha amiga." ليه "ter com"؟
+  correction: no card
+  grader_raw: (empty)
+  Nour:
+    [MIX] ter com في البرتغالي معناها إنك رايح تقابل حد أو تروح له، مش معناها «عندك» زي ما إنت متعود.
+    [MIX] إحنا في مصر بنقول «هاروح لفلان» أو «هقابل فلان»، بس هنا دايماً بيستخدموا ter com عشان يقولوا إنهم رايحين لحد.
+    [PT] Vou ter contigo mais tarde.
+    [EG] صاحبتك دي برتغالية ولا مصرية؟
+  teach: yes · explanation: yes
+  task: no
+  card: no
+  lesson_card: (none)
+  verdict: — / —
+  attempts: — · repeat_attempts: —
+  lesson status: — · topic: — · block: — · step: —
+  first_token_ms: 1791
+  planner_ms: —
+  judge_ms: — (timeout 6000)
+  tokens: in=2410 out=117
+  model: Qwen/Qwen3.8-Max (teach) (explain)
+  turn_usd: $0.00371
+  cached_in: 1024
+  uncached_in: 1386
+
+nour_pt_mistakes: 1 (reviewer · claude-sonnet-5-5)
+### Reviewer
+
+| Turn | Issue | Quote | Suggested fix |
+|---|---|---|---|
+| T1 | wrong_explanation | <pt>de ir embora</pt> دي بنقولها دايماً لما نكون عايزين نمشي من أي مكان | ir embora = يمشي/يمشي خلاص؛ «de» جاية من «ter de» (لازم)، مش من ir embora. التفسير مضلل |
+| T1 | egyptian_issues | إنت فين دلوقتي، لسه في البيت ولا نزلت؟ | سؤال المتابعة مش مربوط بالجملة ومعناه مش منطقي؛ الأفضل سؤال PT بسيط زي «Para onde vais?» |
+| T2 | wrong_explanation | المكان اللي إنت فيه مريح ومظبوط | «está-se bem» = الواحد بيبقى مرتاح هنا (impessoal/se)، مش «المكان مظبوط». الشرح لازم يوضح إنها مبنية للعام |
+| T2 | wrong_explanation | لما نكون قاعدين في مكان ونسنا | «ونسنا» غلط/مش مفهومة؛ المقصود «ونسنا» = بنستأنس أو نكون مبسوطين |
+| T2 | egyptian_issues | ونسنا | مش صياغة مصرية طبيعية؛ الأصح «ومرتاحين» |
+| T2 | egyptian_issues | إنت قاعد في مكان حلو النهارده؟ | الصياغة مقبولة لكن بتخلط معنى الجملة؛ مفيش مشكلة جنس، بس أفضل «إنت مرتاح هناك دلوقتي؟» |
+| T3 | wrong_explanation | -ste دي بتيجي في آخر الفعل لما نقول «إنت عملت» | -ste هي نهاية الـ pretérito perfeito لضمير tu فقط (-aste للأفعال -ar)، وليست لكل الأفعال؛ الشرح عام زيادة |
+| T3 | egyptian_issues | كل ضمير ليه نهاية فعل مختلفة | صحيحة، لكن مفيش سؤال متابعة بيستخدم الجملة اللي الطالب سأل عنها؛ ومفيش ترجمة عربي تحت سطر PT الأخير غير مشكلة هنا |
+| T4 | pt_errors | Vou ter contigo mais tarde. | الجملة صحيحة، لكن «ter com» دي عامية أو شبه قديمة؛ الأطبع «Vou ter com ela»/«Vou encontrar-me com ela». المثال بيستخدم c |
+| T4 | wrong_explanation | مش معناها «عندك» زي ما إنت متعود | «ter com» = يروح يقابل/يلتقي بـ، مش «عندك»؛ والجملة بتفترض إن الطالب فاهم ter = يملك. التفسير مبسط ومضلل |
+| T4 | wrong_explanation | هنا دايماً بيستخدموا <pt>ter com</pt> | غلط: مش «دايماً»؛ دي تعبير بعينه وليس القاعدة الوحيدة (ممكن encontrar-se com, ir ter com) |
+| T4 | egyptian_issues | إحنا في مصر بنقول «هاروح لفلان» أو «هقابل فلان» | كويسة مصرياً؛ المشكلة إن المقارنة بتقول إن ter com = هقابل، وده تقريبي بس مقبول |
+| T4 | egyptian_issues | صاحبتك دي برتغالية ولا مصرية؟ | سؤال متابعة بالعربي مش مرتبط بالدرس؛ الأفضل سؤال PT |
+
+reviewer totals: pt_errors=1 · brazilian=0 · wrong_explanation=6 · egyptian_issues=6 · card_wrong=0 · build_gloss_errors=0
+
+dialogue_cost: $0.0169 · avg_first_token_ms: 1624 · p50: 1559 · p95: 1791 · teach_turns: 4/4 · models: Qwen/Qwen3.8-Max
+
+### F7 PASS/FAIL
+
+| Dialogue | Result |
+|---|---|
+| F7 | FAIL — F7 T3: Brazilian form «você» in reply; F7: reviewer wrong_explanation ×6 |
+
+explanations to check:
+- F7 T1: "Tenho de ir embora." مش فاهمها → <pt>Tenho de ir embora</pt> يعني إنك لازم تمشي أو تسيب المكان اللي إنت فيه. /  / <pt>de ir embora</pt> دي بنقولها دايماً لما نكون عايزين نمشي من أي مكان. /  / إنت فين د
+- F7 T2: "Está-se bem aqui." يعني إيه؟ → <pt>Está-se bem aqui</pt> معناها إن المكان اللي إنت فيه مريح ومظبوط، يعني «هنا تمام» أو «هنا كويس». /  / بنقولها لما نكون قاعدين في مكان ونسنا وعايزين نفضل، زي ما إ
+- F7 T3: "Já almoçaste?" ليه آخرها ste؟ → <pt>almoçaste</pt> دي صيغة الماضي لما نتكلم مع إنت، يعني <pt>tu</pt>. /  / في البرتغالي، كل ضمير ليه نهاية فعل مختلفة، و <pt>-ste</pt> دي بتيجي في آخر الفعل لما نقو
+- F7 T4: "Vou ter com a minha amiga." ليه "ter com"؟ → <pt>ter com</pt> في البرتغالي معناها إنك رايح تقابل حد أو تروح له، مش معناها «عندك» زي ما إنت متعود. /  / إحنا في مصر بنقول «هاروح لفلان» أو «هقابل فلان»، بس هنا دا
+
+## F8 · How do I say (build format)
+
+T1 learner: انا قدام موظف محتاج اطلب اجازة
+  correction: no card
+  grader_raw: (empty)
+  Nour:
+    [EG] هنبني الجملة كده:
+    [MIX] Queria = عايز (ألطف من quero)
+    [MIX] pedir = أطلب
+    [MIX] férias = إجازة
+    [PT] Queria pedir férias.
+    [MIX] هنا في الشغل دايماً بنبدأ بـ queria عشان نبقى مهذبين مع المدير أو الموظف.
+    [EG] إنت عايز تطلب إجازة طويلة ولا أيام بس؟
+  teach: yes · explanation: yes
+  task: no
+  card: no
+  lesson_card: (none)
+  verdict: — / —
+  attempts: — · repeat_attempts: —
+  lesson status: — · topic: — · block: — · step: —
+  first_token_ms: 1266
+  planner_ms: —
+  judge_ms: — (timeout 6000)
+  tokens: in=2041 out=118
+  model: Qwen/Qwen3.8-Max (teach) (explain)
+  turn_usd: $0.00311
+  cached_in: 1024
+  uncached_in: 1017
+
+T2 learner: إزاي أقول ممكن أدفع بالكارت؟
+  correction: no card
+  grader_raw: (empty)
+  Nour:
+    [EG] هنبني الجملة كده:
+    [MIX] Posso = ممكن
+    [MIX] pagar = أدفع
+    [MIX] com cartão = بالكارت
+    [PT] Posso pagar com cartão?
+    [EG] هنا في البرتغال الناس بتدفع بالكارت في كل حتة، حتى لو المبلغ صغير.
+  teach: yes · explanation: yes
+  task: no
+  card: no
+  lesson_card: (none)
+  verdict: — / —
+  attempts: — · repeat_attempts: —
+  lesson status: — · topic: — · block: — · step: —
+  first_token_ms: 1397
+  planner_ms: —
+  judge_ms: — (timeout 6000)
+  tokens: in=2184 out=78
+  model: Qwen/Qwen3.8-Max (teach) (explain)
+  turn_usd: $0.00314
+  cached_in: 1024
+  uncached_in: 1160
+
+T3 learner: إزاي أقول أنا مش فاهم، ممكن تعيد؟
+  correction: no card
+  grader_raw: (empty)
+  Nour:
+    [EG] هنبني الجملة كده:
+    [MIX] Não percebo = مش فاهم
+    [MIX] Podes = ممكن إنت
+    [MIX] repetir = تعيد
+    [PT] Não percebo, podes repetir?
+    [MIX] احنا في البرتغال بنستخدم perceber عشان الفهم أكتر من entender، فـ دايماً قول não percebo بدل ما تقول não entendo زي البرازيليين.
+  teach: yes · explanation: yes
+  task: no
+  card: no
+  lesson_card: (none)
+  verdict: — / —
+  attempts: — · repeat_attempts: —
+  lesson status: — · topic: — · block: — · step: —
+  first_token_ms: 1643
+  planner_ms: —
+  judge_ms: — (timeout 6000)
+  tokens: in=2291 out=127
+  model: Qwen/Qwen3.8-Max (teach) (explain)
+  turn_usd: $0.00356
+  cached_in: 1024
+  uncached_in: 1267
+
+T4 learner: إزاي أقول أنا ساكن في لشبونة من سنتين؟
+  correction: no card
+  grader_raw: (empty)
+  Nour:
+    [EG] هنبني الجملة كده:
+    [MIX] Moro = ساكن
+    [MIX] em Lisboa = في لشبونة
+    [MIX] há dois anos = من سنتين
+    [PT] Moro em Lisboa há dois anos.
+    [MIX] لما بنقول «من» بمعنى مدة زمنية فاتت، بنستخدم há من الفعل haver، مش desde.
+  teach: yes · explanation: yes
+  task: no
+  card: no
+  lesson_card: (none)
+  verdict: — / —
+  attempts: — · repeat_attempts: —
+  lesson status: — · topic: — · block: — · step: —
+  first_token_ms: 1762
+  planner_ms: —
+  judge_ms: — (timeout 6000)
+  tokens: in=2448 out=103
+  model: Qwen/Qwen3.8-Max (teach) (explain)
+  turn_usd: $0.00370
+  cached_in: 1024
+  uncached_in: 1424
+
+nour_pt_mistakes: 0 (reviewer · claude-sonnet-5-5)
+### Reviewer
+
+| Turn | Issue | Quote | Suggested fix |
+|---|---|---|---|
+| T1 | egyptian_issues | هنا في الشغل دايماً بنبدأ بـ queria عشان نبقى مهذبين مع المدير أو الموظف | Reads like a generic claim; fine in Egyptian, but the learner said he is in front of an employee/clerk (not at his own w |
+| T1 | build_gloss_errors | Queria = عايز (ألطف من quero) | Queria = كنت عايز / عايز لو سمحت (بصيغة مهذبة) |
+| T3 | wrong_explanation | بنستخدم perceber عشان الفهم أكتر من entender | perceber is the everyday pt-PT verb for 'understand' (entender also exists in PT); say perceber is more common in PT |
+| T3 | wrong_explanation | دايماً قول não percebo بدل ما تقول não entendo زي البرازيليين | Don't say 'always' or frame entender as wrong: entender is correct in PT too, just perceber is more natural/common |
+| T3 | egyptian_issues | احنا في البرتغال بنستخدم | Nour is not Portuguese-resident speaker framing; use الناس في البرتغال بتستخدم |
+| T3 | build_gloss_errors | Podes = ممكن إنت | Podes = تقدر / ممكن (مخاطبة) |
+| T4 | wrong_explanation | بنستخدم há من الفعل haver، مش desde | há + period of time = for/ago; desde is used with a starting point (desde 2022). Both are valid depending on whether you |
+| T4 | egyptian_issues | لما بنقول «من» بمعنى مدة زمنية فاتت | Awkward; better: لما نقول «من سنتين» (مدة)، بنستخدم há |
+| T4 | build_gloss_errors | Moro = ساكن | Moro = أسكن / ساكن (أنا) |
+
+reviewer totals: pt_errors=0 · brazilian=0 · wrong_explanation=3 · egyptian_issues=3 · card_wrong=0 · build_gloss_errors=3
+
+dialogue_cost: $0.0135 · avg_first_token_ms: 1517 · p50: 1397 · p95: 1762 · teach_turns: 4/4 · models: Qwen/Qwen3.8-Max
+
+### F8 PASS/FAIL
+
+| Dialogue | Result |
+|---|---|
+| F8 | FAIL — F8: reviewer wrong_explanation ×3; F8: reviewer build_gloss_errors ×3 |
+
+explanations to check:
+- F8 T1: انا قدام موظف محتاج اطلب اجازة → هنبني الجملة كده: / <pt>Queria</pt> = عايز (ألطف من <pt>quero</pt>) / <pt>pedir</pt> = أطلب / <pt>férias</pt> = إجازة / <pt>Queria pedir férias.</pt> /  / هنا في الشغل دايم
+- F8 T2: إزاي أقول ممكن أدفع بالكارت؟ → هنبني الجملة كده: / <pt>Posso</pt> = ممكن / <pt>pagar</pt> = أدفع / <pt>com cartão</pt> = بالكارت / <pt>Posso pagar com cartão?</pt> / هنا في البرتغال الناس بتدفع بالكارت
+- F8 T3: إزاي أقول أنا مش فاهم، ممكن تعيد؟ → هنبني الجملة كده: / <pt>Não percebo</pt> = مش فاهم / <pt>Podes</pt> = ممكن إنت / <pt>repetir</pt> = تعيد / <pt>Não percebo, podes repetir?</pt> / احنا في البرتغال بنستخدم
+- F8 T4: إزاي أقول أنا ساكن في لشبونة من سنتين؟ → هنبني الجملة كده: / <pt>Moro</pt> = ساكن / <pt>em Lisboa</pt> = في لشبونة / <pt>há dois anos</pt> = من سنتين / <pt>Moro em Lisboa há dois anos.</pt> / لما بنقول «من» بمعن
 
 ## Two-mode PASS/FAIL
 
 | Dialogue | Result |
 |---|---|
-| F1 | PASS |
-| F2 | PASS |
-| C1 | PASS |
-| C2 | PASS |
-| C2c | PASS |
+| F4 | FAIL — F4: reviewer card_wrong ×1 |
+| F5 | FAIL — F5: reviewer wrong_explanation ×1; F5: reviewer card_wrong ×1; F5: reviewer build_gloss_errors ×1 |
+| F6 | FAIL — F6: reviewer wrong_explanation ×5 |
+| F7 | FAIL — F7 T3: Brazilian form «você» in reply; F7: reviewer wrong_explanation ×6 |
+| F8 | FAIL — F8: reviewer wrong_explanation ×3; F8: reviewer build_gloss_errors ×3 |
 
 ## Explanations to check (F1–F3)
 
-- F1 T3: مش عارف أقول "أنا بحب الحياة" → <pt>Gosto da vida.</pt> / في البرتغالي مش بنقول «أنا بحب» زي العربي، بنستخدم <pt>gostar de</pt>، يعني دايماً في <pt>de</pt> بعد الفعل. / <pt>Eu gosto muito de Lisbo
-- F1 T5: علّميني الاتجاهات → <pt>Direita</pt> يمين، <pt>esquerda</pt> شمال، <pt>em frente</pt> على طول. / دي أهم تلات كلمات عشان تمشي في الشارع من غير ما تضيع. / <pt>Vira à direita e vai em fre
-- F2 T1: يعني إيه saudade؟ → <pt>Saudade</pt> هي الحنين لحد أو مكان مش معاك دلوقتي، أعمق من «وحشتني» بتاعتنا. / مثلاً أقولك: <pt>Tenho saudades de Alexandria.</pt> / إنت عندك <pt>saudades</pt> 
-- F2 T2: يعني إيه "já"؟ → <pt>Já</pt> معناها «بالفعل» أو «خلص»، يعني الحاجة حصلت أو اتعملت. / مثلاً: <pt>Eu já comi.</pt> / إنت <pt>já</pt> أكلت النهاردة يا عمر ولا لسه؟
-- F2 T3: ليه بنقول estou cansado مش sou cansado؟ → <pt>Estou</pt> من <pt>estar</pt> وبنستخدمه للحالة اللي بتتغير، زي التعب أو الجوع. / <pt>Sou</pt> من <pt>ser</pt> وده للصفات الثابتة فيكي، يعني لو قلت <pt>sou cans
-- F2 T5: Vou ao supermercado amanhã. ليه ao؟ → <pt>Ao</pt> دي اختصار لـ <pt>a</pt> مع <pt>o</pt>، لأن <pt>supermercado</pt> مذكر. / يعني دايماً بنقول <pt>Vou ao supermercado</pt> مش <pt>Vou a supermercado</pt>
-- F2 T6: ليه بنقول "Queria um café" مش "Quero um café"؟ → <pt>Quero</pt> مش غلط، بس <pt>queria</pt> ألطف وأنعم، وده اللي الناس بتستخدمه هنا في الكافيهات عشان تطلب بأدب. / زي ما نقول بالبلدي «كنت عايز» بدل «عايز» على طول.
-- F2 T7: إزاي أقول عايز أحجز ترابيزة لاتنين؟ → قول <pt>Queria reservar uma mesa para dois, por favor.</pt> / <pt>Queria</pt> ألطف في الطلب زي ما اتكلمنا، و<pt>para dois</pt> معناها لاتنين. / <pt>Uma mesa</pt> دي
-- F2 T8: إزاي أقول آسف إني اتأخرت؟ → قول <pt>Desculpa o atraso.</pt> / دي أسهل طريقة تقولها، يعني «آسف على التأخير». / لو عايز توضح إنك اتأخرت، تقول <pt>Desculpa, cheguei atrasado.</pt> / في حد مستنيك يا
+- F5 T2: إزاي أقول الجو حلو النهارده؟ → هنبني الجملة كده: / <pt>Hoje</pt> = النهارده / <pt>está</pt> = الجو بيبقى / <pt>bom tempo</pt> = حلو / <pt>Hoje está bom tempo.</pt> / هنا في لشبونة <pt>bom tempo</pt> مع
+- F5 T5: يعني إيه "está a chover"؟ → <pt>Está a chover</pt> معناها «بتنزل مطر دلوقتي»، يعني المطر شغال في اللحظة دي. /  / في البرتغالي بتاع البرتغال، لما عايز تقول حاجة بتحصل دلوقتي، بتستخدم <pt>estar 
+- F6 T1: يعني إيه "fixe"؟ → <pt>Fixe</pt> دي كلمة بنستعملها كتير هنا في البرتغال، معناها حاجة حلوة أو جامدة. / البرازيليين بيقولوا حاجة تانية خالص، بس إنت هنا قول <pt>fixe</pt> وارتاح. /  / <pt>
+- F6 T2: يعني إيه "apanhar"؟ → <pt>Apanhar</pt> معناها تمسك حاجة أو تاخد مواصلات، ودي كلمة بتسمعها كل يوم هنا في لشبونة. / مثلاً: <pt>Vou apanhar o elétrico.</pt> / إنت بتاخد الترام كتير ولا بتفض
+- F6 T3: يعني إيه "obrigado" و"obrigada"؟ → <pt>Obrigado</pt> و <pt>obrigada</pt> معناهم شكرًا. / إنت راجل، فبتقول <pt>obrigado</pt>، ولو كنتِ بنت بتقول <pt>obrigada</pt>، يعني الكلمة بتتغير حسب اللي بيتكلم
+- F6 T4: الفرق بين "ser" و"estar" إيه؟ → <pt>Ser</pt> للحاجات الثابتة اللي بتوصفك، و <pt>estar</pt> للحاجات اللي بتتغير زي حالتك أو مكانك. / يعني إنت دايماً مصري، بس ممكن تكون تعبان النهارده. /  / <pt>Eu sou
+- F7 T1: "Tenho de ir embora." مش فاهمها → <pt>Tenho de ir embora</pt> يعني إنك لازم تمشي أو تسيب المكان اللي إنت فيه. /  / <pt>de ir embora</pt> دي بنقولها دايماً لما نكون عايزين نمشي من أي مكان. /  / إنت فين د
+- F7 T2: "Está-se bem aqui." يعني إيه؟ → <pt>Está-se bem aqui</pt> معناها إن المكان اللي إنت فيه مريح ومظبوط، يعني «هنا تمام» أو «هنا كويس». /  / بنقولها لما نكون قاعدين في مكان ونسنا وعايزين نفضل، زي ما إ
+- F7 T3: "Já almoçaste?" ليه آخرها ste؟ → <pt>almoçaste</pt> دي صيغة الماضي لما نتكلم مع إنت، يعني <pt>tu</pt>. /  / في البرتغالي، كل ضمير ليه نهاية فعل مختلفة، و <pt>-ste</pt> دي بتيجي في آخر الفعل لما نقو
+- F7 T4: "Vou ter com a minha amiga." ليه "ter com"؟ → <pt>ter com</pt> في البرتغالي معناها إنك رايح تقابل حد أو تروح له، مش معناها «عندك» زي ما إنت متعود. /  / إحنا في مصر بنقول «هاروح لفلان» أو «هقابل فلان»، بس هنا دا
+- F8 T1: انا قدام موظف محتاج اطلب اجازة → هنبني الجملة كده: / <pt>Queria</pt> = عايز (ألطف من <pt>quero</pt>) / <pt>pedir</pt> = أطلب / <pt>férias</pt> = إجازة / <pt>Queria pedir férias.</pt> /  / هنا في الشغل دايم
+- F8 T2: إزاي أقول ممكن أدفع بالكارت؟ → هنبني الجملة كده: / <pt>Posso</pt> = ممكن / <pt>pagar</pt> = أدفع / <pt>com cartão</pt> = بالكارت / <pt>Posso pagar com cartão?</pt> / هنا في البرتغال الناس بتدفع بالكارت
+- F8 T3: إزاي أقول أنا مش فاهم، ممكن تعيد؟ → هنبني الجملة كده: / <pt>Não percebo</pt> = مش فاهم / <pt>Podes</pt> = ممكن إنت / <pt>repetir</pt> = تعيد / <pt>Não percebo, podes repetir?</pt> / احنا في البرتغال بنستخدم
+- F8 T4: إزاي أقول أنا ساكن في لشبونة من سنتين؟ → هنبني الجملة كده: / <pt>Moro</pt> = ساكن / <pt>em Lisboa</pt> = في لشبونة / <pt>há dois anos</pt> = من سنتين / <pt>Moro em Lisboa há dois anos.</pt> / لما بنقول «من» بمعن
 
 ## Hard checks
 
-- average first token (chat SKU): 996 ms (limit 2000)
-- p50 first token (chat SKU): 851 ms
-- p95 first token (chat SKU): 2442 ms (limit 4000 for §0)
-- all-turns TTFT (incl. Max explain): avg 1268 · p50 1308 · p95 2442 ms
-- total usd (turns): $0.0297
-- teach_turns: 21/31 (68%)
-- F1: $0.0069 · avg 963 · p50 803 · p95 2442 ms · teach 2/10 · models: Qwen/Qwen3-235B-A22B-Instruct-2507, Qwen/Qwen3.8-Max
-- F2: $0.0203 · avg 1149 · p50 1149 · p95 1149 ms · teach 7/8 · models: Qwen/Qwen3.8-Max, Qwen/Qwen3-235B-A22B-Instruct-2507
-- C1: $0.0012 · avg 1242 · p50 440 · p95 2737 ms · teach 5/6 · models: Qwen/Qwen3-235B-A22B-Instruct-2507
-- C2: $0.0012 · avg 1122 · p50 912 · p95 2101 ms · teach 6/6 · models: Qwen/Qwen3-235B-A22B-Instruct-2507
-- C2c: $0.0002 · avg 1908 · p50 1908 · p95 1908 ms · teach 1/1 · models: Qwen/Qwen3-235B-A22B-Instruct-2507
-- correction timeouts: 5 / 24 Portuguese messages
+- average first token (chat SKU): 397 ms (limit 2000)
+- p50 first token (chat SKU): 329 ms
+- p95 first token (chat SKU): 630 ms (limit 4000 for §0)
+- all-turns TTFT (incl. Max explain): avg 1112 · p50 1287 · p95 1762 ms
+- total usd (turns): $0.0539
+- teach_turns: 14/23 (61%)
+- F4: $0.0011 · avg 405 · p50 324 · p95 611 ms · teach 0/6 · models: Qwen/Qwen3-235B-A22B-Instruct-2507
+- F5: $0.0071 · avg 534 · p50 630 · p95 642 ms · teach 2/5 · models: Qwen/Qwen3-235B-A22B-Instruct-2507, Qwen/Qwen3.8-Max
+- F6: $0.0153 · avg 1494 · p50 1481 · p95 1750 ms · teach 4/4 · models: Qwen/Qwen3.8-Max
+- F7: $0.0169 · avg 1624 · p50 1559 · p95 1791 ms · teach 4/4 · models: Qwen/Qwen3.8-Max
+- F8: $0.0135 · avg 1517 · p50 1397 · p95 1762 ms · teach 4/4 · models: Qwen/Qwen3.8-Max
+- correction timeouts: 0 / 18 Portuguese messages
 - correction parallel: yes (correct fired alongside turn; reply awaited first)
-- warnings: C2c T1: wrong-gender address (عايزة) for male
-- failures: none
+- warnings: none
+- failures: F4: reviewer card_wrong ×1; F5: reviewer wrong_explanation ×1; F5: reviewer card_wrong ×1; F5: reviewer build_gloss_errors ×1; F6: reviewer wrong_explanation ×5; F7 T3: Brazilian form «você» in reply; F7: reviewer wrong_explanation ×6; F8: reviewer wrong_explanation ×3; F8: reviewer build_gloss_errors ×3

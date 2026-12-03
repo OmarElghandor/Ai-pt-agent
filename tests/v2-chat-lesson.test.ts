@@ -28,7 +28,10 @@ import {
   stripLessonReplyNoise,
 } from '@/lib/v2/chat/lesson/stripMeta';
 import { isNewLessonRequest } from '@/lib/v2/chat/teachRequest';
-import { applyChatOutputFixes } from '@/lib/v2/chat/outputFixes';
+import {
+  applyChatOutputFixes,
+  findAffirmativeProclisis,
+} from '@/lib/v2/chat/outputFixes';
 import type { ChatLessonPlan } from '@/lib/v2/chat/lesson/types';
 import {
   GUIDED_PRACTICE_CUE,
@@ -722,5 +725,32 @@ describe('v2 chat output fixes', () => {
     assert.doesNotMatch(out, /حبيبي|عمري/);
     assert.match(out, /يا عمر/);
     assert.match(out, /يا سيدي/);
+  });
+
+  it('fixes affirmative proclisis to enclisis', () => {
+    assert.equal(
+      applyChatOutputFixes('Depois me dizes o que achaste.'),
+      'Depois dizes-me o que achaste.',
+    );
+    assert.equal(
+      applyChatOutputFixes('Depois me contas.'),
+      'Depois contas-me.',
+    );
+    assert.equal(applyChatOutputFixes('Me dizes amanhã.'), 'Dizes-me amanhã.');
+  });
+
+  it('leaves legitimate proclisis after não / que', () => {
+    assert.equal(
+      findAffirmativeProclisis('Não me digas isso.'),
+      null,
+    );
+    assert.equal(
+      applyChatOutputFixes('Não me digas isso.'),
+      'Não me digas isso.',
+    );
+    assert.equal(
+      applyChatOutputFixes('O que me dizes agora?'),
+      'O que me dizes agora?',
+    );
   });
 });

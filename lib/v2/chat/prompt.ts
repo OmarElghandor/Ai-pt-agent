@@ -31,13 +31,36 @@ export type LearnerLineInput = {
   recentWords?: string[];
 };
 
+/** Latin first name → Egyptian Arabic address form (stops «يا عمرو»). */
+const LATIN_TO_AR_NAME: Record<string, string> = {
+  omar: 'عمر',
+  ahmed: 'أحمد',
+  mohamed: 'محمد',
+  muhammad: 'محمد',
+  ali: 'علي',
+  youssef: 'يوسف',
+  yusuf: 'يوسف',
+  sara: 'سارة',
+  sarah: 'سارة',
+  nour: 'نور',
+  fatma: 'فاطمة',
+  layla: 'ليلى',
+};
+
+function learnerDisplayName(rawName: string): string {
+  const name = capitalizeLearnerName(rawName) || rawName;
+  if (/[\u0600-\u06FF]/.test(name)) return name;
+  const ar = LATIN_TO_AR_NAME[name.toLowerCase()];
+  return ar ? `${name} / ${ar}` : name;
+}
+
 /** Short learner context line inserted below the system prompt. */
 export function formatLearnerLine(input: LearnerLineInput): string {
   const rawName =
     input.user.name?.trim().split(/\s+/)[0] ||
     input.user.username?.trim() ||
     'learner';
-  const name = capitalizeLearnerName(rawName) || rawName;
+  const name = learnerDisplayName(rawName);
   // 00 §4: default male when unset.
   const gender = learnerGenderFromUser(input.user) === 'f' ? 'female' : 'male';
   const day = input.day ?? 1;

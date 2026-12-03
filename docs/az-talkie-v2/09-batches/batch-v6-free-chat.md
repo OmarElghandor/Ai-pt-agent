@@ -29,6 +29,13 @@ Like Praktika, two separate entries:
    - The correction card, the hint, and translate-on-tap stay.
    - A teach request in free talk never starts a lesson. Nour just answers it.
 
+### §0.1 Free talk format (added 2026-12-03)
+
+- **(changed)** At most three bubbles per reply. Lines still reveal one by one (display delay, synced with audio, «بتكتب…»). Chat: all of Nour's Portuguese lines share one bubble (one play button; tap a line for meaning + that line's audio). **"How do I say…"**: Build (header + piece glosses as a plain list in one bubble) → Sentence (full `<pt>` alone, larger, play + translate) → Note (why + follow-up). A1 words only.
+- No Arabic translation under Portuguese lines; meaning is on tap. Egyptian lines teach, never translate.
+- Code drops garbage lines (Latin inside Arabic that isn't wrapped in `<pt>`, or unknown tokens in parentheses).
+- Tests: `test-v6-free-talk-2.md` (F4–F8) with an automatic reviewer model, since Omar can't judge Portuguese yet.
+
 ## 1. Why
 
 Every version that put structure on free talk (goal lists, director/judge, locked topics, code-owned teach and try beats) made it feel like a quiz and still broke in new ways. The structure was the problem. Claude is good at this when you let it talk: it follows you, explains when you ask, corrects you kindly, and keeps the context. We give the model that freedom and remove the constraints.

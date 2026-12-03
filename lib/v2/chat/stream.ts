@@ -57,6 +57,11 @@ export type StreamChatTurnInput = {
    */
   forceChat?: boolean;
   /**
+   * Keep explain/teach prompts and history window, but run on V2_CHAT_MODEL
+   * (teach daily cap hit).
+   */
+  preferChatSku?: boolean;
+  /**
    * Free-talk §0: route by isExplanationTurn (not mostly-Arabic).
    * Uses explain prompt; never lesson teach style.
    */
@@ -250,7 +255,8 @@ export async function streamChatTurn(
   // Lesson turns (forceTeach + trailer): V2_CHAT_MODEL (235B).
   // Max only for free-talk explanations (and the live planner, elsewhere).
   const lessonTurn = Boolean(input.forceTeach && input.trailerOverride?.trim());
-  const useTeachSku = Boolean(teach && !lessonTurn);
+  const teachCapHit = Boolean(input.preferChatSku && teach && !lessonTurn);
+  const useTeachSku = Boolean(teach && !lessonTurn && !teachCapHit);
   const spec = useTeachSku
     ? parseV2ChatTeachModelSpec(input.teachModelOverride)
     : parseV2ChatModelSpec(
@@ -266,6 +272,14 @@ export async function streamChatTurn(
           ? input.teachModelOverride || input.chatModelOverride
           : input.chatModelOverride,
       );
+  if (teachCapHit) {
+    console.info(
+      JSON.stringify({
+        tag: 'v2_chat_teach_cap_hit',
+        session_id: input.sessionId ?? null,
+      }),
+    );
+  }
   const system = lessonTurn
     ? `${input.system}\n\n${input.learnerLine}\n\n${loadNourTeachPrompt().trim()}`
     : `${input.system}\n\n${input.learnerLine}`;
@@ -385,9 +399,10 @@ export async function streamChatTurn(
       output_tokens: attempt.counts.outputTokens,
       model: spec.modelId,
       usd_estimate: usdSum,
-      teach,
+      teach: useTeachSku,
       explanation: Boolean(explanation && !lessonTurn),
-      ...(useTeachSku
+      teach_cap_hit: teachCapHit || undefined,
+      ...(useTeachSku || teachCapHit
         ? {
             expected_teach_model: expectedTeachModel,
             teach_model_mismatch: teachModelMismatch,

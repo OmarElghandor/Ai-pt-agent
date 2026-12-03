@@ -68,9 +68,18 @@ export function isExplanationTurn(text: string): boolean {
   if (isNewLessonRequest(learner)) return true;
 
   const folded = normalizeAr(learner);
-  // يعني ايه / معناه ايه / ليه / ليه بنقول / امتى استخدم / ازاي / مش عارف اقول
+  // يعني ايه / معناه / معناها / الفرق بين / ليه / ازاي / مش فاهم / مش عارف اقول
+  // Avoid JS \\b with Arabic — use lookahead / space anchors instead.
   if (
-    /يعني\s+ايه|معناه\s+ايه|معني\s+ايه|ليه\b|ليه\s+بنقول|امتى\s*(استخدم|اقول|نستخدم)?|ازاي\b|مش\s+عارف[ةه]?\s+اقول|عايز\s+اقول/u.test(
+    /يعني\s+ايه|معناها(?![ء-ي])|معناه(?![ء-ي])|معني\s+ايه|الفرق\s+بين|ليه(?![ء-ي])|ليه\s+بنقول|امتى\s*(استخدم|اقول|نستخدم)?|ازاي(?![ء-ي])|مش\s+فاهم[ةه]?(?![ء-ي])|مش\s+عارف[ةه]?\s+اقول|عايز\s+اقول/u.test(
+      folded,
+    )
+  ) {
+    return true;
+  }
+  // Situation that needs a phrase: «محتاج اطلب…», «عايز اطلب…», «محتاج اقول…»
+  if (
+    /(?:محتاج|محتاجة|عايز|عايزة)\s+(اطلب|اقول|اسال|ادفع|احجز|اقولها)/u.test(
       folded,
     )
   ) {
@@ -83,7 +92,14 @@ export function isExplanationTurn(text: string): boolean {
   // Mixed: Portuguese sentence + Arabic why (e.g. «Vou ao… ليه ao؟»)
   if (
     LATIN_LETTER_RE.test(learner) &&
-    /ليه|يعني|ازاي/u.test(folded)
+    /ليه|يعني|ازاي|فاهم|معنا|الفرق/u.test(folded)
+  ) {
+    return true;
+  }
+  // Arabic message containing a quoted Portuguese sentence
+  if (
+    ARABIC_LETTER_RE.test(learner) &&
+    /["“”«»][^"“”«»]*[A-Za-zÀ-ÖØ-öø-ÿ][^"“”«»]*["“”«»]/.test(learner)
   ) {
     return true;
   }

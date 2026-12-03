@@ -20,10 +20,12 @@ import {
   loadNourChatPrompt,
 } from '../lib/v2/chat/promptFiles';
 import {
+  isExplanationTurn,
   isMostlyArabicScript,
   isPortugueseTeachRequest,
   isTeachTurn,
 } from '../lib/v2/chat/teachRequest';
+import { shouldFireFreeTextCorrection } from '../lib/v2/convo/correction/shouldFire';
 import { extractUsageTokenCounts } from '../lib/v2/chat/usageTokens';
 
 describe('chat teach routing (§3.2b keywords; no sticky)', () => {
@@ -56,6 +58,43 @@ describe('chat teach routing (§3.2b keywords; no sticky)', () => {
     );
     // Why word without ? is not a teach request
     assert.equal(isPortugueseTeachRequest('Não sei porquê'), false);
+  });
+
+  it('isExplanationTurn catches how-to-say situations (F8 T1)', () => {
+    assert.equal(
+      isExplanationTurn('انا قدام موظف محتاج اطلب اجازة'),
+      true,
+    );
+    assert.equal(isExplanationTurn('إزاي أقول ممكن أدفع بالكارت؟'), true);
+    assert.equal(isExplanationTurn('يعني إيه fixe؟'), true);
+    // Casual Arabic chat stays off the explain SKU
+    assert.equal(isExplanationTurn('امبارح اتفرجت على ماتش'), false);
+  });
+
+  it('isExplanationTurn catches الفرق / مش فاهم / quoted PT (F6 T4, F7 T1)', () => {
+    assert.equal(
+      isExplanationTurn('الفرق بين "ser" و"estar" إيه؟'),
+      true,
+    );
+    assert.equal(
+      isExplanationTurn('"Tenho de ir embora." مش فاهمها'),
+      true,
+    );
+    assert.equal(isExplanationTurn('معناها إيه؟'), true);
+    assert.equal(
+      isExplanationTurn('"Já almoçaste?" ليه آخرها ste؟'),
+      true,
+    );
+    assert.equal(
+      shouldFireFreeTextCorrection({
+        learnerText: '"Já almoçaste?" ليه آخرها ste؟',
+      }),
+      false,
+    );
+    assert.equal(
+      shouldFireFreeTextCorrection({ learnerText: 'Ontem eu vai ao ginásio.' }),
+      true,
+    );
   });
 
   it('does not sticky-teach on open <task> alone', () => {
@@ -109,17 +148,17 @@ describe('chat teach routing (§3.2b keywords; no sticky)', () => {
     );
   });
 
-  it('teach history window is 16; chat stays at 30', () => {
-    assert.equal(TEACH_HISTORY_LIMIT, 16);
+  it('teach history window is 8; chat stays at 30', () => {
+    assert.equal(TEACH_HISTORY_LIMIT, 8);
     assert.equal(CHAT_HISTORY_LIMIT, 30);
     const msgs = Array.from({ length: 40 }, (_, i) => ({
       role: (i % 2 === 0 ? 'user' : 'assistant') as 'user' | 'assistant',
       text: `m${i}`,
       at: new Date(0).toISOString(),
     }));
-    assert.equal(messagesForModel(msgs, TEACH_HISTORY_LIMIT).length, 16);
+    assert.equal(messagesForModel(msgs, TEACH_HISTORY_LIMIT).length, 8);
     assert.equal(messagesForModel(msgs).length, 30);
-    assert.equal(messagesForModel(msgs, TEACH_HISTORY_LIMIT)[0]?.content, 'm24');
+    assert.equal(messagesForModel(msgs, TEACH_HISTORY_LIMIT)[0]?.content, 'm32');
   });
 
   it('loads chat trailer with app-not-learner prefix', () => {

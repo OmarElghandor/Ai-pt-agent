@@ -21,6 +21,7 @@ function fromDoc(doc: {
   messages?: ChatMessage[];
   day_key?: string;
   day_learner_count?: number;
+  day_teach_count?: number;
   lesson?: ChatLessonState | null;
   last_bank_topic_id?: string | null;
   last_bank_block_index?: number | null;
@@ -36,6 +37,7 @@ function fromDoc(doc: {
     messages: Array.isArray(doc.messages) ? doc.messages : [],
     day_key: doc.day_key || chatDayKey(),
     day_learner_count: doc.day_learner_count ?? 0,
+    day_teach_count: doc.day_teach_count ?? 0,
     lesson: doc.lesson ?? null,
     last_bank_topic_id: doc.last_bank_topic_id ?? null,
     last_bank_block_index:
@@ -142,6 +144,7 @@ export async function createChatSession(
       messages: [],
       day_key,
       day_learner_count: 0,
+      day_teach_count: 0,
       ...(lesson
         ? {
             lesson,
@@ -166,6 +169,7 @@ export async function createChatSession(
     messages: [],
     day_key,
     day_learner_count: 0,
+    day_teach_count: 0,
     lesson,
     last_bank_topic_id: lesson?.bank_topic_id ?? null,
     last_bank_block_index: lesson ? (lesson.block_index ?? 0) : null,
@@ -274,12 +278,35 @@ export async function countLearnerMessagesToday(
   );
 }
 
+/** Teach-SKU explain turns for this user today (across sessions). */
+export async function countTeachTurnsToday(
+  userId: string,
+  dayKey: string = chatDayKey(),
+): Promise<number> {
+  if (!mongoConfigured()) return 0;
+  await connectMongo();
+  const docs = await V2ChatSessionModel()
+    .find({ user_id: userId, day_key: dayKey })
+    .select('day_teach_count')
+    .lean();
+  return docs.reduce(
+    (sum, d) =>
+      sum +
+      (typeof (d as { day_teach_count?: number }).day_teach_count === 'number'
+        ? (d as { day_teach_count: number }).day_teach_count
+        : 0),
+    0,
+  );
+}
+
 export async function appendChatMessages(opts: {
   sessionId: string;
   userId: string;
   messages: ChatMessage[];
   /** Increment today's learner-message counter by this many. */
   learnerDelta?: number;
+  /** Increment today's teach-SKU explain counter by this many. */
+  teachDelta?: number;
 }): Promise<ChatSession | null> {
   if (!mongoConfigured()) return null;
   await connectMongo();
@@ -291,6 +318,9 @@ export async function appendChatMessages(opts: {
   const day_learner_count = resetDay
     ? opts.learnerDelta ?? 0
     : session.day_learner_count + (opts.learnerDelta ?? 0);
+  const day_teach_count = resetDay
+    ? opts.teachDelta ?? 0
+    : session.day_teach_count + (opts.teachDelta ?? 0);
 
   const updated = await V2ChatSessionModel()
     .findOneAndUpdate(
@@ -300,6 +330,7 @@ export async function appendChatMessages(opts: {
         $set: {
           day_key,
           day_learner_count,
+          day_teach_count,
         },
       },
       { returnDocument: 'after' },

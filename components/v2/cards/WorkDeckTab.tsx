@@ -177,7 +177,7 @@ export function WorkDeckTab({ dayOverride }: Props) {
                   </div>
                   <Icon
                     name="arrow_back"
-                    size={18}
+                    size={20}
                     className="shrink-0 text-v2-primary"
                   />
                 </Link>

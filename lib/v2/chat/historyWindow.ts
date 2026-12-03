@@ -1,7 +1,8 @@
 import type { ChatMessage } from './types';
 
 export const CHAT_HISTORY_LIMIT = 30;
-export const TEACH_HISTORY_LIMIT = 16;
+/** Free-talk explain / teach SKU turns — keep flat as the chat grows (§0.1 cost). */
+export const TEACH_HISTORY_LIMIT = 8;
 
 export function messagesForModel(
   messages: ChatMessage[],

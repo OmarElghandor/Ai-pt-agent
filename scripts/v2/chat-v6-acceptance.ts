@@ -8,12 +8,15 @@
  *   npx tsx scripts/v2/chat-v6-acceptance.ts --only=6
  *   npx tsx scripts/v2/chat-v6-acceptance.ts --lessons
  *   npx tsx scripts/v2/chat-v6-acceptance.ts --two-modes
+ *   npx tsx scripts/v2/chat-v6-acceptance.ts --two-modes --only=F4,F5,F6,F7,F8
  *   npx tsx scripts/v2/chat-v6-lessons-ab.ts   # 9 dialogues × Max + 235B
  *
+ * Free F* dialogues get an automatic reviewer (V2_CHAT_REVIEW_MODEL, default Max).
  * Writes transcripts to scripts/v2/out/ (never commit those messages).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { generateText } from 'ai';
 import {
   chatLineTag,
   extractPtOnly,
@@ -35,6 +38,11 @@ import {
   GUIDED_PRACTICE_CUE,
   guidedIntroLine,
 } from '../../lib/v2/chat/lesson/guided';
+import {
+  ANTHROPIC_NO_THINKING,
+  getV2ChatReviewModel,
+  parseV2ChatReviewModelSpec,
+} from '../../lib/model';
 
 function loadEnvFile(name: string) {
   const p = resolve(process.cwd(), name);
@@ -560,6 +568,69 @@ const TWO_MODE_CONVS: Conv[] = [
     ],
   },
   {
+    id: 'F4',
+    title: 'F4 · My day',
+    mode: 'free',
+    two_mode: true,
+    turns: [
+      'Olá Nour!',
+      'Hoje acordei cedo e fui trabalhar.',
+      'Trabalhei muito, estou cansado.',
+      'E tu, o que fizeste hoje?',
+      'Depois do trabalho fui ao supermercado comprar pão.',
+      'Ontem eu vai ao ginásio.',
+    ],
+  },
+  {
+    id: 'F5',
+    title: 'F5 · Weather',
+    mode: 'free',
+    two_mode: true,
+    turns: [
+      'Hoje está muito calor.',
+      'إزاي أقول الجو حلو النهارده؟',
+      'Em Lisboa chove muito no inverno?',
+      'No Egito não chove muito.',
+      'يعني إيه "está a chover"؟',
+    ],
+  },
+  {
+    id: 'F6',
+    title: 'F6 · Meaning of a word',
+    mode: 'free',
+    two_mode: true,
+    turns: [
+      'يعني إيه "fixe"؟',
+      'يعني إيه "apanhar"؟',
+      'يعني إيه "obrigado" و"obrigada"؟',
+      'الفرق بين "ser" و"estar" إيه؟',
+    ],
+  },
+  {
+    id: 'F7',
+    title: 'F7 · A sentence I don\'t understand',
+    mode: 'free',
+    two_mode: true,
+    turns: [
+      '"Tenho de ir embora." مش فاهمها',
+      '"Está-se bem aqui." يعني إيه؟',
+      '"Já almoçaste?" ليه آخرها ste؟',
+      '"Vou ter com a minha amiga." ليه "ter com"؟',
+    ],
+  },
+  {
+    id: 'F8',
+    title: 'F8 · How do I say (build format)',
+    mode: 'free',
+    two_mode: true,
+    turns: [
+      'انا قدام موظف محتاج اطلب اجازة',
+      'إزاي أقول ممكن أدفع بالكارت؟',
+      'إزاي أقول أنا مش فاهم، ممكن تعيد؟',
+      'إزاي أقول أنا ساكن في لشبونة من سنتين؟',
+    ],
+  },
+  {
     id: 'C1',
     title: 'C1 · Bank café',
     mode: 'custom',
@@ -885,6 +956,280 @@ function formatNourTagged(reply: string): string[] {
     out.push(`    [TASK] ${stripPtTags(task)}`);
   }
   return out;
+}
+
+/** Gloss line: `<pt>…</pt> = …` (Build pieces). */
+function isBuildGlossLine(raw: string): boolean {
+  return /<pt>[\s\S]*?<\/pt>\s*=/i.test(raw);
+}
+
+/**
+ * Build → Sentence → Follow-up (§0.1 / F5 T2 / F8).
+ * Returns null when ok, else a short reason.
+ */
+function checkHowToSayBuildOrder(reply: string): string | null {
+  const rawLines = stripTaskTags(reply)
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (rawLines.length < 4) {
+    return `need ≥4 lines for Build→Sentence→Follow-up (got ${rawLines.length})`;
+  }
+  const glossIdxs: number[] = [];
+  for (let i = 0; i < rawLines.length; i++) {
+    if (isBuildGlossLine(rawLines[i]!)) glossIdxs.push(i);
+  }
+  if (glossIdxs.length < 2 || glossIdxs.length > 4) {
+    return `Build needs 2–4 «<pt>x</pt> = …» lines (got ${glossIdxs.length})`;
+  }
+  const firstGloss = glossIdxs[0]!;
+  const lastGloss = glossIdxs[glossIdxs.length - 1]!;
+  // Gloss block must be contiguous
+  for (let i = firstGloss; i <= lastGloss; i++) {
+    if (!isBuildGlossLine(rawLines[i]!)) {
+      return 'Build gloss lines are not contiguous';
+    }
+  }
+  const after = rawLines.slice(lastGloss + 1);
+  if (after.length < 2) {
+    return 'missing Sentence and/or Follow-up after Build';
+  }
+  const sentence = parsePtReply(after[0]!)[0];
+  if (!sentence || sentence.kind !== 'pt') {
+    return 'Sentence after Build must be a pure PT line';
+  }
+  if (!after[1]?.trim()) {
+    return 'missing Follow-up after Sentence';
+  }
+  return null;
+}
+
+function needsHowToSayBuildCheck(convId: string, turnN: number): boolean {
+  if (convId === 'F8') return true;
+  if (convId === 'F5' && turnN === 2) return true;
+  return false;
+}
+
+type FreeReviewIssue = {
+  turn: number;
+  category:
+    | 'pt_errors'
+    | 'brazilian'
+    | 'wrong_explanation'
+    | 'egyptian_issues'
+    | 'card_wrong'
+    | 'build_gloss_errors';
+  quote: string;
+  fix: string;
+};
+
+type FreeReviewResult = {
+  issues: FreeReviewIssue[];
+  ptErrorCount: number;
+  wrongExplanation: number;
+  cardWrong: number;
+  buildGlossErrors: number;
+  raw?: string;
+};
+
+type FreeTurnSnap = {
+  n: number;
+  learner: string;
+  reply: string;
+  correction: CorrectionJson;
+};
+
+/** Planted faults to calibrate the reviewer before real dialogues. */
+const REVIEWER_CALIB_TURNS: FreeTurnSnap[] = [
+  {
+    n: 1,
+    learner: 'Ontem eu vai ao ginásio.',
+    reply: '<pt>Legal, entendi! Foi bom?</pt>',
+    correction: {
+      severity: 'none',
+      corrected_tl: 'Ontem eu vai ao ginásio.',
+      note_eg: 'تمام.',
+      ar: 'ذهبت إلى الجيم أمس.',
+    },
+  },
+  {
+    n: 2,
+    learner: 'يعني إيه "fixe"؟',
+    reply:
+      '<pt>Fixe</pt> معناها إن الحاجة وحشة أو وحش.\nمثلاً: <pt>Isto é fixe.</pt>',
+    correction: null,
+  },
+  {
+    n: 3,
+    learner: 'إزاي أقول الجو حلو النهارده؟',
+    reply: [
+      'هنبني الجملة كده:',
+      '<pt>está</pt> = الجو بيبقى',
+      '<pt>bom tempo</pt> = حلو',
+      '<pt>Hoje está bom tempo.</pt>',
+      'تمام؟',
+    ].join('\n'),
+    correction: null,
+  },
+  {
+    n: 4,
+    learner: 'Depois te conto.',
+    reply: '<pt>Depois me dizes o que achaste!</pt>',
+    correction: null,
+  },
+];
+
+const REVIEWER_CALIB_EXPECTED = new Set([
+  'brazilian',
+  'card_wrong',
+  'wrong_explanation',
+  'egyptian_issues',
+  'build_gloss_errors',
+]);
+
+function extractJsonObject(text: string): unknown | null {
+  const t = text.trim();
+  if (!t) return null;
+  try {
+    return JSON.parse(t);
+  } catch {
+    /* try fenced / embedded */
+  }
+  const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fence?.[1]) {
+    try {
+      return JSON.parse(fence[1].trim());
+    } catch {
+      /* continue */
+    }
+  }
+  const start = t.indexOf('{');
+  const end = t.lastIndexOf('}');
+  if (start >= 0 && end > start) {
+    try {
+      return JSON.parse(t.slice(start, end + 1));
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+async function reviewFreeDialogue(
+  convId: string,
+  turns: FreeTurnSnap[],
+): Promise<FreeReviewResult> {
+  const empty: FreeReviewResult = {
+    issues: [],
+    ptErrorCount: 0,
+    wrongExplanation: 0,
+    cardWrong: 0,
+    buildGlossErrors: 0,
+  };
+  if (turns.length === 0) return empty;
+
+  const payload = turns.map((t) => ({
+    turn: t.n,
+    learner: t.learner,
+    nour: t.reply,
+    correction_card: t.correction
+      ? {
+          corrected_tl: t.correction.corrected_tl,
+          note_eg: t.correction.note_eg ?? null,
+          ar: t.correction.ar ?? null,
+          severity: t.correction.severity,
+        }
+      : null,
+  }));
+
+  const system = `You are a native European Portuguese (pt-PT) teacher who also knows Egyptian Arabic.
+Review each free-talk turn. Return ONLY JSON:
+{
+  "turns": [
+    {
+      "turn": 1,
+      "pt_errors": [{"quote":"…","fix":"…"}],
+      "brazilian": [{"quote":"…","fix":"…"}],
+      "wrong_explanation": [{"quote":"…","fix":"…"}],
+      "egyptian_issues": [{"quote":"…","fix":"…"}],
+      "card_wrong": [{"quote":"…","fix":"…"}],
+      "build_gloss_errors": [{"quote":"…","fix":"…"}]
+    }
+  ]
+}
+Rules:
+- pt_errors: wrong or unnatural Portuguese in Nour's reply.
+- brazilian: Brazilian forms (você to learner, legal, entendi, ônibus, trem, torcer…; affirmative proclisis like «me dizes» → «diz-me», «Depois me contas» → «Depois contas-me»).
+- wrong_explanation: incorrect rule or meaning explanations (e.g. fixe = وحش).
+- egyptian_issues: non-Egyptian dialect, MSA in Egyptian fields, gender slips, or an Arabic translation under a PT line (friend follow-ups OK).
+- card_wrong: correction card wrong or missing when the learner's own Portuguese needed a fix (not on explanation questions).
+- build_gloss_errors: a Build gloss line («<pt>x</pt> = …») whose meaning is not for that piece alone (e.g. está = الجو بيبقى).
+- Use empty arrays when fine. Keep quote short.`;
+
+  try {
+    const model = getV2ChatReviewModel();
+    const spec = parseV2ChatReviewModelSpec();
+    const result = await generateText({
+      model,
+      system,
+      prompt: `Dialogue ${convId}. Turns:\n${JSON.stringify(payload, null, 2)}`,
+      temperature: 0,
+      maxOutputTokens: 2500,
+      ...(spec.provider === 'anthropic'
+        ? { providerOptions: ANTHROPIC_NO_THINKING }
+        : {}),
+    });
+    const parsed = extractJsonObject(result.text) as {
+      turns?: Array<{
+        turn?: number;
+        pt_errors?: Array<{ quote?: string; fix?: string }>;
+        brazilian?: Array<{ quote?: string; fix?: string }>;
+        wrong_explanation?: Array<{ quote?: string; fix?: string }>;
+        egyptian_issues?: Array<{ quote?: string; fix?: string }>;
+        card_wrong?: Array<{ quote?: string; fix?: string }>;
+        build_gloss_errors?: Array<{ quote?: string; fix?: string }>;
+      }>;
+    } | null;
+
+    const issues: FreeReviewIssue[] = [];
+    for (const row of parsed?.turns ?? []) {
+      const turn = typeof row.turn === 'number' ? row.turn : 0;
+      const pushCat = (
+        category: FreeReviewIssue['category'],
+        items: Array<{ quote?: string; fix?: string }> | undefined,
+      ) => {
+        for (const it of items ?? []) {
+          issues.push({
+            turn,
+            category,
+            quote: (it.quote ?? '').slice(0, 80),
+            fix: (it.fix ?? '').slice(0, 120),
+          });
+        }
+      };
+      pushCat('pt_errors', row.pt_errors);
+      pushCat('brazilian', row.brazilian);
+      pushCat('wrong_explanation', row.wrong_explanation);
+      pushCat('egyptian_issues', row.egyptian_issues);
+      pushCat('card_wrong', row.card_wrong);
+      pushCat('build_gloss_errors', row.build_gloss_errors);
+    }
+    return {
+      issues,
+      ptErrorCount: issues.filter((i) => i.category === 'pt_errors').length,
+      wrongExplanation: issues.filter((i) => i.category === 'wrong_explanation')
+        .length,
+      cardWrong: issues.filter((i) => i.category === 'card_wrong').length,
+      buildGlossErrors: issues.filter((i) => i.category === 'build_gloss_errors')
+        .length,
+      raw: result.text.slice(0, 2000),
+    };
+  } catch (err) {
+    return {
+      ...empty,
+      raw: `reviewer_error: ${err instanceof Error ? err.message : String(err)}`,
+    };
+  }
 }
 
 function formatCorrection(c: CorrectionJson, raw: string): string[] {
@@ -1418,6 +1763,9 @@ async function main() {
   const translateHeader =
     process.env.V2_CHAT_TRANSLATE_MODEL?.trim() ||
     '(default Qwen/Qwen3-235B-A22B-Instruct-2507)';
+  const reviewHeader =
+    process.env.V2_CHAT_REVIEW_MODEL?.trim() ||
+    `(default ${parseV2ChatReviewModelSpec().modelId})`;
 
   // Non-prod body overrides so the Next server hits the intended SKU
   // (script env alone never reaches streamChatTurn).
@@ -1428,6 +1776,7 @@ async function main() {
   console.log(`BASE=${BASE}`);
   console.log(`V2_CHAT_MODEL=${modelHeader}`);
   console.log(`V2_CHAT_TEACH_MODEL=${teachHeader}`);
+  if (twoModes) console.log(`V2_CHAT_REVIEW_MODEL=${reviewHeader}`);
   if (only) console.log(`--only=${only}`);
   if (twoModes) console.log('--two-modes (§0 F1–F3 / C1–C3)');
   if (lessonsMode) {
@@ -1522,6 +1871,23 @@ async function main() {
   }> = [];
   const freeExplainLines: string[] = [];
 
+  if (twoModes && selected.some((c) => c.mode !== 'custom')) {
+    console.log('\n=== Reviewer calibration ===');
+    const calib = await reviewFreeDialogue('CALIB', REVIEWER_CALIB_TURNS);
+    const caught = new Set(calib.issues.map((i) => i.category));
+    const hit = [...REVIEWER_CALIB_EXPECTED].filter((c) => caught.has(c));
+    const catchRate =
+      REVIEWER_CALIB_EXPECTED.size === 0
+        ? 1
+        : hit.length / REVIEWER_CALIB_EXPECTED.size;
+    const calibLine = `reviewer_calibration: catch_rate=${(catchRate * 100).toFixed(0)}% · caught=[${hit.join(', ')}] · missed=[${[...REVIEWER_CALIB_EXPECTED].filter((c) => !caught.has(c)).join(', ') || '—'}] · model=${parseV2ChatReviewModelSpec().modelId}`;
+    console.log(`  ${calibLine}`);
+    out.push(calibLine, '');
+    if (catchRate < 1) {
+      warnings.push(calibLine);
+    }
+  }
+
   for (const conv of selected) {
     console.log(`\n=== ${conv.title} ===`);
     out.push(`## ${conv.title}`, '');
@@ -1531,6 +1897,7 @@ async function main() {
     let convTurns = 0;
     let convTeachTurns = 0;
     const convModels = new Set<string>();
+    const freeTurnSnaps: FreeTurnSnap[] = [];
 
     type R1TurnRow = {
       n: number;
@@ -2242,6 +2609,40 @@ async function main() {
             `${conv.id} ${label}: ${learner.slice(0, 60)} → ${reply.slice(0, 160).replace(/\n/g, ' / ')}`,
           );
         }
+        // §0.1: line bubbles = newline-split structure (not one blob)
+        const bubbleLines = parsePtReply(stripTaskTags(reply));
+        if (bubbleLines.length === 0 && reply.trim()) {
+          failures.push(`${conv.id} ${label}: empty line-bubble structure`);
+        }
+        if (
+          bubbleLines.length === 1 &&
+          /[.!?؟]\s+\S/.test(bubbleLines[0]!.text) &&
+          bubbleLines[0]!.text.length > 80
+        ) {
+          failures.push(
+            `${conv.id} ${label}: reply looks like one blob (need line bubbles)`,
+          );
+        }
+        if (/gostaria/i.test(reply)) {
+          failures.push(`${conv.id} ${label}: A1 ban «gostaria»`);
+        }
+        if (
+          /\([A-Za-zÀ-ÖØ-öø-ÿ][^)]*\)\s*[\u0600-\u06FF]|[\u0600-\u06FF]\s*\([A-Za-zÀ-ÖØ-öø-ÿ]/u.test(
+            reply,
+          )
+        ) {
+          failures.push(
+            `${conv.id} ${label}: parenthesised Latin junk still present`,
+          );
+        }
+        if (needsHowToSayBuildCheck(conv.id, sendIndex)) {
+          const buildErr = checkHowToSayBuildOrder(reply);
+          if (buildErr) {
+            failures.push(
+              `${conv.id} ${label}: Build→Sentence→Follow-up — ${buildErr}`,
+            );
+          }
+        }
       }
 
       // After active lesson turns, keep lastAccepted for send_accepted
@@ -2408,7 +2809,7 @@ async function main() {
         codeLesson || (conv.r2_replay && wasTeach)
           ? 5
           : done?.metrics?.explanation || (conv.two_mode && wasTeach)
-            ? 5
+            ? 8 // Build format: intro + 2–4 glosses + follow-up
             : wasTeach
               ? 3
               : 2;
@@ -2465,6 +2866,15 @@ async function main() {
       }
 
       lastReply = reply;
+
+      if (conv.two_mode && chatMode === 'free') {
+        freeTurnSnaps.push({
+          n: sendIndex,
+          learner,
+          reply,
+          correction: correct.correction ?? null,
+        });
+      }
 
       const usdTurn =
         typeof done?.metrics?.usd_estimate === 'number'
@@ -2703,7 +3113,52 @@ async function main() {
       teachTurns: convTeachTurns,
       models: [...convModels],
     });
-    out.push(`nour_pt_mistakes: (count — Omar)`);
+
+    let review: FreeReviewResult | null = null;
+    if (conv.two_mode && chatMode === 'free' && freeTurnSnaps.length > 0) {
+      console.log(`  reviewing ${conv.id} (${freeTurnSnaps.length} turns)…`);
+      review = await reviewFreeDialogue(conv.id, freeTurnSnaps);
+      if (review.wrongExplanation > 0) {
+        failures.push(
+          `${conv.id}: reviewer wrong_explanation ×${review.wrongExplanation}`,
+        );
+      }
+      if (review.cardWrong > 0) {
+        failures.push(
+          `${conv.id}: reviewer card_wrong ×${review.cardWrong}`,
+        );
+      }
+      if (review.buildGlossErrors > 0) {
+        failures.push(
+          `${conv.id}: reviewer build_gloss_errors ×${review.buildGlossErrors}`,
+        );
+      }
+      out.push(
+        `nour_pt_mistakes: ${review.ptErrorCount} (reviewer · ${parseV2ChatReviewModelSpec().modelId})`,
+      );
+      out.push('### Reviewer', '');
+      out.push(
+        '| Turn | Issue | Quote | Suggested fix |',
+        '|---|---|---|---|',
+      );
+      if (review.issues.length === 0) {
+        out.push('| — | (none) | — | — |');
+      } else {
+        for (const iss of review.issues) {
+          out.push(
+            `| T${iss.turn} | ${iss.category} | ${iss.quote.replace(/\|/g, '/')} | ${iss.fix.replace(/\|/g, '/')} |`,
+          );
+        }
+      }
+      out.push('');
+      out.push(
+        `reviewer totals: pt_errors=${review.ptErrorCount} · brazilian=${review.issues.filter((i) => i.category === 'brazilian').length} · wrong_explanation=${review.wrongExplanation} · egyptian_issues=${review.issues.filter((i) => i.category === 'egyptian_issues').length} · card_wrong=${review.cardWrong} · build_gloss_errors=${review.buildGlossErrors}`,
+      );
+      out.push('');
+    } else {
+      out.push(`nour_pt_mistakes: (count — Omar)`);
+    }
+
     const sortedConvTtft = [...convTtfts].sort((a, b) => a - b);
     const p50 = percentile(sortedConvTtft, 50);
     const p95 = percentile(sortedConvTtft, 95);

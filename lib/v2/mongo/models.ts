@@ -1098,6 +1098,8 @@ const v2ChatSessionSchema = new Schema(
     /** UTC YYYY-MM-DD for the daily learner-message counter. */
     day_key: { type: String, required: true, index: true },
     day_learner_count: { type: Number, required: true, default: 0 },
+    /** Free-talk explain turns that used the teach SKU today (UTC day_key). */
+    day_teach_count: { type: Number, required: true, default: 0 },
     /** Code-owned lesson (§3.2c); null/absent when none. Custom mode only. */
     lesson: { type: v2ChatLessonSchema, required: false, default: null },
     /** Survives quit — «نكمل» resumes next bank block. */

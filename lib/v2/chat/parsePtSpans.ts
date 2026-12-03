@@ -299,17 +299,64 @@ export function serializeChatReply(lines: ChatLine[]): string {
 }
 
 /**
+ * True when a raw line is garbage (§0.1): Latin inside Arabic that isn't
+ * wrapped in `<pt>`, or unknown parenthesised Latin (e.g. `(curriglia)أ`).
+ * Build lines `<pt>x</pt> = …` stay — Latin is inside tags.
+ * Pure untagged Portuguese lines are kept (promoted to PT on parse).
+ */
+export function isGarbageChatLine(raw: string): boolean {
+  const t = raw.trim();
+  if (!t) return false;
+  // Unknown parenthesised Latin stuck to Arabic (e.g. `(curriglia)أ`).
+  if (
+    /\([A-Za-zÀ-ÖØ-öø-ÿ][^)]*\)\s*[\u0600-\u06FF]|[\u0600-\u06FF]\s*\([A-Za-zÀ-ÖØ-öø-ÿ]/u.test(
+      t,
+    )
+  ) {
+    return true;
+  }
+  // After removing well-formed <pt>…</pt>, Latin + Arabic together = garbage.
+  const withoutPt = t.replace(/<pt>[\s\S]*?<\/pt>/gi, ' ');
+  return LATIN_RE.test(withoutPt) && ARABIC_RE.test(withoutPt);
+}
+
+/**
+ * Drop garbage lines (§0.1). Runs on every free-talk reply (teach and chat).
+ * If everything would be dropped, keep the original.
+ */
+export function dropGarbageLines(text: string): string {
+  if (!text.trim()) return text;
+  const cleaned = stripPtTransliteration(text);
+  const rawLines = cleaned.split(/\n+/);
+  const kept = rawLines.filter((raw) => raw.trim() && !isGarbageChatLine(raw));
+  if (kept.length === 0) return text;
+  if (kept.length === rawLines.filter((r) => r.trim()).length) {
+    return cleaned === text ? text : cleaned;
+  }
+  return kept.map((r) => r.trim()).join('\n');
+}
+
+/**
  * On non-teach turns, drop Egyptian lines that contain Portuguese
  * (`kind === 'mix'` after parse — covers `<pt>` and untagged Latin),
  * and strip any hallucinated `<task>` blocks.
+ * When `dropPureEg` is set (learner wrote no Arabic), also drop pure EG lines.
  * Teach turns pass through unchanged. If nothing would remain, keep original.
  */
-export function filterNonTeachReply(text: string, teach: boolean): string {
+export function filterNonTeachReply(
+  text: string,
+  teach: boolean,
+  opts?: { dropPureEg?: boolean },
+): string {
   if (!text.trim()) return text;
   if (teach) return text;
   const withoutTask = stripTaskTags(text);
   const lines = parsePtReply(withoutTask);
-  const kept = lines.filter((line) => line.kind !== 'mix');
+  const kept = lines.filter((line) => {
+    if (line.kind === 'mix') return false;
+    if (opts?.dropPureEg && line.kind === 'eg') return false;
+    return true;
+  });
   if (kept.length === 0) return withoutTask || text;
   if (kept.length === lines.length && withoutTask === text) {
     // Nothing dropped — prefer original tagging.

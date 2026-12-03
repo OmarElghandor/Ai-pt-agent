@@ -27,32 +27,9 @@ function lineToCaption(line: ChatLine, index: number): CaptionEntry {
   };
 }
 
-/** Pair consecutive PT + EG teacher note into one caption row when possible. */
+/** One caption row per line — never pair PT+EG (meaning is on tap only). */
 function buildCaptionRows(lines: ChatLine[]): CaptionEntry[] {
-  const rows: CaptionEntry[] = [];
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]!;
-    if (line.kind === 'pt') {
-      const next = lines[i + 1];
-      if (next && next.kind === 'eg') {
-        const eg = next.spans
-          .map((s) => s.text)
-          .join('')
-          .trim();
-        rows.push({
-          key: `pair-${i}-${line.text.slice(0, 20)}`,
-          pt: line.text,
-          eg: eg || next.text,
-        });
-        i += 1;
-      } else {
-        rows.push(lineToCaption(line, i));
-      }
-    } else {
-      rows.push(lineToCaption(line, i));
-    }
-  }
-  return rows;
+  return lines.map((line, i) => lineToCaption(line, i));
 }
 
 type Props = {

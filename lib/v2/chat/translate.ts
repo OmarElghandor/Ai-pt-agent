@@ -5,6 +5,7 @@ import {
   getV2ChatTranslateModel,
   parseV2ChatTranslateModelSpec,
 } from '@/lib/model';
+import { findBadEgyptianHelperText } from '@/lib/v2/chat/dialectGuard';
 
 type CacheEntry = { ar: string; at: number };
 
@@ -12,11 +13,20 @@ const memory = new Map<string, CacheEntry>();
 const TTL_MS = 24 * 60 * 60 * 1000;
 const MAX = 500;
 
-/** Shared meaning rules for translate + correction card `ar`. */
-export const PT_AR_MEANING_RULES = `Translate European Portuguese into simple, correct Modern Standard Arabic for Egyptian learners.
-- Everyday words only (vira / virar → لف or اتجه — never ادرس; contigo → وانتَ or وإنتِ — never وإياك).
+/** Shared meaning rules for translate + correction card `ar` (Egyptian). */
+export const PT_AR_MEANING_RULES = `Translate European Portuguese into simple Egyptian colloquial Arabic for Egyptian learners (not MSA, not Levantine, not Gulf).
+- Everyday Egyptian only (vira / virar → لف or اتجه — never ادرس; contigo → وانتَ or وإنتِ — never وإياك).
+- Never MSA («ذهبت إلى…»), Levantine («يصير», «شو»), or Gulf («وايد»).
 - Use the full line as context when given (names stay names; Ali is a person, not علي as a preposition).
-- Reply with ONLY the Arabic meaning, one short line, no quotes.`;
+- Glossary (Portugal / Egyptian sense — use these):
+  multibanco = كارت البنك / ماكينة الفلوس
+  comboio = قطار
+  autocarro = أتوبيس
+  elétrico = ترام
+  bica = قهوة سريعة / إسبريسو
+  galão = قهوة بحليب كبير
+  pastelaria = محل فطائر وحلويات
+- Reply with ONLY the Egyptian meaning, one short line, no quotes.`;
 
 function cacheKey(text: string, context?: string): string {
   const raw = context?.trim()
@@ -70,7 +80,21 @@ export async function translatePtToAr(
       : {}),
   });
 
-  const ar = (result.text ?? '').trim();
+  let ar = (result.text ?? '').trim();
+  if (ar && findBadEgyptianHelperText(ar).length) {
+    // One retry with dialect note; if still bad, return empty (no MSA gloss).
+    const retry = await generateText({
+      model: getV2ChatTranslateModel(),
+      system: `${PT_AR_MEANING_RULES}\nRewrite in Egyptian only — no MSA/Levantine/Gulf.`,
+      prompt,
+      maxOutputTokens: 80,
+      ...(spec.provider === 'anthropic'
+        ? { providerOptions: ANTHROPIC_NO_THINKING }
+        : {}),
+    });
+    ar = (retry.text ?? '').trim();
+    if (ar && findBadEgyptianHelperText(ar).length) ar = '';
+  }
   if (ar) {
     memory.set(key, { ar, at: Date.now() });
     prune();
