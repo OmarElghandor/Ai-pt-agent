@@ -39,6 +39,7 @@ describe('C8 · image keys and POS', () => {
     assert.ok(noun);
     assert.equal(noun!.type, 'object');
     assert.ok(noun!.intent?.includes('rain'));
+    assert.equal(noun!.subject, 'rain in use');
 
     const verb = buildCustomDeckImageSpec({
       pos: 'verb',
@@ -47,6 +48,38 @@ describe('C8 · image keys and POS', () => {
     });
     assert.ok(verb);
     assert.deepEqual(verb!.characters, []);
+  });
+
+  it('buildCustomDeckImageSpec uses example_tl as the scene base', () => {
+    const noun = buildCustomDeckImageSpec({
+      pos: 'noun',
+      concept_en: 'table',
+      ar: 'طاولة',
+      example_tl: 'Está em cima da mesa.',
+    });
+    assert.ok(noun);
+    assert.ok(noun!.subject.includes('Está em cima da mesa.'));
+    assert.ok(noun!.intent?.includes('Está em cima da mesa.'));
+    assert.ok(noun!.must_show?.includes('table'));
+
+    const verb = buildCustomDeckImageSpec({
+      pos: 'verb',
+      concept_en: 'to_cook',
+      ar: 'يطبخ',
+      example_tl: 'Ela cozinha o jantar.',
+    });
+    assert.ok(verb);
+    assert.ok(verb!.subject.includes('Ela cozinha o jantar.'));
+    assert.ok(verb!.intent?.includes('Ela cozinha o jantar.'));
+
+    const adj = buildCustomDeckImageSpec({
+      pos: 'adjective',
+      concept_en: 'happy',
+      ar: 'سعيد',
+      example_tl: 'Ele está feliz.',
+    });
+    assert.ok(adj);
+    assert.ok(adj!.subject.includes('Ele está feliz.'));
   });
 });
 
@@ -94,6 +127,33 @@ describe('C8 · planFromRows', () => {
     assert.equal(plan.missing.length, 2);
     assert.ok(plan.missing.every((m) => m.key !== 'word.rain'));
     assert.ok(plan.estimate_usd > 0);
+  });
+
+  it('dedupe prefers the row with example_tl', () => {
+    const plan = planFromRows({
+      deck_id: 'deck1',
+      topic: 'praia',
+      rows: [
+        {
+          item_id: 'ugc.pt-PT.chuva.a.noun',
+          pos: 'noun',
+          concept_en: 'rain',
+          ar: 'مطر',
+          image_status: 'missing',
+        },
+        {
+          item_id: 'ugc.pt-PT.chuva.b.noun',
+          pos: 'noun',
+          concept_en: 'rain',
+          ar: 'مطر',
+          example_tl: 'Está a chover.',
+          image_status: 'missing',
+        },
+      ],
+    });
+    assert.equal(plan.missing.length, 1);
+    assert.equal(plan.missing[0]!.example_tl, 'Está a chover.');
+    assert.equal(plan.missing[0]!.item_id, 'ugc.pt-PT.chuva.b.noun');
   });
 
   it('force regenerates ready keys too', () => {

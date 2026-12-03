@@ -92,6 +92,9 @@ export type DeckDetail = {
   added?: boolean;
   added_count?: number;
   reportable?: boolean;
+  /** Official/work deck group filter applied to this detail, if any. */
+  group?: string;
+  group_title_ar?: string;
 };
 
 export type DecksListing = {
@@ -727,6 +730,8 @@ export function cardFaceFromItem(
 
   if (item.type === 'phrase') {
     const reply = phraseReplyTl(item, itemsById);
+    const exampleTl = resolveExampleTl(item, item.tl, itemsById);
+    const exampleAr = resolveExampleAr(item, itemsById);
     return {
       item_id: item.id,
       kind: 'phrase',
@@ -738,6 +743,13 @@ export function cardFaceFromItem(
       variation_tl: item.tl_f,
       replies_to_tl: reply,
       image_url,
+      ...(exampleTl
+        ? {
+            example: exampleTl,
+            example_ar: exampleAr,
+            hint_tl: exampleTl,
+          }
+        : {}),
     };
   }
 

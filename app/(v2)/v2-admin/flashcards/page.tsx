@@ -505,9 +505,11 @@ function AdminFlashcardsInner() {
       const json = (await res.json()) as {
         enqueued?: number;
         reused?: number;
+        message?: string;
       };
       setMessage(
-        `مجموعة رسمية: enqueue ${json.enqueued ?? 0} · reused ${json.reused ?? 0}`,
+        json.message ??
+          `مجموعة رسمية: enqueue ${json.enqueued ?? 0} · reused ${json.reused ?? 0}`,
       );
       await loadOfficial();
     } finally {

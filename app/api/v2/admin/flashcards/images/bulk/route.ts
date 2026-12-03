@@ -78,7 +78,12 @@ export async function POST(req: Request) {
   }
 
   const storage = cloudinaryConfigured() ? 'cloudinary' : 'local';
-  const started = result.totals.enqueued > 0;
+  const started =
+    result.totals.enqueued > 0 || result.totals.pending > 0;
+  console.info(
+    '[v2-admin flashcards images bulk]',
+    `kind=${result.kind} enqueued=${result.totals.enqueued} pending=${result.totals.pending} drain=${started ? 'start' : 'skip'}`,
+  );
   if (started) {
     void drainDeckImageJobs()
       .then((n) => {
@@ -86,6 +91,7 @@ export async function POST(req: Request) {
           '[v2-admin flashcards images bulk] drain done',
           `processed=${n}`,
           `enqueued=${result.totals.enqueued}`,
+          `pending=${result.totals.pending}`,
         );
       })
       .catch((err) => {
@@ -101,7 +107,9 @@ export async function POST(req: Request) {
     started,
     storage,
     message: started
-      ? 'Image jobs enqueued. Drain started in background.'
+      ? result.totals.enqueued > 0
+        ? 'Image jobs enqueued. Drain started in background.'
+        : 'Image jobs already queued. Drain restarted in background.'
       : 'No images to generate.',
   });
 }

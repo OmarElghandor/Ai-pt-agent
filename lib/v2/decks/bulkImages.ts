@@ -19,6 +19,7 @@ export type BulkImagesResult = {
     decks: number;
     enqueued: number;
     reused: number;
+    pending: number;
     estimate_usd: number;
     missing_before: number;
   };
@@ -28,6 +29,7 @@ export type BulkImagesResult = {
     enqueued?: number;
     keys?: string[];
     reused?: number;
+    pending?: number;
     reason?: string;
   }[];
 };
@@ -118,6 +120,7 @@ export async function bulkEnqueueFlashcardImages(opts: {
   const results: BulkImagesResult['results'] = [];
   let enqueued = 0;
   let reused = 0;
+  let pending = 0;
   const confirm = Boolean(opts.confirm_over_cap) || opts.kind === 'official';
 
   for (const id of ids) {
@@ -133,22 +136,28 @@ export async function bulkEnqueueFlashcardImages(opts: {
       }
       enqueued += r.enqueued;
       reused += r.reused;
+      pending += r.enqueued;
       results.push({
         deck_id: id,
         ok: true,
         enqueued: r.enqueued,
         keys: r.keys,
         reused: r.reused,
+        pending: r.enqueued,
       });
     } else {
       try {
         const r = await enqueueDeckImages(id);
         enqueued += r.enqueued;
+        reused += r.reused;
+        pending += r.pending;
         results.push({
           deck_id: id,
           ok: true,
           enqueued: r.enqueued,
           keys: r.keys,
+          reused: r.reused,
+          pending: r.pending,
         });
       } catch (e) {
         results.push({
@@ -167,6 +176,7 @@ export async function bulkEnqueueFlashcardImages(opts: {
       decks: ids.length,
       enqueued,
       reused,
+      pending,
       estimate_usd: preview.estimate_usd,
       missing_before: preview.missing_count,
     },

@@ -12,8 +12,11 @@ import {
   RateBtn,
 } from '@/components/v2/cards/CardFaces';
 import { apiQuery, cardsHref } from '@/components/v2/cards/href';
+import { shouldShowCustomSessionDone } from '@/components/v2/cards/reviewSessionHelpers';
 import type { CardFacePayload, DeckDetail } from '@/lib/v2/decks';
 import { toArDigits } from '@/lib/v2/formatAr';
+
+export { shouldShowCustomSessionDone } from '@/components/v2/cards/reviewSessionHelpers';
 
 type CardRow = {
   item_id: string;
@@ -41,6 +44,8 @@ type CustomSessionPayload = {
   title_tl: string;
   title_ar: string;
   cards: CustomSessionCard[];
+  empty_reason?: 'no_cards_today' | 'group_empty';
+  group?: string;
 };
 
 type Face = 'front' | 'hint' | 'back';
@@ -79,6 +84,7 @@ export function ReviewSession({
   itemId,
   previewFace,
   itemIds,
+  group,
 }: {
   dayOverride: number | null;
   deckId?: string;
@@ -86,6 +92,8 @@ export function ReviewSession({
   previewFace?: CardFacePayload | null;
   /** Limit a deck session to these item ids (micro clip review). */
   itemIds?: string[];
+  /** Official/work deck group id (e.g. verbs). */
+  group?: string;
 }) {
   const deckSessionMode = isDeckSessionMode(deckId);
   const customMode = deckSessionMode;
@@ -119,14 +127,16 @@ export function ReviewSession({
     const base = deckId.startsWith('day:')
       ? `/api/v2/decks/${encodeURIComponent(deckId)}/session`
       : `/api/v2/custom-decks/${encodeURIComponent(deckId)}/session`;
-    const qs =
-      itemIds && itemIds.length > 0
-        ? `?items=${encodeURIComponent(itemIds.join(','))}`
-        : '';
+    const sp = new URLSearchParams();
+    if (itemIds && itemIds.length > 0) {
+      sp.set('items', itemIds.join(','));
+    }
+    if (group) sp.set('group', group);
+    const qs = sp.toString() ? `?${sp.toString()}` : '';
     const res = await fetch(`${base}${qs}`);
     if (!res.ok) throw new Error(String(res.status));
     return (await res.json()) as CustomSessionPayload;
-  }, [deckId, itemIds]);
+  }, [deckId, itemIds, group]);
 
   useEffect(() => {
     if (customMode) return;
@@ -154,7 +164,8 @@ export function ReviewSession({
         if (cancelled) return;
         const cards = session.cards.filter((row) => Boolean(row.face));
         setCustomSession({ ...session, cards });
-        if (cards.length === 0) setCustomDone(true);
+        // Empty queue → empty state, not a fake «خلّصت ٠».
+        setCustomDone(false);
       } catch {
         if (!cancelled) setError('failed');
       }
@@ -401,7 +412,47 @@ export function ReviewSession({
     return <ScreenLoading fullScreen label="بنجهّز الجلسة…" />;
   }
 
-  if (customMode && customDone) {
+  if (
+    customMode &&
+    customSession &&
+    customSession.cards.length === 0 &&
+    !customDone
+  ) {
+    const emptyMsg =
+      customSession.empty_reason === 'group_empty'
+        ? 'المجموعة دي فاضية.'
+        : group
+          ? 'مفيش كروت للنهارده في المجموعة دي'
+          : 'مفيش كروت للنهارده';
+    return (
+      <main className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-12 text-center">
+        <p className="font-[family-name:var(--font-v2-arabic)] text-lg text-v2-primary">
+          {emptyMsg}
+        </p>
+        <div className="flex flex-col gap-3">
+          {deckId ? (
+            <PrimaryButton
+              href={cardsHref(`/cards/deck/${deckId}`, dayOverride)}
+            >
+              فتح المجموعة
+            </PrimaryButton>
+          ) : null}
+          <PrimaryButton href={cardsHref('/cards', dayOverride)}>
+            رجوع للكروت
+          </PrimaryButton>
+        </div>
+      </main>
+    );
+  }
+
+  if (
+    customMode &&
+    shouldShowCustomSessionDone({
+      cardsLength: customSession?.cards.length ?? 0,
+      customDone,
+      customRated,
+    })
+  ) {
     return (
       <main className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-12 text-center">
         <Icon name="check_circle" size={32} className="text-v2-primary" />

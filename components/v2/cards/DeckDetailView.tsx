@@ -23,9 +23,12 @@ const STATUS_LABEL: Record<DeckDetail['items'][number]['status'], string> = {
 export function DeckDetailView({
   deckId,
   dayOverride,
+  group,
 }: {
   deckId: string;
   dayOverride: number | null;
+  /** Official/work deck group filter (listing → review). */
+  group?: string;
 }) {
   const [deck, setDeck] = useState<DeckDetail | null>(null);
   const [todayIds, setTodayIds] = useState<Set<string> | null>(null);
@@ -37,12 +40,19 @@ export function DeckDetailView({
   const generateStarted = useRef(false);
 
   const loadDeck = useCallback(async () => {
+    const sp = new URLSearchParams();
+    const base = apiQuery(dayOverride);
+    if (base.startsWith('?')) {
+      new URLSearchParams(base.slice(1)).forEach((v, k) => sp.set(k, v));
+    }
+    if (group) sp.set('group', group);
+    const qs = sp.toString() ? `?${sp.toString()}` : '';
     const res = await fetch(
-      `/api/v2/decks/${encodeURIComponent(deckId)}${apiQuery(dayOverride)}`,
+      `/api/v2/decks/${encodeURIComponent(deckId)}${qs}`,
     );
     if (!res.ok) throw new Error(String(res.status));
     return (await res.json()) as DeckDetail;
-  }, [deckId, dayOverride]);
+  }, [deckId, dayOverride, group]);
 
   const generateDeck = useCallback(async () => {
     setGenerating(true);
@@ -263,11 +273,7 @@ export function DeckDetailView({
         { method: 'POST' },
       );
       if (!res.ok) throw new Error('reset');
-      const refreshed = await fetch(
-        `/api/v2/decks/${encodeURIComponent(deckId)}${apiQuery(dayOverride)}`,
-      );
-      if (!refreshed.ok) throw new Error('refresh');
-      const data = (await refreshed.json()) as DeckDetail;
+      const data = await loadDeck();
       setDeck(data);
       setMsg('اتصفّرت المجموعة · تقدّر تبدأ من الأول');
     } catch {
@@ -291,6 +297,11 @@ export function DeckDetailView({
           <h1 className="truncate font-[family-name:var(--font-v2-target)] text-lg font-semibold text-v2-primary">
             <RichText segments={[{ text: deck.title_tl, lang: 'tl', bold: true }]} />
           </h1>
+          {deck.group_title_ar ? (
+            <p className="mt-1 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
+              {deck.group_title_ar}
+            </p>
+          ) : null}
           {deck.day ? (
             <p className="mt-1 text-xs text-v2-ink-muted">
               <RichText
@@ -336,7 +347,10 @@ export function DeckDetailView({
       ) : null}
 
       <PrimaryButton
-        href={cardsHref('/cards/review', dayOverride, { deck: deckId })}
+        href={cardsHref('/cards/review', dayOverride, {
+          deck: deckId,
+          group: group || deck.group,
+        })}
         className="w-full"
       >
         {reviewLabel}

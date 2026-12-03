@@ -12,6 +12,7 @@ type Props = {
     deck?: string;
     item?: string;
     items?: string;
+    group?: string;
   }>;
 };
 
@@ -35,6 +36,7 @@ export default async function CardsReviewPage({ searchParams }: Props) {
         .map((s) => s.trim())
         .filter(Boolean)
     : undefined;
+  const group = sp.group ? decodeURIComponent(sp.group).trim() : undefined;
 
   let previewFace = null;
   const userId = await getCurrentV2UserId();
@@ -51,6 +53,7 @@ export default async function CardsReviewPage({ searchParams }: Props) {
       itemId={itemId}
       previewFace={previewFace}
       itemIds={itemIds}
+      group={group || undefined}
     />
   );
 }

@@ -34,10 +34,14 @@ export async function GET(
       : null,
   );
 
+  const groupRaw = url.searchParams.get('group');
+  const group = groupRaw?.trim() || undefined;
+
   const detail = await getAnyDeckDetail({
     user_id: userId,
     deckId: decodeURIComponent(id),
     currentDay,
+    group,
   });
   if (!detail) {
     return NextResponse.json({ error: 'not_found' }, { status: 404 });

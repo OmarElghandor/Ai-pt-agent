@@ -20,8 +20,11 @@ export { saveCustomDeckDraft, filterPreviewWords } from './save';
 export {
   buildCustomDeckSession,
   buildSituationDeckSession,
+  filterItemIdsByDeckGroup,
   pickSessionQueue,
   blankStatesAfterReset,
+  deckNewCardsPerDay,
+  newCardsByDayKey,
   CUSTOM_DECK_NEW_PER_DAY,
 } from './session';
 export {
@@ -32,7 +35,7 @@ export {
   enrichFlashcardExamples,
   itemsNeedingExampleEnrichment,
 } from './enrichExamples';
-export { getAnyDeckDetail } from './detail';
+export { getAnyDeckDetail, resolveDeckGroupTitle } from './detail';
 export {
   resetDeck,
   clearRatingsForItems,
@@ -54,6 +57,7 @@ export {
 } from './promote';
 export {
   getWorkDeckTabHome,
+  splitDueAndUnseen,
   WORK_DECK_NEW_PER_DAY,
   WORK_GROUP_CHIP_LABEL,
   type WorkDeckTabHome,

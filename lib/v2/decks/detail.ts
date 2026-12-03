@@ -6,13 +6,21 @@ import {
   V2OfficialDeckModel,
   V2UserDeckModel,
 } from '@/lib/v2/mongo/models';
-import { getDeckDetail, type DeckDetail, type DeckItemRow } from './curriculum';
+import {
+  getDeckDetail,
+  hydrateCardFaces,
+  type DeckDetail,
+  type DeckItemRow,
+} from './curriculum';
 import { isCustomItemId } from './keys';
+import { filterItemIdsByDeckGroup } from './session';
 
 export async function getAnyDeckDetail(opts: {
   user_id: string;
   deckId: string;
   currentDay: number;
+  /** Official/work deck group id — filters the listing. */
+  group?: string;
 }): Promise<DeckDetail | null> {
   if (
     opts.deckId.startsWith('custom:') ||
@@ -24,10 +32,23 @@ export async function getAnyDeckDetail(opts: {
   return getDeckDetail(opts);
 }
 
+/** Pure: resolve group title from official deck groups meta. */
+export function resolveDeckGroupTitle(
+  groups: Array<{ id?: string; title_ar?: string }>,
+  group: string,
+): string | undefined {
+  const g = group.trim();
+  if (!g) return undefined;
+  const meta = groups.find((row) => String(row?.id ?? '') === g);
+  const title = meta?.title_ar?.trim();
+  return title || undefined;
+}
+
 async function getUgCDeckDetail(opts: {
   user_id: string;
   deckId: string;
   currentDay: number;
+  group?: string;
 }): Promise<DeckDetail | null> {
   if (!mongoConfigured()) return null;
   await connectMongo();
@@ -45,6 +66,8 @@ async function getUgCDeckDetail(opts: {
   let title_tl = '';
   let title_ar = '';
   let item_ids: string[] = [];
+  let officialDeckItems: Array<{ item_id?: string; group?: string }> = [];
+  let groupsMeta: Array<{ id?: string; title_ar?: string }> = [];
   let added_count = 0;
 
   if (kind === 'custom') {
@@ -61,6 +84,22 @@ async function getUgCDeckDetail(opts: {
     title_tl = deck.title_tl;
     title_ar = deck.title_ar;
     item_ids = deck.item_ids ?? [];
+    officialDeckItems = Array.isArray(deck.items)
+      ? (deck.items as typeof officialDeckItems)
+      : [];
+    groupsMeta = Array.isArray(deck.groups)
+      ? (deck.groups as typeof groupsMeta)
+      : [];
+  }
+
+  const group =
+    opts.group && kind === 'official' ? opts.group.trim() : undefined;
+  if (group) {
+    item_ids = filterItemIdsByDeckGroup(
+      item_ids,
+      officialDeckItems,
+      group,
+    );
   }
 
   const [states, userDeck, customItems] = await Promise.all([
@@ -79,6 +118,15 @@ async function getUgCDeckDetail(opts: {
   );
   const tlById = new Map(customItems.map((c) => [c.id, c.tl] as const));
 
+  // Core (non-ugc) official items need lesson faces for display tl.
+  const coreIds = item_ids.filter((item_id) => !isCustomItemId(item_id));
+  if (coreIds.length > 0) {
+    const faces = await hydrateCardFaces(coreIds, 999);
+    for (const [item_id, face] of faces) {
+      if (face.tl) tlById.set(item_id, face.tl);
+    }
+  }
+
   const items: DeckItemRow[] = item_ids.map((item_id) => {
     const st = stateById.get(item_id);
     const mastered = st?.card?.masteryLevel === 'mastered';
@@ -91,6 +139,9 @@ async function getUgCDeckDetail(opts: {
   });
 
   const graduated = items.filter((i) => i.status === 'graduated').length;
+  const group_title_ar = group
+    ? resolveDeckGroupTitle(groupsMeta, group)
+    : undefined;
 
   return {
     id: `${kind}:${id}`,
@@ -104,5 +155,6 @@ async function getUgCDeckDetail(opts: {
     added: Boolean(userDeck),
     added_count,
     reportable: kind === 'custom',
+    ...(group ? { group, group_title_ar } : {}),
   };
 }

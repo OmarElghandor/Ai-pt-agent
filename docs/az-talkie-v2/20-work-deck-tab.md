@@ -38,12 +38,12 @@ Source data: `content/v2/plan/pt-PT.deck.everyday-actions.json` (next to `pt-PT.
 
 ### 2.3 The tab's own review
 
-- One entry: **«راجع كلام الشغل»** at the top of the tab, plus the deck tile under it.
-- **Session = due cards first, then new cards.** At most **10 new cards a day** (env `WORK_DECK_NEW_PER_DAY`, default 10). At that pace the 153 items are all introduced in about 16 days, well before 2027-01-18.
+- One entry: **«راجع كلام الشغل»** at the top of the tab, plus the deck tile under it. Both open the **deck listing** first (`/cards/deck/official:…`, with `?group=` when a chip other than الكل is selected). Review starts from that page’s CTA (`/cards/review?deck=…&group=…`).
+- **Session = due cards first, then new cards.** At most **10 new cards a day per group** when `group` is set (`YYYY-MM-DD:groupId` on `new_cards_by_day`); full-deck review keeps the deck-wide day key (env `WORK_DECK_NEW_PER_DAY`, default 10). At that pace the 153 items are all introduced in about 16 days, well before 2027-01-18.
 - **Order: priority score** (`17` §6: weight × learner need), highest first. So essential + survival items (Não percebi, Pode repetir?, Cuidado!, Está bem assim?) come first, situational words last.
 - **No session size cap other than due + new**; if due cards pass 40 in one day, the lowest scores wait for tomorrow (same "drop from the bottom" rule as `17` §7.3).
-- **Group filter (optional chips):** «الكل · أفعال · تعليمات · الفصل · المكان · وصف · حاجات». Default «الكل». A filter narrows the same session; it never changes the SRS.
-- Same card screen, same buttons (صعب / متوسط / سهل / عارفها), front = `tl` + audio. **understand** items never get the Arabic → Portuguese direction (`17` §7.5).
+- **Group filter (optional chips):** «الكل · أفعال · تعليمات · الفصل · المكان · وصف · حاجات». Default «الكل». Chips filter the tab; group rows open that group’s listing. The session filter never changes the SRS.
+- Same card screen, same buttons (صعب / متوسط / سهل / عارفها), front = `tl` + audio. Examples show on the back for words, verbs, **and phrases**. **understand** items never get the Arabic → Portuguese direction (`17` §7.5).
 - Ratings go through `POST /api/v2/answers` like every card.
 
 ### 2.4 Separate from the daily deck, one SRS
@@ -56,7 +56,7 @@ Source data: `content/v2/plan/pt-PT.deck.everyday-actions.json` (next to `pt-PT.
 ### 2.5 What the learner sees
 
 - Tab header: deck title, «بتقولها N · بتفهمها M» for this deck only (same counts as home, `17` §9.1), and today's line «النهارده: X للمراجعة · Y جديد».
-- Group sections under the header, each with its title and «N من M» learned. No percentages, no backlog counts (`00` §5).
+- Group sections under the header, each with its title and «N من M» learned. Tapping a group opens its **listing** (filtered deck detail); the listing CTA starts review for that group. No percentages, no backlog counts (`00` §5).
 - End screen: the stage-up list in weight order (`17` §7.6).
 - **Streak:** finishing a work-deck session (at least 10 cards rated) counts for the day (`12` §2.6).
 

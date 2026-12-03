@@ -57,20 +57,27 @@ export function buildCustomDeckImageSpec(opts: {
   concept_en: string;
   ar: string;
   topic?: string;
+  /** When set, the example sentence is the visual scene base. */
+  example_tl?: string | null;
 }): ImageSpec | null {
   if (!posGetsImage(opts.pos)) return null;
   const setting = opts.topic?.trim() || 'a generic everyday place';
   const concept = opts.concept_en.trim();
   const meaning = opts.ar.trim();
+  const example = opts.example_tl?.trim() || '';
   const avoid = mergeMustAvoid(undefined);
 
   if (opts.pos === 'noun') {
     return {
       type: 'object',
-      subject: `${concept} in use`,
+      subject: example
+        ? `scene illustrating: "${example}"`
+        : `${concept} in use`,
       setting,
       framing: 'close object-centered 1:1',
-      intent: `clearly show ${concept} (${meaning}) in everyday use`,
+      intent: example
+        ? `illustrate the scene "${example}" for ${concept} (${meaning})`
+        : `clearly show ${concept} (${meaning}) in everyday use`,
       must_show: [concept, 'object clearly visible'],
       must_avoid: avoid,
     };
@@ -78,10 +85,14 @@ export function buildCustomDeckImageSpec(opts: {
   if (opts.pos === 'verb') {
     return {
       type: 'action',
-      subject: `anonymous adult ${concept.replace(/^to_/, '')}`,
+      subject: example
+        ? `anonymous adult in the scene: "${example}"`
+        : `anonymous adult ${concept.replace(/^to_/, '')}`,
       setting,
       framing: 'medium 1:1',
-      intent: `anonymous adult clearly doing ${concept} (${meaning})`,
+      intent: example
+        ? `anonymous adult clearly acting out "${example}" for ${concept} (${meaning})`
+        : `anonymous adult clearly doing ${concept} (${meaning})`,
       must_show: ['one anonymous adult', 'action readable'],
       must_avoid: avoid,
       characters: [],
@@ -90,10 +101,14 @@ export function buildCustomDeckImageSpec(opts: {
   // adjective
   return {
     type: 'emotion',
-    subject: `anonymous adult looking ${concept}`,
+    subject: example
+      ? `anonymous adult in the scene: "${example}"`
+      : `anonymous adult looking ${concept}`,
     setting,
     framing: 'medium 1:1',
-    intent: `anonymous adult clearly showing ${concept} (${meaning})`,
+    intent: example
+      ? `anonymous adult clearly showing the state in "${example}" for ${concept} (${meaning})`
+      : `anonymous adult clearly showing ${concept} (${meaning})`,
     must_show: ['one anonymous adult', 'state readable'],
     must_avoid: avoid,
     characters: [],
@@ -106,6 +121,7 @@ export type DeckImagePlanItem = {
   key: string;
   pos: string;
   ar: string;
+  example_tl?: string;
   status: string;
   needs_generate: boolean;
 };
@@ -132,6 +148,7 @@ export function planFromRows(opts: {
     pos: string;
     concept_en?: string | null;
     ar: string;
+    example_tl?: string | null;
     image_status?: string | null;
   }[];
   force?: boolean;
@@ -152,12 +169,14 @@ export function planFromRows(opts: {
     if (!concept) continue;
     const key = imageKeyForConcept(concept);
     const status = row.image_status ?? 'missing';
+    const example_tl = row.example_tl?.trim() || undefined;
     items.push({
       item_id: row.item_id,
       concept_en: concept,
       key,
       pos: row.pos,
       ar: row.ar,
+      ...(example_tl ? { example_tl } : {}),
       status,
       needs_generate: opts.force || status !== 'ready',
     });
@@ -173,6 +192,13 @@ export function planFromRows(opts: {
     }
     // Prefer needing generate if either needs it
     if (it.needs_generate) prev.needs_generate = true;
+    // Prefer a row that carries an example sentence for the scene prompt
+    if (!prev.example_tl && it.example_tl) {
+      prev.example_tl = it.example_tl;
+      prev.item_id = it.item_id;
+      prev.ar = it.ar;
+      prev.pos = it.pos;
+    }
   }
   const unique = [...byKey.values()];
   const missing = unique.filter((i) => i.needs_generate);
@@ -246,11 +272,14 @@ export async function planDeckImages(opts: {
     rows: items.map((i) => {
       const concept = i.concept_en ? String(i.concept_en) : '';
       const key = concept ? imageKeyForConcept(concept) : '';
+      const example_tl =
+        typeof i.example_tl === 'string' ? i.example_tl.trim() : '';
       return {
         item_id: String(i.id),
         pos: String(i.pos),
         concept_en: concept || null,
         ar: String(i.ar),
+        example_tl: example_tl || null,
         image_status: key ? (statusByKey.get(key) ?? 'missing') : 'missing',
       };
     }),
@@ -373,6 +402,7 @@ export async function enqueueCustomDeckImages(opts: {
       concept_en: row.concept_en,
       ar: row.ar,
       topic: plan.topic,
+      example_tl: row.example_tl,
     });
     if (!spec) continue;
 
@@ -494,12 +524,47 @@ export async function maybeEnqueueAfterAdd(opts: {
   await enqueueCustomDeckImages({ deckId: opts.deckId, admin: false });
 }
 
+export type EnqueueDeckImagesResult = {
+  enqueued: number;
+  keys: string[];
+  reused: number;
+  /** Active queued/running image jobs for this deck (including pre-existing). */
+  pending: number;
+};
+
+async function countPendingOfficialImageJobs(
+  officialDeckId: string,
+): Promise<number> {
+  return V2JobModel().countDocuments({
+    kind: 'image',
+    status: { $in: ['queued', 'running'] },
+    $or: [
+      { lesson_id: `official.${officialDeckId}` },
+      { 'input.deck_id': officialDeckId },
+    ],
+  });
+}
+
+async function activeImageJobForKey(key: string) {
+  return V2JobModel()
+    .findOne({
+      kind: 'image',
+      status: { $in: ['queued', 'running'] },
+      'input.key': key,
+    })
+    .lean();
+}
+
 /**
- * Legacy official-deck enqueue (promote flow). Nouns/verbs/adjectives via concept_en.
+ * Official-deck image enqueue (promote / work deck). Jobs only — never generates
+ * pixels in-process. Nouns/verbs/adjectives via concept_en on pool items.
+ * Skips ready keys; re-queues stuck queued/generating docs with no active job;
+ * reports `pending` so callers can restart drain without new creates.
  */
 export async function enqueueDeckImages(
   officialDeckId: string,
-): Promise<{ enqueued: number; keys: string[] }> {
+  opts?: { force?: boolean },
+): Promise<EnqueueDeckImagesResult> {
   if (!mongoConfigured()) throw new Error('MongoDB not configured');
   await connectMongo();
 
@@ -514,41 +579,155 @@ export async function enqueueDeckImages(
       deckId: source,
       admin: true,
       confirmOverCap: true,
+      force: Boolean(opts?.force),
     });
-    if (r.ok) return { enqueued: r.enqueued, keys: r.keys };
+    if (r.ok) {
+      const pending = await countPendingOfficialImageJobs(officialDeckId);
+      // Also count jobs from the source custom deck path (lesson_id deck.{id}).
+      const sourcePending = await V2JobModel().countDocuments({
+        kind: 'image',
+        status: { $in: ['queued', 'running'] },
+        $or: [
+          { lesson_id: `deck.${source}` },
+          { 'input.deck_id': source },
+        ],
+      });
+      const result = {
+        enqueued: r.enqueued,
+        keys: r.keys,
+        reused: r.reused,
+        pending: Math.max(pending, sourcePending, r.enqueued),
+      };
+      console.info(
+        '[enqueueDeckImages]',
+        officialDeckId,
+        `enqueued=${result.enqueued} reused=${result.reused} pending=${result.pending} via=source_deck`,
+      );
+      return result;
+    }
   }
 
-  // Fallback: enqueue from official item ids' custom items directly
+  // Fallback: enqueue from official item ids' custom/pool items (work deck).
   const customIds = (official.item_ids ?? []).filter(isCustomItemId);
   const items = await V2CustomItemModel()
     .find({ id: { $in: customIds } })
     .lean();
-  const keys: string[] = [];
+
+  const exampleByItemId = new Map<string, string>();
+  if (Array.isArray(official.items)) {
+    for (const entry of official.items as Array<{
+      item_id?: string;
+      example_tl?: string;
+    }>) {
+      const id = entry?.item_id ? String(entry.item_id) : '';
+      const ex =
+        typeof entry?.example_tl === 'string' ? entry.example_tl.trim() : '';
+      if (id && ex) exampleByItemId.set(id, ex);
+    }
+  }
+
+  type Candidate = {
+    item_id: string;
+    key: string;
+    pos: string;
+    concept: string;
+    ar: string;
+    example_tl?: string;
+  };
+  const candidates: Candidate[] = [];
+  const seenKeys = new Set<string>();
   for (const item of items) {
     if (!posGetsImage(String(item.pos))) continue;
-    const concept = item.concept_en
-      ? String(item.concept_en)
-      : null;
+    const concept = item.concept_en ? String(item.concept_en).trim() : '';
     if (!concept) continue;
     const key = imageKeyForConcept(concept);
-    keys.push(key);
-    const spec = buildCustomDeckImageSpec({
+    if (seenKeys.has(key)) continue;
+    seenKeys.add(key);
+    const itemId = String(item.id);
+    const fromDeck = exampleByItemId.get(itemId);
+    const fromPool =
+      typeof item.example_tl === 'string' ? item.example_tl.trim() : '';
+    const example_tl = fromDeck || fromPool || undefined;
+    candidates.push({
+      item_id: itemId,
+      key,
       pos: String(item.pos),
-      concept_en: concept,
-      ar: String(item.ar),
+      concept,
+      ar: String(item.ar ?? ''),
+      ...(example_tl ? { example_tl } : {}),
+    });
+  }
+
+  const existing = candidates.length
+    ? await V2ImageModel()
+        .find({ key: { $in: candidates.map((c) => c.key) } })
+        .lean()
+    : [];
+  const statusByKey = new Map(
+    existing.map((d) => [String(d.key), String(d.status)] as const),
+  );
+
+  const force = Boolean(opts?.force);
+  const reusable = candidates.filter((c) => {
+    if (force) return false;
+    return statusByKey.get(c.key) === 'ready';
+  });
+
+  // Keys that still need work (not ready). Queued/generating with an active job
+  // stay pending; without a job they must be re-enqueued.
+  const needWork = candidates.filter((c) => {
+    if (force) return true;
+    return statusByKey.get(c.key) !== 'ready';
+  });
+
+  if (reusable.length) {
+    await attachReadyImagesToItems(reusable.map((r) => r.key));
+    await V2ImageModel().updateMany(
+      { key: { $in: reusable.map((r) => r.key) } },
+      { $addToSet: { used_by: `official:${officialDeckId}` } },
+    );
+  }
+
+  const quality = customDeckImageQuality();
+  const model = customDeckImageModelId();
+  const keys: string[] = [];
+  let newlyCreated = 0;
+  let alreadyPending = 0;
+
+  for (const row of needWork) {
+    const existingJob = force ? null : await activeImageJobForKey(row.key);
+    if (existingJob) {
+      alreadyPending += 1;
+      continue;
+    }
+
+    // Missing, failed, or stuck queued/generating with no active job → create job.
+    const spec = buildCustomDeckImageSpec({
+      pos: row.pos,
+      concept_en: row.concept,
+      ar: row.ar,
       topic: official.title_tl,
+      example_tl: row.example_tl,
     });
     if (!spec) continue;
     spec.characters = [];
+
     await V2ImageModel().findOneAndUpdate(
-      { key },
+      { key: row.key },
       {
-        $set: { status: 'queued', spec, type: spec.type, kind: 'content' },
+        $set: {
+          status: 'queued',
+          reason: null,
+          spec,
+          type: spec.type,
+          kind: 'content',
+        },
         $addToSet: { used_by: `official:${officialDeckId}` },
-        $setOnInsert: { key, cost_usd: 0, version: 1 },
+        $setOnInsert: { key: row.key, cost_usd: 0, version: 1 },
       },
       { upsert: true },
     );
+
     await V2JobModel().create({
       kind: 'image',
       status: 'queued',
@@ -558,19 +737,35 @@ export async function enqueueDeckImages(
       version: 1,
       attempts: [],
       input: {
-        key,
-        item_id: item.id,
+        key: row.key,
+        item_id: row.item_id,
         deck_id: officialDeckId,
         source: 'custom_deck',
         manifest_source: 'word',
         aspect: '1:1',
-        force: false,
-        quality: customDeckImageQuality(),
-        model: customDeckImageModelId(),
+        force,
+        quality,
+        model,
       },
     });
+    keys.push(row.key);
+    newlyCreated += 1;
   }
-  return { enqueued: keys.length, keys };
+
+  const pendingJobs = await countPendingOfficialImageJobs(officialDeckId);
+  const pending = Math.max(pendingJobs, alreadyPending + newlyCreated);
+  const result = {
+    enqueued: newlyCreated,
+    keys,
+    reused: reusable.length,
+    pending,
+  };
+  console.info(
+    '[enqueueDeckImages]',
+    officialDeckId,
+    `enqueued=${result.enqueued} reused=${result.reused} pending=${result.pending}`,
+  );
+  return result;
 }
 
 /** Hide image after enough wrong_picture reports on the same key. */

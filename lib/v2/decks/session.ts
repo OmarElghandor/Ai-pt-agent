@@ -18,11 +18,32 @@ import { isCustomItemId } from './keys';
 
 export const CUSTOM_DECK_NEW_PER_DAY = 10;
 
+/** Daily new-card cap for work/official deck sessions (env or custom default). */
+export function deckNewCardsPerDay(): number {
+  const raw = process.env.WORK_DECK_NEW_PER_DAY?.trim();
+  if (raw) {
+    const n = Number(raw);
+    if (Number.isFinite(n) && n > 0) return Math.floor(n);
+  }
+  return CUSTOM_DECK_NEW_PER_DAY;
+}
+
+/**
+ * Key into `v2_user_decks.new_cards_by_day`.
+ * Group sessions use `YYYY-MM-DD:groupId` so each group gets its own daily new allowance.
+ */
+export function newCardsByDayKey(local_date: string, group?: string | null): string {
+  const g = group?.trim();
+  return g ? `${local_date}:${g}` : local_date;
+}
+
 export type CustomDeckSessionCard = {
   item_id: string;
   kind: 'due' | 'new';
   face: CardFacePayload | null;
 };
+
+export type CustomDeckSessionEmptyReason = 'no_cards_today' | 'group_empty';
 
 export type CustomDeckSession = {
   deck_id: string;
@@ -31,6 +52,10 @@ export type CustomDeckSession = {
   title_ar: string;
   local_date: string;
   cards: CustomDeckSessionCard[];
+  /** Set when the deck exists but the queue is empty. */
+  empty_reason?: CustomDeckSessionEmptyReason;
+  /** Group filter used for this session, if any. */
+  group?: string;
   /** TODO(P11): finishing ≥10 ratings should count for streak when P11 lands. */
   ratings_for_streak_threshold: 10;
 };
@@ -88,6 +113,20 @@ function docToState(doc: Record<string, unknown>): ItemState {
   };
 }
 
+/** Keep item ids that belong to `group` on an official deck's ordered `items` list. */
+export function filterItemIdsByDeckGroup(
+  item_ids: string[],
+  deckItems: Array<{ item_id?: string; group?: string }>,
+  group: string,
+): string[] {
+  const allow = new Set(
+    deckItems
+      .filter((e) => e?.group === group && e.item_id)
+      .map((e) => String(e.item_id)),
+  );
+  return item_ids.filter((id) => allow.has(id));
+}
+
 /**
  * Build a per-deck review queue: due first, then up to 10 new / local day.
  * TODO(P9): ensure these item ids never enter the curriculum daily deck builder.
@@ -99,6 +138,8 @@ export async function buildCustomDeckSession(opts: {
   now?: Date;
   /** When set, only these item ids (intersected with the deck) are queued. */
   itemIds?: string[];
+  /** Official/work deck group id (e.g. verbs); narrows the queue without a second SRS. */
+  group?: string;
 }): Promise<CustomDeckSession | null> {
   const parsed = parseDeckRef(opts.deckRef);
   if (!parsed) return null;
@@ -108,6 +149,12 @@ export async function buildCustomDeckSession(opts: {
   let title_tl = '';
   let title_ar = '';
   let item_ids: string[] = [];
+  let officialDeckItems: Array<{
+    item_id?: string;
+    group?: string;
+    example_tl?: string;
+    example_ar?: string;
+  }> = [];
 
   if (parsed.kind === 'custom') {
     const deck = await V2CustomDeckModel().findById(parsed.id).lean();
@@ -121,11 +168,43 @@ export async function buildCustomDeckSession(opts: {
     title_tl = deck.title_tl;
     title_ar = deck.title_ar;
     item_ids = deck.item_ids ?? [];
+    officialDeckItems = Array.isArray(deck.items)
+      ? (deck.items as typeof officialDeckItems)
+      : [];
+  }
+
+  const group =
+    opts.group && parsed.kind === 'official' ? opts.group.trim() : undefined;
+
+  if (group) {
+    item_ids = filterItemIdsByDeckGroup(
+      item_ids,
+      officialDeckItems,
+      group,
+    );
   }
 
   if (opts.itemIds?.length) {
     const allow = new Set(opts.itemIds);
     item_ids = item_ids.filter((id) => allow.has(id));
+  }
+
+  const sessionBase = {
+    deck_id: `${parsed.kind}:${parsed.id}`,
+    deck_kind: parsed.kind as 'custom' | 'official',
+    title_tl,
+    title_ar,
+    local_date: opts.local_date,
+    group,
+    ratings_for_streak_threshold: 10 as const,
+  };
+
+  if (group && item_ids.length === 0) {
+    return {
+      ...sessionBase,
+      cards: [],
+      empty_reason: 'group_empty' as const,
+    };
   }
 
   const states = await V2ItemStateModel()
@@ -158,13 +237,15 @@ export async function buildCustomDeckSession(opts: {
     }
   }
 
+  const newDayKey = newCardsByDayKey(opts.local_date, group);
+  const newCap = deckNewCardsPerDay();
   const userDeck = await V2UserDeckModel()
     .findOne({ user_id: opts.user_id, deck_id: parsed.id })
     .lean();
   const byDay =
     (userDeck?.new_cards_by_day as Record<string, number> | undefined) ?? {};
-  const alreadyNew = Number(byDay[opts.local_date] ?? 0);
-  const newSlots = Math.max(0, CUSTOM_DECK_NEW_PER_DAY - alreadyNew);
+  const alreadyNew = Number(byDay[newDayKey] ?? 0);
+  const newSlots = Math.max(0, newCap - alreadyNew);
   const newIds = unseen.slice(0, newSlots);
 
   // Ensure item state exists for new cards (introduced) without writing SRS ratings here.
@@ -194,7 +275,7 @@ export async function buildCustomDeckSession(opts: {
           deck_kind: parsed.kind,
           added_at: new Date(),
         },
-        $inc: { [`new_cards_by_day.${opts.local_date}`]: newIds.length },
+        $inc: { [`new_cards_by_day.${newDayKey}`]: newIds.length },
       },
       { upsert: true },
     );
@@ -204,22 +285,14 @@ export async function buildCustomDeckSession(opts: {
   const faces = await hydrateCustomFaces(ordered);
 
   // Overlay deck-authored examples (work deck keeps JSON examples on core matches).
-  if (parsed.kind === 'official') {
-    const deckDoc = await V2OfficialDeckModel().findById(parsed.id).lean();
-    const deckItems = Array.isArray(deckDoc?.items) ? deckDoc!.items : [];
-    for (const entry of deckItems) {
-      const id = String(
-        (entry as { item_id?: string }).item_id ?? '',
-      );
+  if (parsed.kind === 'official' && officialDeckItems.length) {
+    for (const entry of officialDeckItems) {
+      const id = String(entry.item_id ?? '');
       if (!id || !faces.has(id)) continue;
       const example_tl =
-        typeof (entry as { example_tl?: unknown }).example_tl === 'string'
-          ? String((entry as { example_tl: string }).example_tl).trim()
-          : '';
+        typeof entry.example_tl === 'string' ? entry.example_tl.trim() : '';
       const example_ar =
-        typeof (entry as { example_ar?: unknown }).example_ar === 'string'
-          ? String((entry as { example_ar: string }).example_ar).trim()
-          : '';
+        typeof entry.example_ar === 'string' ? entry.example_ar.trim() : '';
       if (!example_tl) continue;
       const face = faces.get(id)!;
       if (!face.example) {
@@ -233,19 +306,18 @@ export async function buildCustomDeckSession(opts: {
   }
 
   const playable = ordered.filter((item_id) => faces.has(item_id));
+  const cards = playable.map((item_id) => ({
+    item_id,
+    kind: due.includes(item_id) ? ('due' as const) : ('new' as const),
+    face: faces.get(item_id)!,
+  }));
 
   return {
-    deck_id: `${parsed.kind}:${parsed.id}`,
-    deck_kind: parsed.kind,
-    title_tl,
-    title_ar,
-    local_date: opts.local_date,
-    cards: playable.map((item_id) => ({
-      item_id,
-      kind: due.includes(item_id) ? ('due' as const) : ('new' as const),
-      face: faces.get(item_id)!,
-    })),
-    ratings_for_streak_threshold: 10,
+    ...sessionBase,
+    cards,
+    ...(cards.length === 0
+      ? { empty_reason: 'no_cards_today' as const }
+      : {}),
   };
 }
 

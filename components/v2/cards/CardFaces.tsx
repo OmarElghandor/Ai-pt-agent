@@ -7,10 +7,13 @@ import { DemoImageGenerate } from '@/components/v2/DemoImageGenerate';
 import { ImageSlot } from '@/components/v2/ImageSlot';
 import { PrimaryButton } from '@/components/v2/PrimaryButton';
 import { ReportErrorButton } from '@/components/v2/ReportErrorButton';
+import { shouldShowCardExample } from '@/components/v2/cards/cardFacesHelpers';
 import { TargetWord } from '@/components/v2/cards/TargetWord';
 import { VerbPoster } from '@/components/v2/cards/VerbPoster';
 import { cloudinaryDisplayUrl } from '@/lib/v2/images/cloudinaryUrl';
 import type { CardFacePayload } from '@/lib/v2/decks';
+
+export { shouldShowCardExample } from '@/components/v2/cards/cardFacesHelpers';
 
 export function FrontFace({
   face,
@@ -116,9 +119,7 @@ export function BackFace({
 
   const showWordMeta =
     face.kind === 'word' && Boolean(face.plural);
-  const showExample =
-    Boolean(face.example) &&
-    (face.kind === 'word' || face.kind === 'verb');
+  const showExample = shouldShowCardExample(face);
 
   return (
     <div className="flex h-auto flex-col gap-4">

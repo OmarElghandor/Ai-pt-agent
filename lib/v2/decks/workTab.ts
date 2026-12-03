@@ -10,12 +10,13 @@ import {
 import { countHomeNumbers } from '@/lib/v2/progress/levels';
 import type { ItemState } from '@/lib/v2/progress';
 import { addDeckToUser } from './public';
-import { CUSTOM_DECK_NEW_PER_DAY } from './session';
+import {
+  deckNewCardsPerDay,
+  newCardsByDayKey,
+} from './session';
 import { WORK_DECK_KEY, WORK_DECK_TAB } from './importWorkDeck';
 
-export const WORK_DECK_NEW_PER_DAY = Number(
-  process.env.WORK_DECK_NEW_PER_DAY ?? CUSTOM_DECK_NEW_PER_DAY,
-);
+export const WORK_DECK_NEW_PER_DAY = deckNewCardsPerDay();
 
 /** Short chip labels for the work-deck group filter (20 §2.3). */
 export const WORK_GROUP_CHIP_LABEL: Record<string, string> = {
@@ -33,6 +34,8 @@ export type WorkDeckGroupSummary = {
   chip_ar: string;
   total: number;
   learned: number;
+  due_today: number;
+  new_today: number;
   item_ids: string[];
 };
 
@@ -65,6 +68,32 @@ function isLearned(levels: ItemState['levels']): boolean {
   return (
     levels.said >= 2 || levels.understood >= 2 || levels.heard >= 2
   );
+}
+
+/** Split ids into due vs unseen for today's work-deck session preview. */
+export function splitDueAndUnseen(
+  ids: string[],
+  stateById: Map<string, ItemState>,
+  now: Date,
+): { due: number; unseen: number } {
+  let due = 0;
+  let unseen = 0;
+  for (const id of ids) {
+    const st = stateById.get(id);
+    if (!st) {
+      unseen += 1;
+      continue;
+    }
+    if (st.card.masteryLevel === 'mastered' && !st.card.knowCheckDueAt) {
+      continue;
+    }
+    if (st.card.dueAt && new Date(st.card.dueAt) <= now) {
+      due += 1;
+    } else if (!st.card.dueAt) {
+      due += 1;
+    }
+  }
+  return { due, unseen };
 }
 
 function toItemState(doc: Record<string, unknown>): ItemState {
@@ -166,32 +195,21 @@ export async function getWorkDeckTabHome(opts: {
   const { says, understands } = countHomeNumbers([...stateById.values()]);
 
   const now = opts.now ?? new Date();
-  let due_today = 0;
-  const unseen: string[] = [];
-  for (const id of item_ids) {
-    const st = stateById.get(id);
-    if (!st) {
-      unseen.push(id);
-      continue;
-    }
-    if (st.card.masteryLevel === 'mastered' && !st.card.knowCheckDueAt) {
-      continue;
-    }
-    if (st.card.dueAt && new Date(st.card.dueAt) <= now) {
-      due_today += 1;
-    } else if (!st.card.dueAt) {
-      due_today += 1;
-    }
-  }
+  const deckSplit = splitDueAndUnseen(item_ids, stateById, now);
 
   const userDeck = await V2UserDeckModel()
     .findOne({ user_id: opts.user_id, deck_id })
     .lean();
   const byDay =
     (userDeck?.new_cards_by_day as Record<string, number> | undefined) ?? {};
-  const alreadyNew = Number(byDay[opts.local_date] ?? 0);
-  const newSlots = Math.max(0, WORK_DECK_NEW_PER_DAY - alreadyNew);
-  const new_today = Math.min(unseen.length, newSlots);
+  const newCap = WORK_DECK_NEW_PER_DAY;
+  const deckNewKey = newCardsByDayKey(opts.local_date);
+  const deckNewSlots = Math.max(
+    0,
+    newCap - Number(byDay[deckNewKey] ?? 0),
+  );
+  const due_today = deckSplit.due;
+  const new_today = Math.min(deckSplit.unseen, deckNewSlots);
 
   const groups: WorkDeckGroupSummary[] = groupsMeta.map((g) => {
     const ids = item_ids.filter((id) => groupByItem.get(id) === g.id);
@@ -200,12 +218,20 @@ export async function getWorkDeckTabHome(opts: {
       const st = stateById.get(id);
       if (st && isLearned(st.levels)) learned += 1;
     }
+    const split = splitDueAndUnseen(ids, stateById, now);
+    const groupNewKey = newCardsByDayKey(opts.local_date, g.id);
+    const groupNewSlots = Math.max(
+      0,
+      newCap - Number(byDay[groupNewKey] ?? 0),
+    );
     return {
       id: g.id,
       title_ar: g.title_ar,
       chip_ar: WORK_GROUP_CHIP_LABEL[g.id] ?? g.title_ar,
       total: ids.length,
       learned,
+      due_today: split.due,
+      new_today: Math.min(split.unseen, groupNewSlots),
       item_ids: ids,
     };
   });

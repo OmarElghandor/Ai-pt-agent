@@ -38,12 +38,13 @@ export function WorkDeckTab({ dayOverride }: Props) {
     };
   }, []);
 
-  const reviewItems = useMemo(() => {
-    if (!home || home.empty) return undefined;
-    if (groupId === 'all') return undefined;
-    const g = home.groups.find((x) => x.id === groupId);
-    return g?.item_ids;
+  const selectedGroup = useMemo(() => {
+    if (!home || home.empty || groupId === 'all') return null;
+    return home.groups.find((x) => x.id === groupId) ?? null;
   }, [home, groupId]);
+
+  const dueToday = selectedGroup?.due_today ?? home?.due_today ?? 0;
+  const newToday = selectedGroup?.new_today ?? home?.new_today ?? 0;
 
   if (error) {
     return (
@@ -65,9 +66,9 @@ export function WorkDeckTab({ dayOverride }: Props) {
     );
   }
 
-  const reviewHref = cardsHref('/cards/review', dayOverride, {
-    deck: home.deck_ref,
-    items: reviewItems?.length ? reviewItems.join(',') : undefined,
+  /** Listing first; review starts from the deck detail CTA. */
+  const listHref = cardsHref(`/cards/deck/${home.deck_ref}`, dayOverride, {
+    group: groupId === 'all' ? undefined : groupId,
   });
   const deckHref = cardsHref(
     `/cards/deck/${home.deck_ref}`,
@@ -88,17 +89,19 @@ export function WorkDeckTab({ dayOverride }: Props) {
           {toArDigits(home.understood)}
         </p>
         <p className="mt-1 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
-          النهارده: {toArDigits(home.due_today)} للمراجعة ·{' '}
-          {toArDigits(home.new_today)} جديد
+          النهارده: {toArDigits(dueToday)} للمراجعة ·{' '}
+          {toArDigits(newToday)} جديد
         </p>
       </header>
 
       <Link
-        href={reviewHref}
+        href={listHref}
         className="block rounded-v2-row bg-v2-primary px-4 py-4 text-center shadow-[var(--shadow-v2-soft)]"
       >
         <span className="font-[family-name:var(--font-v2-arabic)] text-base font-bold text-white">
-          راجع كلام الشغل
+          {groupId === 'all'
+            ? 'راجع كلام الشغل'
+            : `راجع · ${selectedGroup?.chip_ar ?? ''}`}
         </span>
       </Link>
 
@@ -150,27 +153,45 @@ export function WorkDeckTab({ dayOverride }: Props) {
       <ul className="flex flex-col gap-2">
         {home.groups
           .filter((g) => groupId === 'all' || g.id === groupId)
-          .map((g) => (
-            <li
-              key={g.id}
-              className="flex items-center justify-between gap-3 rounded-v2-row bg-v2-paper-deep px-4 py-3"
-            >
-              <p className="font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-ink">
-                {g.title_ar}
-              </p>
-              <p className="font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
-                {toArDigits(g.learned)} من {toArDigits(g.total)}
-              </p>
-            </li>
-          ))}
+          .map((g) => {
+            const href = cardsHref(
+              `/cards/deck/${home.deck_ref!}`,
+              dayOverride,
+              { group: g.id },
+            );
+            return (
+              <li key={g.id}>
+                <Link
+                  href={href}
+                  className="flex min-h-11 items-center justify-between gap-3 rounded-v2-row bg-v2-paper-deep px-4 py-3"
+                >
+                  <div className="min-w-0">
+                    <p className="font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-ink">
+                      {g.title_ar}
+                    </p>
+                    <p className="mt-0.5 font-[family-name:var(--font-v2-arabic)] text-xs text-v2-ink-muted">
+                      {toArDigits(g.due_today)} للمراجعة ·{' '}
+                      {toArDigits(g.new_today)} جديد ·{' '}
+                      {toArDigits(g.learned)} من {toArDigits(g.total)}
+                    </p>
+                  </div>
+                  <Icon
+                    name="arrow_back"
+                    size={18}
+                    className="shrink-0 text-v2-primary"
+                  />
+                </Link>
+              </li>
+            );
+          })}
       </ul>
 
-      {home.due_today + home.new_today === 0 ? (
+      {dueToday + newToday === 0 ? (
         <p className="font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
           مفيش كروت للنهارده في كلام الشغل.
         </p>
       ) : (
-        <PrimaryButton href={reviewHref} className="w-full">
+        <PrimaryButton href={listHref} className="w-full">
           ابدأ المراجعة
         </PrimaryButton>
       )}
