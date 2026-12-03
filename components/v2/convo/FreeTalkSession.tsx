@@ -29,6 +29,7 @@ import {
   type SceneMissionGoal,
 } from './SceneMissionStrip';
 import type { TalkBubble } from './types';
+import { useTtsWarmup } from './useTtsWarmup';
 
 /** Free-talk persona (batch-v5): always Nour. */
 const FREE_TALK_PARTNER = { id: 'nour', label: 'Nour' } as const;
@@ -86,6 +87,7 @@ export function FreeTalkSession({
   nextSceneId = null,
   backHref = '/talk',
 }: Props) {
+  useTtsWarmup();
   const [loading, setLoading] = useState(true);
   const [errorEg, setErrorEg] = useState<string | null>(null);
   const [failedLearnerId, setFailedLearnerId] = useState<string | null>(null);

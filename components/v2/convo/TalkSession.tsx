@@ -35,6 +35,7 @@ import { PreparingDayScreen } from './PreparingDayScreen';
 import { readConvoNdjson } from './readNdjson';
 import { SceneCardVisual } from './SceneCardVisual';
 import { TalkDevPanel, type TalkTurnMetrics } from './TalkDevPanel';
+import { useTtsWarmup } from './useTtsWarmup';
 import type {
   TalkBubble,
   TalkPendingQuestion,
@@ -51,6 +52,7 @@ function newId(prefix: string): string {
 type Props = { packId: string };
 
 export function TalkSession({ packId }: Props) {
+  useTtsWarmup();
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
