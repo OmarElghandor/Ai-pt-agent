@@ -23,6 +23,7 @@ import {
 import { ChatModePill, type ChatUiMode } from './ChatModePill';
 import { ChatVoiceBar } from './ChatVoiceBar';
 import { LessonStagePill } from './LessonStagePill';
+import { useTtsWarmup } from '@/components/v2/convo/useTtsWarmup';
 import { stopChatTts } from './ttsPlayback';
 import { VoiceStage } from './VoiceStage';
 
@@ -177,6 +178,7 @@ export function ChatSession({
   initialTeachText = null,
   backHref = '/talk',
 }: ChatSessionProps) {
+  useTtsWarmup();
   const customMode = mode === 'custom';
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<UiMessage[]>([]);

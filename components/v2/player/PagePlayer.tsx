@@ -21,6 +21,7 @@ import { itemTargetText, plainRt, targetSpeech } from '@/lib/v2/render/speechTar
 import { formatDayLabel } from '@/lib/v2/render/dayMinutes';
 import { nextSpeed } from '@/lib/v2/render/timing';
 import { SpeakerIcon } from '@/components/v2/AudioButton';
+import { useTtsWarmup } from '@/components/v2/convo/useTtsWarmup';
 import { playSpeech } from './speech';
 import { markPageDone, postPageAnswer } from './session';
 import { useGuidedPlayback } from './useGuidedPlayback';
@@ -46,6 +47,7 @@ export function PagePlayer({
   nextHref = null,
   embedded = false,
 }: Props) {
+  useTtsWarmup();
   const itemMap = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const steps = page.steps ?? [];
   const [speed, setSpeed] = useState(1);

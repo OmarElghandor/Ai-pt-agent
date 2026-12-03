@@ -15,6 +15,7 @@ import { applySwap, completedControlIds, lockedBlockIds } from '@/lib/v2/render/
 import type { FormView } from '@/lib/v2/render/forms';
 import { plainRt } from '@/lib/v2/render/speechTarget';
 import { formatDayLabel } from '@/lib/v2/render/dayMinutes';
+import { useTtsWarmup } from '@/components/v2/convo/useTtsWarmup';
 import { playSpeech } from './speech';
 import { markPageDone, postPageAnswer } from './session';
 
@@ -40,6 +41,7 @@ export function SectionsPage({
   isLastPage = false,
   embedded = false,
 }: Props) {
+  useTtsWarmup();
   const itemMap = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const [examplesOpen, setExamplesOpen] = useState(false);
   const [explainPlaying, setExplainPlaying] = useState(false);
