@@ -12,7 +12,9 @@ import {
 export const runtime = 'nodejs';
 
 /**
- * Start or resume free-chat / custom-lesson session (§0).
+ * Start or resume chat session (§0).
+ * Free mode always starts fresh (new empty session). Custom resumes unless
+ * fresh / bank_topic_id.
  * Body: {
  *   fresh?: boolean,
  *   mode?: 'free' | 'custom',
@@ -62,7 +64,8 @@ export async function POST(req: Request) {
   try {
     const { session, resumed } = await startOrResumeChatSession({
       userId: user.id,
-      fresh: Boolean(body?.fresh) || Boolean(lesson),
+      // كلام حر: always a new session on open (client may omit fresh).
+      fresh: mode === 'free' || Boolean(body?.fresh) || Boolean(lesson),
       mode,
       lesson,
     });

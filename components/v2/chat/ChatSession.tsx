@@ -25,6 +25,12 @@ import { ChatVoiceBar } from './ChatVoiceBar';
 import { LessonStagePill } from './LessonStagePill';
 import { useTtsWarmup } from '@/components/v2/convo/useTtsWarmup';
 import { stopChatTts } from './ttsPlayback';
+import {
+  getChatTtsMetrics,
+  subscribeChatTtsMetrics,
+  summarizeChatTtsMetrics,
+  type ChatTtsMetricsSnapshot,
+} from './ttsMetrics';
 import { VoiceStage } from './VoiceStage';
 
 /** Free talk only — no lesson prompts (§0). */
@@ -139,13 +145,19 @@ type StartResult = {
 /** Shared across Strict Mode remounts so boot only hits /start once (per mode). */
 const bootStartPromises = new Map<string, Promise<StartResult>>();
 
+function bootStartKey(mode: ChatModeProp, bankTopicId?: string | null) {
+  return `${mode}:${bankTopicId ?? ''}`;
+}
+
 function fetchChatStart(opts: {
   mode: ChatModeProp;
   fresh?: boolean;
   bankTopicId?: string | null;
 }) {
-  const key = `${opts.mode}:${opts.bankTopicId ?? ''}`;
-  if (!opts.fresh && !opts.bankTopicId && bootStartPromises.has(key)) {
+  const key = bootStartKey(opts.mode, opts.bankTopicId);
+  // Reuse in-flight/completed boot (incl. fresh free) so Strict Mode remount
+  // does not create a second session.
+  if (bootStartPromises.has(key)) {
     return bootStartPromises.get(key)!;
   }
   const body: Record<string, unknown> = { mode: opts.mode };
@@ -159,7 +171,7 @@ function fetchChatStart(opts: {
     const data = (await res.json()) as StartResult;
     return { ...data, ok: res.ok, status: res.status };
   });
-  if (!opts.fresh && !opts.bankTopicId) bootStartPromises.set(key, p);
+  bootStartPromises.set(key, p);
   return p;
 }
 
@@ -189,7 +201,14 @@ export function ChatSession({
   const [uiMode, setUiMode] = useState<ChatUiMode>('voice');
   const [bootError, setBootError] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<ChatTurnMetrics | null>(null);
+  const [ttsMetrics, setTtsMetrics] = useState<ChatTtsMetricsSnapshot | null>(
+    null,
+  );
   const [translations, setTranslations] = useState<Record<string, string>>({});
+  /** Which PT keys have their Arabic meaning visible (hidden by default). */
+  const [openMeanings, setOpenMeanings] = useState<Record<string, boolean>>(
+    {},
+  );
   const [hint, setHint] = useState<HintState>(null);
   const [hintBusy, setHintBusy] = useState(false);
   const [fillText, setFillText] = useState<string | null>(null);
@@ -208,6 +227,15 @@ export function ChatSession({
   const [pendingBootstrap, setPendingBootstrap] = useState<
     'open_lesson' | 'teach' | null
   >(null);
+
+  useEffect(() => {
+    if (!(devPanel && (devFlagOn || envDevPanelOn()))) {
+      setTtsMetrics(null);
+      return;
+    }
+    setTtsMetrics(getChatTtsMetrics());
+    return subscribeChatTtsMetrics(setTtsMetrics);
+  }, [devPanel, devFlagOn]);
 
   useEffect(() => {
     setUiMode(readStoredUiMode());
@@ -264,7 +292,6 @@ export function ChatSession({
       setBootError(null);
       setBusy(true);
       try {
-        if (fresh) bootStartPromises.clear();
         const data = await fetchChatStart({
           mode,
           fresh: fresh || Boolean(bankTopicId) || Boolean(initialTeachText),
@@ -301,7 +328,8 @@ export function ChatSession({
     if (starting.current) return;
     starting.current = true;
     void (async () => {
-      const data = await loadSession(false);
+      // كلام حر: always a new empty session on open (not resume).
+      const data = await loadSession(mode === 'free');
       if (!data?.session_id || bootstrapped.current) return;
       bootstrapped.current = true;
       if (customMode && bankTopicId && data.lesson?.status === 'active') {
@@ -310,7 +338,15 @@ export function ChatSession({
         setPendingBootstrap('teach');
       }
     })();
-  }, [loadSession, customMode, bankTopicId, initialTeachText]);
+    return () => {
+      if (mode !== 'free') return;
+      // Defer so Strict Mode remount can reuse the in-flight boot promise.
+      const key = bootStartKey('free', null);
+      window.setTimeout(() => {
+        bootStartPromises.delete(key);
+      }, 0);
+    };
+  }, [loadSession, mode, customMode, bankTopicId, initialTeachText]);
 
   useEffect(() => {
     if (uiMode === 'chat') scrollDown();
@@ -429,9 +465,17 @@ export function ChatSession({
             reply?: string;
             metrics?: ChatTurnMetrics;
             message?: string;
+            tl?: string;
+            ar?: string;
           };
           if (e.type === 'status' && e.message) {
             setStatusNote(e.message);
+          } else if (e.type === 'meaning' && e.tl && e.ar) {
+            const tl = e.tl;
+            const ar = e.ar;
+            setTranslations((prev) =>
+              prev[tl] ? prev : { ...prev, [tl]: ar },
+            );
           } else if (e.type === 'delta' && e.text) {
             setStatusNote(null);
             raw += e.text;
@@ -543,22 +587,33 @@ export function ChatSession({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- bootstrap once after start
   }, [pendingBootstrap, sessionId, busy]);
 
-  async function onTapTranslate(tl: string, context?: string) {
-    if (translations[tl]) return;
-    try {
-      const res = await fetch('/api/v2/chat/translate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: tl, context: context || tl }),
-      });
-      if (!res.ok) return;
-      const data = (await res.json()) as { ar?: string };
-      if (data.ar) {
-        setTranslations((prev) => ({ ...prev, [tl]: data.ar! }));
+  function onToggleMeaning(tl: string, context?: string) {
+    setOpenMeanings((prev) => {
+      const opening = !prev[tl];
+      // Meanings normally arrive on the turn SSE (`meaning` events).
+      // Fallback POST only when opening and the stream missed this span.
+      if (opening && !translations[tl]) {
+        void (async () => {
+          try {
+            const res = await fetch('/api/v2/chat/translate', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ text: tl, context: context || tl }),
+            });
+            if (!res.ok) return;
+            const data = (await res.json()) as { ar?: string };
+            if (data.ar) {
+              setTranslations((t) =>
+                t[tl] ? t : { ...t, [tl]: data.ar! },
+              );
+            }
+          } catch {
+            /* stream miss / offline */
+          }
+        })();
       }
-    } catch {
-      /* C4 may not be live yet */
-    }
+      return { ...prev, [tl]: opening };
+    });
   }
 
   async function onHint() {
@@ -583,6 +638,7 @@ export function ChatSession({
   async function newChat() {
     setMenuOpen(false);
     stopChatTts();
+    bootStartPromises.clear();
     await loadSession(true);
   }
 
@@ -789,6 +845,25 @@ export function ChatSession({
               {metrics.lesson.trailer}
             </pre>
           ) : null}
+          {ttsMetrics ? (
+            <p className="mt-0.5">
+              {(() => {
+                const s = summarizeChatTtsMetrics(ttsMetrics);
+                const fmt = (n: number | null) =>
+                  n == null ? '—' : `${Math.round(n)}ms`;
+                const pct = (n: number | null) =>
+                  n == null ? '—' : `${Math.round(n * 100)}%`;
+                return (
+                  <>
+                    tts line→audio p50 {fmt(s.lineToAudioP50)} / p95{' '}
+                    {fmt(s.lineToAudioP95)} · seg gap p50{' '}
+                    {fmt(s.segmentGapP50)} / p95 {fmt(s.segmentGapP95)} · fail
+                    pt {pct(s.failRatePt)} eg {pct(s.failRateEg)}
+                  </>
+                );
+              })()}
+            </p>
+          ) : null}
         </div>
       ) : null}
 
@@ -821,8 +896,9 @@ export function ChatSession({
               ? latestUserWithCorrection?.correction ?? null
               : null
           }
-          onTapTranslate={onTapTranslate}
+          onToggleMeaning={onToggleMeaning}
           translations={translations}
+          openMeanings={openMeanings}
           flushSignal={flushSignal}
           onCardReady={() => {
             if (latestAssistant) markCardReady(latestAssistant.id);
@@ -891,8 +967,9 @@ export function ChatSession({
                 }
                 enabled={uiMode === 'chat'}
                 onCardReady={() => markCardReady(m.id)}
-                onTapTranslate={onTapTranslate}
+                onToggleMeaning={onToggleMeaning}
                 translations={translations}
+                openMeanings={openMeanings}
               />
             ),
           )}

@@ -51,6 +51,7 @@ import {
   planFromBank,
   resumeLesson,
   setChatLesson,
+  createMeaningStreamer,
   streamChatTurn,
   stripCorrectTurnPortuguese,
   stripLessonReplyNoise,
@@ -416,6 +417,7 @@ export async function POST(req: Request) {
       const emit = (event: ChatStreamEvent) => {
         controller.enqueue(encoder.encode(encodeChatSse(event)));
       };
+      const meanings = createMeaningStreamer(emit);
       try {
         const at = new Date().toISOString();
         const [system, learnerLine] = await Promise.all([
@@ -868,11 +870,15 @@ export async function POST(req: Request) {
 
         let { text: reply, metrics } = await streamChatTurn({
           ...streamOpts,
-          onDelta: (chunk) => emit({ type: 'delta', text: chunk }),
+          onDelta: (chunk) => {
+            emit({ type: 'delta', text: chunk });
+            meanings.onDelta(chunk);
+          },
         });
 
         let trimmed = stripPtTransliteration(reply).trim();
         if (!trimmed) {
+          meanings.stop();
           emit({ type: 'error', message: 'empty_reply' });
           controller.close();
           return;
@@ -1059,6 +1065,10 @@ export async function POST(req: Request) {
           await setChatLesson(sessionId, user.id, null);
         }
 
+        // Meanings for final reply (post-filter / guided rewrite + any leftover).
+        meanings.enqueueReply(trimmed);
+        await meanings.flush();
+
         const replyAt = new Date().toISOString();
         await appendChatMessages({
           sessionId,
@@ -1078,6 +1088,7 @@ export async function POST(req: Request) {
           session_id: sessionId,
         });
       } catch (err) {
+        meanings.stop();
         console.error('[api/v2/chat/turn]', err);
         emit({
           type: 'error',

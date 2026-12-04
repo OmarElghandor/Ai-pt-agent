@@ -16,8 +16,15 @@ import {
   type ChatLeaveChipData,
   type ChatRepeatCardData,
 } from './chatCards';
-import { playChatLineAudio, playChatTts } from './ttsPlayback';
+import {
+  playChatLineAudio,
+  playChatTts,
+  type PlayingSegment,
+} from './ttsPlayback';
 import { useChatTurnReveal } from './useChatTurnReveal';
+
+const PLAYING_SPAN =
+  'rounded-sm bg-[var(--color-v2-attention,#f5e6c8)]/70 ring-1 ring-[var(--color-v2-attention,#e8c96a)]/50';
 
 export type {
   ChatBlockCompleteData,
@@ -39,8 +46,10 @@ type Props = {
   /** First outside-chat: «نكمل الدرس» / «ندردش عادي». */
   leaveChips?: ChatLeaveChipData[] | null;
   onLeaveChip?: (id: ChatLeaveChipData['id']) => void;
-  onTapTranslate?: (tl: string, context?: string) => void;
+  onToggleMeaning?: (tl: string, context?: string) => void;
   translations?: Record<string, string>;
+  /** Which PT keys currently show their Arabic meaning. */
+  openMeanings?: Record<string, boolean>;
   /** Called once task/repeat card is visible (mic focus). */
   onCardReady?: () => void;
   /** External flush (tap / type) — reveal everything left. */
@@ -58,8 +67,9 @@ export function ChatBubble({
   blockComplete,
   leaveChips,
   onLeaveChip,
-  onTapTranslate,
+  onToggleMeaning,
   translations,
+  openMeanings,
   onCardReady,
   flushSignal = 0,
   enabled = true,
@@ -71,6 +81,7 @@ export function ChatBubble({
     fillerShown,
     visibleLines,
     waitingMore,
+    playingSegment,
     flush,
   } = useChatTurnReveal({
     lines,
@@ -128,8 +139,10 @@ export function ChatBubble({
           key={`g-${group.kind}-${group.startIndex}-${gi}`}
           group={group}
           chrome={bubbleChrome}
-          onTapTranslate={onTapTranslate}
+          onToggleMeaning={onToggleMeaning}
           translations={translations}
+          openMeanings={openMeanings}
+          playingSegment={playingSegment}
         />
       ))}
 
@@ -163,24 +176,40 @@ export function ChatBubble({
   );
 }
 
+function visibleMeaning(
+  tl: string,
+  translations?: Record<string, string>,
+  openMeanings?: Record<string, boolean>,
+): string | undefined {
+  if (!openMeanings?.[tl]) return undefined;
+  return translations?.[tl];
+}
+
 function GroupShell({
   group,
   chrome,
-  onTapTranslate,
+  onToggleMeaning,
   translations,
+  openMeanings,
+  playingSegment,
 }: {
   group: ChatBubbleGroup;
   chrome: string;
-  onTapTranslate?: (tl: string, context?: string) => void;
+  onToggleMeaning?: (tl: string, context?: string) => void;
   translations?: Record<string, string>;
+  openMeanings?: Record<string, boolean>;
+  playingSegment: PlayingSegment;
 }) {
   if (group.kind === 'build') {
     return (
       <div className={chrome}>
         <BuildList
           lines={group.lines}
-          onTapTranslate={onTapTranslate}
+          startIndex={group.startIndex}
+          onToggleMeaning={onToggleMeaning}
           translations={translations}
+          openMeanings={openMeanings}
+          playingSegment={playingSegment}
         />
       </div>
     );
@@ -192,8 +221,11 @@ function GroupShell({
       <div className={chrome}>
         <SentenceLine
           line={line}
-          meaning={translations?.[line.text]}
-          onTapTranslate={onTapTranslate}
+          lineIndex={group.startIndex}
+          meaning={visibleMeaning(line.text, translations, openMeanings)}
+          meaningOpen={Boolean(openMeanings?.[line.text])}
+          onToggleMeaning={onToggleMeaning}
+          playingSegment={playingSegment}
         />
       </div>
     );
@@ -203,8 +235,11 @@ function GroupShell({
       <div className={chrome}>
         <PtBlock
           lines={group.lines}
-          onTapTranslate={onTapTranslate}
+          startIndex={group.startIndex}
+          onToggleMeaning={onToggleMeaning}
           translations={translations}
+          openMeanings={openMeanings}
+          playingSegment={playingSegment}
         />
       </div>
     );
@@ -213,8 +248,11 @@ function GroupShell({
     <div className="w-full">
       <NoteBlock
         lines={group.lines}
-        onTapTranslate={onTapTranslate}
+        startIndex={group.startIndex}
+        onToggleMeaning={onToggleMeaning}
         translations={translations}
+        openMeanings={openMeanings}
+        playingSegment={playingSegment}
       />
     </div>
   );
@@ -223,13 +261,15 @@ function GroupShell({
 function PtSpanButton({
   text,
   context,
-  onTapTranslate,
+  onToggleMeaning,
   meaning,
+  playing,
 }: {
   text: string;
   context?: string;
-  onTapTranslate?: (tl: string, context?: string) => void;
+  onToggleMeaning?: (tl: string, context?: string) => void;
   meaning?: string;
+  playing?: boolean;
 }) {
   return (
     <span className="inline">
@@ -239,10 +279,14 @@ function PtSpanButton({
         lang="pt"
         onClick={(e) => {
           e.stopPropagation();
-          onTapTranslate?.(text, context ?? text);
+          onToggleMeaning?.(text, context ?? text);
         }}
-        className="font-semibold text-[var(--ft-ink)] underline decoration-[var(--ft-sage)]/40 underline-offset-2"
+        className={[
+          'font-semibold text-[var(--ft-ink)] underline decoration-[var(--ft-sage)]/40 underline-offset-2',
+          playing ? PLAYING_SPAN : '',
+        ].join(' ')}
         style={{ unicodeBidi: 'isolate' }}
+        aria-label={meaning ? 'اخفِ المعنى' : 'أظهر المعنى'}
       >
         {text}
       </button>
@@ -260,38 +304,56 @@ function PtSpanButton({
 
 function renderSpans(
   spans: ChatSpan[],
-  onTapTranslate?: (tl: string, context?: string) => void,
+  onToggleMeaning?: (tl: string, context?: string) => void,
   translations?: Record<string, string>,
+  openMeanings?: Record<string, boolean>,
   lineContext?: string,
+  playingSpanIndex?: number | null,
 ): ReactNode {
   return spans.map((span, i) => {
+    const playing = playingSpanIndex === i;
     if (span.kind === 'pt') {
       return (
         <PtSpanButton
           key={`s-${i}`}
           text={span.text}
           context={lineContext}
-          onTapTranslate={onTapTranslate}
-          meaning={translations?.[span.text]}
+          onToggleMeaning={onToggleMeaning}
+          meaning={visibleMeaning(span.text, translations, openMeanings)}
+          playing={playing}
         />
       );
     }
-    return <span key={`s-${i}`}>{span.text}</span>;
+    return (
+      <span
+        key={`s-${i}`}
+        className={playing ? PLAYING_SPAN : undefined}
+      >
+        {span.text}
+      </span>
+    );
   });
 }
 
 function BuildList({
   lines,
-  onTapTranslate,
+  startIndex,
+  onToggleMeaning,
   translations,
+  openMeanings,
+  playingSegment,
 }: {
   lines: ChatLine[];
-  onTapTranslate?: (tl: string, context?: string) => void;
+  startIndex: number;
+  onToggleMeaning?: (tl: string, context?: string) => void;
   translations?: Record<string, string>;
+  openMeanings?: Record<string, boolean>;
+  playingSegment: PlayingSegment;
 }) {
   return (
     <div dir="rtl" className="flex w-full flex-col gap-1.5">
       {lines.map((line, i) => {
+        const lineIndex = startIndex + i;
         const isHeader = i === 0 && /^هنبني الجملة كده:?\s*$/u.test(line.text.trim());
         const lineContext =
           line.spans
@@ -299,6 +361,10 @@ function BuildList({
             .map((s) => s.text)
             .join(' ')
             .trim() || line.text;
+        const playingSpan =
+          playingSegment?.lineIndex === lineIndex
+            ? playingSegment.spanIndex
+            : null;
         return (
           <p
             key={`b-${i}-${line.text.slice(0, 20)}`}
@@ -311,9 +377,11 @@ function BuildList({
               ? line.text
               : renderSpans(
                   line.spans,
-                  onTapTranslate,
+                  onToggleMeaning,
                   translations,
+                  openMeanings,
                   lineContext,
+                  playingSpan,
                 )}
           </p>
         );
@@ -324,12 +392,18 @@ function BuildList({
 
 function SentenceLine({
   line,
+  lineIndex,
   meaning,
-  onTapTranslate,
+  meaningOpen,
+  onToggleMeaning,
+  playingSegment,
 }: {
   line: ChatLine;
+  lineIndex: number;
   meaning?: string;
-  onTapTranslate?: (tl: string, context?: string) => void;
+  meaningOpen?: boolean;
+  onToggleMeaning?: (tl: string, context?: string) => void;
+  playingSegment: PlayingSegment;
 }) {
   const playText =
     line.spans
@@ -337,6 +411,7 @@ function SentenceLine({
       .map((s) => s.text)
       .join(' ')
       .trim() || line.text;
+  const playing = playingSegment?.lineIndex === lineIndex;
 
   return (
     <div className="flex w-full flex-col gap-1.5">
@@ -344,7 +419,10 @@ function SentenceLine({
         <p
           dir="ltr"
           lang="pt"
-          className="min-w-0 flex-1 font-[family-name:var(--font-ft-pt)] text-[17px] font-medium leading-snug text-[var(--ft-ink)]"
+          className={[
+            'min-w-0 flex-1 font-[family-name:var(--font-ft-pt)] text-[17px] font-medium leading-snug text-[var(--ft-ink)]',
+            playing ? PLAYING_SPAN : '',
+          ].join(' ')}
         >
           {line.text}
         </p>
@@ -363,10 +441,13 @@ function SentenceLine({
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            onTapTranslate?.(line.text, line.text);
+            onToggleMeaning?.(line.text, line.text);
           }}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ft-sage)] hover:bg-[var(--ft-mist)]"
-          aria-label="معناها؟"
+          className={[
+            'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ft-sage)] hover:bg-[var(--ft-mist)]',
+            meaningOpen ? 'bg-[var(--ft-mist)]' : '',
+          ].join(' ')}
+          aria-label={meaningOpen ? 'اخفِ المعنى' : 'أظهر المعنى'}
         >
           <span className="material-symbols-rounded text-[18px]">translate</span>
         </button>
@@ -385,12 +466,18 @@ function SentenceLine({
 
 function PtBlock({
   lines,
-  onTapTranslate,
+  startIndex,
+  onToggleMeaning,
   translations,
+  openMeanings,
+  playingSegment,
 }: {
   lines: ChatLine[];
-  onTapTranslate?: (tl: string, context?: string) => void;
+  startIndex: number;
+  onToggleMeaning?: (tl: string, context?: string) => void;
   translations?: Record<string, string>;
+  openMeanings?: Record<string, boolean>;
+  playingSegment: PlayingSegment;
 }) {
   const playAll = async () => {
     for (const line of lines) {
@@ -402,34 +489,59 @@ function PtBlock({
     <div className="flex w-full items-start gap-2">
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         {lines.map((line, i) => {
-          const meaning = translations?.[line.text];
+          const lineIndex = startIndex + i;
+          const meaning = visibleMeaning(line.text, translations, openMeanings);
+          const meaningOpen = Boolean(openMeanings?.[line.text]);
+          const playing = playingSegment?.lineIndex === lineIndex;
           return (
-            <button
+            <div
               key={`pt-${i}-${line.text.slice(0, 24)}`}
-              type="button"
-              className="w-full text-start"
-              onClick={(e) => {
-                e.stopPropagation();
-                onTapTranslate?.(line.text, line.text);
-                void playChatLineAudio(line);
-              }}
+              className="flex w-full items-start gap-1"
             >
-              <p
-                dir="ltr"
-                lang="pt"
-                className="font-[family-name:var(--font-ft-pt)] text-[15px] leading-snug text-[var(--ft-ink)]"
+              <button
+                type="button"
+                className="min-w-0 flex-1 text-start"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void playChatLineAudio(line);
+                }}
               >
-                {line.text}
-              </p>
-              {meaning ? (
                 <p
-                  dir="rtl"
-                  className="mt-0.5 font-[family-name:var(--font-ft-ar)] text-[13px] text-[var(--ft-text-secondary)]"
+                  dir="ltr"
+                  lang="pt"
+                  className={[
+                    'font-[family-name:var(--font-ft-pt)] text-[15px] leading-snug text-[var(--ft-ink)]',
+                    playing ? PLAYING_SPAN : '',
+                  ].join(' ')}
                 >
-                  {meaning}
+                  {line.text}
                 </p>
-              ) : null}
-            </button>
+                {meaning ? (
+                  <p
+                    dir="rtl"
+                    className="mt-0.5 font-[family-name:var(--font-ft-ar)] text-[13px] text-[var(--ft-text-secondary)]"
+                  >
+                    {meaning}
+                  </p>
+                ) : null}
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleMeaning?.(line.text, line.text);
+                }}
+                className={[
+                  'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ft-sage)] hover:bg-[var(--ft-mist)]',
+                  meaningOpen ? 'bg-[var(--ft-mist)]' : '',
+                ].join(' ')}
+                aria-label={meaningOpen ? 'اخفِ المعنى' : 'أظهر المعنى'}
+              >
+                <span className="material-symbols-rounded text-[18px]">
+                  translate
+                </span>
+              </button>
+            </div>
           );
         })}
       </div>
@@ -450,12 +562,18 @@ function PtBlock({
 
 function NoteBlock({
   lines,
-  onTapTranslate,
+  startIndex,
+  onToggleMeaning,
   translations,
+  openMeanings,
+  playingSegment,
 }: {
   lines: ChatLine[];
-  onTapTranslate?: (tl: string, context?: string) => void;
+  startIndex: number;
+  onToggleMeaning?: (tl: string, context?: string) => void;
   translations?: Record<string, string>;
+  openMeanings?: Record<string, boolean>;
+  playingSegment: PlayingSegment;
 }) {
   const [ready, setReady] = useState(false);
   const sample =
@@ -481,12 +599,17 @@ function NoteBlock({
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         {lines.map((line, i) => {
+          const lineIndex = startIndex + i;
           const lineContext =
             line.spans
               .filter((s) => s.kind === 'pt')
               .map((s) => s.text)
               .join(' ')
               .trim() || line.text;
+          const playingSpan =
+            playingSegment?.lineIndex === lineIndex
+              ? playingSegment.spanIndex
+              : null;
           return (
             <p
               key={`n-${i}-${line.text.slice(0, 20)}`}
@@ -494,9 +617,11 @@ function NoteBlock({
             >
               {renderSpans(
                 line.spans,
-                onTapTranslate,
+                onToggleMeaning,
                 translations,
+                openMeanings,
                 lineContext,
+                playingSpan,
               )}
             </p>
           );

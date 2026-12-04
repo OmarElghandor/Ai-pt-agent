@@ -124,6 +124,8 @@ export type ChatTurnMetrics = {
 export type ChatStreamEvent =
   | { type: 'delta'; text: string }
   | { type: 'status'; message: string }
+  /** Egyptian meaning for a PT span/line — emitted during the turn stream. */
+  | { type: 'meaning'; tl: string; ar: string }
   | {
       type: 'done';
       reply: string;

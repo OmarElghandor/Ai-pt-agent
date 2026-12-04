@@ -7,7 +7,15 @@ import {
   chatLinePaceDelayMs,
   prefersReducedMotion,
 } from '@/components/v2/convo/paceDelay';
-import { playChatLineAudio, playStageSound, stopChatTts } from './ttsPlayback';
+import {
+  playLineScheduled,
+  playStageSound,
+  prefetchLine,
+  stopChatTts,
+  subscribePlayingSegment,
+  waitLinePlayable,
+  type PlayingSegment,
+} from './ttsPlayback';
 import type { ChatBlockCompleteData, ChatRepeatCardData } from './chatCards';
 
 export type UseChatTurnRevealOpts = {
@@ -31,6 +39,7 @@ export type ChatTurnRevealState = {
   fillerShown: boolean;
   visibleLines: ChatLine[];
   waitingMore: boolean;
+  playingSegment: PlayingSegment;
   flush: () => void;
   stopAudio: () => void;
 };
@@ -55,29 +64,44 @@ export function useChatTurnReveal({
   const [showCard, setShowCard] = useState(false);
   const [stageShown, setStageShown] = useState(!blockComplete);
   const [fillerShown, setFillerShown] = useState(!blockComplete);
-  const pacingRef = useRef(false);
+  const [playingSegment, setPlayingSegment] = useState<PlayingSegment>(null);
+
   const cardReadyFired = useRef(false);
-  const played = useRef(new Set<string>());
-  const audioQueue = useRef(Promise.resolve());
+  const played = useRef(new Set<number>());
+  const lineCompleteAt = useRef(new Map<number, number>());
+  const prefetched = useRef(new Set<number>());
+  const genRef = useRef(0);
+  const visibleCountRef = useRef(0);
+  const linesRef = useRef(lines);
+  const streamingRef = useRef(streaming);
+  const autoPlayRef = useRef(autoPlay);
+  const runActiveRef = useRef(false);
+
+  linesRef.current = lines;
+  streamingRef.current = streaming;
+  autoPlayRef.current = autoPlay;
 
   const stopAudio = useCallback(() => {
     stopChatTts();
-    audioQueue.current = Promise.resolve();
   }, []);
 
   const flush = useCallback(() => {
     stopAudio();
+    genRef.current += 1;
+    runActiveRef.current = false;
     setVisibleCount(lines.length);
+    visibleCountRef.current = lines.length;
     setShowTyping(false);
     setStageShown(true);
     setFillerShown(true);
     setShowCard(true);
-    pacingRef.current = false;
   }, [lines.length, stopAudio]);
 
   useEffect(() => {
     if (flushSignal > 0) flush();
   }, [flushSignal, flush]);
+
+  useEffect(() => subscribePlayingSegment(setPlayingSegment), []);
 
   const linesKey = lines.map((l) => l.text).join('\n');
   const resetKey = `${blockComplete?.stage ?? ''}:${linesKey.slice(0, 80)}`;
@@ -86,28 +110,32 @@ export function useChatTurnReveal({
     if (prevReset.current === resetKey) return;
     prevReset.current = resetKey;
     stopAudio();
+    genRef.current += 1;
+    runActiveRef.current = false;
     setVisibleCount(0);
+    visibleCountRef.current = 0;
     setShowTyping(false);
     setShowCard(false);
     setStageShown(!blockComplete);
     setFillerShown(!blockComplete);
     cardReadyFired.current = false;
     played.current = new Set();
-    pacingRef.current = false;
+    lineCompleteAt.current = new Map();
+    prefetched.current = new Set();
   }, [resetKey, blockComplete, stopAudio]);
 
-  const playLine = useCallback(
-    (line: ChatLine) => {
-      if (!enabled || !autoPlay) return Promise.resolve();
-      const key = `${line.kind}:${line.text}`;
-      if (played.current.has(key)) return Promise.resolve();
-      played.current.add(key);
-      const run = audioQueue.current.then(() => playChatLineAudio(line));
-      audioQueue.current = run.catch(() => undefined);
-      return audioQueue.current;
-    },
-    [autoPlay, enabled],
-  );
+  // Prefetch every finished line as soon as it appears (incl. N+1 while N plays).
+  useEffect(() => {
+    if (!enabled || !autoPlay) return;
+    for (let i = 0; i < lines.length; i++) {
+      if (prefetched.current.has(i)) continue;
+      prefetched.current.add(i);
+      if (!lineCompleteAt.current.has(i)) {
+        lineCompleteAt.current.set(i, performance.now());
+      }
+      void prefetchLine(lines[i]!);
+    }
+  }, [lines, linesKey, enabled, autoPlay]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -121,71 +149,77 @@ export function useChatTurnReveal({
     return () => clearTimeout(t);
   }, [blockComplete, stageShown, enabled]);
 
+  // Reveal = playable loop: works during streaming and after.
+  // Depends on resetKey (new turn) + fillerShown — not linesKey, so new
+  // streamed lines don't cancel mid-playback (loop reads linesRef).
   useEffect(() => {
     if (!enabled) return;
     if (!fillerShown) return;
-    if (lines.length === 0) return;
-    if (visibleCount > 0) return;
-    setVisibleCount(1);
-    void playLine(lines[0]!);
-  }, [lines, visibleCount, fillerShown, playLine, enabled]);
 
-  useEffect(() => {
-    if (!enabled) return;
-    if (!fillerShown) return;
-    if (streaming) {
-      setShowTyping(lines.length > visibleCount && visibleCount > 0);
-    }
-  }, [streaming, lines.length, visibleCount, fillerShown, enabled]);
-
-  useEffect(() => {
-    if (!enabled) return;
-    if (!fillerShown) return;
-    if (streaming) return;
-    if (pacingRef.current) return;
-    if (lines.length <= 1) {
-      setShowTyping(false);
-      if (lines.length === 1 && visibleCount < 1) setVisibleCount(1);
-      return;
-    }
-
+    const gen = genRef.current;
     let cancelled = false;
-    pacingRef.current = true;
+    runActiveRef.current = true;
 
     void (async () => {
-      setVisibleCount((c) => {
-        if (c < 1 && lines.length > 0) {
-          void playLine(lines[0]!);
-          return 1;
-        }
-        return c;
-      });
+      try {
+        while (!cancelled && gen === genRef.current) {
+          const currentLines = linesRef.current;
+          const idx = visibleCountRef.current;
 
-      for (let i = 1; i < lines.length; i++) {
-        if (cancelled) return;
-        const line = lines[i]!;
-        setShowTyping(true);
-        if (autoPlay) {
-          await audioQueue.current.catch(() => undefined);
-        } else {
-          await sleep(chatLinePaceDelayMs(line.text.length));
+          if (idx >= currentLines.length) {
+            if (!streamingRef.current) {
+              setShowTyping(false);
+              return;
+            }
+            setShowTyping(true);
+            await sleep(60);
+            continue;
+          }
+
+          const line = currentLines[idx]!;
+          setShowTyping(true);
+
+          if (autoPlayRef.current) {
+            const ready = await waitLinePlayable(line);
+            if (cancelled || gen !== genRef.current) return;
+
+            setShowTyping(false);
+            visibleCountRef.current = idx + 1;
+            setVisibleCount(idx + 1);
+
+            // Prefetch N+1 if present
+            if (idx + 1 < linesRef.current.length) {
+              void prefetchLine(linesRef.current[idx + 1]!);
+            }
+
+            if (!played.current.has(idx)) {
+              played.current.add(idx);
+              await playLineScheduled(line, {
+                lineIndex: idx,
+                lineCompleteAt: lineCompleteAt.current.get(idx),
+                ready,
+              });
+            }
+          } else {
+            await sleep(chatLinePaceDelayMs(line.text.length));
+            if (cancelled || gen !== genRef.current) return;
+            setShowTyping(false);
+            visibleCountRef.current = idx + 1;
+            setVisibleCount(idx + 1);
+          }
+
+          if (cancelled || gen !== genRef.current) return;
         }
-        if (cancelled) return;
-        setShowTyping(false);
-        setVisibleCount(i + 1);
-        void playLine(line);
-        if (autoPlay) {
-          await sleep(Math.min(400, chatLinePaceDelayMs(line.text.length)));
-        }
+      } finally {
+        if (gen === genRef.current) runActiveRef.current = false;
       }
-      pacingRef.current = false;
     })();
 
     return () => {
       cancelled = true;
+      runActiveRef.current = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [streaming, fillerShown, linesKey, autoPlay, playLine, enabled]);
+  }, [enabled, fillerShown, resetKey]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -224,7 +258,8 @@ export function useChatTurnReveal({
   const visibleLines = lines.slice(0, visibleCount);
   const waitingMore =
     showTyping ||
-    (Boolean(streaming) && visibleCount === 0 && lines.length === 0);
+    (Boolean(streaming) && visibleCount === 0) ||
+    (visibleCount < lines.length && enabled);
 
   return {
     visibleCount,
@@ -234,6 +269,7 @@ export function useChatTurnReveal({
     fillerShown,
     visibleLines,
     waitingMore,
+    playingSegment,
     flush,
     stopAudio,
   };

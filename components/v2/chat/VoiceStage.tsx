@@ -33,8 +33,9 @@ type Props = {
   leaveChips?: ChatLeaveChipData[] | null;
   onLeaveChip?: (id: ChatLeaveChipData['id']) => void;
   correction?: ChatCorrectionData | null;
-  onTapTranslate?: (tl: string, context?: string) => void;
+  onToggleMeaning?: (tl: string, context?: string) => void;
   translations?: Record<string, string>;
+  openMeanings?: Record<string, boolean>;
   onCardReady?: () => void;
   flushSignal?: number;
   /** Starters when empty free talk. */
@@ -54,8 +55,9 @@ export function VoiceStage({
   leaveChips,
   onLeaveChip,
   correction,
-  onTapTranslate,
+  onToggleMeaning,
   translations,
+  openMeanings,
   onCardReady,
   flushSignal = 0,
   emptySlot,
@@ -146,18 +148,15 @@ export function VoiceStage({
 
         <VoiceCaptions
           visibleLines={reveal.visibleLines}
-          onTapTranslate={onTapTranslate}
+          playingSegment={reveal.playingSegment}
+          onToggleMeaning={onToggleMeaning}
           translations={translations}
+          openMeanings={openMeanings}
+          showTyping={
+            reveal.showTyping ||
+            (reveal.waitingMore && reveal.visibleLines.length === 0)
+          }
         />
-
-        {reveal.waitingMore && reveal.visibleLines.length === 0 ? (
-          <p
-            dir="rtl"
-            className="font-[family-name:var(--font-ft-ar)] text-[13px] text-[var(--ft-text-secondary)]"
-          >
-            بتكتب…
-          </p>
-        ) : null}
 
         {showCardSlot ? (
           <div className="w-full max-w-[22rem]">

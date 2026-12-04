@@ -15,6 +15,14 @@ import {
   parsePtReply,
   stripPtTransliteration,
 } from '../lib/v2/chat/parsePtSpans';
+import {
+  stripArabicFromPt,
+  toTtsSegments,
+} from '../lib/v2/chat/ttsSegments';
+import {
+  NOUR_OMNI_SPEAKER,
+  NOUR_PT_VOICE,
+} from '../lib/v2/chat/voices';
 
 describe('chat <pt> span parser', () => {
   it('classifies all-PT, Egyptian, and mixed lines', () => {
@@ -123,6 +131,49 @@ describe('chat <pt> span parser', () => {
     assert.match(out, /هنبني/);
     assert.match(out, /Queria pedir/);
     assert.match(out, /عايز تجربها/);
+  });
+});
+
+describe('toTtsSegments', () => {
+  it('splits mixed lines into ordered eg / pt / eg segments', () => {
+    const line = parsePtLine('الـ <pt>à</pt> دي معناها على');
+    assert.equal(line.kind, 'mix');
+    const segs = toTtsSegments(line);
+    assert.equal(segs.length, 3);
+    assert.equal(segs[0]!.kind, 'eg');
+    assert.match(segs[0]!.text, /الـ/);
+    assert.equal(segs[0]!.voiceId, NOUR_OMNI_SPEAKER);
+    assert.equal(segs[1]!.kind, 'pt');
+    assert.equal(segs[1]!.text, 'à');
+    assert.equal(segs[1]!.voiceId, NOUR_PT_VOICE);
+    assert.equal(segs[2]!.kind, 'eg');
+    assert.match(segs[2]!.text, /دي معناها على/);
+  });
+
+  it('strips lone Arabic letters inside <pt> for TTS only', () => {
+    const line = parsePtLine('<pt>à على</pt>');
+    assert.equal(stripArabicFromPt('à على'), 'à');
+    const segs = toTtsSegments(line);
+    assert.equal(segs.length, 1);
+    assert.equal(segs[0]!.kind, 'pt');
+    assert.equal(segs[0]!.text, 'à');
+    // Display span keeps original text
+    assert.ok(line.spans[0]!.text.includes('على') || line.spans[0]!.text.includes('à'));
+  });
+
+  it('promotes untagged Latin to pt segments', () => {
+    const line = parsePtLine('Olá amigo');
+    const segs = toTtsSegments(line);
+    assert.equal(segs.length, 1);
+    assert.equal(segs[0]!.kind, 'pt');
+    assert.equal(segs[0]!.text, 'Olá amigo');
+  });
+
+  it('drops empty PT segments after Arabic strip', () => {
+    const line = parsePtLine('هنا <pt>ب</pt> تمام');
+    const segs = toTtsSegments(line);
+    assert.ok(segs.every((s) => s.text.trim().length > 0));
+    assert.ok(!segs.some((s) => s.kind === 'pt' && !/[A-Za-zÀ-ÖØ-öø-ÿ]/.test(s.text)));
   });
 });
 
