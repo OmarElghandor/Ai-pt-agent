@@ -16,6 +16,8 @@ export type TtsSegment = {
   kind: TtsVoiceKind;
   /** Cleaned text sent to TTS. */
   text: string;
+  /** Original span text used for on-screen word reveal. */
+  displayText: string;
   /** Azure voice id (pt) or OmniTTS speaker (eg). */
   voiceId: string;
 };
@@ -49,6 +51,7 @@ function spanToTtsSegment(
       spanIndex,
       kind: 'pt',
       text,
+      displayText: span.text,
       voiceId: NOUR_PT_VOICE,
     };
   }
@@ -58,6 +61,7 @@ function spanToTtsSegment(
     spanIndex,
     kind: 'eg',
     text,
+    displayText: span.text,
     voiceId: NOUR_OMNI_SPEAKER,
   };
 }

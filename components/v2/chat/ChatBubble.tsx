@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import {
   visibleBubbleGroups,
   type ChatBubbleGroup,
 } from '@/lib/v2/chat/groupBubbles';
-import type { ChatLine, ChatSpan } from '@/lib/v2/chat/parsePtSpans';
+import type { ChatLine } from '@/lib/v2/chat/parsePtSpans';
 import { fetchChatTtsBlob } from './fetchChatTts';
 import {
   LeaveChips,
@@ -16,15 +16,13 @@ import {
   type ChatLeaveChipData,
   type ChatRepeatCardData,
 } from './chatCards';
+import { SpokenText } from './SpokenText';
 import {
   playChatLineAudio,
   playChatTts,
-  type PlayingSegment,
+  type SpokenRevealCursor,
 } from './ttsPlayback';
 import { useChatTurnReveal } from './useChatTurnReveal';
-
-const PLAYING_SPAN =
-  'rounded-sm bg-[var(--color-v2-attention,#f5e6c8)]/70 ring-1 ring-[var(--color-v2-attention,#e8c96a)]/50';
 
 export type {
   ChatBlockCompleteData,
@@ -81,7 +79,8 @@ export function ChatBubble({
     fillerShown,
     visibleLines,
     waitingMore,
-    playingSegment,
+    spokenReveal,
+    revealAll,
     flush,
   } = useChatTurnReveal({
     lines,
@@ -142,7 +141,8 @@ export function ChatBubble({
           onToggleMeaning={onToggleMeaning}
           translations={translations}
           openMeanings={openMeanings}
-          playingSegment={playingSegment}
+          spokenReveal={spokenReveal}
+          revealAll={revealAll}
         />
       ))}
 
@@ -191,14 +191,16 @@ function GroupShell({
   onToggleMeaning,
   translations,
   openMeanings,
-  playingSegment,
+  spokenReveal,
+  revealAll,
 }: {
   group: ChatBubbleGroup;
   chrome: string;
   onToggleMeaning?: (tl: string, context?: string) => void;
   translations?: Record<string, string>;
   openMeanings?: Record<string, boolean>;
-  playingSegment: PlayingSegment;
+  spokenReveal: SpokenRevealCursor;
+  revealAll: boolean;
 }) {
   if (group.kind === 'build') {
     return (
@@ -209,7 +211,8 @@ function GroupShell({
           onToggleMeaning={onToggleMeaning}
           translations={translations}
           openMeanings={openMeanings}
-          playingSegment={playingSegment}
+          spokenReveal={spokenReveal}
+          revealAll={revealAll}
         />
       </div>
     );
@@ -225,7 +228,8 @@ function GroupShell({
           meaning={visibleMeaning(line.text, translations, openMeanings)}
           meaningOpen={Boolean(openMeanings?.[line.text])}
           onToggleMeaning={onToggleMeaning}
-          playingSegment={playingSegment}
+          spokenReveal={spokenReveal}
+          revealAll={revealAll}
         />
       </div>
     );
@@ -239,7 +243,8 @@ function GroupShell({
           onToggleMeaning={onToggleMeaning}
           translations={translations}
           openMeanings={openMeanings}
-          playingSegment={playingSegment}
+          spokenReveal={spokenReveal}
+          revealAll={revealAll}
         />
       </div>
     );
@@ -252,87 +257,11 @@ function GroupShell({
         onToggleMeaning={onToggleMeaning}
         translations={translations}
         openMeanings={openMeanings}
-        playingSegment={playingSegment}
+        spokenReveal={spokenReveal}
+        revealAll={revealAll}
       />
     </div>
   );
-}
-
-function PtSpanButton({
-  text,
-  context,
-  onToggleMeaning,
-  meaning,
-  playing,
-}: {
-  text: string;
-  context?: string;
-  onToggleMeaning?: (tl: string, context?: string) => void;
-  meaning?: string;
-  playing?: boolean;
-}) {
-  return (
-    <span className="inline">
-      <button
-        type="button"
-        dir="ltr"
-        lang="pt"
-        onClick={(e) => {
-          e.stopPropagation();
-          onToggleMeaning?.(text, context ?? text);
-        }}
-        className={[
-          'font-semibold text-[var(--ft-ink)] underline decoration-[var(--ft-sage)]/40 underline-offset-2',
-          playing ? PLAYING_SPAN : '',
-        ].join(' ')}
-        style={{ unicodeBidi: 'isolate' }}
-        aria-label={meaning ? 'اخفِ المعنى' : 'أظهر المعنى'}
-      >
-        {text}
-      </button>
-      {meaning ? (
-        <span
-          dir="rtl"
-          className="ms-1 font-[family-name:var(--font-ft-ar)] text-[12px] font-normal text-[var(--ft-text-secondary)]"
-        >
-          ({meaning})
-        </span>
-      ) : null}
-    </span>
-  );
-}
-
-function renderSpans(
-  spans: ChatSpan[],
-  onToggleMeaning?: (tl: string, context?: string) => void,
-  translations?: Record<string, string>,
-  openMeanings?: Record<string, boolean>,
-  lineContext?: string,
-  playingSpanIndex?: number | null,
-): ReactNode {
-  return spans.map((span, i) => {
-    const playing = playingSpanIndex === i;
-    if (span.kind === 'pt') {
-      return (
-        <PtSpanButton
-          key={`s-${i}`}
-          text={span.text}
-          context={lineContext}
-          onToggleMeaning={onToggleMeaning}
-          meaning={visibleMeaning(span.text, translations, openMeanings)}
-          playing={playing}
-        />
-      );
-    }
-    return (
-      <span
-        key={`s-${i}`}
-        className={playing ? PLAYING_SPAN : undefined}
-      >
-        {span.text}
-      </span>
-    );
-  });
 }
 
 function BuildList({
@@ -341,30 +270,23 @@ function BuildList({
   onToggleMeaning,
   translations,
   openMeanings,
-  playingSegment,
+  spokenReveal,
+  revealAll,
 }: {
   lines: ChatLine[];
   startIndex: number;
   onToggleMeaning?: (tl: string, context?: string) => void;
   translations?: Record<string, string>;
   openMeanings?: Record<string, boolean>;
-  playingSegment: PlayingSegment;
+  spokenReveal: SpokenRevealCursor;
+  revealAll: boolean;
 }) {
   return (
     <div dir="rtl" className="flex w-full flex-col gap-1.5">
       {lines.map((line, i) => {
         const lineIndex = startIndex + i;
-        const isHeader = i === 0 && /^هنبني الجملة كده:?\s*$/u.test(line.text.trim());
-        const lineContext =
-          line.spans
-            .filter((s) => s.kind === 'pt')
-            .map((s) => s.text)
-            .join(' ')
-            .trim() || line.text;
-        const playingSpan =
-          playingSegment?.lineIndex === lineIndex
-            ? playingSegment.spanIndex
-            : null;
+        const isHeader =
+          i === 0 && /^هنبني الجملة كده:?\s*$/u.test(line.text.trim());
         return (
           <p
             key={`b-${i}-${line.text.slice(0, 20)}`}
@@ -373,16 +295,20 @@ function BuildList({
               isHeader ? 'text-[14px] font-medium' : 'text-[13px]',
             ].join(' ')}
           >
-            {isHeader
-              ? line.text
-              : renderSpans(
-                  line.spans,
-                  onToggleMeaning,
-                  translations,
-                  openMeanings,
-                  lineContext,
-                  playingSpan,
-                )}
+            {isHeader ? (
+              line.text
+            ) : (
+              <SpokenText
+                line={line}
+                lineIndex={lineIndex}
+                reveal={spokenReveal}
+                forceFull={revealAll}
+                onToggleMeaning={onToggleMeaning}
+                translations={translations}
+                openMeanings={openMeanings}
+                dir="rtl"
+              />
+            )}
           </p>
         );
       })}
@@ -396,14 +322,16 @@ function SentenceLine({
   meaning,
   meaningOpen,
   onToggleMeaning,
-  playingSegment,
+  spokenReveal,
+  revealAll,
 }: {
   line: ChatLine;
   lineIndex: number;
   meaning?: string;
   meaningOpen?: boolean;
   onToggleMeaning?: (tl: string, context?: string) => void;
-  playingSegment: PlayingSegment;
+  spokenReveal: SpokenRevealCursor;
+  revealAll: boolean;
 }) {
   const playText =
     line.spans
@@ -411,21 +339,19 @@ function SentenceLine({
       .map((s) => s.text)
       .join(' ')
       .trim() || line.text;
-  const playing = playingSegment?.lineIndex === lineIndex;
 
   return (
     <div className="flex w-full flex-col gap-1.5">
       <div className="flex w-full items-start gap-2">
-        <p
+        <SpokenText
+          line={line}
+          lineIndex={lineIndex}
+          reveal={spokenReveal}
+          forceFull={revealAll}
+          className="min-w-0 flex-1 font-[family-name:var(--font-ft-pt)] text-[17px] font-medium leading-snug text-[var(--ft-ink)]"
           dir="ltr"
-          lang="pt"
-          className={[
-            'min-w-0 flex-1 font-[family-name:var(--font-ft-pt)] text-[17px] font-medium leading-snug text-[var(--ft-ink)]',
-            playing ? PLAYING_SPAN : '',
-          ].join(' ')}
-        >
-          {line.text}
-        </p>
+          ptAsBlock
+        />
         <button
           type="button"
           onClick={(e) => {
@@ -470,14 +396,16 @@ function PtBlock({
   onToggleMeaning,
   translations,
   openMeanings,
-  playingSegment,
+  spokenReveal,
+  revealAll,
 }: {
   lines: ChatLine[];
   startIndex: number;
   onToggleMeaning?: (tl: string, context?: string) => void;
   translations?: Record<string, string>;
   openMeanings?: Record<string, boolean>;
-  playingSegment: PlayingSegment;
+  spokenReveal: SpokenRevealCursor;
+  revealAll: boolean;
 }) {
   const playAll = async () => {
     for (const line of lines) {
@@ -492,7 +420,6 @@ function PtBlock({
           const lineIndex = startIndex + i;
           const meaning = visibleMeaning(line.text, translations, openMeanings);
           const meaningOpen = Boolean(openMeanings?.[line.text]);
-          const playing = playingSegment?.lineIndex === lineIndex;
           return (
             <div
               key={`pt-${i}-${line.text.slice(0, 24)}`}
@@ -506,16 +433,15 @@ function PtBlock({
                   void playChatLineAudio(line);
                 }}
               >
-                <p
+                <SpokenText
+                  line={line}
+                  lineIndex={lineIndex}
+                  reveal={spokenReveal}
+                  forceFull={revealAll}
+                  className="font-[family-name:var(--font-ft-pt)] text-[15px] leading-snug text-[var(--ft-ink)]"
                   dir="ltr"
-                  lang="pt"
-                  className={[
-                    'font-[family-name:var(--font-ft-pt)] text-[15px] leading-snug text-[var(--ft-ink)]',
-                    playing ? PLAYING_SPAN : '',
-                  ].join(' ')}
-                >
-                  {line.text}
-                </p>
+                  ptAsBlock
+                />
                 {meaning ? (
                   <p
                     dir="rtl"
@@ -566,21 +492,25 @@ function NoteBlock({
   onToggleMeaning,
   translations,
   openMeanings,
-  playingSegment,
+  spokenReveal,
+  revealAll,
 }: {
   lines: ChatLine[];
   startIndex: number;
   onToggleMeaning?: (tl: string, context?: string) => void;
   translations?: Record<string, string>;
   openMeanings?: Record<string, boolean>;
-  playingSegment: PlayingSegment;
+  spokenReveal: SpokenRevealCursor;
+  revealAll: boolean;
 }) {
   const [ready, setReady] = useState(false);
   const sample =
     lines
       .flatMap((l) => l.spans.filter((s) => s.kind === 'eg').map((s) => s.text))
       .join('')
-      .trim() || lines[0]?.text || '';
+      .trim() ||
+    lines[0]?.text ||
+    '';
 
   useEffect(() => {
     let cancelled = false;
@@ -600,29 +530,21 @@ function NoteBlock({
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         {lines.map((line, i) => {
           const lineIndex = startIndex + i;
-          const lineContext =
-            line.spans
-              .filter((s) => s.kind === 'pt')
-              .map((s) => s.text)
-              .join(' ')
-              .trim() || line.text;
-          const playingSpan =
-            playingSegment?.lineIndex === lineIndex
-              ? playingSegment.spanIndex
-              : null;
           return (
             <p
               key={`n-${i}-${line.text.slice(0, 20)}`}
               className="font-[family-name:var(--font-ft-ar)] text-[13px] leading-snug text-[var(--ft-ink)]"
             >
-              {renderSpans(
-                line.spans,
-                onToggleMeaning,
-                translations,
-                openMeanings,
-                lineContext,
-                playingSpan,
-              )}
+              <SpokenText
+                line={line}
+                lineIndex={lineIndex}
+                reveal={spokenReveal}
+                forceFull={revealAll}
+                onToggleMeaning={onToggleMeaning}
+                translations={translations}
+                openMeanings={openMeanings}
+                dir="rtl"
+              />
             </p>
           );
         })}

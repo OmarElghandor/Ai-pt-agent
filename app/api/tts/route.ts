@@ -9,12 +9,14 @@ export const maxDuration = 60;
 
 export async function POST(req: Request) {
   try {
-    const { lang, text, voice, speaker } = (await req.json()) as {
+    const { lang, text, voice, speaker, timings } = (await req.json()) as {
       lang?: 'pt' | 'ar';
       text?: string;
       voice?: string;
       /** OmniTTS speaker override (ar only), e.g. Nour = Sarah. */
       speaker?: string;
+      /** When true, return JSON with audio base64 + word timings (PT WordBoundary). */
+      timings?: boolean;
     };
 
     if (!lang || !text?.trim()) {
@@ -32,9 +34,11 @@ export async function POST(req: Request) {
     const voiceOpt = typeof voice === 'string' && voice.trim() ? voice.trim() : undefined;
     const speakerOpt =
       typeof speaker === 'string' && speaker.trim() ? speaker.trim() : undefined;
+    const wantTimings = Boolean(timings);
     await refreshMongoCatalogue().catch(() => 0);
-    // Character-specific voices / speakers skip the shared remote/cache catalogue.
-    if (!voiceOpt && !speakerOpt) {
+
+    // Character-specific voices / speakers / timings skip the shared catalogue.
+    if (!voiceOpt && !speakerOpt && !wantTimings) {
       const remoteUrl = findRemoteAudioUrl(lang, trimmed);
       if (remoteUrl) {
         const remote = await fetch(remoteUrl);
@@ -52,15 +56,33 @@ export async function POST(req: Request) {
       }
     }
 
-    const cached = voiceOpt || speakerOpt ? null : readCachedAudio(lang, trimmed);
-    const { buffer, contentType } = cached
+    const cached =
+      voiceOpt || speakerOpt || wantTimings
+        ? null
+        : readCachedAudio(lang, trimmed);
+    const { buffer, contentType, words } = cached
       ? cached
       : await speakSegment({
           lang,
           text: trimmed,
           ...(voiceOpt ? { voice: voiceOpt } : {}),
           ...(speakerOpt ? { speaker: speakerOpt } : {}),
+          ...(wantTimings && lang === 'pt' ? { timings: true } : {}),
         });
+
+    if (wantTimings) {
+      return NextResponse.json(
+        {
+          audio: buffer.toString('base64'),
+          contentType,
+          words: words ?? [],
+        },
+        {
+          status: 200,
+          headers: { 'Cache-Control': 'no-store' },
+        },
+      );
+    }
 
     return new Response(new Uint8Array(buffer), {
       status: 200,

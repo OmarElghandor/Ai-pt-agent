@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Icon } from '@/components/v2/Icon';
 import { DailyMicroCard } from '@/components/v2/micro/DailyMicroCard';
 import type { PathDayRow } from '@/lib/v2/path';
 import type { LearnerPathDay } from '@/lib/v2/progress/learnerPath';
+import { pathTileStatus } from '@/lib/v2/progress/pathTileStatus';
 
 type NodeStatus = 'done' | 'current' | 'available' | 'locked' | 'bakra';
 
@@ -116,45 +117,66 @@ export function PathRoadmap({
   masteryLine?: string | null;
 }) {
   const nodes = useMemo(() => {
-    let markedCurrent = false;
     return days.map((row) => {
       // Server status only — sessionStorage must never mark a day done (13 §5).
-      if (row.learner_status === 'completed') {
-        return { row, status: 'done' as NodeStatus };
-      }
-      if (row.bakra || row.learner_status === 'scheduled') {
-        return { row, status: 'bakra' as NodeStatus };
-      }
-      if (
-        row.learner_status === 'locked' ||
-        row.status === 'locked' ||
-        !row.href
-      ) {
-        return { row, status: 'locked' as NodeStatus };
-      }
-      if (
-        !markedCurrent &&
-        (row.day === ssrCurrentDay ||
-          row.learner_status === 'available' ||
-          row.learner_status === 'in_progress')
-      ) {
-        markedCurrent = true;
-        return { row, status: 'current' as NodeStatus };
-      }
-      if (!markedCurrent) {
-        markedCurrent = true;
-        return { row, status: 'current' as NodeStatus };
-      }
-      return { row, status: 'available' as NodeStatus };
+      const status = pathTileStatus(
+        {
+          learner_status: row.learner_status ?? 'locked',
+          bakra: Boolean(row.bakra),
+          href: row.href,
+          status: row.status,
+        },
+        { isCurrent: row.day === ssrCurrentDay },
+      );
+      return { row, status };
     });
   }, [days, ssrCurrentDay]);
 
   const current =
     nodes.find((n) => n.status === 'current')?.row ??
-    nodes.find((n) => n.status === 'bakra')?.row ??
+    nodes.find(
+      (n) => n.status === 'bakra' && n.row.day === ssrCurrentDay,
+    )?.row ??
     days.find((d) => d.day === ssrCurrentDay) ??
-    days.find((d) => d.status !== 'locked') ??
     null;
+
+  const focusDay =
+    nodes.find((n) => n.status === 'current')?.row.day ??
+    nodes.find(
+      (n) => n.status === 'bakra' && n.row.day === ssrCurrentDay,
+    )?.row.day ??
+    current?.day ??
+    null;
+
+  const focusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (focusDay == null) return;
+    const id = requestAnimationFrame(() => {
+      const el = focusRef.current;
+      if (!el) return;
+      const tabWrap = el.closest('[data-v2-tab-scroll]');
+      const column = el.closest('.v2-app-column');
+      const scroller =
+        column instanceof HTMLElement
+          ? column
+          : tabWrap instanceof HTMLElement
+            ? tabWrap
+            : null;
+      if (!scroller) {
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        return;
+      }
+      const top =
+        el.getBoundingClientRect().top -
+        scroller.getBoundingClientRect().top -
+        scroller.clientHeight / 2 +
+        el.clientHeight / 2 +
+        scroller.scrollTop;
+      scroller.scrollTo({ top, behavior: 'smooth' });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [focusDay]);
 
   const doneCount = nodes.filter((n) => n.status === 'done').length;
   const currentIndex = current
@@ -487,25 +509,50 @@ export function PathRoadmap({
                   typeof row.steps_total === 'number' &&
                   row.steps_total > 0;
 
+                const setFocusRef =
+                  row.day === focusDay
+                    ? (el: HTMLElement | null) => {
+                        focusRef.current = el;
+                      }
+                    : undefined;
+
                 if (isCheckpoint && isLocked && index === days.length - 1) {
+                  const trophy = (
+                    <div className="flex flex-col items-center gap-1.5 text-center">
+                      <div className="flex size-14 items-center justify-center rounded-full border-2 border-dashed border-v2-sand/50 bg-v2-paper-deep text-v2-sand shadow-sm">
+                        <Icon name="trophy" size={24} variant="outlined" />
+                      </div>
+                      <p className="font-[family-name:var(--font-v2-arabic)] text-xs font-bold text-v2-ink">
+                        {row.is_test
+                          ? `اختبار نهاية الوحدة ${week}`
+                          : row.title_ar}
+                      </p>
+                      <p className="font-[family-name:var(--font-v2-arabic)] text-[10px] text-v2-sand">
+                        {isBakra ? 'بكرة' : row.situation_eg || row.title_tl}
+                      </p>
+                    </div>
+                  );
+                  const trophyClass =
+                    'flex items-center justify-center pt-2 opacity-70';
+                  if (row.href) {
+                    return (
+                      <Link
+                        key={row.day}
+                        href={row.href}
+                        ref={setFocusRef}
+                        className={trophyClass}
+                      >
+                        {trophy}
+                      </Link>
+                    );
+                  }
                   return (
                     <div
                       key={row.day}
-                      className="flex items-center justify-center pt-2 opacity-70"
+                      ref={setFocusRef}
+                      className={trophyClass}
                     >
-                      <div className="flex flex-col items-center gap-1.5 text-center">
-                        <div className="flex size-14 items-center justify-center rounded-full border-2 border-dashed border-v2-sand/50 bg-v2-paper-deep text-v2-sand shadow-sm">
-                          <Icon name="trophy" size={24} variant="outlined" />
-                        </div>
-                        <p className="font-[family-name:var(--font-v2-arabic)] text-xs font-bold text-v2-ink">
-                          {row.is_test
-                            ? `اختبار نهاية الوحدة ${week}`
-                            : row.title_ar}
-                        </p>
-                        <p className="font-[family-name:var(--font-v2-arabic)] text-[10px] text-v2-sand">
-                          {row.situation_eg || row.title_tl}
-                        </p>
-                      </div>
+                      {trophy}
                     </div>
                   );
                 }
@@ -600,22 +647,31 @@ export function PathRoadmap({
                   </div>
                 );
 
+                const canOpen = Boolean(row.href);
                 const rowClass = [
                   'flex items-center group',
                   onStart ? 'justify-start pe-10' : 'justify-end ps-10',
-                  isLocked ? 'cursor-not-allowed opacity-80' : 'cursor-pointer',
+                  canOpen
+                    ? 'cursor-pointer'
+                    : 'cursor-not-allowed opacity-80',
+                  isLocked && canOpen ? 'opacity-80' : '',
                 ].join(' ');
 
-                if (isLocked || !row.href) {
+                if (!canOpen) {
                   return (
-                    <div key={row.day} className={rowClass}>
+                    <div key={row.day} ref={setFocusRef} className={rowClass}>
                       {tile}
                     </div>
                   );
                 }
 
                 return (
-                  <Link key={row.day} href={row.href} className={rowClass}>
+                  <Link
+                    key={row.day}
+                    href={row.href!}
+                    ref={setFocusRef}
+                    className={rowClass}
+                  >
                     {tile}
                   </Link>
                 );

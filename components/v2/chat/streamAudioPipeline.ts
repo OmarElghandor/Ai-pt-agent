@@ -5,7 +5,13 @@ import {
   type TtsSegment,
   type TtsVoiceKind,
 } from '@/lib/v2/chat/ttsSegments';
-import { trimSilenceWithContext } from './silenceTrim';
+import {
+  estimateWordTimingsFromDuration,
+  mapAzureBoundariesToDisplayWords,
+  type AzureWordBoundary,
+  type WordTiming,
+} from '@/lib/v2/chat/wordTimings';
+import { trimSilenceDetailed } from './silenceTrim';
 import {
   recordLineToAudioMs,
   recordSegmentGapMs,
@@ -19,10 +25,30 @@ export type PlayingSegment = {
   spanIndex: number;
 } | null;
 
+/** Cursor for progressive word/span reveal during TTS playback. */
+export type SpokenRevealCursor = {
+  lineIndex: number;
+  spanIndex: number;
+  /** Inclusive last revealed word in the current span (−1 = span not yet showing words). */
+  wordThrough: number;
+  /** Currently speaking word (highlight). */
+  wordCurrent: number;
+  /** When true, render full text (flush / timeout / no-audio). */
+  showAll: boolean;
+} | null;
+
 type SpeakingListener = (speaking: boolean) => void;
 type PlayingListener = (seg: PlayingSegment) => void;
+type RevealListener = (cursor: SpokenRevealCursor) => void;
+type SpeakStartListener = (lineIndex: number) => void;
 
-type CachedEntry = Promise<AudioBuffer | null>;
+type SegmentPayload = {
+  buffer: AudioBuffer;
+  words: WordTiming[];
+  leadingTrimMs: number;
+};
+
+type CachedEntry = Promise<SegmentPayload | null>;
 
 const bufferCache = new Map<string, CachedEntry>();
 
@@ -32,7 +58,10 @@ let masterGain: GainNode | null = null;
 let speaking = false;
 const speakingListeners = new Set<SpeakingListener>();
 const playingListeners = new Set<PlayingListener>();
+const revealListeners = new Set<RevealListener>();
+const speakStartListeners = new Set<SpeakStartListener>();
 let playingSegment: PlayingSegment = null;
+let spokenReveal: SpokenRevealCursor = null;
 let playGeneration = 0;
 const activeSources = new Set<AudioBufferSourceNode>();
 const highlightTimers = new Set<ReturnType<typeof setTimeout>>();
@@ -46,6 +75,15 @@ function notifySpeaking(next: boolean) {
 function notifyPlaying(next: PlayingSegment) {
   playingSegment = next;
   for (const cb of playingListeners) cb(next);
+}
+
+function notifyReveal(next: SpokenRevealCursor) {
+  spokenReveal = next;
+  for (const cb of revealListeners) cb(next);
+}
+
+function notifySpeakStart(lineIndex: number) {
+  for (const cb of speakStartListeners) cb(lineIndex);
 }
 
 function getAudioContext(): AudioContext | null {
@@ -84,8 +122,30 @@ export function subscribePlayingSegment(cb: PlayingListener): () => void {
   };
 }
 
+export function subscribeSpokenReveal(cb: RevealListener): () => void {
+  revealListeners.add(cb);
+  cb(spokenReveal);
+  return () => {
+    revealListeners.delete(cb);
+  };
+}
+
+/** Fires once when a line's first audio segment is about to start. */
+export function subscribeSpeakStart(cb: SpeakStartListener): () => void {
+  speakStartListeners.add(cb);
+  return () => {
+    speakStartListeners.delete(cb);
+  };
+}
+
 export function isChatTtsSpeaking(): boolean {
   return speaking;
+}
+
+/** True when master gain is effectively muted. */
+export function isChatTtsMuted(): boolean {
+  getAudioContext();
+  return Boolean(masterGain && masterGain.gain.value < 0.001);
 }
 
 export function getChatTtsAnalyser(): AnalyserNode | null {
@@ -95,6 +155,10 @@ export function getChatTtsAnalyser(): AnalyserNode | null {
 
 export function getPlayingSegment(): PlayingSegment {
   return playingSegment;
+}
+
+export function getSpokenReveal(): SpokenRevealCursor {
+  return spokenReveal;
 }
 
 export function stopChatTts(): void {
@@ -111,6 +175,7 @@ export function stopChatTts(): void {
   highlightTimers.clear();
   notifySpeaking(false);
   notifyPlaying(null);
+  notifyReveal(null);
 }
 
 async function ensureResumed(): Promise<AudioContext | null> {
@@ -126,59 +191,99 @@ async function ensureResumed(): Promise<AudioContext | null> {
   return ctx;
 }
 
-async function fetchSegmentBlob(seg: TtsSegment): Promise<Blob | null> {
+type FetchResult = {
+  blob: Blob;
+  azureWords: AzureWordBoundary[];
+};
+
+async function fetchSegmentAudio(seg: TtsSegment): Promise<FetchResult | null> {
   try {
     const res = await fetch('/api/tts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(
         seg.kind === 'eg'
-          ? { text: seg.text, lang: 'ar', speaker: seg.voiceId }
-          : { text: seg.text, lang: 'pt', voice: seg.voiceId },
+          ? { text: seg.text, lang: 'ar', speaker: seg.voiceId, timings: true }
+          : { text: seg.text, lang: 'pt', voice: seg.voiceId, timings: true },
       ),
     });
     if (!res.ok) return null;
-    return await res.blob();
+
+    const ct = res.headers.get('content-type') || '';
+    if (ct.includes('application/json')) {
+      const json = (await res.json()) as {
+        audio?: string;
+        contentType?: string;
+        words?: AzureWordBoundary[];
+      };
+      if (!json.audio) return null;
+      const bin = Uint8Array.from(atob(json.audio), (c) => c.charCodeAt(0));
+      const blob = new Blob([bin], {
+        type: json.contentType || 'audio/mpeg',
+      });
+      return { blob, azureWords: json.words ?? [] };
+    }
+
+    return { blob: await res.blob(), azureWords: [] };
   } catch {
     return null;
   }
 }
 
-async function decodeBlob(
+async function decodePayload(
   ctx: BaseAudioContext,
-  blob: Blob,
-): Promise<AudioBuffer | null> {
+  fetched: FetchResult,
+  seg: TtsSegment,
+): Promise<SegmentPayload | null> {
   try {
-    const ab = await blob.arrayBuffer();
+    const ab = await fetched.blob.arrayBuffer();
     const decoded = await ctx.decodeAudioData(ab.slice(0));
-    return trimSilenceWithContext(ctx, decoded);
+    const { buffer, leadingTrimMs } = trimSilenceDetailed(ctx, decoded);
+    const durationMs = buffer.duration * 1000;
+
+    const displayText = seg.displayText || seg.text;
+    const words =
+      seg.kind === 'pt'
+        ? mapAzureBoundariesToDisplayWords(
+            displayText,
+            fetched.azureWords,
+            durationMs,
+            leadingTrimMs,
+          )
+        : estimateWordTimingsFromDuration(displayText, durationMs);
+
+    return { buffer, words, leadingTrimMs };
   } catch {
     return null;
   }
 }
 
 /** Prefetch + decode one TTS segment; cached by (voice, text). */
-export function prefetchSegment(seg: TtsSegment): CachedEntry {
+export function prefetchSegment(seg: TtsSegment): Promise<AudioBuffer | null> {
+  return prefetchSegmentPayload(seg).then((p) => p?.buffer ?? null);
+}
+
+function prefetchSegmentPayload(seg: TtsSegment): CachedEntry {
   const key = ttsCacheKey(seg.voiceId, seg.text);
   const cached = bufferCache.get(key);
   if (cached) return cached;
 
-  const promise = (async (): Promise<AudioBuffer | null> => {
+  const promise = (async (): Promise<SegmentPayload | null> => {
     const ctx = await ensureResumed();
     if (!ctx) {
       recordTtsAttempt(seg.kind, false);
       return null;
     }
-    const blob = await fetchSegmentBlob(seg);
-    if (!blob) {
+    const fetched = await fetchSegmentAudio(seg);
+    if (!fetched) {
       recordTtsAttempt(seg.kind, false);
       bufferCache.delete(key);
       return null;
     }
-    const buf = await decodeBlob(ctx, blob);
-    recordTtsAttempt(seg.kind, Boolean(buf));
-    if (!buf) bufferCache.delete(key);
-    return buf;
+    const payload = await decodePayload(ctx, fetched, seg);
+    recordTtsAttempt(seg.kind, Boolean(payload));
+    if (!payload) bufferCache.delete(key);
+    return payload;
   })();
 
   bufferCache.set(key, promise);
@@ -199,6 +304,7 @@ export type LineAudioReady = {
   skipAudio: boolean;
   segments: TtsSegment[];
   buffers: (AudioBuffer | null)[];
+  payloads: (SegmentPayload | null)[];
   /** ms from call start until first buffer (or timeout). */
   waitMs: number;
 };
@@ -219,33 +325,35 @@ export async function waitLinePlayable(
       skipAudio: true,
       segments,
       buffers: [],
+      payloads: [],
       waitMs: 0,
     };
   }
 
-  const promises = segments.map((s) => prefetchSegment(s));
+  const promises = segments.map((s) => prefetchSegmentPayload(s));
   const first = promises[0]!;
 
   const raced = await Promise.race([
-    first.then((buf) => ({ kind: 'ok' as const, buf })),
+    first.then((payload) => ({ kind: 'ok' as const, payload })),
     new Promise<{ kind: 'timeout' }>((resolve) =>
       setTimeout(() => resolve({ kind: 'timeout' }), timeoutMs),
     ),
   ]);
 
   const waitMs = performance.now() - started;
-  const firstBuf = raced.kind === 'ok' ? raced.buf : null;
-  // Later segments keep fetching in the background; playLineScheduled awaits them.
-  const buffers: (AudioBuffer | null)[] = segments.map((_, i) =>
-    i === 0 ? firstBuf : null,
+  const firstPayload = raced.kind === 'ok' ? raced.payload : null;
+  const payloads: (SegmentPayload | null)[] = segments.map((_, i) =>
+    i === 0 ? firstPayload : null,
   );
+  const buffers: (AudioBuffer | null)[] = payloads.map((p) => p?.buffer ?? null);
 
-  if (!firstBuf) {
+  if (!firstPayload) {
     return {
       playable: true,
       skipAudio: true,
       segments,
       buffers,
+      payloads,
       waitMs,
     };
   }
@@ -255,6 +363,7 @@ export async function waitLinePlayable(
     skipAudio: false,
     segments,
     buffers,
+    payloads,
     waitMs,
   };
 }
@@ -288,6 +397,8 @@ export async function playLineScheduled(
     lineCompleteAt?: number;
     skipAudio?: boolean;
     ready?: LineAudioReady;
+    /** Called when the first playable segment is scheduled to start. */
+    onSpeakStart?: (lineIndex: number) => void;
   },
 ): Promise<void> {
   const gen = playGeneration;
@@ -302,6 +413,13 @@ export async function playLineScheduled(
   }
 
   if (opts.skipAudio || ready.skipAudio) {
+    notifyReveal({
+      lineIndex: opts.lineIndex,
+      spanIndex: Number.MAX_SAFE_INTEGER,
+      wordThrough: Number.MAX_SAFE_INTEGER,
+      wordCurrent: -1,
+      showAll: true,
+    });
     return;
   }
 
@@ -309,12 +427,12 @@ export async function playLineScheduled(
   if (!ctx || gen !== playGeneration) return;
 
   // Ensure all buffers we need; fetch any still null without blocking forever
-  const buffers: (AudioBuffer | null)[] = [...ready.buffers];
+  const payloads: (SegmentPayload | null)[] = [...ready.payloads];
   await Promise.all(
     ready.segments.map(async (seg, i) => {
-      if (buffers[i]) return;
-      buffers[i] = await Promise.race([
-        prefetchSegment(seg),
+      if (payloads[i]) return;
+      payloads[i] = await Promise.race([
+        prefetchSegmentPayload(seg),
         new Promise<null>((r) =>
           setTimeout(() => r(null), TTS_SEGMENT_TIMEOUT_MS),
         ),
@@ -325,37 +443,110 @@ export async function playLineScheduled(
   if (gen !== playGeneration) return;
 
   const playable = ready.segments
-    .map((seg, i) => ({ seg, buf: buffers[i]! }))
-    .filter((x) => x.buf);
+    .map((seg, i) => ({ seg, payload: payloads[i]! }))
+    .filter((x) => x.payload);
 
-  if (playable.length === 0) return;
+  if (playable.length === 0) {
+    notifyReveal({
+      lineIndex: opts.lineIndex,
+      spanIndex: Number.MAX_SAFE_INTEGER,
+      wordThrough: Number.MAX_SAFE_INTEGER,
+      wordCurrent: -1,
+      showAll: true,
+    });
+    return;
+  }
+
+  const muted = isChatTtsMuted();
+  if (muted) {
+    // Timed full-line reveal without audible TTS — caller still reveals the line.
+    notifyReveal({
+      lineIndex: opts.lineIndex,
+      spanIndex: Number.MAX_SAFE_INTEGER,
+      wordThrough: Number.MAX_SAFE_INTEGER,
+      wordCurrent: -1,
+      showAll: true,
+    });
+    opts.onSpeakStart?.(opts.lineIndex);
+    notifySpeakStart(opts.lineIndex);
+    return;
+  }
 
   notifySpeaking(true);
   let when = ctx.currentTime + 0.02;
   let prevEnd = when;
   const localTimers: ReturnType<typeof setTimeout>[] = [];
-
   const ends: Promise<void>[] = [];
+  let spokeStart = false;
 
   for (let i = 0; i < playable.length; i++) {
     if (gen !== playGeneration) break;
-    const { seg, buf } = playable[i]!;
+    const { seg, payload } = playable[i]!;
+    const buf = payload.buffer;
     if (i > 0) {
       const gapMs = Math.max(0, (when - prevEnd) * 1000);
       recordSegmentGapMs(gapMs);
     }
     const startAt = when;
     const delayMs = Math.max(0, (startAt - ctx.currentTime) * 1000);
+    const spanIndex = seg.spanIndex;
     const timer = setTimeout(() => {
       highlightTimers.delete(timer);
       if (gen !== playGeneration) return;
       notifyPlaying({
         lineIndex: opts.lineIndex,
-        spanIndex: seg.spanIndex,
+        spanIndex,
       });
+      if (!spokeStart) {
+        spokeStart = true;
+        opts.onSpeakStart?.(opts.lineIndex);
+        notifySpeakStart(opts.lineIndex);
+      }
+      // Reveal first word immediately when span starts (word timers handle the rest).
+      if (payload.words.length > 0) {
+        notifyReveal({
+          lineIndex: opts.lineIndex,
+          spanIndex,
+          wordThrough: 0,
+          wordCurrent: 0,
+          showAll: false,
+        });
+      } else {
+        notifyReveal({
+          lineIndex: opts.lineIndex,
+          spanIndex,
+          wordThrough: Number.MAX_SAFE_INTEGER,
+          wordCurrent: -1,
+          showAll: false,
+        });
+      }
     }, delayMs);
     localTimers.push(timer);
     highlightTimers.add(timer);
+
+    // Schedule words 1..n (word 0 already handled at span start).
+    for (let wi = 1; wi < payload.words.length; wi++) {
+      const w = payload.words[wi]!;
+      const wordDelayMs = Math.max(
+        0,
+        (startAt + w.offsetMs / 1000 - ctx.currentTime) * 1000,
+      );
+      const wordIndex = wi;
+      const wTimer = setTimeout(() => {
+        highlightTimers.delete(wTimer);
+        if (gen !== playGeneration) return;
+        notifyReveal({
+          lineIndex: opts.lineIndex,
+          spanIndex,
+          wordThrough: wordIndex,
+          wordCurrent: wordIndex,
+          showAll: false,
+        });
+      }, wordDelayMs);
+      localTimers.push(wTimer);
+      highlightTimers.add(wTimer);
+    }
+
     const { source, end } = scheduleBuffer(ctx, buf, startAt);
     prevEnd = end;
     when = end;
@@ -378,6 +569,14 @@ export async function playLineScheduled(
   if (gen === playGeneration) {
     notifySpeaking(false);
     notifyPlaying(null);
+    // Keep last reveal so completed line stays fully visible.
+    notifyReveal({
+      lineIndex: opts.lineIndex,
+      spanIndex: Number.MAX_SAFE_INTEGER,
+      wordThrough: Number.MAX_SAFE_INTEGER,
+      wordCurrent: -1,
+      showAll: false,
+    });
   }
 }
 

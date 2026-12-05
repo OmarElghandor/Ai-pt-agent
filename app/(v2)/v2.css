@@ -165,11 +165,14 @@
   width: 100%;
   max-width: 480px;
   margin-inline: auto;
+  height: 100dvh;
+  max-height: 100dvh;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background: var(--color-v2-paper);
   overflow-x: hidden;
+  overflow-y: auto;
 }
 
 /* Admin tools need desktop width; learners stay at 480px. */

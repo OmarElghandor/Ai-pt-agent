@@ -12,6 +12,12 @@ function windowRms(mono: Float32Array, offset: number, count: number): number {
   return n > 0 ? Math.sqrt(sum / n) : 0;
 }
 
+export type TrimSilenceResult = {
+  buffer: AudioBuffer;
+  /** Milliseconds of leading silence removed (for WordBoundary offset adjust). */
+  leadingTrimMs: number;
+};
+
 /**
  * Trim leading and trailing silence from an AudioBuffer.
  * `windowMs` (~40) is the analysis hop used to decide quiet edges.
@@ -21,10 +27,19 @@ export function trimSilenceWithContext(
   buffer: AudioBuffer,
   opts?: { ampThreshold?: number; windowMs?: number },
 ): AudioBuffer {
+  return trimSilenceDetailed(ctx, buffer, opts).buffer;
+}
+
+/** Like trimSilenceWithContext, but also returns leading trim in ms. */
+export function trimSilenceDetailed(
+  ctx: BaseAudioContext,
+  buffer: AudioBuffer,
+  opts?: { ampThreshold?: number; windowMs?: number },
+): TrimSilenceResult {
   const ampThreshold = opts?.ampThreshold ?? DEFAULT_AMP_THRESHOLD;
   const windowMs = opts?.windowMs ?? 40;
   const { sampleRate, numberOfChannels, length } = buffer;
-  if (length === 0) return buffer;
+  if (length === 0) return { buffer, leadingTrimMs: 0 };
 
   const windowSamples = Math.max(
     1,
@@ -57,8 +72,12 @@ export function trimSilenceWithContext(
   start = Math.max(0, start - pad);
   end = Math.min(length, end + pad);
 
-  if (start === 0 && end === length) return buffer;
-  if (end <= start) return buffer;
+  if (start === 0 && end === length) {
+    return { buffer, leadingTrimMs: 0 };
+  }
+  if (end <= start) {
+    return { buffer, leadingTrimMs: 0 };
+  }
 
   const outLen = end - start;
   const trimmed = ctx.createBuffer(numberOfChannels, outLen, sampleRate);
@@ -67,5 +86,8 @@ export function trimSilenceWithContext(
       .getChannelData(ch)
       .set(buffer.getChannelData(ch).subarray(start, end));
   }
-  return trimmed;
+  return {
+    buffer: trimmed,
+    leadingTrimMs: (start / sampleRate) * 1000,
+  };
 }

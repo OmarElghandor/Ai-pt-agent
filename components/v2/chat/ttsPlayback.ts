@@ -5,6 +5,8 @@
 export {
   getChatTtsAnalyser,
   getPlayingSegment,
+  getSpokenReveal,
+  isChatTtsMuted,
   isChatTtsSpeaking,
   playChatLineAudio,
   playChatTts,
@@ -14,7 +16,10 @@ export {
   stopChatTts,
   subscribeChatTtsSpeaking,
   subscribePlayingSegment,
+  subscribeSpeakStart,
+  subscribeSpokenReveal,
   waitLinePlayable,
   TTS_SEGMENT_TIMEOUT_MS,
   type PlayingSegment,
+  type SpokenRevealCursor,
 } from './streamAudioPipeline';

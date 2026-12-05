@@ -5,9 +5,19 @@ export class TTSNotConfiguredError extends Error {
   }
 }
 
+export type TtsWordBoundary = {
+  text: string;
+  /** Offset from audio start in milliseconds. */
+  offsetMs: number;
+  durationMs: number;
+  textOffset?: number;
+};
+
 export type TtsResult = {
   buffer: Buffer;
   contentType: string;
+  /** Present when PT synthesis collected Azure WordBoundary events. */
+  words?: TtsWordBoundary[];
 };
 
 const RUNPOD_URL = process.env.OMNITTS_TTS_URL!;
@@ -157,17 +167,11 @@ function escapeXml(s: string) {
     .replace(/"/g, '&quot;');
 }
 
-export async function speakPortuguese(
+/** Azure REST (no word boundaries) — used for lessons/cache and fallback. */
+async function speakPortugueseRest(
   text: string,
-  opts?: { voice?: string },
+  voice: string,
 ): Promise<TtsResult> {
-  if (!AZURE_KEY || !AZURE_REGION) {
-    throw new TTSNotConfiguredError(
-      'AZURE_SPEECH_KEY / AZURE_SPEECH_REGION not configured — add them to .env.local to enable PT TTS',
-    );
-  }
-
-  const voice = opts?.voice?.trim() || AZURE_PT_VOICE;
   const ssml = `<speak version="1.0" xml:lang="pt-PT">
     <voice name="${escapeXml(voice)}">${escapeXml(text)}</voice>
   </speak>`;
@@ -177,7 +181,7 @@ export async function speakPortuguese(
     {
       method: 'POST',
       headers: {
-        'Ocp-Apim-Subscription-Key': AZURE_KEY,
+        'Ocp-Apim-Subscription-Key': AZURE_KEY!,
         'Content-Type': 'application/ssml+xml',
         'X-Microsoft-OutputFormat': 'audio-16khz-64kbitrate-mono-mp3',
       },
@@ -196,14 +200,114 @@ export async function speakPortuguese(
   };
 }
 
+/**
+ * Azure Speech SDK synthesis with WordBoundary events.
+ * AudioOffset is in 100-ns ticks → ms = ticks / 10_000.
+ */
+async function speakPortugueseWithBoundaries(
+  text: string,
+  voice: string,
+): Promise<TtsResult> {
+  const sdk = await import('microsoft-cognitiveservices-speech-sdk');
+  const speechConfig = sdk.SpeechConfig.fromSubscription(
+    AZURE_KEY!,
+    AZURE_REGION!,
+  );
+  speechConfig.speechSynthesisVoiceName = voice;
+  speechConfig.speechSynthesisOutputFormat =
+    sdk.SpeechSynthesisOutputFormat.Audio16Khz64KBitRateMonoMp3;
+
+  const synthesizer = new sdk.SpeechSynthesizer(speechConfig, null as never);
+  const words: TtsWordBoundary[] = [];
+
+  synthesizer.wordBoundary = (_s, e) => {
+    const offsetMs = e.audioOffset / 10_000;
+    const durationMs = e.duration / 10_000;
+    words.push({
+      text: e.text,
+      offsetMs,
+      durationMs,
+      textOffset: e.textOffset,
+    });
+  };
+
+  const ssml = `<speak version="1.0" xml:lang="pt-PT">
+    <voice name="${escapeXml(voice)}">${escapeXml(text)}</voice>
+  </speak>`;
+
+  try {
+    const result = await new Promise<sdk.SpeechSynthesisResult>(
+      (resolve, reject) => {
+        synthesizer.speakSsmlAsync(
+          ssml,
+          (r) => resolve(r),
+          (err) => reject(err instanceof Error ? err : new Error(String(err))),
+        );
+      },
+    );
+
+    if (result.reason !== sdk.ResultReason.SynthesizingAudioCompleted) {
+      const detail = sdk.SpeechSynthesisCancellationDetails.fromResult(result);
+      throw new Error(
+        `Azure SDK TTS cancelled: ${detail.reason} ${detail.errorDetails ?? ''}`.trim(),
+      );
+    }
+
+    const audioData = Buffer.from(result.audioData);
+    if (!audioData.length) {
+      throw new Error('Azure SDK TTS returned empty audio');
+    }
+
+    return {
+      buffer: audioData,
+      contentType: 'audio/mpeg',
+      words,
+    };
+  } finally {
+    synthesizer.close();
+  }
+}
+
+export async function speakPortuguese(
+  text: string,
+  opts?: { voice?: string; timings?: boolean },
+): Promise<TtsResult> {
+  if (!AZURE_KEY || !AZURE_REGION) {
+    throw new TTSNotConfiguredError(
+      'AZURE_SPEECH_KEY / AZURE_SPEECH_REGION not configured — add them to .env.local to enable PT TTS',
+    );
+  }
+
+  const voice = opts?.voice?.trim() || AZURE_PT_VOICE;
+
+  if (opts?.timings) {
+    try {
+      return await speakPortugueseWithBoundaries(text, voice);
+    } catch (err) {
+      console.warn(
+        '[Azure TTS] SDK WordBoundary failed, falling back to REST:',
+        err,
+      );
+      return speakPortugueseRest(text, voice);
+    }
+  }
+
+  return speakPortugueseRest(text, voice);
+}
+
 export async function speakSegment(seg: {
   lang: 'pt' | 'ar';
   text: string;
   voice?: string;
   /** OmniTTS speaker override (Arabic only). */
   speaker?: string;
+  /** When true, PT synthesis includes Azure WordBoundary timings. */
+  timings?: boolean;
 }): Promise<TtsResult> {
   return seg.lang === 'ar'
     ? speakArabic(seg.text, { speaker: seg.speaker })
-    : speakPortuguese(seg.text, { voice: seg.voice });
+    : speakPortuguese(seg.text, {
+        voice: seg.voice,
+        timings: seg.timings,
+      });
 }

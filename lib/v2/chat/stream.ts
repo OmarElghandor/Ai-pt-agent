@@ -22,7 +22,11 @@ import {
   loadNourTeachPrompt,
 } from './promptFiles';
 import { genderFromLearnerLine } from './genderAddress';
-import { isExplanationTurn, isTeachTurn } from './teachRequest';
+import {
+  isExplanationTurn,
+  isTeachTurn,
+  priorTurnWasExplanation,
+} from './teachRequest';
 import type { ChatMessage, ChatTurnMetrics } from './types';
 import { extractUsageTokenCounts } from './usageTokens';
 
@@ -98,6 +102,24 @@ function withGenderLast(body: string, learnerLine: string): string {
     .join('\n')
     .trim();
   return `${withoutDup}\n\n${gender}`;
+}
+
+/** Drop the trailing user turn when it is the message being routed now. */
+function dropTrailingCurrentUser(
+  messages: ChatMessage[],
+  learnerText: string,
+): ChatMessage[] {
+  if (!learnerText.trim() || messages.length === 0) return messages;
+  let lastUserIdx = -1;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i]!.role === 'user') {
+      lastUserIdx = i;
+      break;
+    }
+  }
+  if (lastUserIdx < 0) return messages;
+  if (messages[lastUserIdx]!.text !== learnerText) return messages;
+  return messages.slice(0, lastUserIdx).concat(messages.slice(lastUserIdx + 1));
 }
 
 type AttemptResult = {
@@ -237,12 +259,16 @@ export async function streamChatTurn(
   const forceTeach = Boolean(input.forceTeach);
   const forceChat = Boolean(input.forceChat);
   const freeRouting = Boolean(input.freeTalkExplainRouting);
+  /** History may already include the current user turn — exclude it for sticky. */
+  const priorExplanation = priorTurnWasExplanation(
+    dropTrailingCurrentUser(input.messages, learnerText),
+  );
   /** Free talk §0: keyword explanations only (not bare Arabic chat). */
   const explanation =
     !forceChat &&
     !forceTeach &&
     freeRouting &&
-    isExplanationTurn(learnerText);
+    isExplanationTurn(learnerText, { priorExplanation });
   const teach =
     !forceChat &&
     (forceTeach ||

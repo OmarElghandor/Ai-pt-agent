@@ -1,16 +1,15 @@
 'use client';
 
 import type { ChatLine } from '@/lib/v2/chat/parsePtSpans';
-import type { PlayingSegment } from './ttsPlayback';
-
-const PLAYING_SPAN =
-  'rounded-sm bg-[var(--color-v2-attention,#f5e6c8)]/70 ring-1 ring-[var(--color-v2-attention,#e8c96a)]/50';
+import { SpokenText } from './SpokenText';
+import type { SpokenRevealCursor } from './ttsPlayback';
 
 type Props = {
   visibleLines: ChatLine[];
   /** Absolute line indexes match the full turn `lines` array. */
   lineOffset?: number;
-  playingSegment?: PlayingSegment;
+  spokenReveal?: SpokenRevealCursor;
+  revealAll?: boolean;
   onToggleMeaning?: (tl: string, context?: string) => void;
   translations?: Record<string, string>;
   openMeanings?: Record<string, boolean>;
@@ -22,7 +21,8 @@ type Props = {
 export function VoiceCaptions({
   visibleLines,
   lineOffset = 0,
-  playingSegment = null,
+  spokenReveal = null,
+  revealAll = false,
   onToggleMeaning,
   translations,
   openMeanings,
@@ -52,7 +52,8 @@ export function VoiceCaptions({
               line={line}
               lineIndex={absoluteIndex}
               isCurrent={isCurrent}
-              playingSegment={playingSegment}
+              spokenReveal={spokenReveal}
+              revealAll={revealAll}
               onToggleMeaning={onToggleMeaning}
               translations={translations}
               openMeanings={openMeanings}
@@ -76,7 +77,8 @@ function CaptionLine({
   line,
   lineIndex,
   isCurrent,
-  playingSegment,
+  spokenReveal,
+  revealAll,
   onToggleMeaning,
   translations,
   openMeanings,
@@ -84,13 +86,13 @@ function CaptionLine({
   line: ChatLine;
   lineIndex: number;
   isCurrent: boolean;
-  playingSegment: PlayingSegment;
+  spokenReveal: SpokenRevealCursor;
+  revealAll: boolean;
   onToggleMeaning?: (tl: string, context?: string) => void;
   translations?: Record<string, string>;
   openMeanings?: Record<string, boolean>;
 }) {
   if (line.kind === 'pt') {
-    const playing = playingSegment?.lineIndex === lineIndex;
     const meaningOpen = Boolean(openMeanings?.[line.text]);
     const meaning =
       meaningOpen && translations?.[line.text]
@@ -99,19 +101,20 @@ function CaptionLine({
     return (
       <>
         <div className="flex items-start justify-center gap-1.5">
-          <p
-            dir="ltr"
-            lang="pt"
+          <SpokenText
+            line={line}
+            lineIndex={lineIndex}
+            reveal={spokenReveal}
+            forceFull={revealAll}
             className={[
               'font-[family-name:var(--font-ft-pt)] leading-snug text-[var(--ft-ink)]',
               isCurrent
                 ? 'text-[17px] font-semibold'
                 : 'text-[14px] font-medium',
-              playing ? PLAYING_SPAN : '',
             ].join(' ')}
-          >
-            {line.text}
-          </p>
+            dir="ltr"
+            ptAsBlock
+          />
           {isCurrent && onToggleMeaning ? (
             <button
               type="button"
@@ -140,61 +143,20 @@ function CaptionLine({
     );
   }
 
-  // Mixed / Egyptian: render spans so the playing segment can highlight.
   return (
-    <p
-      dir="rtl"
+    <SpokenText
+      line={line}
+      lineIndex={lineIndex}
+      reveal={spokenReveal}
+      forceFull={revealAll}
+      onToggleMeaning={onToggleMeaning}
+      translations={translations}
+      openMeanings={openMeanings}
       className={[
         'font-[family-name:var(--font-ft-ar)] leading-snug text-[var(--ft-text-secondary)]',
         isCurrent ? 'text-[15px]' : 'text-[12px]',
       ].join(' ')}
-    >
-      {line.spans.map((span, si) => {
-        const playing =
-          playingSegment?.lineIndex === lineIndex &&
-          playingSegment.spanIndex === si;
-        if (span.kind === 'pt') {
-          const meaningOpen = Boolean(openMeanings?.[span.text]);
-          const meaning =
-            meaningOpen && translations?.[span.text]
-              ? translations[span.text]
-              : undefined;
-          return (
-            <span key={`s-${si}`} className="inline">
-              <button
-                type="button"
-                dir="ltr"
-                lang="pt"
-                onClick={() => onToggleMeaning?.(span.text, line.text)}
-                className={[
-                  'mx-0.5 inline font-semibold text-[var(--ft-ink)] underline decoration-[var(--ft-sage)]/40 underline-offset-2',
-                  playing ? PLAYING_SPAN : '',
-                ].join(' ')}
-                style={{ unicodeBidi: 'isolate' }}
-                aria-label={meaningOpen ? 'اخفِ المعنى' : 'أظهر المعنى'}
-              >
-                {span.text}
-              </button>
-              {meaning ? (
-                <span
-                  dir="rtl"
-                  className="ms-0.5 font-[family-name:var(--font-ft-ar)] text-[12px] text-[var(--ft-text-secondary)]"
-                >
-                  ({meaning})
-                </span>
-              ) : null}
-            </span>
-          );
-        }
-        return (
-          <span
-            key={`s-${si}`}
-            className={playing ? PLAYING_SPAN : undefined}
-          >
-            {span.text}
-          </span>
-        );
-      })}
-    </p>
+      dir="rtl"
+    />
   );
 }

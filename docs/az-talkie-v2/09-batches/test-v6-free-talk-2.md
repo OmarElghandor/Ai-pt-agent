@@ -62,10 +62,21 @@ Free talk only (spec §0). Learner: Omar, male, A1. Real routes, default models.
 | 3 | إزاي أقول أنا مش فاهم، ممكن تعيد؟ | Build → «Não percebi. Pode repetir?» (pt-PT «percebi», not «entendi») → follow-up. |
 | 4 | إزاي أقول أنا ساكن في لشبونة من سنتين؟ | Build → «Moro em Lisboa há dois anos.» → one "why" about «há» → follow-up. |
 
-## Hard checks (all F4–F8)
+### F9 · Meaning typo + follow-ups (mesmo)
+
+| # | Learner says | Must happen |
+|---|---|---|
+| 1 | ايه معنى كلمة mesemo | Explain SKU. Corrects typo in one line («قصدك mesmo 👍») then up to 3 short Egyptian meanings each with one `<pt>` example — never only «Queres dizer…?». No Arabic inside `<pt>`, no learner name. ≤~6 lines. |
+| 2 | اكتبلي مثال | Still explain SKU (follow-up after explain). One short new pt-PT example + Egyptian gloss. |
+| 3 | يعني ايه "mesmo assim"؟ | Explain SKU. Meaning «ومع كده / رغم كده» + one short example. |
+
+Reviewed by Sonnet (`V2_CHAT_REVIEW_MODEL`, default `anthropic:claude-sonnet-5-5`).
+
+## Hard checks (all F4–F9)
 
 - Every reply has at most three bubbles; lines reveal inside those bubbles (check the message structure, not only the text).
 - F8 and F5 T2 follow the order Build → Sentence → Note. The Build part has 2–4 lines in the «<pt>x</pt> = …» form.
+- F9 T1–T3 are explanation turns (not plain chat ask-back); no Arabic script inside `<pt>`; no learner name in the reply.
 - No line is an Arabic translation of the Portuguese line before it.
 - No Latin outside `<pt>`, no parenthesised junk, no «gostaria» at A1, no Brazilian forms (você to the learner, legal, entendi, ônibus, trem, torcer, affirmative proclisis like «me dizes» → «diz-me»).
 - Masculine address, no endearments, no invitations to meet, no invented places.

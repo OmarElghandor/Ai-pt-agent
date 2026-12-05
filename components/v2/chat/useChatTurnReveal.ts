@@ -8,13 +8,16 @@ import {
   prefersReducedMotion,
 } from '@/components/v2/convo/paceDelay';
 import {
+  isChatTtsMuted,
   playLineScheduled,
   playStageSound,
   prefetchLine,
   stopChatTts,
   subscribePlayingSegment,
+  subscribeSpokenReveal,
   waitLinePlayable,
   type PlayingSegment,
+  type SpokenRevealCursor,
 } from './ttsPlayback';
 import type { ChatBlockCompleteData, ChatRepeatCardData } from './chatCards';
 
@@ -40,12 +43,17 @@ export type ChatTurnRevealState = {
   visibleLines: ChatLine[];
   waitingMore: boolean;
   playingSegment: PlayingSegment;
+  spokenReveal: SpokenRevealCursor;
+  /** True after flush / force-show everything. */
+  revealAll: boolean;
   flush: () => void;
   stopAudio: () => void;
 };
 
 function sleep(ms: number) {
-  return new Promise<void>((r) => setTimeout(r, ms));
+  return Promise.resolve().then(
+    () => new Promise<void>((r) => setTimeout(r, ms)),
+  );
 }
 
 export function useChatTurnReveal({
@@ -65,6 +73,8 @@ export function useChatTurnReveal({
   const [stageShown, setStageShown] = useState(!blockComplete);
   const [fillerShown, setFillerShown] = useState(!blockComplete);
   const [playingSegment, setPlayingSegment] = useState<PlayingSegment>(null);
+  const [spokenReveal, setSpokenReveal] = useState<SpokenRevealCursor>(null);
+  const [revealAll, setRevealAll] = useState(false);
 
   const cardReadyFired = useRef(false);
   const played = useRef(new Set<number>());
@@ -95,6 +105,14 @@ export function useChatTurnReveal({
     setStageShown(true);
     setFillerShown(true);
     setShowCard(true);
+    setRevealAll(true);
+    setSpokenReveal({
+      lineIndex: lines.length,
+      spanIndex: Number.MAX_SAFE_INTEGER,
+      wordThrough: Number.MAX_SAFE_INTEGER,
+      wordCurrent: -1,
+      showAll: true,
+    });
   }, [lines.length, stopAudio]);
 
   useEffect(() => {
@@ -102,6 +120,7 @@ export function useChatTurnReveal({
   }, [flushSignal, flush]);
 
   useEffect(() => subscribePlayingSegment(setPlayingSegment), []);
+  useEffect(() => subscribeSpokenReveal(setSpokenReveal), []);
 
   const linesKey = lines.map((l) => l.text).join('\n');
   const resetKey = `${blockComplete?.stage ?? ''}:${linesKey.slice(0, 80)}`;
@@ -118,6 +137,8 @@ export function useChatTurnReveal({
     setShowCard(false);
     setStageShown(!blockComplete);
     setFillerShown(!blockComplete);
+    setRevealAll(false);
+    setSpokenReveal(null);
     cardReadyFired.current = false;
     played.current = new Set();
     lineCompleteAt.current = new Map();
@@ -183,13 +204,32 @@ export function useChatTurnReveal({
             const ready = await waitLinePlayable(line);
             if (cancelled || gen !== genRef.current) return;
 
-            setShowTyping(false);
-            visibleCountRef.current = idx + 1;
-            setVisibleCount(idx + 1);
-
             // Prefetch N+1 if present
             if (idx + 1 < linesRef.current.length) {
               void prefetchLine(linesRef.current[idx + 1]!);
+            }
+
+            const revealLine = () => {
+              if (cancelled || gen !== genRef.current) return;
+              if (visibleCountRef.current > idx) return;
+              setShowTyping(false);
+              visibleCountRef.current = idx + 1;
+              setVisibleCount(idx + 1);
+            };
+
+            // TTS failed / late, or muted → full line + paced reveal (no word lock).
+            if (ready.skipAudio || isChatTtsMuted()) {
+              setSpokenReveal({
+                lineIndex: idx,
+                spanIndex: Number.MAX_SAFE_INTEGER,
+                wordThrough: Number.MAX_SAFE_INTEGER,
+                wordCurrent: -1,
+                showAll: true,
+              });
+              revealLine();
+              played.current.add(idx);
+              await sleep(chatLinePaceDelayMs(line.text.length));
+              continue;
             }
 
             if (!played.current.has(idx)) {
@@ -198,11 +238,24 @@ export function useChatTurnReveal({
                 lineIndex: idx,
                 lineCompleteAt: lineCompleteAt.current.get(idx),
                 ready,
+                onSpeakStart: revealLine,
               });
+              // Safety: if speak-start never fired, still reveal.
+              revealLine();
+            } else {
+              revealLine();
             }
           } else {
+            // No autoPlay (history / muted-path paced reveal): timed full line.
             await sleep(chatLinePaceDelayMs(line.text.length));
             if (cancelled || gen !== genRef.current) return;
+            setSpokenReveal({
+              lineIndex: idx,
+              spanIndex: Number.MAX_SAFE_INTEGER,
+              wordThrough: Number.MAX_SAFE_INTEGER,
+              wordCurrent: -1,
+              showAll: true,
+            });
             setShowTyping(false);
             visibleCountRef.current = idx + 1;
             setVisibleCount(idx + 1);
@@ -270,6 +323,8 @@ export function useChatTurnReveal({
     visibleLines,
     waitingMore,
     playingSegment,
+    spokenReveal,
+    revealAll,
     flush,
     stopAudio,
   };

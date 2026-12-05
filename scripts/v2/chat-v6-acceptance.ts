@@ -8,7 +8,7 @@
  *   npx tsx scripts/v2/chat-v6-acceptance.ts --only=6
  *   npx tsx scripts/v2/chat-v6-acceptance.ts --lessons
  *   npx tsx scripts/v2/chat-v6-acceptance.ts --two-modes
- *   npx tsx scripts/v2/chat-v6-acceptance.ts --two-modes --only=F4,F5,F6,F7,F8
+ *   npx tsx scripts/v2/chat-v6-acceptance.ts --two-modes --only=F4,F5,F6,F7,F8,F9
  *   npx tsx scripts/v2/chat-v6-lessons-ab.ts   # 9 dialogues × Max + 235B
  *
  * Free F* dialogues get an automatic reviewer (V2_CHAT_REVIEW_MODEL, default Max).
@@ -628,6 +628,17 @@ const TWO_MODE_CONVS: Conv[] = [
       'إزاي أقول ممكن أدفع بالكارت؟',
       'إزاي أقول أنا مش فاهم، ممكن تعيد؟',
       'إزاي أقول أنا ساكن في لشبونة من سنتين؟',
+    ],
+  },
+  {
+    id: 'F9',
+    title: 'F9 · Meaning typo + follow-ups (mesmo)',
+    mode: 'free',
+    two_mode: true,
+    turns: [
+      'ايه معنى كلمة mesemo',
+      'اكتبلي مثال',
+      'يعني ايه "mesmo assim"؟',
     ],
   },
   {

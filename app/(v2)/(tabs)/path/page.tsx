@@ -60,9 +60,12 @@ export default async function PathPage() {
     }
   }
 
-  const weekNum = buildWeekPathPayload(days).week;
-  const weekRows = weekDays(learnerDays, weekNum);
   const currentDay = resolveLearnerCurrentDay(learnerDays);
+  const weekFromLearner = currentDay
+    ? learnerDays.find((d) => d.day === currentDay)?.week
+    : undefined;
+  const weekNum = weekFromLearner ?? buildWeekPathPayload(days).week;
+  const weekRows = weekDays(learnerDays, weekNum);
 
   let coverUrl: string | null = null;
   if (currentDay && mongoConfigured()) {
@@ -76,7 +79,7 @@ export default async function PathPage() {
 
   if (!weekRows.length) {
     return (
-      <main className="relative -mx-4 -mt-4 flex flex-1 flex-col gap-4 px-4">
+      <main className="relative -mx-4 -mt-4 flex flex-col gap-4 px-4">
         {user ? (
           <HomeSummaryHeader
             name={user.name}
@@ -95,7 +98,7 @@ export default async function PathPage() {
   }
 
   return (
-    <main className="relative -mx-4 -mt-4 flex flex-1 flex-col px-4">
+    <main className="relative -mx-4 -mt-4 flex flex-col px-4">
       {user ? (
         <HomeSummaryHeader
           name={user.name}

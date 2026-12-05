@@ -3,6 +3,8 @@ import { isGuidedTemplateLine } from './guided';
 
 const ARABIC_IN_PT_RE =
   /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+const ARABIC_IN_PT_GLOBAL_RE =
+  /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+/g;
 
 /** Meta / UI-talk lines we never want in lesson replies. */
 const META_LINE_RE =
@@ -13,8 +15,10 @@ export function stripArabicInsidePt(text: string): string {
   return text.replace(/<pt>([\s\S]*?)<\/pt>/gi, (_full, inner: string) => {
     if (!ARABIC_IN_PT_RE.test(inner)) return `<pt>${inner}</pt>`;
     const cleaned = inner
-      .replace(ARABIC_IN_PT_RE, '')
+      .replace(ARABIC_IN_PT_GLOBAL_RE, '')
       .replace(/\s{2,}/g, ' ')
+      .replace(/\s+([?!,.;:])/g, '$1')
+      .replace(/,\s*$/g, '')
       .trim();
     return cleaned ? `<pt>${cleaned}</pt>` : '';
   });

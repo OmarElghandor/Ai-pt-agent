@@ -148,7 +148,8 @@ export function VoiceStage({
 
         <VoiceCaptions
           visibleLines={reveal.visibleLines}
-          playingSegment={reveal.playingSegment}
+          spokenReveal={reveal.spokenReveal}
+          revealAll={reveal.revealAll}
           onToggleMeaning={onToggleMeaning}
           translations={translations}
           openMeanings={openMeanings}

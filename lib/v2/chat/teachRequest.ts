@@ -18,6 +18,11 @@ export type TeachTurnInput = {
   allowSticky?: boolean;
 };
 
+export type ExplanationTurnOpts = {
+  /** True when the previous free-talk turn was an explanation. */
+  priorExplanation?: boolean;
+};
+
 /** Among letters, Arabic count ≥ Latin and Arabic > 0. */
 export function isMostlyArabicScript(text: string): boolean {
   const t = text.trim();
@@ -58,20 +63,29 @@ export function isNewLessonRequest(text: string): boolean {
 }
 
 /**
- * Free-talk explanation turns (§0): meaning, rule, why, how-to, teach-me.
- * Not bare mostly-Arabic chat (football, day chat stay on V2_CHAT_MODEL).
+ * Short follow-ups right after an explain turn («اكتبلي مثال», «وضّح»…).
+ * Alone they are not explain; with priorExplanation they are.
  */
-export function isExplanationTurn(text: string): boolean {
+export function isExplainFollowUp(text: string): boolean {
+  const learner = text.trim();
+  if (!learner) return false;
+  const folded = normalizeAr(learner);
+  return /اكتبلي\s+مثال|مثال\s+تاني|اشرح(?![ء-ي])|وضح(?![ء-ي])|يعني\s+ايه\s+دي/u.test(
+    folded,
+  );
+}
+
+function isStandaloneExplanation(text: string): boolean {
   const learner = text.trim();
   if (!learner) return false;
   if (isPortugueseTeachRequest(learner)) return true;
   if (isNewLessonRequest(learner)) return true;
 
   const folded = normalizeAr(learner);
-  // يعني ايه / معناه / معناها / الفرق بين / ليه / ازاي / مش فاهم / مش عارف اقول
+  // يعني ايه / ايه معني / معني كلمه / معناه / معناها / الفرق / ليه / ازاي / مش فاهم
   // Avoid JS \\b with Arabic — use lookahead / space anchors instead.
   if (
-    /يعني\s+ايه|معناها(?![ء-ي])|معناه(?![ء-ي])|معني\s+ايه|الفرق\s+بين|ليه(?![ء-ي])|ليه\s+بنقول|امتى\s*(استخدم|اقول|نستخدم)?|ازاي(?![ء-ي])|مش\s+فاهم[ةه]?(?![ء-ي])|مش\s+عارف[ةه]?\s+اقول|عايز\s+اقول/u.test(
+    /يعني\s+ايه|ايه\s+معني|معني\s+كلمه|معناها(?![ء-ي])|معناه(?![ء-ي])|معني\s+ايه|الفرق\s+بين|ليه(?![ء-ي])|ليه\s+بنقول|امتى\s*(استخدم|اقول|نستخدم)?|ازاي(?![ء-ي])|مش\s+فاهم[ةه]?(?![ء-ي])|مش\s+عارف[ةه]?\s+اقول|عايز\s+اقول/u.test(
       folded,
     )
   ) {
@@ -89,10 +103,10 @@ export function isExplanationTurn(text: string): boolean {
   if (/امتى/.test(folded) && /tu|voc[eê]|senhor/i.test(learner)) {
     return true;
   }
-  // Mixed: Portuguese sentence + Arabic why (e.g. «Vou ao… ليه ao؟»)
+  // Mixed: Portuguese + Arabic meaning/why cue (e.g. «ايه معنى كلمة mesemo»)
   if (
     LATIN_LETTER_RE.test(learner) &&
-    /ليه|يعني|ازاي|فاهم|معنا|الفرق/u.test(folded)
+    /ليه|يعني|ازاي|فاهم|معني|الفرق/u.test(folded)
   ) {
     return true;
   }
@@ -104,6 +118,35 @@ export function isExplanationTurn(text: string): boolean {
     return true;
   }
   return false;
+}
+
+/**
+ * Free-talk explanation turns (§0): meaning, rule, why, how-to, teach-me.
+ * Not bare mostly-Arabic chat (football, day chat stay on V2_CHAT_MODEL).
+ * Follow-ups («اكتبلي مثال») count only when priorExplanation is true.
+ */
+export function isExplanationTurn(
+  text: string,
+  opts?: ExplanationTurnOpts,
+): boolean {
+  if (isStandaloneExplanation(text)) return true;
+  if (opts?.priorExplanation && isExplainFollowUp(text)) return true;
+  return false;
+}
+
+/**
+ * Walk prior user turns (oldest → newest) with the sticky follow-up rule.
+ * Returns whether the last user turn in `messages` was an explanation.
+ */
+export function priorTurnWasExplanation(
+  messages: ReadonlyArray<{ role: string; text: string }>,
+): boolean {
+  let prior = false;
+  for (const m of messages) {
+    if (m.role !== 'user') continue;
+    prior = isExplanationTurn(m.text, { priorExplanation: prior });
+  }
+  return prior;
 }
 
 /**

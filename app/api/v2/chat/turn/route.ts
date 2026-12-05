@@ -34,7 +34,9 @@ import {
   getChatSession,
   isLessonContinueCue,
   isExplanationTurn,
+  priorTurnWasExplanation,
   isMostlyArabicScript,
+  stripArabicInsidePt,
   isNewLessonRequest,
   JUDGE_TIMEOUT_MS,
   judgeLessonAnswer,
@@ -921,9 +923,14 @@ export async function POST(req: Request) {
         }
 
         const teach = metrics.teach === true || Boolean(inLesson);
+        const priorExplanation = priorTurnWasExplanation(
+          // session messages only — history already includes current user turn
+          history.slice(0, -1),
+        );
         const explanation =
           !customMode &&
-          (metrics.explanation === true || isExplanationTurn(learnerText));
+          (metrics.explanation === true ||
+            isExplanationTurn(learnerText, { priorExplanation }));
         if (inLesson) {
           trimmed = stripTaskTags(stripLessonReplyNoise(trimmed));
           if (
@@ -962,7 +969,7 @@ export async function POST(req: Request) {
           }
         } else {
           // Free talk: always strip hallucinated tasks; filter only non-explain.
-          trimmed = stripTaskTags(trimmed);
+          trimmed = stripArabicInsidePt(stripTaskTags(trimmed));
           const dropPureEg =
             !(teach || explanation) && !isMostlyArabicScript(learnerText);
           trimmed = filterNonTeachReply(trimmed, teach || explanation, {

@@ -20,11 +20,14 @@ import {
   loadNourChatPrompt,
 } from '../lib/v2/chat/promptFiles';
 import {
+  isExplainFollowUp,
   isExplanationTurn,
   isMostlyArabicScript,
   isPortugueseTeachRequest,
   isTeachTurn,
+  priorTurnWasExplanation,
 } from '../lib/v2/chat/teachRequest';
+import { stripArabicInsidePt } from '../lib/v2/chat/lesson/stripMeta';
 import { shouldFireFreeTextCorrection } from '../lib/v2/convo/correction/shouldFire';
 import { extractUsageTokenCounts } from '../lib/v2/chat/usageTokens';
 
@@ -69,6 +72,67 @@ describe('chat teach routing (§3.2b keywords; no sticky)', () => {
     assert.equal(isExplanationTurn('يعني إيه fixe؟'), true);
     // Casual Arabic chat stays off the explain SKU
     assert.equal(isExplanationTurn('امبارح اتفرجت على ماتش'), false);
+  });
+
+  it('isExplanationTurn catches ايه معنى / معنى كلمة + Latin (incl. typos)', () => {
+    assert.equal(isExplanationTurn('ايه معنى كلمة mesemo'), true);
+    assert.equal(isExplanationTurn('معنى كلمة mesmo'), true);
+    assert.equal(isExplanationTurn('يعني ايه mesmo'), true);
+    assert.equal(isExplanationTurn('ايه معنى كلمة "fixe"'), true);
+  });
+
+  it('explain follow-ups only stick after an explain turn', () => {
+    assert.equal(isExplanationTurn('اكتبلي مثال'), false);
+    assert.equal(isExplainFollowUp('اكتبلي مثال'), true);
+    assert.equal(
+      isExplanationTurn('اكتبلي مثال', { priorExplanation: true }),
+      true,
+    );
+    assert.equal(
+      isExplanationTurn('مثال تاني', { priorExplanation: true }),
+      true,
+    );
+    assert.equal(isExplanationTurn('اشرح', { priorExplanation: true }), true);
+    assert.equal(isExplanationTurn('وضّح', { priorExplanation: true }), true);
+    assert.equal(
+      isExplanationTurn('يعني إيه دي', { priorExplanation: true }),
+      true,
+    );
+    assert.equal(isExplanationTurn('اشرح'), false);
+  });
+
+  it('priorTurnWasExplanation walks sticky follow-up chains', () => {
+    assert.equal(
+      priorTurnWasExplanation([
+        { role: 'user', text: 'ايه معنى كلمة mesemo' },
+      ]),
+      true,
+    );
+    assert.equal(
+      priorTurnWasExplanation([
+        { role: 'user', text: 'ايه معنى كلمة mesemo' },
+        { role: 'assistant', text: 'قصدك mesmo 👍' },
+        { role: 'user', text: 'اكتبلي مثال' },
+      ]),
+      true,
+    );
+    assert.equal(
+      priorTurnWasExplanation([
+        { role: 'user', text: 'امبارح اتفرجت على ماتش' },
+      ]),
+      false,
+    );
+  });
+
+  it('stripArabicInsidePt drops Arabic letters inside <pt>', () => {
+    assert.equal(
+      stripArabicInsidePt('<pt>O mesmo é como نفس</pt>'),
+      '<pt>O mesmo é como</pt>',
+    );
+    assert.equal(
+      stripArabicInsidePt('<pt>Gostas do mesmo copo, عمر؟</pt>'),
+      '<pt>Gostas do mesmo copo</pt>',
+    );
   });
 
   it('isExplanationTurn catches الفرق / مش فاهم / quoted PT (F6 T4, F7 T1)', () => {

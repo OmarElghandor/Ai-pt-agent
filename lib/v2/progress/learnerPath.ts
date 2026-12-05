@@ -2,6 +2,7 @@ import { V2LessonProgressModel } from '@/lib/v2/mongo/models';
 import type { PathDayRow, PathDayStatus } from '@/lib/v2/path';
 import { buildDaySteps } from '@/lib/v2/progress/daySteps';
 import type { LessonProgressRecord } from '@/lib/v2/progress/events/store';
+import { currentDayFromCompleted } from '@/lib/v2/progress/learnerDay';
 import { buildStepView } from '@/lib/v2/progress/stepView';
 import { userLocalDate } from '@/lib/v2/progress/userLocalDate';
 
@@ -90,12 +91,10 @@ export async function mergeLearnerPath(opts: {
       );
 
       const bakra = learner_status === 'scheduled';
+      // Bakra keeps content href so generated lessons (e.g. story day) stay
+      // openable for play; progress still blocks until opens_on.
       const href =
-        contentLocked ||
-        learner_status === 'locked' ||
-        learner_status === 'scheduled'
-          ? null
-          : row.href;
+        contentLocked || learner_status === 'locked' ? null : row.href;
 
       const status: PathDayStatus =
         learner_status === 'completed'
@@ -139,41 +138,14 @@ export async function mergeLearnerPath(opts: {
   );
 }
 
+/** Current day = first day after contiguous completed progress (16 §3). */
 export function resolveLearnerCurrentDay(
   days: LearnerPathDay[],
 ): number | null {
-  const open = days.find(
-    (d) =>
-      d.learner_status === 'available' || d.learner_status === 'in_progress',
+  if (!days.length) return null;
+  return currentDayFromCompleted(
+    days.filter((d) => d.learner_status === 'completed').map((d) => d.day),
   );
-  if (open) return open.day;
-  const bakra = days.find((d) => d.learner_status === 'scheduled');
-  return bakra?.day ?? null;
 }
 
-/**
- * Pure tile status for tests: done only from learner_status completed.
- * Practice / sessionStorage must never mark a day done.
- */
-export function pathTileStatus(
-  row: Pick<LearnerPathDay, 'learner_status' | 'bakra' | 'href' | 'status'>,
-  opts?: { isCurrent?: boolean },
-): 'done' | 'current' | 'available' | 'locked' | 'bakra' {
-  if (row.learner_status === 'completed') return 'done';
-  if (row.bakra || row.learner_status === 'scheduled') return 'bakra';
-  if (
-    row.learner_status === 'locked' ||
-    row.status === 'locked' ||
-    !row.href
-  ) {
-    return 'locked';
-  }
-  if (opts?.isCurrent) return 'current';
-  if (
-    row.learner_status === 'available' ||
-    row.learner_status === 'in_progress'
-  ) {
-    return 'available';
-  }
-  return 'locked';
-}
+export { pathTileStatus } from '@/lib/v2/progress/pathTileStatus';
