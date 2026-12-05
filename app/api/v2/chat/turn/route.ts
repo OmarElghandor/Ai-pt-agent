@@ -23,6 +23,7 @@ import {
   dialectRegenNote,
   encodeChatSse,
   dropGarbageLines,
+  extractLastExplained,
   filterNonTeachReply,
   findNonEgyptianDialect,
   buildBlockRollGuidedLines,
@@ -36,6 +37,7 @@ import {
   isExplanationTurn,
   priorTurnWasExplanation,
   isMostlyArabicScript,
+  setLastExplained,
   stripArabicInsidePt,
   isNewLessonRequest,
   JUDGE_TIMEOUT_MS,
@@ -867,6 +869,7 @@ export async function POST(req: Request) {
           // Free-talk explain over daily teach cap → chat SKU, keep explain prompt.
           preferChatSku: Boolean(!customMode && teachCapHit),
           freeTalkExplainRouting: !customMode,
+          lastExplained: !customMode ? session.last_explained ?? null : null,
           trailerOverride: effectiveTrailer,
         };
 
@@ -922,12 +925,12 @@ export async function POST(req: Request) {
           }
         }
 
-        const teach = metrics.teach === true || Boolean(inLesson);
+        let teach = metrics.teach === true || Boolean(inLesson);
         const priorExplanation = priorTurnWasExplanation(
           // session messages only — history already includes current user turn
           history.slice(0, -1),
         );
-        const explanation =
+        let explanation =
           !customMode &&
           (metrics.explanation === true ||
             isExplanationTurn(learnerText, { priorExplanation }));
@@ -969,13 +972,54 @@ export async function POST(req: Request) {
           }
         } else {
           // Free talk: always strip hallucinated tasks; filter only non-explain.
-          trimmed = stripArabicInsidePt(stripTaskTags(trimmed));
+          const preFilter = stripArabicInsidePt(stripTaskTags(trimmed));
           const dropPureEg =
             !(teach || explanation) && !isMostlyArabicScript(learnerText);
-          trimmed = filterNonTeachReply(trimmed, teach || explanation, {
+          trimmed = filterNonTeachReply(preFilter, teach || explanation, {
             dropPureEg,
           });
           trimmed = dropGarbageLines(trimmed);
+          // Chat filter emptied a non-empty draft → one explain re-run (Max).
+          if (
+            !teach &&
+            !explanation &&
+            !trimmed.trim() &&
+            preFilter.trim()
+          ) {
+            const regen = await streamChatTurn({
+              ...streamOpts,
+              forceTeach: true,
+              forceChat: false,
+              preferChatSku: Boolean(teachCapHit),
+              onDelta: (chunk) => {
+                emit({ type: 'delta', text: chunk });
+                meanings.onDelta(chunk);
+              },
+            });
+            const regenTrimmed = stripArabicInsidePt(
+              stripTaskTags(stripPtTransliteration(regen.text).trim()),
+            );
+            if (regenTrimmed) {
+              trimmed = dropGarbageLines(regenTrimmed);
+              teach = true;
+              explanation = true;
+              metrics = {
+                ...regen.metrics,
+                teach: true,
+                explanation: true,
+                ttft_ms: metrics.ttft_ms,
+                usd_estimate:
+                  (metrics.usd_estimate ?? 0) +
+                  (regen.metrics.usd_estimate ?? 0),
+              };
+            }
+          }
+          if (!trimmed.trim()) {
+            meanings.stop();
+            emit({ type: 'error', message: 'empty_reply' });
+            controller.close();
+            return;
+          }
         }
 
         // Task cards only from code lesson — never extractTask from model text.
@@ -1087,6 +1131,13 @@ export async function POST(req: Request) {
           learnerDelta: 1,
           teachDelta: metrics.teach === true && !inLesson ? 1 : 0,
         });
+
+        if (!customMode && explanation) {
+          const nextLast = extractLastExplained(learnerText, trimmed);
+          if (nextLast) {
+            await setLastExplained(sessionId, user.id, nextLast);
+          }
+        }
 
         emit({
           type: 'done',

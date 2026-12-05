@@ -12,8 +12,101 @@ import {
 import type { ModelCaller } from '../lib/v2/micro/generate';
 import { planIcon, iconKeyForConcept } from '../lib/v2/micro/images';
 import { loadMicroOutline } from '../lib/v2/micro/outline';
+import {
+  isClipReadyForListing,
+  minReadyLines,
+} from '../lib/v2/micro/readyLines';
 
 const root = join(__dirname, '..');
+
+describe('minReadyLines / isClipReadyForListing', () => {
+  it('scene clips need ≥3 lines; others need ≥6', () => {
+    assert.equal(minReadyLines({ scene_key: 'bakery-pov' }), 3);
+    assert.equal(minReadyLines({}), 6);
+    assert.equal(minReadyLines({ scene_key: null }), 6);
+  });
+
+  it('counts scene clip with 3–4 lines as ready for listing', () => {
+    const lines4 = [{}, {}, {}, {}];
+    assert.equal(
+      isClipReadyForListing({
+        status: 'ready',
+        scene_key: 'bakery-pov',
+        lines: lines4,
+      }),
+      true,
+    );
+    assert.equal(
+      isClipReadyForListing({
+        status: 'published',
+        scene_key: 'bakery-pov',
+        lines: [{}, {}, {}],
+      }),
+      true,
+    );
+  });
+
+  it('rejects non-scene clip with fewer than 6 lines', () => {
+    assert.equal(
+      isClipReadyForListing({
+        status: 'ready',
+        lines: [{}, {}, {}, {}],
+      }),
+      false,
+    );
+    assert.equal(
+      isClipReadyForListing({
+        status: 'ready',
+        lines: [{}, {}, {}, {}, {}, {}],
+      }),
+      true,
+    );
+  });
+
+  it('rejects draft / wrong status even with enough lines', () => {
+    assert.equal(
+      isClipReadyForListing({
+        status: 'draft',
+        scene_key: 'bakery-pov',
+        lines: [{}, {}, {}, {}],
+      }),
+      false,
+    );
+  });
+
+  it('mergeSeriesListing marks series ready when ready_clip_count > 0 (scene-sized)', () => {
+    const rows = mergeSeriesListing({
+      outline: [
+        {
+          slug: 'demonstratives',
+          order: 1,
+          title_ar: 'إشارة',
+          title_tl: 'este',
+          clip_count: 4,
+        },
+      ],
+      db: [
+        {
+          id: 's1',
+          slug: 'demonstratives',
+          title_ar: 'إشارة',
+          title_tl: 'este',
+          order: 1,
+          clip_count: 4,
+          finished_count: 0,
+          in_progress: false,
+          official_deck_id: null,
+          levels: [1],
+          status: 'ready',
+          // Scene series often have 3–4 ready clips after ensure
+          ready_clip_count: 3,
+        },
+      ],
+    });
+    assert.equal(rows[0]!.status, 'ready');
+    assert.equal(rows[0]!.ready_clip_count, 3);
+  });
+});
 
 describe('footer tab لقطات', () => {
   it('TabBar includes /micro لقطات', () => {

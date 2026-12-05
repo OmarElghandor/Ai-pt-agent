@@ -104,10 +104,10 @@ describe('chat <pt> span parser', () => {
     assert.equal(filterNonTeachReply(raw, true), raw);
   });
 
-  it('filterNonTeachReply falls back when only MIX lines', () => {
+  it('filterNonTeachReply returns empty when only MIX lines', () => {
     const raw = 'بنقول <pt>à</pt> مش a.';
     assert.equal(parsePtReply(raw)[0]?.kind, 'mix');
-    assert.equal(filterNonTeachReply(raw, false), raw);
+    assert.equal(filterNonTeachReply(raw, false), '');
   });
 
   it('isGarbageChatLine drops parenthesised Latin and untagged Latin in Arabic', () => {

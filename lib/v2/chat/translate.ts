@@ -26,6 +26,9 @@ export const PT_AR_MEANING_RULES = `Translate European Portuguese into simple Eg
   bica = قهوة سريعة / إسبريسو
   galão = قهوة بحليب كبير
   pastelaria = محل فطائر وحلويات
+  sair = يطلع / يخرج من مكان
+  parar = يوقف
+  deixar = ينزّل حد
 - Reply with ONLY the Egyptian meaning, one short line, no quotes.`;
 
 function cacheKey(text: string, context?: string): string {

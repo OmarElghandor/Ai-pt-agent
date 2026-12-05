@@ -14,6 +14,7 @@ import { enqueueMicroSeriesImages } from '@/lib/v2/micro/images/enqueue';
 import { generateMicroSeriesMainImages } from '@/lib/v2/micro/images/generateMains';
 import { applySceneBoxesToSeries } from '@/lib/v2/micro/images/visionBoxes';
 import { V2MicroClipModel } from '@/lib/v2/mongo/microModels';
+import { minReadyLines } from '@/lib/v2/micro/readyLines';
 
 /** In-process lock so concurrent taps return `generating`. */
 const ensuring = new Map<string, number>();
@@ -204,7 +205,7 @@ export async function ensureMicroSeriesContent(
       })
         .select({ _id: 1, lines: 1 })
         .lean();
-      const minExisting = clip.scene_key ? 3 : 6;
+      const minExisting = minReadyLines(clip);
       if (existing && (existing.lines?.length ?? 0) >= minExisting) {
         continue;
       }
@@ -268,10 +269,9 @@ export async function ensureMicroSeriesContent(
     })
       .select({ _id: 1, lines: 1, status: 1, scene_key: 1 })
       .lean();
-    const withLines = readyClips.filter((c) => {
-      const min = c.scene_key ? 3 : 6;
-      return (c.lines?.length ?? 0) >= min;
-    });
+    const withLines = readyClips.filter(
+      (c) => (c.lines?.length ?? 0) >= minReadyLines(c),
+    );
     // Prefer ready|published; drafts with enough lines also count after we bump them.
     let ready_count = withLines.filter((c) =>
       c.status === 'ready' || c.status === 'published',

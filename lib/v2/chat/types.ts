@@ -20,6 +20,14 @@ export type ChatSessionStatus = 'open' | 'closed';
 /** §0: free talk vs custom lessons (lesson engine only in custom). */
 export type ChatMode = 'free' | 'custom';
 
+/** Last free-talk explain target — kept for follow-up context. */
+export type ChatLastExplained = {
+  /** PT word or sentence that was explained. */
+  item: string;
+  /** Learner's intended Arabic meaning / situation. */
+  learner_wanted: string;
+};
+
 export type ChatSession = {
   id: string;
   user_id: string;
@@ -39,6 +47,11 @@ export type ChatSession = {
   last_bank_block_index?: number | null;
   /** Block-complete filler ids already shown this session (no repeats). */
   used_filler_ids?: string[];
+  /**
+   * Free-talk: last explained item + learner intent for follow-up turns.
+   * Cleared on new session.
+   */
+  last_explained?: ChatLastExplained | null;
   created_at: string;
   updated_at: string;
 };

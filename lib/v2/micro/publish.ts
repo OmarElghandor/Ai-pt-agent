@@ -8,6 +8,7 @@ import {
   V2MicroSeriesModel,
 } from '@/lib/v2/mongo/microModels';
 import { canPublishSceneLines } from './images/regions';
+import { minReadyLines } from './readyLines';
 
 export type PublishClipResult =
   | { ok: true; clip_id: string }
@@ -23,7 +24,7 @@ export async function publishMicroClip(clipId: string): Promise<PublishClipResul
   const Clip = V2MicroClipModel();
   const clip = await Clip.findById(clipId);
   if (!clip) return { ok: false, reason: 'not_found' };
-  const minLines = clip.scene_key ? 3 : 6;
+  const minLines = minReadyLines(clip);
   if (!clip.lines?.length || clip.lines.length < minLines) {
     return { ok: false, reason: 'too_few_lines' };
   }

@@ -341,7 +341,8 @@ export function dropGarbageLines(text: string): string {
  * (`kind === 'mix'` after parse — covers `<pt>` and untagged Latin),
  * and strip any hallucinated `<task>` blocks.
  * When `dropPureEg` is set (learner wrote no Arabic), also drop pure EG lines.
- * Teach turns pass through unchanged. If nothing would remain, keep original.
+ * Teach turns pass through unchanged.
+ * If nothing would remain, return '' so the turn route can re-run as explain.
  */
 export function filterNonTeachReply(
   text: string,
@@ -357,7 +358,7 @@ export function filterNonTeachReply(
     if (opts?.dropPureEg && line.kind === 'eg') return false;
     return true;
   });
-  if (kept.length === 0) return withoutTask || text;
+  if (kept.length === 0) return '';
   if (kept.length === lines.length && withoutTask === text) {
     // Nothing dropped — prefer original tagging.
     return text;

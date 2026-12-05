@@ -13,6 +13,7 @@ import {
   compareSeriesByLevelThenOrder,
   minLevel,
 } from '@/lib/v2/micro/order';
+import { isClipReadyForListing } from '@/lib/v2/micro/readyLines';
 import {
   V2MicroClipModel,
   V2MicroProgressModel,
@@ -132,11 +133,7 @@ export async function GET() {
 
   const db = series.map((s) => {
     const sc = clips.filter((c) => c.series_id === String(s._id));
-    const readyClips = sc.filter(
-      (c) =>
-        (c.status === 'ready' || c.status === 'published') &&
-        (c.lines?.length ?? 0) >= 6,
-    );
+    const readyClips = sc.filter((c) => isClipReadyForListing(c));
     const finishedCount = readyClips.filter((c) =>
       finished.has(String(c._id)),
     ).length;

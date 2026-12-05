@@ -8,10 +8,12 @@
  *   npx tsx scripts/v2/chat-v6-acceptance.ts --only=6
  *   npx tsx scripts/v2/chat-v6-acceptance.ts --lessons
  *   npx tsx scripts/v2/chat-v6-acceptance.ts --two-modes
- *   npx tsx scripts/v2/chat-v6-acceptance.ts --two-modes --only=F4,F5,F6,F7,F8,F9
+ *   npx tsx scripts/v2/chat-v6-acceptance.ts --two-modes --only=F4,F5,F6,F7,F8,F9,F10
  *   npx tsx scripts/v2/chat-v6-lessons-ab.ts   # 9 dialogues × Max + 235B
  *
- * Free F* dialogues get an automatic reviewer (V2_CHAT_REVIEW_MODEL, default Max).
+ * Long free suites: raise teach daily cap on the Next server
+ * (V2_CHAT_TEACH_DAILY_CAP=200 npm run dev) or Max falls back to 235B mid-run.
+ * Free F* dialogues get an automatic reviewer (V2_CHAT_REVIEW_MODEL, default Sonnet).
  * Writes transcripts to scripts/v2/out/ (never commit those messages).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -628,6 +630,7 @@ const TWO_MODE_CONVS: Conv[] = [
       'إزاي أقول ممكن أدفع بالكارت؟',
       'إزاي أقول أنا مش فاهم، ممكن تعيد؟',
       'إزاي أقول أنا ساكن في لشبونة من سنتين؟',
+      'عايز أقول لسواق تاكسي عايز أنزل هنا',
     ],
   },
   {
@@ -639,6 +642,20 @@ const TWO_MODE_CONVS: Conv[] = [
       'ايه معنى كلمة mesemo',
       'اكتبلي مثال',
       'يعني ايه "mesmo assim"؟',
+    ],
+  },
+  {
+    id: 'F10',
+    title: 'F10 · Context (last_explained follow-ups)',
+    mode: 'free',
+    two_mode: true,
+    turns: [
+      'ايه معنى mesmo',
+      'اكتبلي امثلة',
+      'طب ودي mesma؟',
+      'عايز أقول لسواق تاكسي عايز أنزل هنا',
+      'بس هنا المعنى المطلوب اني انزل من العربية هل نفس المعنى؟',
+      'طب لو عايز أقوله استنى شوية؟',
     ],
   },
   {
@@ -1018,7 +1035,18 @@ function checkHowToSayBuildOrder(reply: string): string | null {
 function needsHowToSayBuildCheck(convId: string, turnN: number): boolean {
   if (convId === 'F8') return true;
   if (convId === 'F5' && turnN === 2) return true;
+  if (convId === 'F10' && turnN === 4) return true;
   return false;
+}
+
+/** F8 / F10 taxi how-to — accept either natural pt-PT drop-off phrase. */
+const TAXI_DROP_OFF_RES = [
+  /pode\s+parar\s+aqui(?:\s*,?\s*por\s+favor)?/i,
+  /pode\s+deixar-?me\s+aqui(?:\s*,?\s*por\s+favor)?/i,
+];
+
+function hasTaxiDropOffPhrase(reply: string): boolean {
+  return TAXI_DROP_OFF_RES.some((re) => re.test(reply));
 }
 
 type FreeReviewIssue = {
@@ -1029,7 +1057,8 @@ type FreeReviewIssue = {
     | 'wrong_explanation'
     | 'egyptian_issues'
     | 'card_wrong'
-    | 'build_gloss_errors';
+    | 'build_gloss_errors'
+    | 'context_lost';
   quote: string;
   fix: string;
 };
@@ -1040,6 +1069,7 @@ type FreeReviewResult = {
   wrongExplanation: number;
   cardWrong: number;
   buildGlossErrors: number;
+  contextLost: number;
   raw?: string;
 };
 
@@ -1136,6 +1166,7 @@ async function reviewFreeDialogue(
     wrongExplanation: 0,
     cardWrong: 0,
     buildGlossErrors: 0,
+    contextLost: 0,
   };
   if (turns.length === 0) return empty;
 
@@ -1164,17 +1195,19 @@ Review each free-talk turn. Return ONLY JSON:
       "wrong_explanation": [{"quote":"…","fix":"…"}],
       "egyptian_issues": [{"quote":"…","fix":"…"}],
       "card_wrong": [{"quote":"…","fix":"…"}],
-      "build_gloss_errors": [{"quote":"…","fix":"…"}]
+      "build_gloss_errors": [{"quote":"…","fix":"…"}],
+      "context_lost": [{"quote":"…","fix":"…"}]
     }
   ]
 }
 Rules:
 - pt_errors: wrong or unnatural Portuguese in Nour's reply.
 - brazilian: Brazilian forms (você to learner, legal, entendi, ônibus, trem, torcer…; affirmative proclisis like «me dizes» → «diz-me», «Depois me contas» → «Depois contas-me»).
-- wrong_explanation: incorrect rule or meaning explanations (e.g. fixe = وحش).
+- wrong_explanation: incorrect rule or meaning explanations (e.g. fixe = وحش). For taxi «أنزل هنا», «Queria sair aqui» is wrong — prefer «Pode parar aqui, por favor.» / «Pode deixar-me aqui, por favor.».
 - egyptian_issues: non-Egyptian dialect, MSA in Egyptian fields, gender slips, or an Arabic translation under a PT line (friend follow-ups OK).
 - card_wrong: correction card wrong or missing when the learner's own Portuguese needed a fix (not on explanation questions).
 - build_gloss_errors: a Build gloss line («<pt>x</pt> = …») whose meaning is not for that piece alone (e.g. está = الجو بيبقى).
+- context_lost: a follow-up turn that ignores the prior explained item/sentence (e.g. after mesmo, «اكتبلي امثلة» / «طب ودي mesma؟» answers about something else; after a taxi phrase, «هل نفس المعنى؟» / «استنى شوية؟» does not refer to that phrase). Empty array when the reply stays on the prior topic.
 - Use empty arrays when fine. Keep quote short.`;
 
   try {
@@ -1199,6 +1232,7 @@ Rules:
         egyptian_issues?: Array<{ quote?: string; fix?: string }>;
         card_wrong?: Array<{ quote?: string; fix?: string }>;
         build_gloss_errors?: Array<{ quote?: string; fix?: string }>;
+        context_lost?: Array<{ quote?: string; fix?: string }>;
       }>;
     } | null;
 
@@ -1224,6 +1258,7 @@ Rules:
       pushCat('egyptian_issues', row.egyptian_issues);
       pushCat('card_wrong', row.card_wrong);
       pushCat('build_gloss_errors', row.build_gloss_errors);
+      pushCat('context_lost', row.context_lost);
     }
     return {
       issues,
@@ -1233,6 +1268,7 @@ Rules:
       cardWrong: issues.filter((i) => i.category === 'card_wrong').length,
       buildGlossErrors: issues.filter((i) => i.category === 'build_gloss_errors')
         .length,
+      contextLost: issues.filter((i) => i.category === 'context_lost').length,
       raw: result.text.slice(0, 2000),
     };
   } catch (err) {
@@ -2475,6 +2511,18 @@ async function main() {
       const { events, firstByteMs } = await readSse(turnRes);
       awaitOrder.push('turn');
 
+      const errEv = events.find((e) => e.type === 'error');
+      if (errEv?.message) {
+        failures.push(`${conv.id} ${label}: turn error ${errEv.message}`);
+        out.push(
+          `${label} learner: ${learner}`,
+          `  ERROR ${errEv.message}`,
+          '',
+        );
+        await correctPromise.catch(() => null);
+        continue;
+      }
+
       const done = events.find((e) => e.type === 'done');
       const reply = (done?.reply || '').trim();
       const ttft =
@@ -2533,6 +2581,27 @@ async function main() {
 
       // Hard checks — any of these fail the run
       if (!reply) failures.push(`${conv.id} ${label}: empty reply`);
+      if (
+        /سواق\s*تاكسي|تاكسي.*أنزل|أنزل\s*هنا/u.test(learner) &&
+        !hasTaxiDropOffPhrase(reply)
+      ) {
+        failures.push(
+          `${conv.id} ${label}: taxi drop-off expected «Pode parar aqui, por favor.» / «Pode deixar-me aqui, por favor.»`,
+        );
+      }
+      if (/هل\s*نفس\s*المعنى|نفس\s*المعنى/u.test(learner)) {
+        const firstLine =
+          reply
+            .trim()
+            .split(/\n/)
+            .map((l) => l.trim())
+            .find((l) => l.length > 0) ?? '';
+        if (!/^(أيوه|لأ|مش بالظبط)/u.test(firstLine)) {
+          failures.push(
+            `${conv.id} ${label}: yes/no follow-up must start with أيوه / لأ / مش بالظبط`,
+          );
+        }
+      }
       if (codeLesson && lessonMeta?.status === 'active') {
         lessonEverActive = true;
         if (extractTask(reply)) {
@@ -3144,6 +3213,11 @@ async function main() {
           `${conv.id}: reviewer build_gloss_errors ×${review.buildGlossErrors}`,
         );
       }
+      if (review.contextLost > 0) {
+        failures.push(
+          `${conv.id}: reviewer context_lost ×${review.contextLost}`,
+        );
+      }
       out.push(
         `nour_pt_mistakes: ${review.ptErrorCount} (reviewer · ${parseV2ChatReviewModelSpec().modelId})`,
       );
@@ -3163,7 +3237,7 @@ async function main() {
       }
       out.push('');
       out.push(
-        `reviewer totals: pt_errors=${review.ptErrorCount} · brazilian=${review.issues.filter((i) => i.category === 'brazilian').length} · wrong_explanation=${review.wrongExplanation} · egyptian_issues=${review.issues.filter((i) => i.category === 'egyptian_issues').length} · card_wrong=${review.cardWrong} · build_gloss_errors=${review.buildGlossErrors}`,
+        `reviewer totals: pt_errors=${review.ptErrorCount} · brazilian=${review.issues.filter((i) => i.category === 'brazilian').length} · wrong_explanation=${review.wrongExplanation} · egyptian_issues=${review.issues.filter((i) => i.category === 'egyptian_issues').length} · card_wrong=${review.cardWrong} · build_gloss_errors=${review.buildGlossErrors} · context_lost=${review.contextLost}`,
       );
       out.push('');
     } else {

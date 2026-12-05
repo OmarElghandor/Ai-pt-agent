@@ -65,25 +65,28 @@ export function isNewLessonRequest(text: string): boolean {
 /**
  * Short follow-ups right after an explain turn («اكتبلي مثال», «وضّح»…).
  * Alone they are not explain; with priorExplanation they are.
+ * Mostly-Arabic follow-ups already route via isMostlyArabicScript.
  */
 export function isExplainFollowUp(text: string): boolean {
   const learner = text.trim();
   if (!learner) return false;
   const folded = normalizeAr(learner);
-  return /اكتبلي\s+مثال|مثال\s+تاني|اشرح(?![ء-ي])|وضح(?![ء-ي])|يعني\s+ايه\s+دي/u.test(
+  return /اكتبلي\s+امثل|اكتبلي\s+مثال|امثلة(?![ء-ي])|مثال\s+تاني|اشرح(?![ء-ي])|وضح(?![ء-ي])|يعني\s+ايه\s+دي|نفس\s+المعني|طب\s+ودي/u.test(
     folded,
   );
 }
 
-function isStandaloneExplanation(text: string): boolean {
+/**
+ * Latin-heavy mixed lines that still ask for meaning / why / how-to
+ * (e.g. «"Já almoçaste?" ليه آخرها ste؟»). Bare Arabic is handled separately.
+ */
+function isMixedExplanationAsk(text: string): boolean {
   const learner = text.trim();
   if (!learner) return false;
   if (isPortugueseTeachRequest(learner)) return true;
   if (isNewLessonRequest(learner)) return true;
 
   const folded = normalizeAr(learner);
-  // يعني ايه / ايه معني / معني كلمه / معناه / معناها / الفرق / ليه / ازاي / مش فاهم
-  // Avoid JS \\b with Arabic — use lookahead / space anchors instead.
   if (
     /يعني\s+ايه|ايه\s+معني|معني\s+كلمه|معناها(?![ء-ي])|معناه(?![ء-ي])|معني\s+ايه|الفرق\s+بين|ليه(?![ء-ي])|ليه\s+بنقول|امتى\s*(استخدم|اقول|نستخدم)?|ازاي(?![ء-ي])|مش\s+فاهم[ةه]?(?![ء-ي])|مش\s+عارف[ةه]?\s+اقول|عايز\s+اقول/u.test(
       folded,
@@ -91,7 +94,6 @@ function isStandaloneExplanation(text: string): boolean {
   ) {
     return true;
   }
-  // Situation that needs a phrase: «محتاج اطلب…», «عايز اطلب…», «محتاج اقول…»
   if (
     /(?:محتاج|محتاجة|عايز|عايزة)\s+(اطلب|اقول|اسال|ادفع|احجز|اقولها)/u.test(
       folded,
@@ -99,18 +101,15 @@ function isStandaloneExplanation(text: string): boolean {
   ) {
     return true;
   }
-  // «إمتى tu / você» style (PT pronouns inside Arabic question)
   if (/امتى/.test(folded) && /tu|voc[eê]|senhor/i.test(learner)) {
     return true;
   }
-  // Mixed: Portuguese + Arabic meaning/why cue (e.g. «ايه معنى كلمة mesemo»)
   if (
     LATIN_LETTER_RE.test(learner) &&
     /ليه|يعني|ازاي|فاهم|معني|الفرق/u.test(folded)
   ) {
     return true;
   }
-  // Arabic message containing a quoted Portuguese sentence
   if (
     ARABIC_LETTER_RE.test(learner) &&
     /["“”«»][^"“”«»]*[A-Za-zÀ-ÖØ-öø-ÿ][^"“”«»]*["“”«»]/.test(learner)
@@ -121,16 +120,22 @@ function isStandaloneExplanation(text: string): boolean {
 }
 
 /**
- * Free-talk explanation turns (§0): meaning, rule, why, how-to, teach-me.
- * Not bare mostly-Arabic chat (football, day chat stay on V2_CHAT_MODEL).
- * Follow-ups («اكتبلي مثال») count only when priorExplanation is true.
+ * Free-talk explanation turns (§3.2b / §0): mostly Arabic (primary rule),
+ * plus mixed/PT howto asks, plus sticky short follow-ups.
  */
 export function isExplanationTurn(
   text: string,
   opts?: ExplanationTurnOpts,
 ): boolean {
-  if (isStandaloneExplanation(text)) return true;
-  if (opts?.priorExplanation && isExplainFollowUp(text)) return true;
+  const learner = text.trim();
+  if (!learner) return false;
+
+  const folded = normalizeAr(learner);
+  if (isMostlyArabicScript(learner) || isMostlyArabicScript(folded)) {
+    return true;
+  }
+  if (isMixedExplanationAsk(learner)) return true;
+  if (opts?.priorExplanation && isExplainFollowUp(learner)) return true;
   return false;
 }
 
@@ -151,7 +156,7 @@ export function priorTurnWasExplanation(
 
 /**
  * Detect teaching / lesson-start turns.
- * Free mode should prefer `isExplanationTurn` for the teach SKU.
+ * Free mode uses `isExplanationTurn` for the teach SKU (mostly-Arabic).
  * Custom mode still uses this for broader mostly-Arabic routing when needed.
  */
 export function isTeachTurn(input: TeachTurnInput): boolean {

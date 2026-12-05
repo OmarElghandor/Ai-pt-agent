@@ -91,13 +91,13 @@ export function mapAzureBoundariesToDisplayWords(
     return words.map((text, i) => {
       const b = adjusted[i]!;
       const next = adjusted[i + 1];
-      const durationMs =
+      const wordDurationMs =
         b.durationMs > 0
           ? b.durationMs
           : next
             ? Math.max(0, next.offsetMs - b.offsetMs)
             : Math.max(0, durationMs - b.offsetMs);
-      return { text, offsetMs: b.offsetMs, durationMs };
+      return { text, offsetMs: b.offsetMs, durationMs: wordDurationMs };
     });
   }
 
@@ -119,13 +119,13 @@ export function mapAzureBoundariesToDisplayWords(
       continue;
     }
     const next = adjusted[bi + 1];
-    const durationMs =
+    const wordDurationMs =
       b.durationMs > 0
         ? b.durationMs
         : next
           ? Math.max(0, next.offsetMs - b.offsetMs)
           : Math.max(0, durationMs - b.offsetMs);
-    out.push({ text: word, offsetMs: b.offsetMs, durationMs });
+    out.push({ text: word, offsetMs: b.offsetMs, durationMs: wordDurationMs });
     bi += 1;
   }
   return out;

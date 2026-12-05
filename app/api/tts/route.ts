@@ -2,7 +2,11 @@ import { NextResponse } from 'next/server';
 import { readCachedAudio } from '@/lib/audioCache';
 import { refreshMongoCatalogue } from '@/lib/lessons/catalogue';
 import { findRemoteAudioUrl } from '@/lib/remoteAudio';
-import { speakSegment, TTSNotConfiguredError } from '@/lib/tts';
+import {
+  speakSegment,
+  TTSNotConfiguredError,
+  type TtsResult,
+} from '@/lib/tts';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -60,7 +64,7 @@ export async function POST(req: Request) {
       voiceOpt || speakerOpt || wantTimings
         ? null
         : readCachedAudio(lang, trimmed);
-    const { buffer, contentType, words } = cached
+    const result: TtsResult = cached
       ? cached
       : await speakSegment({
           lang,
@@ -69,6 +73,7 @@ export async function POST(req: Request) {
           ...(speakerOpt ? { speaker: speakerOpt } : {}),
           ...(wantTimings && lang === 'pt' ? { timings: true } : {}),
         });
+    const { buffer, contentType, words } = result;
 
     if (wantTimings) {
       return NextResponse.json(

@@ -28,10 +28,11 @@ import {
   priorTurnWasExplanation,
 } from '../lib/v2/chat/teachRequest';
 import { stripArabicInsidePt } from '../lib/v2/chat/lesson/stripMeta';
+import { extractLastExplained } from '../lib/v2/chat/lastExplained';
 import { shouldFireFreeTextCorrection } from '../lib/v2/convo/correction/shouldFire';
 import { extractUsageTokenCounts } from '../lib/v2/chat/usageTokens';
 
-describe('chat teach routing (§3.2b keywords; no sticky)', () => {
+describe('chat teach routing (§3.2b mostly-Arabic explain)', () => {
   it('treats mostly-Arabic messages as teach (incl. ازاي اقول…)', () => {
     assert.equal(
       isMostlyArabicScript('ازاي اقول اتجه يسارا ثم الي الامام'),
@@ -63,15 +64,17 @@ describe('chat teach routing (§3.2b keywords; no sticky)', () => {
     assert.equal(isPortugueseTeachRequest('Não sei porquê'), false);
   });
 
-  it('isExplanationTurn catches how-to-say situations (F8 T1)', () => {
+  it('isExplanationTurn: mostly-Arabic (incl. bare day chat) → explain', () => {
     assert.equal(
       isExplanationTurn('انا قدام موظف محتاج اطلب اجازة'),
       true,
     );
     assert.equal(isExplanationTurn('إزاي أقول ممكن أدفع بالكارت؟'), true);
     assert.equal(isExplanationTurn('يعني إيه fixe؟'), true);
-    // Casual Arabic chat stays off the explain SKU
-    assert.equal(isExplanationTurn('امبارح اتفرجت على ماتش'), false);
+    // Bare Arabic day chat uses the explain SKU (§3.2b)
+    assert.equal(isExplanationTurn('امبارح اتفرجت على ماتش'), true);
+    // PT-only day chat stays off explain
+    assert.equal(isExplanationTurn('Hoje trabalhei muito.'), false);
   });
 
   it('isExplanationTurn catches ايه معنى / معنى كلمة + Latin (incl. typos)', () => {
@@ -81,9 +84,14 @@ describe('chat teach routing (§3.2b keywords; no sticky)', () => {
     assert.equal(isExplanationTurn('ايه معنى كلمة "fixe"'), true);
   });
 
-  it('explain follow-ups only stick after an explain turn', () => {
-    assert.equal(isExplanationTurn('اكتبلي مثال'), false);
+  it('explain follow-ups: Arabic alone is explain; sticky for short cues', () => {
+    // Mostly Arabic → explain without sticky
+    assert.equal(isExplanationTurn('اكتبلي مثال'), true);
+    assert.equal(isExplanationTurn('اكتبلي امثلة'), true);
     assert.equal(isExplainFollowUp('اكتبلي مثال'), true);
+    assert.equal(isExplainFollowUp('اكتبلي امثلة'), true);
+    assert.equal(isExplainFollowUp('نفس المعنى؟'), true);
+    assert.equal(isExplainFollowUp('طب ودي mesma؟'), true);
     assert.equal(
       isExplanationTurn('اكتبلي مثال', { priorExplanation: true }),
       true,
@@ -98,7 +106,6 @@ describe('chat teach routing (§3.2b keywords; no sticky)', () => {
       isExplanationTurn('يعني إيه دي', { priorExplanation: true }),
       true,
     );
-    assert.equal(isExplanationTurn('اشرح'), false);
   });
 
   it('priorTurnWasExplanation walks sticky follow-up chains', () => {
@@ -120,7 +127,7 @@ describe('chat teach routing (§3.2b keywords; no sticky)', () => {
       priorTurnWasExplanation([
         { role: 'user', text: 'امبارح اتفرجت على ماتش' },
       ]),
-      false,
+      true,
     );
   });
 
@@ -212,17 +219,39 @@ describe('chat teach routing (§3.2b keywords; no sticky)', () => {
     );
   });
 
-  it('teach history window is 8; chat stays at 30', () => {
-    assert.equal(TEACH_HISTORY_LIMIT, 8);
+  it('extractLastExplained captures word and taxi sentence', () => {
+    const mesmo = extractLastExplained(
+      'ايه معنى كلمة mesemo',
+      'قصدك mesmo 👍\n١) نفسي — <pt>Eu mesmo fiz isso.</pt> = أنا نفسي عملت كده',
+    );
+    assert.equal(mesmo?.item, 'mesmo');
+    assert.ok(mesmo?.learner_wanted);
+
+    const taxi = extractLastExplained(
+      'عايز أقول لسواق تاكسي عايز أنزل هنا',
+      [
+        'هنبني الجملة كده:',
+        '<pt>Pode</pt> = ممكن',
+        '<pt>parar aqui</pt> = توقف هنا',
+        '<pt>Pode parar aqui, por favor.</pt>',
+        'عايز تجربها؟',
+      ].join('\n'),
+    );
+    assert.equal(taxi?.item, 'Pode parar aqui, por favor.');
+    assert.match(taxi?.learner_wanted ?? '', /تاكسي|أنزل|انزل/);
+  });
+
+  it('teach history window is 6; chat stays at 30', () => {
+    assert.equal(TEACH_HISTORY_LIMIT, 6);
     assert.equal(CHAT_HISTORY_LIMIT, 30);
     const msgs = Array.from({ length: 40 }, (_, i) => ({
       role: (i % 2 === 0 ? 'user' : 'assistant') as 'user' | 'assistant',
       text: `m${i}`,
       at: new Date(0).toISOString(),
     }));
-    assert.equal(messagesForModel(msgs, TEACH_HISTORY_LIMIT).length, 8);
+    assert.equal(messagesForModel(msgs, TEACH_HISTORY_LIMIT).length, 6);
     assert.equal(messagesForModel(msgs).length, 30);
-    assert.equal(messagesForModel(msgs, TEACH_HISTORY_LIMIT)[0]?.content, 'm32');
+    assert.equal(messagesForModel(msgs, TEACH_HISTORY_LIMIT)[0]?.content, 'm34');
   });
 
   it('loads chat trailer with app-not-learner prefix', () => {

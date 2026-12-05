@@ -26,7 +26,7 @@ function themesPath(): string {
 export function loadImageThemes(filePath?: string): ImageTheme[] {
   if (!filePath && cached) return cached;
   const raw = JSON.parse(
-    readFileSync(filePath ?? themesPath(), 'utf8'),
+    readFileSync(/* turbopackIgnore: true */ filePath ?? themesPath(), 'utf8'),
   ) as ThemesFile;
   const themes = Array.isArray(raw.themes) ? raw.themes : [];
   if (!filePath) cached = themes;

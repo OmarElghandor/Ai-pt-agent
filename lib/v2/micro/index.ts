@@ -19,6 +19,7 @@ export {
   minLevel,
 } from './order';
 export { publishMicroClip, publishMicroSeries } from './publish';
+export { minReadyLines, isClipReadyForListing } from './readyLines';
 export {
   ensureMicroSeries,
   persistGeneratedClip,

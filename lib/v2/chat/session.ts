@@ -3,7 +3,12 @@ import { connectMongo, mongoConfigured } from '@/lib/mongo';
 import { V2ChatSessionModel } from '@/lib/v2/mongo/models';
 import { chatDayKey } from './dailyCap';
 import type { ChatLessonState } from './lesson/types';
-import type { ChatMessage, ChatMode, ChatSession } from './types';
+import type {
+  ChatLastExplained,
+  ChatMessage,
+  ChatMode,
+  ChatSession,
+} from './types';
 
 function nowIso(): string {
   return new Date().toISOString();
@@ -26,9 +31,11 @@ function fromDoc(doc: {
   last_bank_topic_id?: string | null;
   last_bank_block_index?: number | null;
   used_filler_ids?: string[] | null;
+  last_explained?: ChatLastExplained | null;
   createdAt?: Date;
   updatedAt?: Date;
 }): ChatSession {
+  const le = doc.last_explained;
   return {
     id: String(doc._id),
     user_id: doc.user_id,
@@ -47,6 +54,10 @@ function fromDoc(doc: {
     used_filler_ids: Array.isArray(doc.used_filler_ids)
       ? doc.used_filler_ids
       : [],
+    last_explained:
+      le && typeof le.item === 'string' && typeof le.learner_wanted === 'string'
+        ? { item: le.item, learner_wanted: le.learner_wanted }
+        : null,
     created_at: (doc.createdAt ?? new Date()).toISOString(),
     updated_at: (doc.updatedAt ?? new Date()).toISOString(),
   };
@@ -173,9 +184,28 @@ export async function createChatSession(
     lesson,
     last_bank_topic_id: lesson?.bank_topic_id ?? null,
     last_bank_block_index: lesson ? (lesson.block_index ?? 0) : null,
+    last_explained: null,
     created_at: created,
     updated_at: created,
   };
+}
+
+/** Persist / clear free-talk last_explained after an explain turn. */
+export async function setLastExplained(
+  sessionId: string,
+  userId: string,
+  lastExplained: ChatLastExplained | null,
+): Promise<ChatSession | null> {
+  if (!mongoConfigured()) return null;
+  await connectMongo();
+  const updated = await V2ChatSessionModel()
+    .findOneAndUpdate(
+      { _id: sessionId, user_id: userId, status: 'open' },
+      { $set: { last_explained: lastExplained } },
+      { returnDocument: 'after' },
+    )
+    .lean();
+  return updated ? fromDoc(updated as never) : null;
 }
 
 /** Close open session for this mode and create a fresh open one. */

@@ -66,10 +66,15 @@ export type StreamChatTurnInput = {
    */
   preferChatSku?: boolean;
   /**
-   * Free-talk §0: route by isExplanationTurn (not mostly-Arabic).
+   * Free-talk §0 / §3.2b: route by isExplanationTurn (mostly-Arabic + PT howto).
    * Uses explain prompt; never lesson teach style.
    */
   freeTalkExplainRouting?: boolean;
+  /**
+   * Prior explain target kept on the session — appended as one context line
+   * on explain turns so follow-ups stay on-topic.
+   */
+  lastExplained?: { item: string; learner_wanted: string } | null;
   /** Replace the default teach/chat trailer with a lesson instruction. */
   trailerOverride?: string | null;
   onDelta?: (chunk: string) => void;
@@ -263,12 +268,16 @@ export async function streamChatTurn(
   const priorExplanation = priorTurnWasExplanation(
     dropTrailingCurrentUser(input.messages, learnerText),
   );
-  /** Free talk §0: keyword explanations only (not bare Arabic chat). */
+  // Lesson turns (forceTeach + trailer): V2_CHAT_MODEL (235B).
+  // Max only for free-talk explanations (and the live planner, elsewhere).
+  const lessonTurn = Boolean(input.forceTeach && input.trailerOverride?.trim());
+  /** Free talk §3.2b: mostly-Arabic (or PT howto) → explain. forceTeach without lesson trailer = empty-filter re-run. */
   const explanation =
     !forceChat &&
-    !forceTeach &&
     freeRouting &&
-    isExplanationTurn(learnerText, { priorExplanation });
+    ((forceTeach && !lessonTurn) ||
+      (!forceTeach &&
+        isExplanationTurn(learnerText, { priorExplanation })));
   const teach =
     !forceChat &&
     (forceTeach ||
@@ -278,9 +287,6 @@ export async function streamChatTurn(
           learnerText,
           allowSticky: false,
         })));
-  // Lesson turns (forceTeach + trailer): V2_CHAT_MODEL (235B).
-  // Max only for free-talk explanations (and the live planner, elsewhere).
-  const lessonTurn = Boolean(input.forceTeach && input.trailerOverride?.trim());
   const teachCapHit = Boolean(input.preferChatSku && teach && !lessonTurn);
   const useTeachSku = Boolean(teach && !lessonTurn && !teachCapHit);
   const spec = useTeachSku
@@ -314,6 +320,21 @@ export async function streamChatTurn(
   if (input.trailerOverride?.trim()) {
     history.push({ role: 'user', content: input.trailerOverride.trim() });
   } else if (teach && (explanation || freeRouting)) {
+    const last = input.lastExplained;
+    const lastLine =
+      last?.item?.trim() && last?.learner_wanted?.trim()
+        ? `Last explained: ${last.item.trim()}. Learner wanted: ${last.learner_wanted.trim()}. If this message is a follow-up (أمثلة، نفس المعنى؟، طب ودي؟، مثال تاني), answer about that.`
+        : last?.item?.trim()
+          ? `Last explained: ${last.item.trim()}. If this message is a follow-up (أمثلة، نفس المعنى؟، طب ودي؟، مثال تاني), answer about that.`
+          : '';
+    // Taxi drop-off: prefer parar / deixar-me — never «Queria sair aqui».
+    const taxiHint =
+      /تاكسي|سواق/u.test(learnerText) && /انزل|أنزل|نزل/u.test(learnerText)
+        ? 'Taxi drop-off how-to: use «Pode parar aqui, por favor.» or «Pode deixar-me aqui, por favor.» — never «Queria sair aqui». sair = leave a place; parar = stop; deixar-me = drop someone off.'
+        : '';
+    const yesNoHint = /نفس\s*المعنى|نفس\s*المعني/u.test(learnerText)
+      ? 'Yes/no meaning check: first line MUST start with أيوه or لأ or مش بالظبط + a short why, then the better sentence if needed. Do not rebuild the same phrase without answering.'
+      : '';
     history.push({
       role: 'user',
       content: withGenderLast(
@@ -321,6 +342,9 @@ export async function streamChatTurn(
           'Follow these explanation style rules for your reply (app block, not the learner):',
           loadNourExplainPrompt().trim(),
           'Do not write a <task> tag. Do not give a quiz or «جرّب تقول».',
+          ...(lastLine ? [lastLine] : []),
+          ...(taxiHint ? [taxiHint] : []),
+          ...(yesNoHint ? [yesNoHint] : []),
         ].join('\n\n'),
         input.learnerLine,
       ),

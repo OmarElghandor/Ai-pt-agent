@@ -236,18 +236,18 @@ async function speakPortugueseWithBoundaries(
   </speak>`;
 
   try {
-    const result = await new Promise<sdk.SpeechSynthesisResult>(
+    const result = await new Promise<InstanceType<typeof sdk.SpeechSynthesisResult>>(
       (resolve, reject) => {
         synthesizer.speakSsmlAsync(
           ssml,
           (r) => resolve(r),
-          (err) => reject(err instanceof Error ? err : new Error(String(err))),
+          (err) => reject(new Error(String(err))),
         );
       },
     );
 
     if (result.reason !== sdk.ResultReason.SynthesizingAudioCompleted) {
-      const detail = sdk.SpeechSynthesisCancellationDetails.fromResult(result);
+      const detail = sdk.CancellationDetails.fromResult(result);
       throw new Error(
         `Azure SDK TTS cancelled: ${detail.reason} ${detail.errorDetails ?? ''}`.trim(),
       );

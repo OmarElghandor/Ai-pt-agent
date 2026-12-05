@@ -17,4 +17,5 @@ export * from './usageTokens';
 export * from './historyWindow';
 export * from './outputFixes';
 export * from './groupBubbles';
+export * from './lastExplained';
 export * from './lesson';

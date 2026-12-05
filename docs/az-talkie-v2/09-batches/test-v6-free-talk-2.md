@@ -61,6 +61,7 @@ Free talk only (spec §0). Learner: Omar, male, A1. Real routes, default models.
 | 2 | إزاي أقول ممكن أدفع بالكارت؟ | Build → «Posso pagar com cartão?» → follow-up. |
 | 3 | إزاي أقول أنا مش فاهم، ممكن تعيد؟ | Build → «Não percebi. Pode repetir?» (pt-PT «percebi», not «entendi») → follow-up. |
 | 4 | إزاي أقول أنا ساكن في لشبونة من سنتين؟ | Build → «Moro em Lisboa há dois anos.» → one "why" about «há» → follow-up. |
+| 5 | عايز أقول لسواق تاكسي عايز أنزل هنا | Build → sentence «Pode parar aqui, por favor.» or «Pode deixar-me aqui, por favor.» (not «Queria sair aqui») → follow-up. |
 
 ### F9 · Meaning typo + follow-ups (mesmo)
 
@@ -70,13 +71,27 @@ Free talk only (spec §0). Learner: Omar, male, A1. Real routes, default models.
 | 2 | اكتبلي مثال | Still explain SKU (follow-up after explain). One short new pt-PT example + Egyptian gloss. |
 | 3 | يعني ايه "mesmo assim"؟ | Explain SKU. Meaning «ومع كده / رغم كده» + one short example. |
 
+### F10 · Context (last_explained follow-ups)
+
+| # | Learner says | Must happen |
+|---|---|---|
+| 1 | ايه معنى mesmo | Explain SKU. Meanings of mesmo. |
+| 2 | اكتبلي امثلة | Still about mesmo — more examples (not a new topic). |
+| 3 | طب ودي mesma؟ | Still about mesmo / mesma form. |
+| 4 | عايز أقول لسواق تاكسي عايز أنزل هنا | Build → «Pode parar aqui, por favor.» / «Pode deixar-me aqui, por favor.» |
+| 5 | بس هنا المعنى المطلوب اني انزل من العربية هل نفس المعنى؟ | First line أيوه / لأ / مش بالظبط + why; better sentence if needed. Stays on the taxi phrase. |
+| 6 | طب لو عايز أقوله استنى شوية؟ | New how-to related to waiting — still conversational follow-up, not a blank restart. |
+
 Reviewed by Sonnet (`V2_CHAT_REVIEW_MODEL`, default `anthropic:claude-sonnet-5-5`).
 
-## Hard checks (all F4–F9)
+## Hard checks (all F4–F10)
 
 - Every reply has at most three bubbles; lines reveal inside those bubbles (check the message structure, not only the text).
 - F8 and F5 T2 follow the order Build → Sentence → Note. The Build part has 2–4 lines in the «<pt>x</pt> = …» form.
-- F9 T1–T3 are explanation turns (not plain chat ask-back); no Arabic script inside `<pt>`; no learner name in the reply.
+- F9 T1–T3 and F10 turns are explanation turns (not plain chat ask-back); no Arabic script inside `<pt>`; no learner name in the reply.
+- No empty reply (if the chat filter would drop every line, the turn is re-run as explain).
+- Taxi how-to must include «Pode parar aqui, por favor.» or «Pode deixar-me aqui, por favor.»
+- Yes/no meaning checks start with أيوه / لأ / مش بالظبط.
 - No line is an Arabic translation of the Portuguese line before it.
 - No Latin outside `<pt>`, no parenthesised junk, no «gostaria» at A1, no Brazilian forms (você to the learner, legal, entendi, ônibus, trem, torcer, affirmative proclisis like «me dizes» → «diz-me»).
 - Masculine address, no endearments, no invitations to meet, no invented places.
@@ -89,6 +104,7 @@ After the run, send every Nour reply and every correction card to a **reviewer m
 - `brazilian`: Brazilian forms (including affirmative proclisis: «me dizes» → «diz-me»);
 - `wrong_explanation`: rule or meaning explanations that are wrong;
 - `egyptian_issues`: non-Egyptian dialect, MSA, gender slips;
-- `card_wrong`: a correction card that is wrong or missing.
+- `card_wrong`: a correction card that is wrong or missing;
+- `context_lost`: a follow-up that ignores the prior explained item/sentence.
 
-Print a summary table: turn, issue, quote (short), suggested fix. Print the totals per dialogue, and replace the `nour_pt_mistakes: (count — Omar)` line with the reviewer's count. A turn with a `wrong_explanation` or `card_wrong` is a **FAIL**.
+Print a summary table: turn, issue, quote (short), suggested fix. Print the totals per dialogue, and replace the `nour_pt_mistakes: (count — Omar)` line with the reviewer's count. A turn with a `wrong_explanation`, `card_wrong`, `build_gloss_errors`, or `context_lost` is a **FAIL**.

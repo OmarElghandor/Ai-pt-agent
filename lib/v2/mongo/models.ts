@@ -1107,6 +1107,15 @@ const v2ChatSessionSchema = new Schema(
     last_bank_block_index: { type: Number, required: false, default: null },
     /** Block-complete filler ids used this session. */
     used_filler_ids: { type: [String], required: false, default: [] },
+    /** Free-talk: last explained item + learner intent for follow-ups. */
+    last_explained: {
+      type: {
+        item: { type: String, required: true },
+        learner_wanted: { type: String, required: true },
+      },
+      required: false,
+      default: null,
+    },
   },
   { timestamps: true, collection: 'v2_chat_sessions', _id: false },
 );

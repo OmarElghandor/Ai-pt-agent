@@ -24,15 +24,16 @@ Like Praktika, two separate entries:
    - ask in Arabic «إزاي أقول…».
 
    Nour answers directly. When it helps, she explains with the Portuguese, one Egyptian "why", and an example. She doesn't give tasks, quizzes, or «جرّب تقول».
-   - Explanation questions (meaning, rule, why, how to say) use `V2_CHAT_TEACH_MODEL`. The chat filter does not run on them.
-   - Plain chat uses `V2_CHAT_MODEL` with the filter.
+   - Mostly-Arabic learner messages (plus PT howto/why) are explain turns on `V2_CHAT_TEACH_MODEL` (Max, with the daily teach cap). The chat filter does not run on them.
+   - Plain (mostly Latin) chat uses `V2_CHAT_MODEL` with the filter. If the filter would drop every line, the turn is re-run once as explain — never send an empty reply.
+   - Session keeps `last_explained` (item + learner intent). Explain turns get the last 6 messages + one context line; chat stays at 30. (Later, not now: a rolling summary every 20 messages.)
    - The correction card, the hint, and translate-on-tap stay.
    - A teach request in free talk never starts a lesson. Nour just answers it.
 
 ### §0.1 Free talk format (added 2026-12-03)
 
 - **(changed)** At most three bubbles per reply. Lines still reveal one by one (display delay, synced with audio, «بتكتب…»). Chat: all of Nour's Portuguese lines share one bubble (one play button; tap a line for meaning + that line's audio). **"How do I say…"**: Build (header + piece glosses as a plain list in one bubble) → Sentence (full `<pt>` alone, larger, play + translate) → Note (why + follow-up). A1 words only.
-- **Meaning asks** («ايه معنى», «معنى كلمة», «يعني ايه» + a Latin word, quoted or not) and **immediate explain follow-ups** («اكتبلي مثال», «مثال تاني», «اشرح», «وضّح») use the explain SKU (`V2_CHAT_TEACH_MODEL` + `nour.explain.md`). Typos: correct in one line and explain — never only ask back. Code strips Arabic letters inside `<pt>`.
+- **Mostly Arabic** (and PT howto/why) use the explain SKU (`V2_CHAT_TEACH_MODEL` + `nour.explain.md`), including bare Arabic day chat and follow-ups («اكتبلي امثلة», «هل نفس المعنى؟», «طب ودي؟»). Typos: correct in one line and explain — never only ask back. Yes/no meaning checks start with أيوه / لأ / مش بالظبط. Code strips Arabic letters inside `<pt>`.
 - No Arabic translation under Portuguese lines; meaning is on tap. Egyptian lines teach, never translate.
 - Code drops garbage lines (Latin inside Arabic that isn't wrapped in `<pt>`, or unknown tokens in parentheses).
 - Tests: `test-v6-free-talk-2.md` (F4–F9) with an automatic reviewer model (default Sonnet), since Omar can't judge Portuguese yet.
