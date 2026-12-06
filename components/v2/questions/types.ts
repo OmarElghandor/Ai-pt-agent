@@ -7,8 +7,14 @@ export type QuestionAnswerMeta = {
   text?: string;
   self_rated?: boolean;
   skip_srs?: boolean;
-  /** Self-rate label for speaking: hard | near | exact */
+  /** Self-rate label for speaking: hard | near | exact (retired by 22). */
   rating?: 'hard' | 'near' | 'exact';
+  input_mode?: 'spoken' | 'typed';
+  /** Filled after server score (22). */
+  verdict?: 'correct' | 'correct_fixed' | 'wrong' | 'unclear';
+  corrected_tl?: string;
+  feedback_eg?: string;
+  score?: number;
 };
 
 export type QuestionGradeResult = {

@@ -119,9 +119,10 @@ export async function processImageJob(job: JobView): Promise<void> {
     }
     const force = Boolean(input.force);
 
-    // Custom-deck / micro / library paths: no lesson manifest; use stored spec.
+    // Custom-deck / work-deck sentences / micro / library: no lesson manifest; use stored spec.
     if (
       input.source === 'custom_deck' ||
+      input.source === 'work_deck_sentences' ||
       input.source === 'micro' ||
       input.source === 'micro_icon' ||
       input.source === 'library'
@@ -132,7 +133,7 @@ export async function processImageJob(job: JobView): Promise<void> {
       if (!spec) {
         spec = {
           type: 'object',
-          subject: key.replace(/^(word\.|icon\.|library\.)/, ''),
+          subject: key.replace(/^(word\.|icon\.|library\.|sentence\.)/, ''),
           characters: [],
           must_avoid: ['text', 'letters', 'numbers'],
         };
@@ -145,7 +146,12 @@ export async function processImageJob(job: JobView): Promise<void> {
             ? job.lesson_id.slice('library.'.length)
             : undefined;
       const usedBy = [
-        ...(input.deck_id ? [`deck:${input.deck_id}`] : []),
+        ...(input.deck_id && source === 'work_deck_sentences'
+          ? [`official:${input.deck_id}`]
+          : []),
+        ...(input.deck_id && source !== 'work_deck_sentences'
+          ? [`deck:${input.deck_id}`]
+          : []),
         ...(source === 'micro' || source === 'micro_icon'
           ? [`micro:${job.lesson_id?.replace(/^micro\./, '') ?? 'series'}`]
           : []),
@@ -161,7 +167,7 @@ export async function processImageJob(job: JobView): Promise<void> {
             : '1:1';
       const quality =
         input.quality ??
-        (source === 'micro'
+        (source === 'micro' || source === 'work_deck_sentences'
           ? 'medium'
           : qualityForImageType(spec.type));
       const inputOverride =

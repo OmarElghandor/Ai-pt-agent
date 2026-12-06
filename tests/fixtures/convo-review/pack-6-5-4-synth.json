@@ -1,0 +1,501 @@
+{
+  "window_key": "6-5-4",
+  "window_days": [
+    6,
+    5,
+    4
+  ],
+  "version": "1",
+  "status": "ready",
+  "scenes": [
+    {
+      "id": "s1",
+      "title_eg": "☕ الكافيه الصبح",
+      "place_eg": "الكافيه",
+      "time_eg": "الصبح"
+    },
+    {
+      "id": "s2",
+      "title_eg": "🏢 في الشغل",
+      "place_eg": "المكتب",
+      "time_eg": "العصر"
+    },
+    {
+      "id": "s3",
+      "title_eg": "🏠 بالليل",
+      "place_eg": "البيت",
+      "time_eg": "بالليل"
+    }
+  ],
+  "beats": [
+    {
+      "id": "6-5-4.s1.b1",
+      "scene": "s1",
+      "kind": "act",
+      "narration_eg": "الصبح في الكافيه. حيّي مانويل.",
+      "accepted": [
+        {
+          "tl": "Bom dia!"
+        },
+        {
+          "tl": "Olá!"
+        },
+        {
+          "tl": "Olá, bom dia!"
+        }
+      ],
+      "nudge": [
+        {
+          "tl": "Boa noite!",
+          "note_eg": "لسه الصبح ☀️"
+        }
+      ],
+      "hint_eg": "لسه الصبح ☀️",
+      "help_first_words": "Bom dia…",
+      "targets": [
+        {
+          "item_id": "phrase.good_morning",
+          "skill": "speaking"
+        }
+      ],
+      "after_correct_eg": "حلوة البداية"
+    },
+    {
+      "id": "6-5-4.s1.b2",
+      "scene": "s1",
+      "kind": "reply",
+      "speaker": "manuel",
+      "line_tl": "Bom dia! Tudo bem?",
+      "line_ar": "صباح الخير! عامل إيه؟",
+      "accepted": [
+        {
+          "tl": "Tudo bem, obrigado."
+        },
+        {
+          "tl": "Tudo bem, obrigado. E tu?"
+        }
+      ],
+      "accepted_f": [
+        {
+          "tl": "Tudo bem, obrigada."
+        },
+        {
+          "tl": "Tudo bem, obrigada. E tu?"
+        }
+      ],
+      "hint_eg": "بيسألك أخبارك",
+      "help_first_words": "Tudo bem…",
+      "targets": [
+        {
+          "item_id": "phrase.how_are_you",
+          "skill": "listening"
+        },
+        {
+          "item_id": "phrase.fine_thanks",
+          "skill": "speaking"
+        }
+      ],
+      "next_line": "Tudo bem!"
+    },
+    {
+      "id": "6-5-4.s3.b3",
+      "scene": "s3",
+      "kind": "reply",
+      "speaker": "manuel",
+      "line_tl": "Mais alguma coisa?",
+      "accepted": [
+        {
+          "tl": "Olá!"
+        }
+      ],
+      "hint_eg": "أهلاً",
+      "help_first_words": "Olá!…",
+      "targets": [
+        {
+          "item_id": "phrase.anything_else",
+          "skill": "listening"
+        },
+        {
+          "item_id": "phrase.hello",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "6-5-4.s2.b4",
+      "scene": "s2",
+      "kind": "reply",
+      "speaker": "tiago",
+      "line_tl": "Com leite?",
+      "accepted": [
+        {
+          "tl": "Bom dia!"
+        }
+      ],
+      "hint_eg": "صباح الخير",
+      "help_first_words": "Bom dia!…",
+      "targets": [
+        {
+          "item_id": "phrase.with_milk",
+          "skill": "listening"
+        },
+        {
+          "item_id": "phrase.good_morning",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "6-5-4.s1.b5",
+      "scene": "s1",
+      "kind": "reply",
+      "speaker": "dona_graca",
+      "line_tl": "Muito prazer!",
+      "accepted": [
+        {
+          "tl": "Boa tarde!"
+        }
+      ],
+      "hint_eg": "مساء الخير (بعد الضهر)",
+      "help_first_words": "Boa tarde!…",
+      "targets": [
+        {
+          "item_id": "phrase.nice_to_meet",
+          "skill": "listening"
+        },
+        {
+          "item_id": "phrase.good_afternoon",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "6-5-4.s3.b6",
+      "scene": "s3",
+      "kind": "reply",
+      "speaker": "ines",
+      "line_tl": "Mais alguma coisa?",
+      "accepted": [
+        {
+          "tl": "Boa noite!"
+        }
+      ],
+      "hint_eg": "تصبح على خير",
+      "help_first_words": "Boa noite!…",
+      "targets": [
+        {
+          "item_id": "phrase.anything_else",
+          "skill": "listening"
+        },
+        {
+          "item_id": "phrase.good_night",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "6-5-4.s2.b7",
+      "scene": "s2",
+      "kind": "reply",
+      "speaker": "carlos",
+      "line_tl": "Com leite?",
+      "accepted": [
+        {
+          "tl": "Chamo-me Omar."
+        }
+      ],
+      "hint_eg": "اسمي عمر",
+      "help_first_words": "Chamo-me Oma…",
+      "targets": [
+        {
+          "item_id": "phrase.with_milk",
+          "skill": "listening"
+        },
+        {
+          "item_id": "phrase.my_name_is",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "6-5-4.s1.open",
+      "scene": "s1",
+      "kind": "act_open",
+      "narration_eg": "اطلب حاجة من الكافيه.",
+      "slot": "drink",
+      "slot_values": [
+        "café",
+        "chá",
+        "água",
+        "galão"
+      ],
+      "accepted": [
+        {
+          "tl": "Queria um café, por favor.",
+          "slot": "drink",
+          "slot_value": "café"
+        },
+        {
+          "tl": "Queria um chá, por favor.",
+          "slot": "drink",
+          "slot_value": "chá"
+        },
+        {
+          "tl": "Queria uma água, por favor.",
+          "slot": "drink",
+          "slot_value": "água"
+        },
+        {
+          "tl": "Queria um galão, por favor.",
+          "slot": "drink",
+          "slot_value": "galão"
+        }
+      ],
+      "hint_eg": "اطلب مشروب",
+      "help_first_words": "Queria um…",
+      "targets": [
+        {
+          "item_id": "word.coffee",
+          "skill": "speaking"
+        }
+      ],
+      "next_line": "Já!"
+    },
+    {
+      "id": "6-5-4.s3.bye",
+      "scene": "s3",
+      "kind": "act",
+      "narration_eg": "الوقت خلص. سلّم.",
+      "accepted": [
+        {
+          "tl": "Adeus!"
+        },
+        {
+          "tl": "Até amanhã!"
+        },
+        {
+          "tl": "Tchau!"
+        }
+      ],
+      "hint_eg": "قول مع السلامة",
+      "targets": [
+        {
+          "item_id": "phrase.bye",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "6-5-4.cover.phrase_likewise",
+      "scene": "s3",
+      "kind": "act",
+      "narration_eg": "قول الجملة.",
+      "accepted": [
+        {
+          "tl": "Igualmente."
+        }
+      ],
+      "hint_eg": "وأنا كمان",
+      "targets": [
+        {
+          "item_id": "phrase.likewise",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "6-5-4.cover.phrase_order_coffee",
+      "scene": "s3",
+      "kind": "act",
+      "narration_eg": "قول الجملة.",
+      "accepted": [
+        {
+          "tl": "Queria um café, por favor."
+        }
+      ],
+      "hint_eg": "عايز قهوة لو سمحت",
+      "targets": [
+        {
+          "item_id": "phrase.order_coffee",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "6-5-4.cover.phrase_thats_all",
+      "scene": "s3",
+      "kind": "act",
+      "narration_eg": "قول الجملة.",
+      "accepted": [
+        {
+          "tl": "Só isto, obrigado."
+        }
+      ],
+      "hint_eg": "بس كده، شكراً",
+      "targets": [
+        {
+          "item_id": "phrase.thats_all",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "6-5-4.cover.phrase_how_much_is_it",
+      "scene": "s3",
+      "kind": "act",
+      "narration_eg": "قول الجملة.",
+      "accepted": [
+        {
+          "tl": "Quanto é?"
+        }
+      ],
+      "hint_eg": "حسابه كام؟",
+      "targets": [
+        {
+          "item_id": "phrase.how_much_is_it",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "6-5-4.cover.phrase_i_like_coffee",
+      "scene": "s3",
+      "kind": "act",
+      "narration_eg": "قول الجملة.",
+      "accepted": [
+        {
+          "tl": "Gosto de café."
+        }
+      ],
+      "hint_eg": "بحب القهوة (جملة جاهزة، القاعدة يوم 13)",
+      "targets": [
+        {
+          "item_id": "phrase.i_like_coffee",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "6-5-4.cb.phrase_hello",
+      "scene": "s3",
+      "kind": "comeback",
+      "narration_eg": "فرصة تانية.",
+      "accepted": [
+        {
+          "tl": "Olá!"
+        }
+      ],
+      "hint_eg": "أهلاً",
+      "targets": [
+        {
+          "item_id": "phrase.hello",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "6-5-4.cb.phrase_good_morning",
+      "scene": "s3",
+      "kind": "comeback",
+      "narration_eg": "فرصة تانية.",
+      "accepted": [
+        {
+          "tl": "Bom dia!"
+        }
+      ],
+      "hint_eg": "صباح الخير",
+      "targets": [
+        {
+          "item_id": "phrase.good_morning",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "6-5-4.cb.phrase_good_afternoon",
+      "scene": "s3",
+      "kind": "comeback",
+      "narration_eg": "فرصة تانية.",
+      "accepted": [
+        {
+          "tl": "Boa tarde!"
+        }
+      ],
+      "hint_eg": "مساء الخير (بعد الضهر)",
+      "targets": [
+        {
+          "item_id": "phrase.good_afternoon",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "6-5-4.cb.phrase_good_night",
+      "scene": "s3",
+      "kind": "comeback",
+      "narration_eg": "فرصة تانية.",
+      "accepted": [
+        {
+          "tl": "Boa noite!"
+        }
+      ],
+      "hint_eg": "تصبح على خير",
+      "targets": [
+        {
+          "item_id": "phrase.good_night",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "6-5-4.cb.phrase_my_name_is",
+      "scene": "s3",
+      "kind": "comeback",
+      "narration_eg": "فرصة تانية.",
+      "accepted": [
+        {
+          "tl": "Chamo-me Omar."
+        }
+      ],
+      "hint_eg": "اسمي عمر",
+      "targets": [
+        {
+          "item_id": "phrase.my_name_is",
+          "skill": "speaking"
+        }
+      ]
+    }
+  ],
+  "comebacks": {
+    "phrase.hello": "6-5-4.cb.phrase_hello",
+    "phrase.good_morning": "6-5-4.cb.phrase_good_morning",
+    "phrase.good_afternoon": "6-5-4.cb.phrase_good_afternoon",
+    "phrase.good_night": "6-5-4.cb.phrase_good_night",
+    "phrase.my_name_is": "6-5-4.cb.phrase_my_name_is"
+  },
+  "warnings": [
+    "synthesized_from_core_items",
+    "essential «phrase.whats_your_name» has no comeback beat",
+    "essential «phrase.nice_to_meet» has no comeback beat",
+    "essential «phrase.likewise» has no comeback beat",
+    "essential «phrase.how_are_you» has no comeback beat",
+    "essential «phrase.fine_thanks» has no comeback beat",
+    "essential «phrase.see_you_tomorrow» has no comeback beat",
+    "essential «phrase.bye» has no comeback beat",
+    "essential «phrase.how_are_you_formal» has no comeback beat",
+    "essential «phrase.im_fine» has no comeback beat",
+    "essential «verb.voltar» has no comeback beat",
+    "essential «phrase.ill_be_back» has no comeback beat",
+    "essential «phrase.order_coffee» has no comeback beat",
+    "essential «phrase.thats_all» has no comeback beat",
+    "essential «phrase.how_much_is_it» has no comeback beat",
+    "essential «phrase.youre_welcome» has no comeback beat",
+    "essential «phrase.excuse_me_pass» has no comeback beat",
+    "essential «word.entao» has no comeback beat",
+    "essential «phrase.ok_thanks» has no comeback beat",
+    "essential «phrase.where_is_x» has no comeback beat",
+    "essential «phrase.what_is_this» has no comeback beat",
+    "essential «phrase.how_much_does_it_cost» has no comeback beat",
+    "essential «verb.dar» has no comeback beat"
+  ]
+}

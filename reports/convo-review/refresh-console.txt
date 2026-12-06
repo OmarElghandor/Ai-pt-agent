@@ -1,0 +1,7 @@
+[v2-gen:call] convo-review-critic 13918ms in=7797 out=2041 model=anthropic/claude-sonnet-5-5
+4-3-2 ready val true critic 0
+[v2-gen:call] convo-review-critic 18146ms in=8346 out=2668 model=anthropic/claude-sonnet-5-5
+5-4-3 ready val true critic 1
+[v2-gen:call] convo-review-critic 12098ms in=7108 out=1814 model=anthropic/claude-sonnet-5-5
+6-5-4 ready val true critic 0
+Wrote summary.md

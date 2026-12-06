@@ -1,0 +1,37 @@
+# auto 6-5-4
+
+Window: `6-5-4` · 892 ms
+
+## Turns
+
+| scene | beat | kind | speaker | Omar | verdict | score | errors | shown | next | model | ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ☕ فطار في كافيه مانويل | w6.s1.b1 | act_open | Bom dia! | Queria uma torrada, por favor. | correct | 100 | — | ack:تمام ✓ | w6.s1.b2 | none | 2 |
+| ☕ فطار في كافيه مانويل | w6.s1.b2 | reply | Mais alguma coisa? | Queria um café com açúcar, por favor. | correct | 100 | — | ack:صح ✓ | w6.s1.b3 | none | 1 |
+| ☕ فطار في كافيه مانويل | w6.s1.b3 | act | Aqui está o café. | Gosto de café. | correct | 100 | — | ack:كده ✓ | w6.s1.b4 | none | 0 |
+| ☕ فطار في كافيه مانويل | w6.s1.b4 | act | Muito bem! | Quanto é? | correct | 100 | — | ack:تمام ✓ | w6.s2.b5 | none | 0 |
+| 🤝 إينيش وتياجو في الكافيه | w6.s2.b5 | reply | Obrigada! | De nada. | correct | 100 | — | ack:كده ✓ | w6.s2.b6 | none | 0 |
+| 🤝 إينيش وتياجو في الكافيه | w6.s2.b6 | act | Olá! Bom dia! | Com licença. | correct | 100 | — | ack:تمام ✓ | w6.s3.b7 | none | 0 |
+| 🛒 السوبر ماركت، بين الرفوف | w6.s3.b7 | act | Boa tarde! | O que é isto? | correct | 100 | — | ack:كده ✓ | w6.s3.b8 | none | 0 |
+| 🛒 السوبر ماركت، بين الرفوف | w6.s3.b8 | act | É uma banana. | Onde fica o leite? | correct | 100 | — | ack:تمام ✓ | w6.s3.b9 | none | 1 |
+| 🛒 السوبر ماركت، بين الرفوف | w6.s3.b9 | act_open | Está lá atrás. Mais alguma coisa? | Queria laranjas, por favor. | correct | 100 | — | ack:صح ✓ | w6.s3.b10 | none | 0 |
+| 🛒 السوبر ماركت، بين الرفوف | w6.s3.b10 | act | Pronto. | Quanto custa isso? | correct | 100 | — | ack:كده ✓ | w6.s4.b11 | none | 0 |
+| 🧾 عند الكاشير | w6.s4.b11 | reply | Precisa de saco? | Sim, pode dar-me um saco? | correct | 100 | — | ack:تمام ✓ | w6.s4.b12 | none | 0 |
+| 🧾 عند الكاشير | w6.s4.b12 | act | Aqui tem o saco. | Então, quanto é? | correct | 100 | — | ack:تمام ✓ | w6.s4.b13 | none | 0 |
+| 🧾 عند الكاشير | w6.s4.b13 | act | Aqui está a conta. | Pronto, obrigado. | correct | 100 | — | ack:تمام ✓ | END | none | 0 |
+
+## PASS/FAIL
+
+| check | result | reason |
+| --- | --- | --- |
+| correct first answers make no live model call | PASS |  |
+| no question counter / ترجم / اختار in shown lines | PASS |  |
+| character lines use only known words (validator) | PASS |  |
+| narration does not contain its accepted answer | PASS |  |
+| no third attempt on a beat | PASS |  |
+| comebacks at most 3, different moments | PASS | used=0 moments= |
+| unclear / Arabic / nudge are not attempts | PASS |  |
+| answer log one entry per attempt with source convo | PASS | logs=13 attempts=13 |
+| ≥80 correct_form moves on / <80 wrong path | PASS | no correct_form in this run |
+
+**All checks passed**

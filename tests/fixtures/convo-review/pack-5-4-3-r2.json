@@ -1,0 +1,794 @@
+{
+  "window_key": "5-4-3",
+  "window_days": [
+    5,
+    4,
+    3
+  ],
+  "version": "1",
+  "status": "ready",
+  "scenes": [
+    {
+      "id": "s1",
+      "title_eg": "☕ كافيه مانويل، الساعة ٨ الصبح",
+      "place_eg": "الكافيه",
+      "time_eg": "الصبح"
+    },
+    {
+      "id": "s2",
+      "title_eg": "👋 تياجو في الكافيه",
+      "place_eg": "الكافيه",
+      "time_eg": "بعد شوية"
+    },
+    {
+      "id": "s3",
+      "title_eg": "🚶 العصر، الشارع",
+      "place_eg": "الشارع قدام العمارة",
+      "time_eg": "العصر"
+    },
+    {
+      "id": "s4",
+      "title_eg": "🛒 جوه السوبر ماركت",
+      "place_eg": "السوبر ماركت",
+      "time_eg": "العصر"
+    }
+  ],
+  "beats": [
+    {
+      "id": "w5.s1.b1",
+      "scene": "s1",
+      "kind": "act_open",
+      "speaker": "manuel",
+      "narration_eg": "الساعة ٨ الصبح، داخل كافيه مانويل. هو واقف ورا الكاونتر مستنيك تطلب مشروب.",
+      "line_tl": "Bom dia!",
+      "accepted": [
+        {
+          "tl": "Queria um café, por favor.",
+          "slot": "drink",
+          "slot_value": "café"
+        },
+        {
+          "tl": "Queria um galão, por favor.",
+          "slot": "drink",
+          "slot_value": "galão"
+        },
+        {
+          "tl": "Queria um chá, por favor.",
+          "slot": "drink",
+          "slot_value": "chá"
+        },
+        {
+          "tl": "Queria uma água, por favor.",
+          "slot": "drink",
+          "slot_value": "água"
+        },
+        {
+          "tl": "Bom dia! Queria um café, por favor.",
+          "slot": "drink",
+          "slot_value": "café"
+        }
+      ],
+      "hint_eg": "اطلب بأدب المشروب اللي نفسك فيه",
+      "help_first_words": "Queria um…",
+      "targets": [
+        {
+          "item_id": "phrase.order_coffee",
+          "skill": "speaking"
+        },
+        {
+          "pattern_id": "pattern.queria_um_uma",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "word.coffee",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "word.galao",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "word.tea",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "word.water",
+          "skill": "speaking"
+        }
+      ],
+      "slot": "drink",
+      "slot_values": [
+        "café",
+        "galão",
+        "chá",
+        "água"
+      ]
+    },
+    {
+      "id": "w5.s1.b2",
+      "scene": "s1",
+      "kind": "reply",
+      "speaker": "manuel",
+      "line_tl": "Com leite?",
+      "accepted": [
+        {
+          "tl": "Com leite, por favor."
+        },
+        {
+          "tl": "Sim, com leite."
+        },
+        {
+          "tl": "Sim, por favor."
+        },
+        {
+          "tl": "Não, obrigado."
+        }
+      ],
+      "accepted_f": [
+        {
+          "tl": "Com leite, por favor."
+        },
+        {
+          "tl": "Sim, com leite."
+        },
+        {
+          "tl": "Sim, por favor."
+        },
+        {
+          "tl": "Não, obrigada."
+        }
+      ],
+      "hint_eg": "بيسألك عن حاجة تتحط في المشروب",
+      "help_first_words": "Com leite…",
+      "targets": [
+        {
+          "item_id": "phrase.with_milk",
+          "skill": "listening"
+        },
+        {
+          "item_id": "word.milk",
+          "skill": "speaking"
+        }
+      ],
+      "requires": {
+        "slot_in": [
+          "café",
+          "chá"
+        ],
+        "slot": "drink"
+      }
+    },
+    {
+      "id": "w5.s1.b3",
+      "scene": "s1",
+      "kind": "act_open",
+      "speaker": "manuel",
+      "narration_eg": "مانويل حط المشروب قدامك. في الفاترينة توست وكيكة وباستيل دي ناتا، اطلب حاجة تاكلها.",
+      "line_tl": "Aqui está.",
+      "accepted": [
+        {
+          "tl": "Queria uma torrada, por favor.",
+          "slot": "food",
+          "slot_value": "torrada"
+        },
+        {
+          "tl": "Uma torrada, se faz favor.",
+          "slot": "food",
+          "slot_value": "torrada"
+        },
+        {
+          "tl": "Queria um bolo, por favor.",
+          "slot": "food",
+          "slot_value": "bolo"
+        },
+        {
+          "tl": "Queria um pastel de nata, por favor.",
+          "slot": "food",
+          "slot_value": "pastel de nata"
+        },
+        {
+          "tl": "Um pastel de nata, por favor.",
+          "slot": "food",
+          "slot_value": "pastel de nata"
+        }
+      ],
+      "hint_eg": "عايز تاكل حاجة مع المشروب",
+      "help_first_words": "Queria um…",
+      "targets": [
+        {
+          "item_id": "word.toast",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "word.cake",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "word.pastel_de_nata",
+          "skill": "speaking"
+        }
+      ],
+      "slot": "food",
+      "slot_values": [
+        "torrada",
+        "bolo",
+        "pastel de nata"
+      ]
+    },
+    {
+      "id": "w5.s1.b4",
+      "scene": "s1",
+      "kind": "reply",
+      "speaker": "manuel",
+      "line_tl": "Mais alguma coisa?",
+      "accepted": [
+        {
+          "tl": "Só isto, obrigado."
+        },
+        {
+          "tl": "Não, só isto, obrigado."
+        }
+      ],
+      "accepted_f": [
+        {
+          "tl": "Só isto, obrigada."
+        },
+        {
+          "tl": "Não, só isto, obrigada."
+        }
+      ],
+      "hint_eg": "مش عايز حاجة زيادة",
+      "help_first_words": "Só isto…",
+      "targets": [
+        {
+          "item_id": "phrase.anything_else",
+          "skill": "listening"
+        },
+        {
+          "item_id": "phrase.thats_all",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w5.s1.b5",
+      "scene": "s1",
+      "kind": "act",
+      "speaker": "manuel",
+      "narration_eg": "خلصت أكلك. مانويل بيحسب الفاتورة وإنت عايز تعرف هتدفع كام.",
+      "line_tl": "Pronto.",
+      "accepted": [
+        {
+          "tl": "Então, quanto é?"
+        },
+        {
+          "tl": "Quanto é?"
+        }
+      ],
+      "hint_eg": "عايز تعرف المبلغ المطلوب",
+      "help_first_words": "Então…",
+      "next_line": "Aqui está a conta.",
+      "targets": [
+        {
+          "item_id": "phrase.how_much_is_it",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "phrase.then_how_much",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "word.entao",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w5.s2.b6",
+      "scene": "s2",
+      "kind": "act",
+      "narration_eg": "الكافيه زحمة. تياجو قاعد في الآخر وبيلوّحلك، وإنت لازم تعدّي بين الناس.",
+      "accepted": [
+        {
+          "tl": "Com licença."
+        },
+        {
+          "tl": "Com licença!"
+        }
+      ],
+      "hint_eg": "الناس واقفة في الممر قدامك",
+      "help_first_words": "Com…",
+      "targets": [
+        {
+          "item_id": "phrase.excuse_me_pass",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w5.s2.b7",
+      "scene": "s2",
+      "kind": "reply",
+      "speaker": "tiago",
+      "narration_eg": "السكر قدامك على الترابيزة وتياجو مش شايفه.",
+      "line_tl": "Olá! Onde fica o açúcar?",
+      "accepted": [
+        {
+          "tl": "Está ali."
+        },
+        {
+          "tl": "O açúcar está ali."
+        }
+      ],
+      "hint_eg": "السكر قريب منك، قوله فين",
+      "help_first_words": "Está…",
+      "targets": [
+        {
+          "item_id": "phrase.where_is_x",
+          "skill": "listening"
+        },
+        {
+          "item_id": "phrase.its_over_there",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "word.sugar",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w5.s2.b8",
+      "scene": "s2",
+      "kind": "reply",
+      "speaker": "tiago",
+      "narration_eg": "اللبن في التلاجة اللي في آخر الكافيه.",
+      "line_tl": "E o leite? Onde fica o leite?",
+      "accepted": [
+        {
+          "tl": "Está lá atrás."
+        },
+        {
+          "tl": "O leite está lá atrás."
+        }
+      ],
+      "hint_eg": "اللبن بعيد في الآخر خالص",
+      "help_first_words": "Está lá…",
+      "targets": [
+        {
+          "item_id": "phrase.where_is_x",
+          "skill": "listening"
+        },
+        {
+          "item_id": "phrase.at_the_back",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "word.milk",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w5.s2.b9",
+      "scene": "s2",
+      "kind": "reply",
+      "speaker": "tiago",
+      "line_tl": "Obrigado!",
+      "accepted": [
+        {
+          "tl": "De nada."
+        },
+        {
+          "tl": "De nada, Tiago."
+        }
+      ],
+      "hint_eg": "بيشكرك على المساعدة",
+      "help_first_words": "De…",
+      "targets": [
+        {
+          "item_id": "phrase.youre_welcome",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w5.s3.b10",
+      "scene": "s3",
+      "kind": "act",
+      "speaker": "dona_graca",
+      "narration_eg": "العصر قدام العمارة. دونا جراسا واقفة وإنت عايز تعرف السوبر ماركت فين. اسألها بأدب.",
+      "line_tl": "Boa tarde!",
+      "accepted": [
+        {
+          "tl": "Com licença, onde fica o supermercado?"
+        },
+        {
+          "tl": "Onde fica o supermercado?"
+        },
+        {
+          "tl": "Boa tarde! Onde fica o supermercado?"
+        }
+      ],
+      "hint_eg": "عايز تعرف مكان محل التسوق",
+      "help_first_words": "Onde fica…",
+      "targets": [
+        {
+          "item_id": "phrase.where_is_x",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "word.supermarket",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "phrase.excuse_me_pass",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w5.s3.b11",
+      "scene": "s3",
+      "kind": "reply",
+      "speaker": "dona_graca",
+      "line_tl": "O supermercado? Está ali.",
+      "accepted": [
+        {
+          "tl": "Pronto, obrigado."
+        },
+        {
+          "tl": "Obrigado, Dona Graça."
+        },
+        {
+          "tl": "Obrigado."
+        }
+      ],
+      "accepted_f": [
+        {
+          "tl": "Pronto, obrigada."
+        },
+        {
+          "tl": "Obrigada, Dona Graça."
+        },
+        {
+          "tl": "Obrigada."
+        }
+      ],
+      "hint_eg": "دلتك على الطريق وإنت عايز تشكرها",
+      "help_first_words": "Pronto…",
+      "next_line": "De nada.",
+      "targets": [
+        {
+          "item_id": "phrase.its_over_there",
+          "skill": "listening"
+        },
+        {
+          "item_id": "phrase.ok_thanks",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w5.s4.b12",
+      "scene": "s4",
+      "kind": "act",
+      "speaker": "funcionario_supermercado",
+      "narration_eg": "دخلت السوبر ماركت وعايز العيش ومش لاقيه. اسأل الموظف اللي عند الرفوف.",
+      "line_tl": "Boa tarde!",
+      "accepted": [
+        {
+          "tl": "Onde fica o pão?"
+        },
+        {
+          "tl": "Com licença, onde fica o pão?"
+        },
+        {
+          "tl": "Boa tarde! Onde fica o pão?"
+        }
+      ],
+      "hint_eg": "مش لاقي العيش على الرفوف",
+      "help_first_words": "Onde fica…",
+      "targets": [
+        {
+          "item_id": "phrase.where_is_x",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "word.bread",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w5.s4.b13",
+      "scene": "s4",
+      "kind": "reply",
+      "speaker": "funcionario_supermercado",
+      "line_tl": "O pão? Está lá atrás.",
+      "accepted": [
+        {
+          "tl": "Pronto, obrigado."
+        },
+        {
+          "tl": "Obrigado."
+        }
+      ],
+      "accepted_f": [
+        {
+          "tl": "Pronto, obrigada."
+        },
+        {
+          "tl": "Obrigada."
+        }
+      ],
+      "hint_eg": "عرفك مكان العيش وإنت عايز تشكره",
+      "help_first_words": "Pronto…",
+      "targets": [
+        {
+          "item_id": "phrase.at_the_back",
+          "skill": "listening"
+        },
+        {
+          "item_id": "phrase.ok_thanks",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w5.s4.b14",
+      "scene": "s4",
+      "kind": "act",
+      "speaker": "funcionario_supermercado",
+      "narration_eg": "في إيدك فاكهة مش عارف اسمها. اسأل الموظف عنها.",
+      "line_tl": "De nada.",
+      "accepted": [
+        {
+          "tl": "O que é isto?"
+        },
+        {
+          "tl": "Com licença, o que é isto?"
+        }
+      ],
+      "hint_eg": "مش عارف اسم الحاجة اللي في إيدك",
+      "help_first_words": "O que…",
+      "targets": [
+        {
+          "item_id": "phrase.what_is_this",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w5.s4.b15",
+      "scene": "s4",
+      "kind": "act_open",
+      "speaker": "funcionario_supermercado",
+      "narration_eg": "عرفت اسم الفاكهة. اطلب من الموظف حاجة من اللي شفتهم: تفاح أو بيض أو جبنة أو رز.",
+      "line_tl": "É uma maçã.",
+      "accepted": [
+        {
+          "tl": "Queria uma maçã, por favor.",
+          "slot": "item",
+          "slot_value": "maçã"
+        },
+        {
+          "tl": "Queria um ovo, por favor.",
+          "slot": "item",
+          "slot_value": "ovo"
+        },
+        {
+          "tl": "Queria queijo, por favor.",
+          "slot": "item",
+          "slot_value": "queijo"
+        },
+        {
+          "tl": "Queria arroz, por favor.",
+          "slot": "item",
+          "slot_value": "arroz"
+        },
+        {
+          "tl": "Uma maçã, se faz favor.",
+          "slot": "item",
+          "slot_value": "maçã"
+        }
+      ],
+      "hint_eg": "اطلب بأدب حاجة تشتريها",
+      "help_first_words": "Queria…",
+      "targets": [
+        {
+          "item_id": "word.apple",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "word.egg",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "word.cheese",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "word.rice",
+          "skill": "speaking"
+        },
+        {
+          "pattern_id": "pattern.article_gender",
+          "skill": "speaking"
+        }
+      ],
+      "slot": "item",
+      "slot_values": [
+        "maçã",
+        "ovo",
+        "queijo",
+        "arroz"
+      ]
+    },
+    {
+      "id": "w5.s4.b16",
+      "scene": "s4",
+      "kind": "act",
+      "speaker": "caixa",
+      "narration_eg": "وصلت الكاشير وإيدك مليانة حاجات. محتاج حاجة تحطهم فيها.",
+      "line_tl": "Boa tarde!",
+      "accepted": [
+        {
+          "tl": "Um saco, por favor."
+        },
+        {
+          "tl": "Queria um saco, por favor."
+        },
+        {
+          "tl": "Um saco, se faz favor."
+        }
+      ],
+      "hint_eg": "عايز تشيل المشتريات بسهولة",
+      "help_first_words": "Um…",
+      "targets": [
+        {
+          "item_id": "word.bag",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w5.cb.order",
+      "scene": "s1",
+      "kind": "comeback",
+      "speaker": "manuel",
+      "narration_eg": "تاني يوم الصبح عند مانويل وعايز مشروب سخن.",
+      "line_tl": "Bom dia!",
+      "accepted": [
+        {
+          "tl": "Queria um chá, por favor."
+        },
+        {
+          "tl": "Queria um galão, por favor."
+        },
+        {
+          "tl": "Queria um café, por favor."
+        }
+      ],
+      "hint_eg": "اطلب بأدب",
+      "targets": [
+        {
+          "item_id": "phrase.order_coffee",
+          "skill": "speaking"
+        },
+        {
+          "pattern_id": "pattern.queria_um_uma",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "word.tea",
+          "skill": "speaking"
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "w5.cb.quanto",
+      "scene": "s1",
+      "kind": "comeback",
+      "speaker": "manuel",
+      "narration_eg": "خلصت فطارك في الكافيه وعايز تدفع.",
+      "line_tl": "Pronto.",
+      "accepted": [
+        {
+          "tl": "Então, quanto é?"
+        },
+        {
+          "tl": "Quanto é?"
+        }
+      ],
+      "hint_eg": "عايز تعرف هتدفع كام",
+      "targets": [
+        {
+          "item_id": "phrase.how_much_is_it",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "phrase.then_how_much",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "word.entao",
+          "skill": "speaking"
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "w5.cb.excuse",
+      "scene": "s3",
+      "kind": "comeback",
+      "speaker": "dona_graca",
+      "narration_eg": "على السلم دونا جراسا واقفة قدامك وإنت لازم تعدّي.",
+      "line_tl": "Boa tarde!",
+      "accepted": [
+        {
+          "tl": "Com licença."
+        },
+        {
+          "tl": "Boa tarde! Com licença."
+        }
+      ],
+      "hint_eg": "عايزها تفسحلك الطريق",
+      "targets": [
+        {
+          "item_id": "phrase.excuse_me_pass",
+          "skill": "speaking"
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "w5.cb.where",
+      "scene": "s4",
+      "kind": "comeback",
+      "speaker": "funcionario_supermercado",
+      "narration_eg": "رجعت السوبر ماركت وعايز اللبن ومش لاقيه. اسأل الموظف.",
+      "line_tl": "Boa tarde!",
+      "accepted": [
+        {
+          "tl": "Onde fica o leite?"
+        },
+        {
+          "tl": "Com licença, onde fica o leite?"
+        }
+      ],
+      "hint_eg": "عايز تعرف مكان حاجة بتشربها",
+      "next_line": "Está lá atrás.",
+      "targets": [
+        {
+          "item_id": "phrase.where_is_x",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "word.milk",
+          "skill": "speaking"
+        }
+      ],
+      "optional": true
+    }
+  ],
+  "comebacks": {
+    "phrase.order_coffee": "w5.cb.order",
+    "pattern.queria_um_uma": "w5.cb.order",
+    "word.tea": "w5.cb.order",
+    "phrase.how_much_is_it": "w5.cb.quanto",
+    "phrase.then_how_much": "w5.cb.quanto",
+    "word.entao": "w5.cb.quanto",
+    "phrase.excuse_me_pass": "w5.cb.excuse",
+    "phrase.where_is_x": "w5.cb.where",
+    "word.milk": "w5.cb.where"
+  },
+  "warnings": [
+    "repair_applied",
+    "essential «phrase.thats_all» has no comeback beat",
+    "essential «phrase.youre_welcome» has no comeback beat",
+    "essential «phrase.ok_thanks» has no comeback beat",
+    "essential «phrase.what_is_this» has no comeback beat"
+  ]
+}

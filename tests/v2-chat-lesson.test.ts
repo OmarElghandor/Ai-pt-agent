@@ -212,7 +212,7 @@ describe('v2 chat lesson · advance', () => {
     assert.equal(currentTask(adv.lesson)?.eg, samplePlan.tasks[2].eg);
   });
 
-  it('correct_form does not advance; sets repeat', () => {
+  it('correct_form does not advance; sets repeat (legacy)', () => {
     const lesson = newLessonState(samplePlan);
     const adv = advanceLesson(
       lesson,
@@ -228,6 +228,26 @@ describe('v2 chat lesson · advance', () => {
     assert.ok(adv.lesson.repeat);
     assert.equal(adv.lesson.repeat?.target_tl, 'O café está à direita.');
     assert.equal(adv.needsNextBlock, false);
+  });
+
+  it('correct_fixed advances with optional fix card (no repeat gate)', () => {
+    const lesson = newLessonState(samplePlan);
+    const adv = advanceLesson(
+      lesson,
+      {
+        verdict: 'correct_fixed',
+        source: 'code',
+        corrected_tl: 'O café está à direita.',
+        feedback_eg: 'ضبط النبرة',
+        score: 90,
+      },
+      'O cafe esta a direita',
+    );
+    assert.equal(adv.lesson.task_index, 1);
+    assert.equal(adv.showFixCard, true);
+    assert.equal(adv.showRepeatCard, false);
+    assert.equal(adv.lesson.repeat, null);
+    assert.equal(adv.fixCard?.corrected_tl, 'O café está à direita.');
   });
 
   it('repeat pass advances', () => {
@@ -463,12 +483,16 @@ describe('v2 chat lesson · trailer', () => {
         includeRecap: false,
         completedPlan: null,
         showRepeatCard: true,
+        showFixCard: false,
+        fixCard: null,
         repeatMeaningMiss: false,
         offerLeaveChips: false,
         justPaused: false,
         continueAfterChat: false,
         resumed: false,
         missType: null,
+        repeatWordDiffs: null,
+        offTaskReason: null,
       },
     });
     assert.match(trailer, /قولها تاني/);
@@ -493,6 +517,8 @@ describe('v2 chat lesson · trailer', () => {
         includeRecap: false,
         completedPlan: null,
         showRepeatCard: false,
+        showFixCard: false,
+        fixCard: null,
         repeatMeaningMiss: false,
         offerLeaveChips: true,
         justPaused: false,
@@ -527,6 +553,8 @@ describe('v2 chat lesson · trailer', () => {
         includeRecap: false,
         completedPlan: null,
         showRepeatCard: false,
+        showFixCard: false,
+        fixCard: null,
         repeatMeaningMiss: false,
         offerLeaveChips: false,
         justPaused: false,
@@ -560,6 +588,8 @@ describe('v2 chat lesson · trailer', () => {
         includeRecap: false,
         completedPlan: null,
         showRepeatCard: false,
+        showFixCard: false,
+        fixCard: null,
         repeatMeaningMiss: false,
         offerLeaveChips: false,
         justPaused: false,
@@ -646,6 +676,60 @@ describe('v2 chat lesson · judge code overrides', () => {
     assert.equal(r.verdict, 'off_task');
     assert.equal(r.off_task_reason, 'arabic_answer');
     assert.equal(r.source, 'code');
+  });
+});
+
+describe('v2 chat lesson · cafe scorer (SP4)', () => {
+  it('«Uma café, por favor.» → correct_fixed and advances', async () => {
+    const plan = planFromBank('cafe', 0);
+    assert.ok(plan);
+    const lesson = newLessonState(plan!);
+    const task = lesson.plan.tasks[0]!;
+    const r = await judgeLessonAnswer({
+      lesson,
+      task,
+      learnerText: 'Queria uma café, por favor.',
+      learnerGender: 'male',
+      scoreOpts: {
+        llm: async () => ({
+          errors: [{ type: 'agreement', words: ['uma', 'um'] }],
+          corrected_tl: 'Um café, por favor.',
+          feedback_eg: 'um مش uma عشان café مذكر',
+        }),
+      },
+    });
+    assert.equal(r.verdict, 'correct_fixed');
+    assert.equal(r.corrected_tl, 'Um café, por favor.');
+    assert.ok((r.score ?? 0) >= 80);
+    const adv = advanceLesson(lesson, r, 'Queria uma café, por favor.');
+    assert.equal(adv.lesson.task_index, 1);
+    assert.equal(adv.showFixCard, true);
+    assert.equal(adv.lesson.repeat, null);
+  });
+
+  it('«Um chá, por favor.» for café task → wrong_meaning (no advance)', async () => {
+    const plan = planFromBank('cafe', 0);
+    assert.ok(plan);
+    const lesson = newLessonState(plan!);
+    const task = lesson.plan.tasks[0]!;
+    const r = await judgeLessonAnswer({
+      lesson,
+      task,
+      learnerText: 'Um chá, por favor.',
+      learnerGender: 'male',
+      scoreOpts: {
+        llm: async () => ({
+          errors: [{ type: 'wrong_item', words: ['chá', 'café'] }],
+          corrected_tl: 'Um café, por favor.',
+          feedback_eg: 'المطلوب قهوة مش شاي',
+        }),
+      },
+    });
+    assert.equal(r.verdict, 'wrong_meaning');
+    if (r.score != null) assert.ok(r.score < 80);
+    const adv = advanceLesson(lesson, r, 'Um chá, por favor.');
+    assert.equal(adv.lesson.task_index, 0);
+    assert.equal(adv.showFixCard, false);
   });
 });
 

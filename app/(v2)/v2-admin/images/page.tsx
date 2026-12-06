@@ -22,6 +22,14 @@ export default function V2AdminImagesPage() {
           </Link>
         </li>
         <li>
+          <Link
+            href="/v2-admin/flashcards/work-images"
+            className="text-v2-action"
+          >
+            صور كروت الشغل
+          </Link>
+        </li>
+        <li>
           <Link href="/v2-admin/characters" className="text-v2-action">
             الشخصيات
           </Link>

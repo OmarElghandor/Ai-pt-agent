@@ -483,6 +483,20 @@ function rowFromItem(
 }
 
 export type CardFacePayload = {
+  /** Work-deck sentence card overlay (20 §2.2b). */
+  sentence?: {
+    index: number;
+    tl: string;
+    ar: string;
+    highlight: string;
+    blank: boolean;
+    image_key: string;
+    verb_line?: string | null;
+    conj_table?: {
+      presente: { eu?: string; nós?: string; ele?: string };
+      perfeito: { eu?: string; nós?: string; ele?: string };
+    } | null;
+  };
   item_id: string;
   kind: 'word' | 'phrase' | 'verb';
   tl: string;

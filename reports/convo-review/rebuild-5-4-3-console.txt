@@ -1,0 +1,29 @@
+Building 5-4-3 with kimi:moonshotai/Kimi-K3
+[convo-review:input] window=[5,4,3] primary=48 recycle=23
+[convo-review:input] primary_ids=word.coffee,word.galao,word.water,word.milk,word.tea,word.pastel_de_nata,phrase.order_coffee,phrase.with_milk,phrase.anything_else,phrase.thats_all,pattern.queria_um_uma,rw.day3.queria_um_galao_por_favor,rw.day3.tem_leite_sem_lactose,rw.day3.uma_agua_se_faz_favor,rw.day3.uma_bica_e_um_pastel_de_nata,rw.day3.a_conta_se_faz_favor,word.toast,word.sugar,word.juice,word.cake,word.glass,phrase.how_much_is_it,phrase.i_like_coffee,phrase.youre_welcome,phrase.excuse_me_pass,word.entao,phrase.then_how_much,phrase.ok_thanks,rw.day4.uma_torrada_se_faz_favor,rw.day4.com_acucar_ou_sem_acucar,rw.day4.um_copo_de_sumo_de_laranja,rw.day4.pago_com_cartao,word.supermarket,word.bread,word.cheese,word.apple,word.egg,word.rice,word.bag,phrase.where_is_x,phrase.what_is_this,pattern.article_gender,phrase.its_over_there,phrase.at_the_back,rw.day5.onde_fica_o_pao,rw.day5.queria_meio_quilo_de_queijo,rw.day5.uma_duzia_de_ovos_por_favor,rw.day5.nao_preciso_de_saco
+[convo-review:input] recycle_ids=phrase.hello,phrase.good_morning,phrase.good_afternoon,phrase.good_night,phrase.my_name_is,phrase.whats_your_name,phrase.nice_to_meet,phrase.likewise,pattern.chamo_me,rw.day1.bom_dia_a_todos,rw.day1.sou_novo_aqui,rw.day1.e_o_meu_primeiro_dia,phrase.how_are_you,phrase.fine_thanks,phrase.see_you_tomorrow,phrase.bye,phrase.how_are_you_formal,phrase.im_fine,verb.voltar,phrase.ill_be_back,rw.day2.e_tu,rw.day2.e_o_senhor,rw.day2.ate_ja
+[v2-gen:call] convo-review-pack 23010ms in=17025 out=4509 model=moonshotai/Kimi-K3
+[v2-gen:call] convo-review-critic 3081ms in=5836 out=565 model=moonshotai/Kimi-K3
+[v2-gen:call] convo-review-repair 18890ms in=22443 out=4511 model=moonshotai/Kimi-K3
+[v2-gen:call] convo-review-critic 2407ms in=5836 out=499 model=moonshotai/Kimi-K3
+[convo-review:build] pack=5-4-3 status=flagged calls=4 in=51140 out=10084 json_chars=0 cache_read=0 cache_write=0 cost_usd=0.2894 ms=47453
+[convo-review:build]   call=convo-review-pack model=moonshotai/Kimi-K3 thinking=default in=17025 out=4509 json_chars=— cache_read=0 cache_write=0 cost_usd=0.1128 ms=23010
+[convo-review:build]   call=convo-review-critic model=moonshotai/Kimi-K3 thinking=default in=5836 out=565 json_chars=— cache_read=0 cache_write=0 cost_usd=0.0247 ms=3082
+[convo-review:build]   call=convo-review-repair model=moonshotai/Kimi-K3 thinking=default in=22443 out=4511 json_chars=— cache_read=0 cache_write=0 cost_usd=0.1282 ms=18890
+[convo-review:build]   call=convo-review-critic model=moonshotai/Kimi-K3 thinking=default in=5836 out=499 json_chars=— cache_read=0 cache_write=0 cost_usd=0.0237 ms=2407
+status flagged beats 25
+validate false [
+  'beat_count:expected 10–17 core learner turns, got 2',
+  'accepted_count:w5.s1.b2',
+  'act_needs_narration:w5.s1.b2',
+  'missing_hint:w5.s1.b2',
+  'accepted_count:w5.s1.b4',
+  'act_needs_narration:w5.s1.b4',
+  'missing_hint:w5.s1.b4',
+  'unknown_word:w5.s1.b7',
+  'unknown_word:w5.s1.b7',
+  'unknown_word:w5.s2.b9'
+]
+[v2-gen:call] convo-review-critic 2863ms in=5836 out=571 model=moonshotai/Kimi-K3
+critic issues 2
+Wrote pack-5-4-3.md + build-5-4-3.md

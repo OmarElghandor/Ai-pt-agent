@@ -152,7 +152,7 @@ export async function rebuildQuestionStats(questionId: string): Promise<{
 
   const answers = await V2AnswersModel()
     .find({ question_id: questionId })
-    .select('question_id first_try verdict time_ms answer')
+    .select('question_id first_try verdict time_ms answer score score_errors')
     .lean();
 
   const stats = computeQuestionStats(
@@ -162,6 +162,12 @@ export async function rebuildQuestionStats(questionId: string): Promise<{
       first_try: Boolean(a.first_try),
       verdict: String(a.verdict),
       time_ms: typeof a.time_ms === 'number' ? a.time_ms : 0,
+      score: typeof (a as { score?: number }).score === 'number'
+        ? (a as { score: number }).score
+        : null,
+      score_errors: Array.isArray((a as { score_errors?: unknown }).score_errors)
+        ? ((a as { score_errors: Array<{ type?: string }> }).score_errors)
+        : null,
       answer_key: answerKeyFromPayload(a.answer),
     })),
   );
@@ -176,7 +182,9 @@ export async function rebuildQuestionStats(questionId: string): Promise<{
         first_try_total: stats.first_try_total,
         first_try_correct: stats.first_try_correct,
         avg_time_ms: stats.avg_time_ms,
+        avg_score: stats.avg_score,
         wrong_answers: stats.wrong_answers,
+        error_types: stats.error_types,
         rebuilt_at: now,
         ...(stats.should_auto_flag ? { auto_flagged_at: now } : {}),
       },

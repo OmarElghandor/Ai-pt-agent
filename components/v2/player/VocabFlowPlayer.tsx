@@ -9,6 +9,7 @@ import { Icon } from '@/components/v2/Icon';
 import { ImageSlot } from '@/components/v2/ImageSlot';
 import { NoteCard } from '@/components/v2/NoteCard';
 import { RichText } from '@/components/v2/RichText';
+import { MicAnswerComposer } from '@/components/v2/speech/MicAnswerComposer';
 import type { Item } from '@/lib/v2/content/items';
 import type { Page } from '@/lib/v2/content/page';
 import type { StoryDoc } from '@/lib/v2/content/story';
@@ -322,6 +323,76 @@ export function VocabFlowPlayer({
       });
       triggerNextPulse();
     } else {
+      setFlashItemId(slide.itemId);
+      window.setTimeout(() => setFlashItemId(null), 1200);
+    }
+  }
+
+  async function onSayItTranscript(text: string) {
+    if (!slide || slide.kind !== 'micro_check') return;
+    if (slide.checkType !== 'say_it' || !slide.sayTl) return;
+    if (checkReadOnly || checkSolved) return;
+    try {
+      const res = await fetch('/api/v2/answers', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-timezone':
+            typeof Intl !== 'undefined'
+              ? Intl.DateTimeFormat().resolvedOptions().timeZone
+              : 'UTC',
+        },
+        body: JSON.stringify({
+          kind: 'open',
+          answer_id: newAnswerId(),
+          day,
+          skill: 'speaking',
+          text,
+          item_id: slide.itemId,
+          question_id: `micro_check:${day}:${slide.itemId}:say_it`,
+          question_type: 'say_it',
+          accepted: [slide.sayTl],
+          input_mode: 'spoken',
+          use_score: true,
+        }),
+      });
+      const data = (await res.json()) as {
+        correct?: boolean;
+        not_attempt?: boolean;
+        verdict?: string;
+      };
+      if (data.not_attempt) {
+        setFlashItemId(slide.itemId);
+        window.setTimeout(() => setFlashItemId(null), 1200);
+        return;
+      }
+      const pass = data.correct === true;
+      if (!scoredCheck) {
+        setScoredCheck(true);
+        rememberCheck({ scored: true, picked: 0 });
+        if (!pass) {
+          setWrongFirstIds((prev) =>
+            prev.includes(slide.itemId)
+              ? prev
+              : [...prev, slide.itemId].slice(0, 8),
+          );
+        }
+      }
+      if (pass) {
+        setCheckSolved(true);
+        setFlashItemId(null);
+        rememberCheck({
+          picked: 0,
+          solved: true,
+          scored: true,
+          readOnly: true,
+        });
+        triggerNextPulse();
+      } else {
+        setFlashItemId(slide.itemId);
+        window.setTimeout(() => setFlashItemId(null), 1200);
+      }
+    } catch {
       setFlashItemId(slide.itemId);
       window.setTimeout(() => setFlashItemId(null), 1200);
     }
@@ -874,6 +945,18 @@ export function VocabFlowPlayer({
                 >
                   {slide.sayTl}
                 </p>
+                {!checkSolved ? (
+                  <MicAnswerComposer
+                    language="pt-PT"
+                    expectLang="pt"
+                    variant="circle"
+                    onTranscript={(t) => void onSayItTranscript(t)}
+                    onCantSpeak={() => {
+                      // Typing fallback: treat as skip to hear again
+                      onSkipCheck();
+                    }}
+                  />
+                ) : null}
               </div>
             ) : null}
             {slide.checkType === 'pick_image' && slide.cue ? (
@@ -905,14 +988,17 @@ export function VocabFlowPlayer({
 
             <div
               className={
-                slide.checkType === 'pick_image'
-                  ? 'grid grid-cols-3 gap-2'
-                  : slide.checkType === 'choose_article'
-                    ? 'flex flex-wrap justify-center gap-3'
-                    : 'flex flex-col gap-2'
+                slide.checkType === 'say_it'
+                  ? 'hidden'
+                  : slide.checkType === 'pick_image'
+                    ? 'grid grid-cols-3 gap-2'
+                    : slide.checkType === 'choose_article'
+                      ? 'flex flex-wrap justify-center gap-3'
+                      : 'flex flex-col gap-2'
               }
             >
-              {slide.options.map((opt, oi) => {
+              {slide.checkType !== 'say_it' &&
+                slide.options.map((opt, oi) => {
                 const isPicked = picked === oi;
                 const isCorrect = oi === slide.correctIndex;
                 const showResult = picked != null;
@@ -993,20 +1079,8 @@ export function VocabFlowPlayer({
                   <button
                     key={opt.id}
                     type="button"
-                    disabled={disabled && slide.checkType !== 'say_it'}
-                    onClick={() => {
-                      onCheckPick(oi);
-                      if (slide.checkType === 'say_it') {
-                        setCheckSolved(true);
-                        rememberCheck({
-                          picked: oi,
-                          solved: true,
-                          scored: true,
-                          readOnly: true,
-                        });
-                        triggerNextPulse();
-                      }
-                    }}
+                    disabled={disabled}
+                    onClick={() => onCheckPick(oi)}
                     className={`flex w-full items-center justify-between gap-2 rounded-v2-card border-2 px-4 py-3 text-start font-[family-name:var(--font-v2-arabic)] text-base ${tone}`}
                     dir={
                       slide.checkType === 'pick_tl' ||

@@ -160,7 +160,7 @@ Built once when a lesson enters the window:
 - **Combined answers:**
   - a correct phrase `dictation` covers listening + writing;
   - a correct full-sentence production covers the writing of its core words and the pattern's "use" check.
-- **Speaking until STT is live:** a self-rated answer covers the plan pair only, not SRS. At most 4 a day.
+- **Speaking until STT is live:** a self-rated answer covers the plan pair only, not SRS. At most 4 a day. **(replaced by `22`)** Every speaking answer goes through STT and the shared scorer; `correct` / `correct_fixed` (≥ 80) cover the plan pair and feed speaking SRS. No self-rating, no daily cap of 4.
 
 ### 5.2 Skills follow the position
 
@@ -314,8 +314,8 @@ Rules for the build:
   - `source`: review | lesson | grammar_check | micro | find_image | cards | roleplay | convo;
   - `session_id`, round and step index, when the source has a session;
   - `attempt` number and `first_try` (true / false);
-  - the **answer given**: option id, typed text, tile order, card rating, or self-rating. Speaking keeps the transcript once STT is live, and never the audio;
-  - `verdict`: correct | near_miss | wrong | unclear | self_rated, plus `hint_used`;
+  - the **answer given**: option id, typed text, tile order, card rating, or self-rating **(replaced by `22` for new speaking/typed scored answers: transcript + `input_mode` + `score` + error list; never the audio; `self_rated` is no longer written by new answers)**;
+  - `verdict`: correct | near_miss | wrong | unclear | self_rated **(replaced by `22`: also `correct_fixed`; new spoken/typed scored answers use `correct` | `correct_fixed` | `wrong` | `unclear`)**, plus `hint_used`;
   - `skill`, `tests` (item ids, pattern ids), lesson day, window position (for review steps);
   - the `v2_errors` id when a mistake was logged, so the classifier's problem label can be joined later;
   - `time_ms` (from the step opening to the answer, capped at 3 minutes);
@@ -424,7 +424,7 @@ One task per session, in order, tests included, stop at "Done when". Prompt:
   - pairs passed in the lesson are removed;
   - dictation covers 2 pairs;
   - a full-sentence production covers its words' writing and the pattern's use check;
-  - self-rated speaking covers the plan pair only;
+  - self-rated speaking covers the plan pair only **(replaced by `22`**: scored speaking ≥ 80 covers the pair and SRS);
   - each covered pair stores its answer id.
 - Done when: tests pass and Omar's day 3 plan looks right to him.
 

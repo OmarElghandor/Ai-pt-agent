@@ -58,6 +58,8 @@ export function coachFeedbackLabel(
   switch (verdict) {
     case 'correct':
       return pickVariant('feedback_correct', stepIndex);
+    case 'correct_fixed':
+      return 'صح ✓';
     case 'accent_ok':
       return pickVariant('feedback_accent', stepIndex);
     case 'near_miss':

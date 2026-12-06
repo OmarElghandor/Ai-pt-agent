@@ -9,7 +9,7 @@ import {
   isOpenWriteType,
   isSpeakingType,
 } from '@/lib/v2/generation/lesson/questionTypes';
-import { coachFooter, coachNext, coachSelfRateNote, coachTyping } from '@/lib/v2/review-chat/coach';
+import { coachFooter, coachNext, coachTyping } from '@/lib/v2/review-chat/coach';
 import {
   composerForType,
   deriveThread,
@@ -200,7 +200,6 @@ export function useReviewChatSession({
     session.status === 'done',
   );
   const [writingFallback, setWritingFallback] = useState(false);
-  const [needSelfRate, setNeedSelfRate] = useState(false);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -238,7 +237,6 @@ export function useReviewChatSession({
     if (showSessionEnd) return 'session_end';
     if (showRoundEnd) return 'round_end';
     if (awaitingNext) return 'next';
-    if (needSelfRate) return 'self_rate';
     const local = localByStep.get(currentStep);
     if (local?.verdict && !local.pending) return 'next';
     if (!question) return 'none';
@@ -246,7 +244,6 @@ export function useReviewChatSession({
     return composerForType(qType);
   }, [
     awaitingNext,
-    needSelfRate,
     localByStep,
     currentStep,
     question,
@@ -339,7 +336,9 @@ export function useReviewChatSession({
         verdict: 'unclear',
         learner_text: text,
       }, true);
-      if (isLlmGradedType(qType) && !fixtureMode) {
+      const useServerScore =
+        (isLlmGradedType(qType) || isSpeakingType(qType)) && !fixtureMode;
+      if (useServerScore) {
         typingTimer.current = setTimeout(() => {
           finishTyping(currentStep, text, question);
         }, 8000);
@@ -357,26 +356,58 @@ export function useReviewChatSession({
               kind: 'open',
               answer_id: newAnswerId(),
               day: step.lesson_day,
-              skill: String(question.skill ?? 'writing'),
+              skill: String(
+                question.skill ??
+                  (isSpeakingType(qType) ? 'speaking' : 'writing'),
+              ),
               text,
               question_id: String(question.id ?? ''),
               question_type: qType,
               accepted: question.accepted,
               near_miss: question.near_miss,
+              input_mode: isSpeakingType(qType) ? 'spoken' : 'typed',
+              use_score: true,
+              hint_eg:
+                typeof question.hint === 'string' ? question.hint : undefined,
             }),
           });
           const data = await res.json();
           if (typingTimer.current) clearTimeout(typingTimer.current);
-          const verdict = (data.verdict ?? 'unclear') as FeedbackVerdict;
+          if (data.not_attempt) {
+            applyAnswer(currentStep, text, {
+              verdict: 'unclear',
+              learner_text: text,
+              why_eg:
+                typeof data.feedback_eg === 'string'
+                  ? data.feedback_eg
+                  : undefined,
+              model_tl: question.accepted?.[0],
+            });
+            return;
+          }
+          const raw = String(data.verdict ?? 'unclear');
+          const verdict: FeedbackVerdict =
+            raw === 'correct' ||
+            raw === 'correct_fixed' ||
+            raw === 'near_miss' ||
+            raw === 'wrong'
+              ? raw
+              : 'unclear';
           const display: ReviewStepDisplay = {
-            verdict:
-              verdict === 'near_miss' || verdict === 'wrong' || verdict === 'correct'
-                ? verdict
-                : 'unclear',
+            verdict,
             learner_text: text,
-            correct_tl: question.accepted?.[0],
+            correct_tl:
+              verdict === 'correct' ? question.accepted?.[0] : undefined,
+            corrected_tl:
+              typeof data.corrected_tl === 'string'
+                ? data.corrected_tl
+                : question.accepted?.[0],
             model_tl: question.accepted?.[0],
-            why_eg: data.feedback_eg,
+            why_eg:
+              typeof data.feedback_eg === 'string'
+                ? data.feedback_eg
+                : undefined,
+            logged_weak: verdict === 'wrong',
           };
           applyAnswer(currentStep, text, display);
         } catch {
@@ -440,7 +471,6 @@ export function useReviewChatSession({
 
   const advance = useCallback(() => {
     setAwaitingNext(false);
-    setNeedSelfRate(false);
     setWritingFallback(false);
     const next = currentStep + 1;
     const roundSteps = session.steps.filter(
@@ -590,18 +620,9 @@ export function useReviewChatSession({
     footer: coachFooter(currentStep),
     nextLabel: coachNext(currentStep),
     typingLabel: coachTyping(currentStep),
-    selfRateNote: coachSelfRateNote(currentStep),
-    onMicRecorded: () => setNeedSelfRate(true),
-    onSelfRate: (rating: 'said_correct' | 'near' | 'still') => {
-      const model = question?.accepted?.[0] ?? '';
-      applyAnswer(currentStep, '…', {
-        verdict: 'self_rated',
-        learner_text: 'تسجيل صوتي',
-        model_tl: model,
-        self_rating: rating,
-      });
-      setNeedSelfRate(false);
-      setAwaitingNext(true);
+    /** STT transcript → shared scorer (22 / SP3). */
+    onMicTranscript: (text: string) => {
+      void submitText(text);
     },
     onCantSpeak: () => setWritingFallback(true),
     options: question ? optionsFromQuestion(question) : [],

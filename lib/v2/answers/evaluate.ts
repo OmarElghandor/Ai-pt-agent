@@ -16,7 +16,14 @@ import {
   type ItemState,
   type ProgressError,
 } from '@/lib/v2/progress';
-import { weakToolAfterError } from '@/lib/v2/progress/weakAreas';
+import {
+  weakAfterRepeatedFix,
+  weakToolAfterError,
+} from '@/lib/v2/progress/weakAreas';
+import {
+  applyIntensiveCardRating,
+  intensiveStepsFromEnv,
+} from '@/lib/v2/progress/intensiveLadder';
 import { isArabicOnly } from './arabicOnly';
 import { accentError, classifyMiss } from './classify';
 import { matchKnownNearMiss } from './knownNearMiss';
@@ -27,11 +34,49 @@ import type {
   ConvoAnswerPayload,
   OpenAnswerPayload,
 } from './payload';
+import {
+  scoreAnswer as defaultScoreAnswer,
+  type ScoreAnswerOpts,
+  type ScoreResult,
+} from './score';
 import { resolveToolId } from './toolId';
+
+const SPEAKING_Q = new Set([
+  'say_it',
+  'reply_speak',
+  'describe_image_speak',
+  'read_aloud',
+]);
+
+function shouldUseSpeechScorer(payload: OpenAnswerPayload): boolean {
+  if (payload.use_score) return true;
+  if (payload.input_mode === 'spoken' || payload.input_mode === 'typed') {
+    return true;
+  }
+  const qt = payload.question_type ?? '';
+  return SPEAKING_Q.has(qt);
+}
+
+type ScoreFn = (
+  req: Parameters<typeof defaultScoreAnswer>[0],
+  opts?: ScoreAnswerOpts,
+) => Promise<ScoreResult>;
+
+let scoreFn: ScoreFn = defaultScoreAnswer;
+
+/** Test helper — swap the speech scorer. */
+export function setEvaluateScoreFn(fn: ScoreFn | null): void {
+  scoreFn = fn ?? defaultScoreAnswer;
+}
 
 export type AnswerVerdict = {
   ok: true;
-  verdict: GradeResponse['verdict'] | 'correct' | 'wrong' | 'arabic_only';
+  verdict:
+    | GradeResponse['verdict']
+    | 'correct'
+    | 'correct_fixed'
+    | 'wrong'
+    | 'arabic_only';
   correct: boolean;
   accent_only: boolean;
   skill?: Skill;
@@ -44,8 +89,16 @@ export type AnswerVerdict = {
   /** Newly detected weak tool_id, if any. */
   weak_tool_id?: string | null;
   duplicate?: boolean;
-  /** Egyptian feedback for near_miss (e.g. missing clitic hyphen). */
+  /** Egyptian feedback for near_miss / correct_fixed. */
   feedback_eg?: string;
+  /** Shared scorer (22) — never shown to the learner. */
+  score?: number;
+  corrected_tl?: string;
+  score_errors?: { type: string; words?: string[] }[];
+  /** Unclear / model fail — do not count as an attempt. */
+  not_attempt?: boolean;
+  /** When set, handle may mark streak after ≥threshold deck ratings today. */
+  deck_session_streak?: { deck_id: string; threshold: number };
 };
 
 export type EvaluateContext = {
@@ -69,6 +122,11 @@ export type EvaluateContext = {
   pageQuizSkill?: Skill;
   /** Prior errors for weak-area detection (last ~10). */
   recentErrors?: ProgressError[];
+  /** Active intensive ladder for this item (20 §2.3b). */
+  intensiveActive?: boolean;
+  intensiveSteps?: number[];
+  /** Sentence shown this review (work deck rotation). */
+  shown_sentence_index?: 0 | 1;
 };
 
 /**
@@ -185,16 +243,37 @@ function evaluateCardReview(
     });
   state = { ...state, opt_in_card: true };
 
+  const intensive = Boolean(ctx.intensiveActive);
+  const steps = ctx.intensiveSteps;
+
+  const ladderSteps = steps ?? intensiveStepsFromEnv();
+
   if (payload.rating === 'know') {
-    state = applyKnow(state, now, ctx.localDate, payload.answer_id);
+    if (intensive) {
+      state = {
+        ...state,
+        card: applyIntensiveCardRating(state.card, 'know', now, ladderSteps),
+      };
+      // No graduation while intensive.
+    } else {
+      state = applyKnow(state, now, ctx.localDate, payload.answer_id);
+    }
   } else {
     const rating =
       payload.hint && payload.rating === 'easy' ? 'hard' : payload.rating;
-    state = {
-      ...state,
-      card: applyCardRating(state.card, rating, now),
-    };
-    state = tryGraduate(state);
+    if (intensive) {
+      state = {
+        ...state,
+        card: applyIntensiveCardRating(state.card, rating, now, ladderSteps),
+      };
+      // No graduation while intensive (20 §2.3b).
+    } else {
+      state = {
+        ...state,
+        card: applyCardRating(state.card, rating, now),
+      };
+      state = tryGraduate(state);
+    }
     if (rating === 'again') {
       state = applyStageEvidence(state, {
         kind: 'miss',
@@ -216,9 +295,17 @@ function evaluateCardReview(
     }
   }
 
-  // TODO(P11): when streak exists, a finished custom-deck session (≥10 ratings)
-  // should mark the activity day as counting for the streak.
-  void payload.deck_id;
+  // Mark rated today so other sessions skip this item (20 §2.4).
+  // Rotate sentence index when the client/session provided the shown index.
+  const shown = ctx.shown_sentence_index;
+  const nextIndex =
+    shown === 0 || shown === 1 ? ((shown === 0 ? 1 : 0) as 0 | 1) : state.last_sentence_index ?? 0;
+  state = {
+    ...state,
+    lastCardReviewLocalDate: ctx.localDate,
+    last_sentence_index: shown === 0 || shown === 1 ? shown : nextIndex,
+    card_review_count: (state.card_review_count ?? 0) + 1,
+  };
 
   return {
     ok: true,
@@ -229,6 +316,11 @@ function evaluateCardReview(
     called_grader: false,
     item_state: state,
     errors: [],
+    /** Hint for handle: deck session streak when ≥10 ratings today. */
+    deck_session_streak:
+      payload.deck_id && payload.deck_id.length > 0
+        ? { deck_id: payload.deck_id, threshold: 10 }
+        : undefined,
   };
 }
 
@@ -266,6 +358,141 @@ async function evaluateOpenAnswer(
   }
 
   const accepted = payload.accepted ?? [];
+  if (accepted.length > 0 && shouldUseSpeechScorer(payload)) {
+    const scored = await scoreFn({
+      transcript: payload.text,
+      target: {
+        accepted,
+        task_eg: payload.task_eg,
+        hint_eg: payload.hint_eg,
+        tested_item_ids: payload.item_id ? [payload.item_id] : undefined,
+      },
+      input_mode: payload.input_mode ?? 'typed',
+    });
+
+    if (scored.not_attempt || scored.band === 'unclear') {
+      return finish({
+        verdict: 'unclear',
+        correct: false,
+        accent_only: false,
+        skill,
+        item_id: payload.item_id,
+        tool_id,
+        called_grader: scored.called_model,
+        item_state: ctx.itemState ?? undefined,
+        feedback_eg: scored.feedback_eg,
+        score: scored.score,
+        corrected_tl: scored.corrected_tl,
+        score_errors: scored.errors,
+        not_attempt: true,
+      });
+    }
+
+    const pass =
+      scored.band === 'correct' || scored.band === 'correct_fixed';
+    if (pass) {
+      let state = updateStateCorrect({
+        ctx,
+        itemId: payload.item_id,
+        skill,
+        day: payload.day,
+        now,
+      });
+      let weak_tool_id: string | null = null;
+      // correct_fixed still logs errors so weak spots learn (22 §6)
+      if (scored.band === 'correct_fixed' && scored.errors.length) {
+        for (const se of scored.errors) {
+          errors.push({
+            user_id: ctx.user_id,
+            item_id: payload.item_id,
+            tool_id,
+            skill,
+            category: 'grammar',
+            scope: se.type,
+            wrong: payload.text,
+            right: scored.corrected_tl ?? accepted[0],
+            at: now.toISOString(),
+          });
+        }
+        const recent = [...(ctx.recentErrors ?? []), ...errors];
+        weak_tool_id = weakAfterRepeatedFix(recent, now);
+        if (state && weak_tool_id) {
+          state = {
+            ...state,
+            weakToolIds: [...new Set([...state.weakToolIds, weak_tool_id])],
+          };
+        }
+      }
+      return finish({
+        verdict: scored.band,
+        correct: true,
+        accent_only: false,
+        skill,
+        item_id: payload.item_id,
+        tool_id,
+        called_grader: scored.called_model,
+        item_state: state,
+        weak_tool_id,
+        errors,
+        feedback_eg: scored.feedback_eg,
+        score: scored.score,
+        corrected_tl: scored.corrected_tl,
+        score_errors: scored.errors,
+        not_attempt: false,
+      });
+    }
+
+    // wrong
+    for (const se of scored.errors) {
+      errors.push({
+        user_id: ctx.user_id,
+        item_id: payload.item_id,
+        tool_id,
+        skill,
+        category: 'grammar',
+        scope: se.type,
+        wrong: payload.text,
+        right: scored.corrected_tl ?? accepted[0],
+        at: now.toISOString(),
+      });
+    }
+    const recent = [...(ctx.recentErrors ?? []), ...errors];
+    const weak = weakToolAfterError(recent);
+    let state = ctx.itemState
+      ? applyImplicitWrongUse(ctx.itemState, now)
+      : undefined;
+    if (state) {
+      state = applyStageEvidence(state, {
+        kind: 'miss',
+        localDate: ctx.localDate,
+        answerId: ctx.answerId ?? payload.answer_id,
+      });
+    }
+    if (state && weak) {
+      state = {
+        ...state,
+        weakToolIds: [...new Set([...state.weakToolIds, weak])],
+      };
+    }
+    return finish({
+      verdict: 'wrong',
+      correct: false,
+      accent_only: false,
+      skill,
+      item_id: payload.item_id,
+      tool_id,
+      called_grader: scored.called_model,
+      item_state: state,
+      weak_tool_id: weak,
+      errors,
+      feedback_eg: scored.feedback_eg ?? payload.hint_eg,
+      score: scored.score,
+      corrected_tl: scored.corrected_tl,
+      score_errors: scored.errors,
+      not_attempt: false,
+    });
+  }
+
   if (accepted.length > 0) {
     const m = matchAnswer(payload.text, accepted);
     if (m.kind === 'exact' || m.kind === 'accent') {

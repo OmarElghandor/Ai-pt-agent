@@ -6,11 +6,13 @@ import {
   ChatCorrectionCard,
   type ChatCorrectionData,
 } from './ChatCorrectionCard';
+import { CorrectFixedPanel } from '@/components/v2/speech/CorrectFixedPanel';
 import {
   LeaveChips,
   RepeatCard,
   TaskCard,
   type ChatBlockCompleteData,
+  type ChatFixCardData,
   type ChatLeaveChipData,
   type ChatRepeatCardData,
 } from './chatCards';
@@ -29,6 +31,7 @@ type Props = {
   micStream?: MediaStream | null;
   task?: string | null;
   repeat?: ChatRepeatCardData | null;
+  fix?: ChatFixCardData | null;
   blockComplete?: ChatBlockCompleteData | null;
   leaveChips?: ChatLeaveChipData[] | null;
   onLeaveChip?: (id: ChatLeaveChipData['id']) => void;
@@ -51,6 +54,7 @@ export function VoiceStage({
   micStream = null,
   task,
   repeat,
+  fix,
   blockComplete,
   leaveChips,
   onLeaveChip,
@@ -163,6 +167,13 @@ export function VoiceStage({
           <div className="w-full max-w-[22rem]">
             {correction ? (
               <ChatCorrectionCard data={correction} day={1} />
+            ) : null}
+            {reveal.showCard && fix?.corrected_tl ? (
+              <CorrectFixedPanel
+                learnerText={fix.original}
+                correctedTl={fix.corrected_tl}
+                feedbackEg={fix.feedback_eg ?? undefined}
+              />
             ) : null}
             {reveal.showCard && repeat ? (
               <RepeatCard repeat={repeat} />

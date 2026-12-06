@@ -1,0 +1,7 @@
+{
+  "name": "W654 mistakes",
+  "window": "6-5-4",
+  "learner": { "name": "Omar", "gender": "m" },
+  "mistakes_mode": true,
+  "steps": [{ "auto": true }]
+}

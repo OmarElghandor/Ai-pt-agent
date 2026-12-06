@@ -1,0 +1,13 @@
+{
+  "name": "W3 A3 leave and resume",
+  "window": "3-2-1",
+  "learner": { "name": "Omar", "gender": "m" },
+  "steps": [
+    { "auto": true, "until_beat": "w3.s2.b8" },
+    { "say": "امبارح اتفرجت على ماتش" },
+    { "continue_scene": true },
+    { "checkpoint": "resume" },
+    { "say": "Sim." },
+    { "quit": true }
+  ]
+}

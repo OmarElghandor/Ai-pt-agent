@@ -7,12 +7,14 @@ import {
 } from '@/lib/v2/chat/groupBubbles';
 import type { ChatLine } from '@/lib/v2/chat/parsePtSpans';
 import { fetchChatTtsBlob } from './fetchChatTts';
+import { CorrectFixedPanel } from '@/components/v2/speech/CorrectFixedPanel';
 import {
   LeaveChips,
   RepeatCard,
   StageCompleteCard,
   TaskCard,
   type ChatBlockCompleteData,
+  type ChatFixCardData,
   type ChatLeaveChipData,
   type ChatRepeatCardData,
 } from './chatCards';
@@ -26,6 +28,7 @@ import { useChatTurnReveal } from './useChatTurnReveal';
 
 export type {
   ChatBlockCompleteData,
+  ChatFixCardData,
   ChatLeaveChipData,
   ChatRepeatCardData,
 } from './chatCards';
@@ -39,6 +42,8 @@ type Props = {
   task?: string | null;
   /** «قولها تاني» after correct_form — replaces task card. */
   repeat?: ChatRepeatCardData | null;
+  /** Optional fix after correct_fixed — shown with the next task. */
+  fix?: ChatFixCardData | null;
   /** After a finished block — stage card + filler before lines. */
   blockComplete?: ChatBlockCompleteData | null;
   /** First outside-chat: «نكمل الدرس» / «ندردش عادي». */
@@ -62,6 +67,7 @@ export function ChatBubble({
   autoPlay,
   task,
   repeat,
+  fix,
   blockComplete,
   leaveChips,
   onLeaveChip,
@@ -153,6 +159,16 @@ export function ChatBubble({
         >
           بتكتب…
         </p>
+      ) : null}
+
+      {showCard && fix?.corrected_tl ? (
+        <div className={bubbleChrome}>
+          <CorrectFixedPanel
+            learnerText={fix.original}
+            correctedTl={fix.corrected_tl}
+            feedbackEg={fix.feedback_eg ?? undefined}
+          />
+        </div>
       ) : null}
 
       {showCard && repeat ? (

@@ -24,6 +24,7 @@ import {
   markCardRated,
   reopenCardsSession,
   tryGraduate,
+  weakAfterRepeatedFix,
   weakToolAfterError,
   type CardCandidate,
   type ItemState,
@@ -179,6 +180,52 @@ describe('v2 progress · graduation', () => {
 });
 
 describe('v2 progress · weak areas', () => {
+  it('two correct_fixed agreement on same item in 7 days → weak (SP5)', () => {
+    const now = new Date('2026-12-05T12:00:00Z');
+    const errs: ProgressError[] = [
+      {
+        user_id: 'u1',
+        item_id: 'greet.bom_dia',
+        tool_id: 'seed:greet.bom_dia',
+        skill: 'speaking',
+        category: 'grammar',
+        scope: 'agreement',
+        wrong: 'boa dia',
+        right: 'Bom dia!',
+        at: new Date('2026-12-02T10:00:00Z').toISOString(),
+      },
+      {
+        user_id: 'u1',
+        item_id: 'greet.bom_dia',
+        tool_id: 'seed:greet.bom_dia',
+        skill: 'speaking',
+        category: 'grammar',
+        scope: 'agreement',
+        wrong: 'boa dia',
+        right: 'Bom dia!',
+        at: now.toISOString(),
+      },
+    ];
+    assert.equal(weakAfterRepeatedFix(errs, now), 'seed:greet.bom_dia');
+  });
+
+  it('one correct_fixed agreement is not yet weak', () => {
+    const now = new Date('2026-12-05T12:00:00Z');
+    const errs: ProgressError[] = [
+      {
+        user_id: 'u1',
+        item_id: 'greet.bom_dia',
+        tool_id: 'seed:greet.bom_dia',
+        category: 'grammar',
+        scope: 'agreement',
+        wrong: 'boa dia',
+        right: 'Bom dia!',
+        at: now.toISOString(),
+      },
+    ];
+    assert.equal(weakAfterRepeatedFix(errs, now), null);
+  });
+
   it('3 agreement errors on pattern.queria_um_uma in 10 → weak', () => {
     const errs: ProgressError[] = [];
     for (let i = 0; i < 3; i++) {

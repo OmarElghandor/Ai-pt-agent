@@ -112,6 +112,14 @@ export type CallClaudeJsonOptions = {
    * (per-job routing handles openai-compatible separately).
    */
   skipProviderFork?: boolean;
+  /**
+   * Extended thinking. Sonnet 5.5 rejects `{ type: 'disabled' }` — omit this
+   * field for pack/critic calls (model default: no pre-response thinking).
+   * Use `{ type: 'enabled', budget_tokens }` only when you want adaptive thinking.
+   */
+  thinking?:
+    | { type: 'enabled'; budget_tokens: number }
+    | { type: 'between_tools' };
 };
 
 function usageFromMessage(msg: Anthropic.Message): ClaudeTokenUsage {
@@ -167,6 +175,7 @@ async function createMessageStreaming(
     messages: Anthropic.MessageParam[];
     tools?: Anthropic.MessageCreateParams['tools'];
     tool_choice?: Anthropic.MessageCreateParams['tool_choice'];
+    thinking?: CallClaudeJsonOptions['thinking'];
   },
 ): Promise<Anthropic.Message> {
   return client.messages
@@ -177,6 +186,11 @@ async function createMessageStreaming(
       messages: params.messages,
       ...(params.tools ? { tools: params.tools } : {}),
       ...(params.tool_choice ? { tool_choice: params.tool_choice } : {}),
+      ...(params.thinking
+        ? {
+            thinking: params.thinking as Anthropic.MessageCreateParams['thinking'],
+          }
+        : {}),
     })
     .finalMessage();
 }
@@ -365,6 +379,7 @@ export async function callClaudeJson(
     messages: [{ role: 'user', content: userContent }],
     tools,
     tool_choice,
+    thinking: opts.thinking,
   });
 
   let usage = usageFromMessage(msg);

@@ -284,7 +284,7 @@ Full detail: `14-library.md`, content `14b-library-content.md`, design `14c-libr
     - `pick_tl`: see the Arabic, pick 1 of 3 TL items;
     - `choose_article`: o / a (or os / as) for a noun just seen;
     - `complete_phrase`: the phrase just seen with one missing word, and 3 chips;
-    - `say_it`: say the item aloud (self-check until STT is live).
+    - `say_it`: say the item aloud **(replaced by `22`)**: STT → shared scorer; ≥ 80 passes (was: self-check until STT is live).
 
     The distractors come only from items already seen in the flow or from earlier days.
   - **Variety between steps.** The flow mixes three screen kinds, so it never feels like a list:
@@ -347,6 +347,7 @@ Full detail: `14-library.md`, content `14b-library-content.md`, design `14c-libr
   - Hero entries (see §5c / `16`): **"مراجعة النهارده"** (time-budgeted question review) and **"كروت النهارده"** (cards warm-up). **(changed 2026-11-12)** The daily loop stays curriculum-only; custom and official themed decks are separate sessions (§5b, `12`).
   - A "اللي بتغلط فيه" row.
   - **(changed 2026-11-20; extended 2026-11-28)** Tabs: المواقف (situation decks, auto-built per day, newest first, **all open** — no day locks; opening a day with no cards yet generates a standalone items bank from that day's core_items, separate from full lesson publish) · **الشغل** (official work deck with its own review session; `20-work-deck-tab.md`) · الأفعال (verb tiles colored by class, ⚡ for irregular) · **مواضيع** (official themed decks that have no `tab`) · **من المتعلمين** (learner-generated public decks).
+  - **(new 2026-12-06)** Work deck «الشغل» (`20`): sentence cards (two rotating sentences per item with highlight + situation images), intensive SRS ladder until `intensive_until` (Mãos à obra → 2027-01-18), and its own admin image page «صور كروت الشغل». Detail: `20-work-deck-tab.md`.
   - A collapsed "اتخرّجت ✓ N" row.
   - Progress is shown as a count of graduated cards, never a percentage.
   - Deck detail lists items with no Arabic meanings, so the list itself works as a self-test.
@@ -366,6 +367,11 @@ Full detail: `16-practice-engine.md`. Where that doc disagrees with older §5 da
 - **(new 2026-11-22) Footer tab "مراجعة":** tab order **المسار · مراجعة · الكروت · اتكلّم · المكتبة**; first tap of the day builds and saves today's review session (idempotent); unfinished-review dot (no number); empty window shows the empty state and saves nothing. Home entry opens the same session.
 - **(new 2026-11-22) Answer log:** every attempt → `v2_answers` via `/api/v2/answers` only, linked to a stable question id; code-built questions live in shared `v2_practice_questions`; `v2_user_level` feeds the builder and admin (learners see counts only, never percentages).
 - **Writers:** answers → item state/stages **and** the answer log; progress/events → card decks, review sessions, coverage plans, activity. Streak: finished cards **or** review round 1.
+
+## 5d. Speech answers and conversation review (new, 2026-12-05)
+
+- **(new 2026-12-05) Speech answers.** Every mic answer (lesson questions, vocab flow, review chat, custom lessons, role-play, conversation review, chat) goes through STT; the transcript is the answer. An LLM returns an error list; **code** computes the score from env-tunable weights. **≥ 80 passes** (`correct` / `correct_fixed` with an optional light correction); under 80 is wrong. Learners never see the percentage. Typed answers use the same scorer. Free chat (كلام حر) has no score. This wins over every "self-rated until STT is live" line. Detail: `22-speech-answers.md`.
+- **(new 2026-12-05) Conversation review «راجع بالكلام».** A second way to review the window (last 3 completed lessons): one live Lisbon-day conversation with lesson characters, not a question bank. Packs are shared per window and built in the background; on tap, code personalises (weak items first, gender, name). Every answer is scored by `22` (≥ 80 pass). Misses go to weak spots and come back later in a different moment. Entry is the first card in the مراجعة tab; MCQ rounds still run after and skip what the conversation covered. Detail: `21-convo-review.md`.
 
 ## 5b. Custom decks (new, 2026-11-12; images 2026-11-13)
 
@@ -460,7 +466,7 @@ Full detail: `19-micro-clips.md`. Where that doc and this section disagree with 
     - Exact types (choice, tiles, blank) are graded by code.
     - `dictation`, `translate_write` and `fill_blank_write` are graded by code against accepted forms and near misses (accents and normalization included). The LLM grader runs only when code can't decide.
     - Open types (`describe_image_*`, `reply_*`, `say_it`) are graded by the Phase 6 grader against the rubric: the item ids that must appear, the accepted answers and the near misses.
-    - Speaking uses STT, then the same grader. Until STT is live, speaking questions show "سجّل واسمع نفسك" with the model answer and a self-rating, and they don't count for SRS.
+    - Speaking uses STT, then the same grader. **(replaced by `22`)** Every mic answer goes through STT and the shared scorer (≥ 80 pass; score from error weights, not the model). The old "سجّل واسمع نفسك" self-rating path is retired; spoken answers now count for speaking SRS. Detail: `22-speech-answers.md`.
 
 ## 8. Progress and errors
 

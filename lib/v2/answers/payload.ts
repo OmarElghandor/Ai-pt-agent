@@ -46,6 +46,13 @@ export type OpenAnswerPayload = {
   /** Grammar-breaking near forms (e.g. Chamome) with Egyptian feedback. */
   near_miss?: { tl: string; feedback_eg?: string }[];
   tool_id?: string;
+  /** Spoken vs typed — drives accent_spelling weights (22). */
+  input_mode?: 'spoken' | 'typed';
+  /** Force the shared speech scorer even for non-speaking types. */
+  use_score?: boolean;
+  /** Egyptian cue / hint for wrong meaning (scorer). */
+  task_eg?: string;
+  hint_eg?: string;
 } & AnswerLogMeta;
 
 export type ClosedSkillPayload = {
@@ -77,7 +84,7 @@ export type BeatAnswerPayload = {
   session_id?: string;
 } & AnswerLogMeta;
 
-/** Conversation rung mirror (09 §3 / T1.12). */
+/** Conversation rung mirror (09 §3 / T1.12) — also used by convo-review beats (21). */
 export type ConvoAnswerPayload = {
   kind: 'convo';
   answer_id: string;
@@ -87,6 +94,8 @@ export type ConvoAnswerPayload = {
   rung: 'heard' | 'understood' | 'said' | 'assisted';
   session_id?: string;
   question_id?: string;
+  /** Learner text for conversation-review attempts (21 §6). */
+  text?: string;
 } & AnswerLogMeta;
 
 /** Explicit flashcard rating from a custom/official deck session (12 §2.6). */
@@ -98,6 +107,8 @@ export type CardReviewPayload = {
   rating: 'again' | 'hard' | 'easy' | 'know';
   deck_id?: string;
   hint?: boolean;
+  /** Work-deck sentence shown this review (0|1). */
+  sentence_index?: 0 | 1;
 } & AnswerLogMeta;
 
 /** Role-play correction / «قصدك» stop pair (batch-rp-5). */
@@ -217,6 +228,10 @@ export function parseAnswerPayload(body: unknown): AnswerPayload | null {
     }
     const day = intField(body.day) ?? 1;
     if (day < 1) return null;
+    const sentence_index =
+      body.sentence_index === 0 || body.sentence_index === 1
+        ? (body.sentence_index as 0 | 1)
+        : undefined;
     return {
       kind: 'card_review',
       answer_id,
@@ -225,6 +240,7 @@ export function parseAnswerPayload(body: unknown): AnswerPayload | null {
       rating: body.rating as CardReviewPayload['rating'],
       deck_id: typeof body.deck_id === 'string' ? body.deck_id : undefined,
       hint: body.hint === true,
+      sentence_index,
       ...logMeta(body),
     };
   }
@@ -308,6 +324,10 @@ export function parseAnswerPayload(body: unknown): AnswerPayload | null {
               typeof n.feedback_eg === 'string' ? n.feedback_eg : undefined,
           }))
       : undefined;
+    const input_mode =
+      body.input_mode === 'spoken' || body.input_mode === 'typed'
+        ? body.input_mode
+        : undefined;
     return {
       kind: 'open',
       answer_id,
@@ -322,6 +342,10 @@ export function parseAnswerPayload(body: unknown): AnswerPayload | null {
       accepted,
       near_miss,
       tool_id: typeof body.tool_id === 'string' ? body.tool_id : undefined,
+      input_mode,
+      use_score: body.use_score === true,
+      task_eg: typeof body.task_eg === 'string' ? body.task_eg : undefined,
+      hint_eg: typeof body.hint_eg === 'string' ? body.hint_eg : undefined,
       ...logMeta(body),
     };
   }

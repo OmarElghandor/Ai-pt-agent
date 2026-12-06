@@ -133,7 +133,7 @@ New collection `v2_weak_spots`, one document per user × **problem id**, updated
 - **Correct answers count for a problem** when the question tests one of its `patterns` (from §4.1), wherever it's answered: day questions, grammar checks, "نواقصك" practice, conversations.
 - **Improving** after 2 correct first tries in a row on questions testing the problem.
 - **Resolved** after 3 correct first tries on at least 2 different days. Resolved spots stay for history and reopen if they fire again.
-- **Never counted:** `slip`, `unsure`, word mix-ups (cards only), `unclear` verdicts, `arabic_only`, speaking self-ratings before STT is live, micro checks, and assisted answers.
+- **Never counted:** `slip`, `unsure`, word mix-ups (cards only), `unclear` verdicts, `arabic_only`, speaking self-ratings before STT is live **(replaced by `22` — self-ratings are no longer written; spoken answers use the shared scorer and count for speaking SRS when ≥ 80)**, micro checks, and assisted answers.
 - **Cap:** at most 5 open problems shown at once, most recent error first; the rest wait.
 
 ### 4.5 Reviewing a problem

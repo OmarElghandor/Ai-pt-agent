@@ -4,6 +4,12 @@ import type { ReactNode } from 'react';
 import { parsePtLine, type ChatSpan } from '@/lib/v2/chat/parsePtSpans';
 import { playChatTts } from './ttsPlayback';
 
+export type ChatFixCardData = {
+  corrected_tl: string;
+  feedback_eg?: string | null;
+  original?: string;
+};
+
 export type ChatRepeatCardData = {
   target_tl: string;
   changes: Array<{ from: string; to: string }>;

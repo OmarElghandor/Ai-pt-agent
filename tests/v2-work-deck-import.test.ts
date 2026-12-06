@@ -450,5 +450,11 @@ describe('T1 · JSON parse smoke', () => {
     const json = parseWorkDeckJson(raw);
     assert.equal(json.items.length, 153);
     assert.ok(json.items.every((i) => i.group));
+    assert.equal(json.deck.version, 2);
+    assert.ok(
+      json.items.every(
+        (i) => Array.isArray(i.sentences) && i.sentences.length === 2,
+      ),
+    );
   });
 });

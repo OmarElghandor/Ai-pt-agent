@@ -30,8 +30,16 @@ export type AdvanceResult = {
   includeRecap: boolean;
   /** Plan that just finished (for recap trailer). */
   completedPlan: ChatLessonPlan | null;
-  /** Show «قولها تاني» card this turn. */
+  /** Show «قولها تاني» card this turn (forced gate when lesson.repeat is set). */
   showRepeatCard: boolean;
+  /** Light fix card after correct_fixed — optional, does not gate the next task. */
+  showFixCard: boolean;
+  /** Payload for the optional fix card (correct_fixed). */
+  fixCard: {
+    corrected_tl: string;
+    feedback_eg?: string | null;
+    original: string;
+  } | null;
   /** Failed repeat swapped a key word (e.g. esquerda vs direita). */
   repeatMeaningMiss: boolean;
   /** First outside-chat turn: offer leave chips (no task card). */
@@ -59,6 +67,8 @@ const EMPTY_ADVANCE = {
   includeRecap: false,
   completedPlan: null as ChatLessonPlan | null,
   showRepeatCard: false,
+  showFixCard: false,
+  fixCard: null as AdvanceResult['fixCard'],
   repeatMeaningMiss: false,
   offerLeaveChips: false,
   justPaused: false,
@@ -201,7 +211,7 @@ export function resumeLesson(lesson: ChatLessonState): AdvanceResult {
 
 /**
  * Apply a verdict to lesson state.
- * correct_form sets repeat and does NOT advance.
+ * correct + correct_fixed (≥80) advance. Legacy correct_form still forces repeat.
  */
 export function advanceLesson(
   lesson: ChatLessonState,
@@ -277,6 +287,7 @@ export function advanceLesson(
   if (
     afterChips &&
     v !== 'correct' &&
+    v !== 'correct_fixed' &&
     v !== 'correct_form' &&
     v !== 'wrong_meaning'
   ) {
@@ -325,6 +336,30 @@ export function advanceLesson(
     };
   }
 
+  if (v === 'correct_fixed') {
+    const target = judge.corrected_tl?.trim() || taskAccepted() || '';
+    const advanced = advanceAfterTaskDone(
+      withVerdict(
+        { ...streakZero(lesson), off_task_streak: 0, repeat: null },
+        judge,
+      ),
+      judge,
+    );
+    return {
+      ...advanced,
+      showFixCard: Boolean(target),
+      showRepeatCard: false,
+      fixCard: target
+        ? {
+            corrected_tl: target,
+            feedback_eg: judge.feedback_eg ?? null,
+            original: learnerText,
+          }
+        : null,
+    };
+  }
+
+  // Legacy forced-repeat path (kept for old fixtures / optional gate)
   if (v === 'correct_form') {
     const target =
       judge.corrected_tl?.trim() || taskAccepted() || '';

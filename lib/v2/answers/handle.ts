@@ -103,6 +103,8 @@ function docToState(doc: Record<string, unknown>): ItemState {
     },
     lastImplicitReviewLocalDate:
       (doc.lastImplicitReviewLocalDate as string | null) ?? null,
+    lastCardReviewLocalDate:
+      (doc.lastCardReviewLocalDate as string | null) ?? null,
     weakToolIds: Array.isArray(doc.weakToolIds)
       ? (doc.weakToolIds as string[])
       : [],
@@ -148,6 +150,9 @@ async function saveItemState(state: ItemState): Promise<void> {
             : null,
         },
         lastImplicitReviewLocalDate: state.lastImplicitReviewLocalDate,
+        lastCardReviewLocalDate: state.lastCardReviewLocalDate ?? null,
+        last_sentence_index: state.last_sentence_index ?? null,
+        card_review_count: state.card_review_count ?? 0,
         weakToolIds: state.weakToolIds,
         stage: state.stage ?? 1,
         stage_at: state.stage_at ?? null,
@@ -234,6 +239,31 @@ async function buildContext(
         introducedDay: payload.day,
       });
       ctx.itemState.opt_in_card = true;
+    }
+    if (payload.sentence_index === 0 || payload.sentence_index === 1) {
+      ctx.shown_sentence_index = payload.sentence_index;
+    }
+    // Intensive ladder if the item sits in an active intensive official deck (20 §2.3b).
+    try {
+      const { V2OfficialDeckModel } = await import('@/lib/v2/mongo/models');
+      const {
+        isIntensiveActive,
+        intensiveStepsFromEnv,
+      } = await import('@/lib/v2/progress/intensiveLadder');
+      const intensiveDeck = await V2OfficialDeckModel()
+        .findOne({
+          status: 'published',
+          ladder: 'intensive',
+          item_ids: payload.item_id,
+        })
+        .select({ ladder: 1, intensive_until: 1 })
+        .lean();
+      if (isIntensiveActive(intensiveDeck)) {
+        ctx.intensiveActive = true;
+        ctx.intensiveSteps = intensiveStepsFromEnv();
+      }
+    } catch {
+      // best-effort
     }
     return ctx;
   }
@@ -533,10 +563,79 @@ async function ensureDeckMembership(
         deck_kind: 'official',
         added_at: new Date(),
         new_cards_by_day: {},
+        ratings_by_day: {},
       },
     },
     { upsert: true },
   );
+}
+
+/** Strip custom:/official: prefix for v2_user_decks.deck_id. */
+function bareDeckId(deckRef: string): string {
+  if (deckRef.startsWith('custom:')) return deckRef.slice('custom:'.length);
+  if (deckRef.startsWith('official:')) return deckRef.slice('official:'.length);
+  return deckRef;
+}
+
+/**
+ * After a deck card_review, bump ratings_by_day; at ≥threshold mark streak (12 §2.6 / 20 §2.5).
+ */
+export async function maybeMarkDeckSessionStreak(opts: {
+  userId: string;
+  localDate: string;
+  timezone: string;
+  deckId: string;
+  threshold: number;
+}): Promise<{ ratings: number; streak: boolean }> {
+  const deck_id = bareDeckId(opts.deckId);
+  if (!deck_id || deck_id.startsWith('day:')) {
+    return { ratings: 0, streak: false };
+  }
+  const key = `ratings_by_day.${opts.localDate}`;
+  const updated = await V2UserDeckModel().findOneAndUpdate(
+    { user_id: opts.userId, deck_id },
+    {
+      $setOnInsert: {
+        user_id: opts.userId,
+        deck_id,
+        deck_kind: 'official',
+        added_at: new Date(),
+        new_cards_by_day: {},
+      },
+      $inc: { [key]: 1 },
+    },
+    { upsert: true, new: true },
+  );
+  const ratings = Number(
+    (updated?.ratings_by_day as Record<string, number> | undefined)?.[
+      opts.localDate
+    ] ?? 0,
+  );
+  if (ratings < opts.threshold) {
+    return { ratings, streak: false };
+  }
+  const { V2ActivityDayModel } = await import('@/lib/v2/mongo/models');
+  await V2ActivityDayModel().updateOne(
+    { user_id: opts.userId, local_date: opts.localDate },
+    {
+      $set: { counts_for_streak: true },
+      $setOnInsert: {
+        user_id: opts.userId,
+        local_date: opts.localDate,
+        cards_rated: 0,
+        questions_answered: 0,
+      },
+      $inc: { cards_rated: 0 },
+    },
+    { upsert: true },
+  );
+  const { onStreakActivity } = await import('@/lib/v2/progress/streak/apply');
+  await onStreakActivity({
+    userId: opts.userId,
+    localDate: opts.localDate,
+    timezone: opts.timezone,
+  });
+  return { ratings, streak: true };
 }
 
 async function markItemsSeenOnce(
@@ -866,7 +965,7 @@ export async function handleAnswerRequest(
       const beforeState = ctx.itemState;
       const beforeStage = beforeState?.stage;
       const result = await evaluateAnswer(payload, ctx);
-      if (!result.duplicate && result.item_state) {
+      if (!result.duplicate && result.item_state && !result.not_attempt) {
         await saveItemState(result.item_state);
         if (result.item_state.stage !== beforeStage) {
           try {
@@ -878,15 +977,31 @@ export async function handleAnswerRequest(
             // cache invalidation is best-effort
           }
         }
+        if (
+          payload.kind === 'card_review' &&
+          result.deck_session_streak?.deck_id
+        ) {
+          try {
+            await maybeMarkDeckSessionStreak({
+              userId,
+              localDate: ctx.localDate,
+              timezone: tz,
+              deckId: result.deck_session_streak.deck_id,
+              threshold: result.deck_session_streak.threshold,
+            });
+          } catch {
+            // streak is best-effort
+          }
+        }
       }
       let errorIds: string[] = [];
-      if (!result.duplicate && result.errors.length) {
+      if (!result.duplicate && !result.not_attempt && result.errors.length) {
         errorIds = await appendErrors(result.errors, {
           learnerDay: payload.day,
           localDate: ctx.localDate,
         });
       }
-      if (!result.duplicate) {
+      if (!result.duplicate && !result.not_attempt) {
         const move = stageMoveFrom(
           beforeState,
           result.item_state,
@@ -917,6 +1032,15 @@ export async function handleAnswerRequest(
                   },
                 ]
               : [],
+            score: result.score,
+            score_errors: result.score_errors,
+            corrected_tl: result.corrected_tl,
+            input_mode:
+              'input_mode' in payload &&
+              (payload.input_mode === 'spoken' ||
+                payload.input_mode === 'typed')
+                ? payload.input_mode
+                : undefined,
           });
         } catch {
           // Answer log is best-effort relative to grading.

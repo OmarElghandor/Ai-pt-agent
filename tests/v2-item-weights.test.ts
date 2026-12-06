@@ -5,6 +5,7 @@ import {
   buildFreqRankMap,
   buildPalavrasSet,
   buildWeightRows,
+  buildWorkDeckPoolWeightRows,
   computeWeight,
   CUSTOM_ONLY_WEIGHT,
   lookupFreqRank,
@@ -183,13 +184,128 @@ describe('v2 item weights · freq + reuse + rows', () => {
 });
 
 describe('v2 item weights · custom default', () => {
-  it('custom-only items use weight 30', () => {
-    assert.equal(
-      weightOrDefault('ugc.pt-PT.chuva.noun', 90),
-      CUSTOM_ONLY_WEIGHT,
-    );
+  it('learner custom with no stored row uses weight 30', () => {
     assert.equal(weightOrDefault('ugc.pt-PT.chuva.noun', null), 30);
     assert.equal(weightOrDefault('food.cheese', null), 30);
+  });
+
+  it('stored weight wins (official work-deck pool ugc after T2)', () => {
+    assert.equal(weightOrDefault('ugc.pt-PT.chuva.noun', 90), 90);
     assert.equal(weightOrDefault('food.cheese', 75), 75);
+  });
+});
+
+describe('v2 item weights · work deck pool (20 T2)', () => {
+  it('essential + survival phrase scores higher than a situational noun', () => {
+    const rows = buildWorkDeckPoolWeightRows({
+      coreIds: new Set(),
+      items: [
+        {
+          id: 'ugc.pt-PT.não percebi..phrase',
+          tl: 'Não percebi.',
+          pos: 'phrase',
+          priority: 'essential',
+          survival: true,
+          status: 'official',
+          source: 'work_deck',
+        },
+        {
+          id: 'ugc.pt-PT.chave.noun',
+          tl: 'a chave',
+          pos: 'noun',
+          priority: 'situational',
+          survival: false,
+          status: 'official',
+          source: 'work_deck',
+        },
+      ],
+    });
+    const phrase = rows.find((r) => r.tl.includes('percebi'))!;
+    const noun = rows.find((r) => r.tl.includes('chave'))!;
+    assert.ok(phrase.weight > noun.weight);
+    // essential 60 + survival 10 + phrase 5 = 75
+    assert.equal(phrase.weight, 75);
+    assert.equal(noun.weight, 15);
+  });
+
+  it('work-deck items are never forced to 30 unless parts sum to it', () => {
+    const rows = buildWorkDeckPoolWeightRows({
+      coreIds: new Set(),
+      items: [
+        {
+          id: 'ugc.pt-PT.fazer.verb',
+          tl: 'fazer',
+          pos: 'verb',
+          priority: 'essential',
+          status: 'official',
+          source: 'work_deck',
+        },
+        {
+          id: 'ugc.pt-PT.x.noun',
+          tl: 'o x',
+          pos: 'noun',
+          priority: 'useful',
+          status: 'official',
+          source: 'work_deck',
+        },
+      ],
+    });
+    assert.ok(rows.every((r) => r.weight !== 30 || r.priority === 'useful'));
+    assert.equal(rows.find((r) => r.tl === 'fazer')!.weight, 60);
+    assert.equal(rows.find((r) => r.tl === 'o x')!.weight, 35);
+  });
+
+  it('skips learner custom and core-matched ids', () => {
+    const rows = buildWorkDeckPoolWeightRows({
+      coreIds: new Set(['verb.fazer']),
+      items: [
+        {
+          id: 'verb.fazer',
+          tl: 'fazer',
+          pos: 'verb',
+          priority: 'essential',
+          status: 'official',
+          source: 'work_deck',
+        },
+        {
+          id: 'ugc.pt-PT.chuva.noun',
+          tl: 'a chuva',
+          pos: 'noun',
+          priority: 'useful',
+          status: 'custom',
+          source: 'custom',
+        },
+        {
+          id: 'ugc.pt-PT.parafuso.noun',
+          tl: 'o parafuso',
+          pos: 'noun',
+          priority: 'situational',
+          status: 'official',
+          source: 'work_deck',
+        },
+      ],
+    });
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0]!.item_id, 'ugc.pt-PT.parafuso.noun');
+  });
+
+  it('same input always gives the same weight', () => {
+    const input = {
+      coreIds: new Set<string>(),
+      items: [
+        {
+          id: 'ugc.pt-PT.cuidado.phrase',
+          tl: 'Cuidado!',
+          pos: 'phrase' as const,
+          priority: 'essential' as const,
+          survival: true,
+          status: 'official',
+          source: 'work_deck',
+        },
+      ],
+    };
+    const a = buildWorkDeckPoolWeightRows(input);
+    const b = buildWorkDeckPoolWeightRows(input);
+    assert.deepEqual(a, b);
   });
 });

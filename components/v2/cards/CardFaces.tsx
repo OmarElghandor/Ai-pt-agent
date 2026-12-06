@@ -34,12 +34,48 @@ export function FrontFace({
     );
   }
 
+  const sentence = face.sentence;
+  const audioText = sentence?.blank
+    ? sentence.tl.replace('______', sentence.highlight)
+    : sentence?.tl ?? face.tl;
+
   return (
     <div className="flex min-h-[60dvh] flex-1 flex-col">
       <div className="flex flex-[0_0_33%] flex-col items-center justify-start gap-5 pt-6">
-        <TargetWord tl={face.tl} gender={face.gender} size="xl" />
-        <AudioButton text={face.tl} showSlow label="اسمع" />
-        {showHint && face.hint_tl ? (
+        {sentence ? (
+          <p
+            dir="ltr"
+            className="max-w-full px-2 text-center font-[family-name:var(--font-v2-target)] text-2xl font-semibold leading-snug text-v2-ink"
+            style={{ unicodeBidi: 'isolate' }}
+          >
+            {sentence.blank ? (
+              sentence.tl
+            ) : (
+              <>
+                {sentence.tl.split(sentence.highlight).map((part, i, arr) => (
+                  <span key={`${i}-${part.slice(0, 8)}`}>
+                    {part}
+                    {i < arr.length - 1 ? (
+                      <span className="text-v2-primary">{sentence.highlight}</span>
+                    ) : null}
+                  </span>
+                ))}
+              </>
+            )}
+          </p>
+        ) : (
+          <TargetWord tl={face.tl} gender={face.gender} size="xl" />
+        )}
+        <AudioButton text={audioText} showSlow label="اسمع" />
+        {sentence?.blank ? (
+          <p
+            dir="rtl"
+            className="max-w-full px-2 text-center font-[family-name:var(--font-v2-arabic)] text-lg text-v2-ink-muted"
+          >
+            {sentence.ar}
+          </p>
+        ) : null}
+        {showHint && face.hint_tl && !sentence ? (
           <p
             dir="ltr"
             className="max-w-full rounded-v2-row bg-v2-note/40 px-4 py-3 text-center font-[family-name:var(--font-v2-target)] text-xl font-semibold text-v2-primary"
@@ -121,9 +157,68 @@ export function BackFace({
     face.kind === 'word' && Boolean(face.plural);
   const showExample = shouldShowCardExample(face);
 
+  const sentence = face.sentence;
+
   return (
     <div className="flex h-auto flex-col gap-4">
       <div className="space-y-1 text-center">
+        {sentence ? (
+          <>
+            <p
+              dir="ltr"
+              className="font-[family-name:var(--font-v2-target)] text-xl font-semibold text-v2-ink"
+              style={{ unicodeBidi: 'isolate' }}
+            >
+              {sentence.tl.includes('______')
+                ? sentence.tl.replace('______', sentence.highlight)
+                : sentence.tl}
+            </p>
+            <p className="font-[family-name:var(--font-v2-arabic)] text-lg text-v2-ink">
+              {sentence.ar}
+            </p>
+            {face.ar ? (
+              <p className="font-[family-name:var(--font-v2-arabic)] text-base text-v2-ink-muted">
+                {face.ar}
+              </p>
+            ) : null}
+            {sentence.verb_line ? (
+              <p
+                dir="ltr"
+                className="pt-1 font-[family-name:var(--font-v2-target)] text-sm text-v2-primary"
+                style={{ unicodeBidi: 'isolate' }}
+              >
+                {sentence.verb_line}
+              </p>
+            ) : null}
+            {sentence.conj_table ? (
+              <div
+                dir="ltr"
+                className="mx-auto mt-2 grid max-w-xs grid-cols-3 gap-1 text-center font-[family-name:var(--font-v2-target)] text-xs text-v2-ink-muted"
+                style={{ unicodeBidi: 'isolate' }}
+              >
+                <span />
+                <span>eu</span>
+                <span>nós</span>
+                <span>pres.</span>
+                <span>{sentence.conj_table.presente.eu ?? '—'}</span>
+                <span>{sentence.conj_table.presente.nós ?? '—'}</span>
+                <span>perf.</span>
+                <span>{sentence.conj_table.perfeito.eu ?? '—'}</span>
+                <span>{sentence.conj_table.perfeito.nós ?? '—'}</span>
+              </div>
+            ) : null}
+            <AudioButton
+              text={
+                sentence.tl.includes('______')
+                  ? sentence.tl.replace('______', sentence.highlight)
+                  : sentence.tl
+              }
+              showSlow
+              label="اسمع الجملة"
+            />
+          </>
+        ) : (
+          <>
         <TargetWord
           tl={face.tl}
           gender={face.gender}
@@ -140,6 +235,8 @@ export function BackFace({
             استخدمت تلميح · التقييم مقفول على صعب أو متوسط
           </p>
         ) : null}
+          </>
+        )}
       </div>
 
       <div className="relative">

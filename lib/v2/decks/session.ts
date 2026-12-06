@@ -3,6 +3,7 @@ import {
   V2CustomDeckModel,
   V2CustomItemModel,
   V2ItemStateModel,
+  V2ItemWeightModel,
   V2OfficialDeckModel,
   V2UserDeckModel,
 } from '@/lib/v2/mongo/models';
@@ -15,8 +16,23 @@ import {
 } from './curriculum';
 import { getSituationCardItems } from './situationBank';
 import { isCustomItemId } from './keys';
+import {
+  buildRankedSessionQueue,
+  workDeckDueCap,
+  type RankableCardState,
+} from './sessionRank';
+import { weightOrDefault } from '@/lib/v2/weights/lookup';
 
 export const CUSTOM_DECK_NEW_PER_DAY = 10;
+export {
+  buildRankedSessionQueue,
+  workDeckDueCap,
+  allowArabicToPortuguese,
+  sortIdsByPriorityScore,
+  capDueByScore,
+  wasRatedToday,
+  scoreForCard,
+} from './sessionRank';
 
 /** Daily new-card cap for work/official deck sessions (env or custom default). */
 export function deckNewCardsPerDay(): number {
@@ -108,8 +124,18 @@ function docToState(doc: Record<string, unknown>): ItemState {
         : null,
     },
     lastImplicitReviewLocalDate: null,
+    lastCardReviewLocalDate:
+      typeof doc.lastCardReviewLocalDate === 'string'
+        ? doc.lastCardReviewLocalDate
+        : null,
+    last_sentence_index:
+      doc.last_sentence_index === 0 || doc.last_sentence_index === 1
+        ? doc.last_sentence_index
+        : null,
+    card_review_count: Number(doc.card_review_count ?? 0),
     weakToolIds: [],
     opt_in_card: true,
+    stage: (doc.stage as ItemState['stage']) ?? undefined,
   };
 }
 
@@ -155,6 +181,8 @@ export async function buildCustomDeckSession(opts: {
     example_tl?: string;
     example_ar?: string;
   }> = [];
+  let officialLadder: string | null = null;
+  let officialIntensiveUntil: Date | null = null;
 
   if (parsed.kind === 'custom') {
     const deck = await V2CustomDeckModel().findById(parsed.id).lean();
@@ -171,6 +199,11 @@ export async function buildCustomDeckSession(opts: {
     officialDeckItems = Array.isArray(deck.items)
       ? (deck.items as typeof officialDeckItems)
       : [];
+    officialLadder =
+      typeof deck.ladder === 'string' ? deck.ladder : null;
+    officialIntensiveUntil = deck.intensive_until
+      ? new Date(deck.intensive_until as Date)
+      : null;
   }
 
   const group =
@@ -218,25 +251,6 @@ export async function buildCustomDeckSession(opts: {
   );
 
   const now = opts.now ?? new Date();
-  const due: string[] = [];
-  const unseen: string[] = [];
-  for (const id of item_ids) {
-    const st = stateById.get(id);
-    if (!st) {
-      unseen.push(id);
-      continue;
-    }
-    if (st.card.masteryLevel === 'mastered' && !st.card.knowCheckDueAt) {
-      continue;
-    }
-    if (st.card.dueAt && new Date(st.card.dueAt) <= now) {
-      due.push(id);
-    } else if (!st.card.dueAt) {
-      // Seen but never scheduled — treat as still new/due for this deck
-      due.push(id);
-    }
-  }
-
   const newDayKey = newCardsByDayKey(opts.local_date, group);
   const newCap = deckNewCardsPerDay();
   const userDeck = await V2UserDeckModel()
@@ -245,8 +259,48 @@ export async function buildCustomDeckSession(opts: {
   const byDay =
     (userDeck?.new_cards_by_day as Record<string, number> | undefined) ?? {};
   const alreadyNew = Number(byDay[newDayKey] ?? 0);
-  const newSlots = Math.max(0, newCap - alreadyNew);
-  const newIds = unseen.slice(0, newSlots);
+
+  // Weights for priority score (work / official decks).
+  const weightDocs = await V2ItemWeightModel()
+    .find({ item_id: { $in: item_ids }, lang: 'pt-PT' })
+    .select({ item_id: 1, weight: 1 })
+    .lean();
+  const weightById = new Map(
+    weightDocs.map((d) => [String(d.item_id), Number(d.weight)]),
+  );
+
+  const intensive =
+    officialLadder === 'intensive' &&
+    officialIntensiveUntil != null &&
+    officialIntensiveUntil >= now;
+
+  const rankState = new Map<
+    string,
+    RankableCardState & { mastered?: boolean }
+  >();
+  for (const id of item_ids) {
+    const st = stateById.get(id);
+    rankState.set(id, {
+      stage: st?.stage,
+      consecutiveCorrect: st?.card.consecutiveCorrect,
+      dueAt: st?.card.dueAt,
+      lastCardReviewLocalDate: st?.lastCardReviewLocalDate,
+      weight: weightOrDefault(id, weightById.get(id)),
+      mastered:
+        st?.card.masteryLevel === 'mastered' && !st.card.knowCheckDueAt,
+    });
+  }
+
+  const { due, neu: newIds, ordered } = buildRankedSessionQueue({
+    item_ids,
+    stateById: rankState,
+    weightById,
+    local_date: opts.local_date,
+    now,
+    alreadyNewToday: alreadyNew,
+    newCap,
+    dueCap: workDeckDueCap(Boolean(intensive)),
+  });
 
   // Ensure item state exists for new cards (introduced) without writing SRS ratings here.
   for (const id of newIds) {
@@ -281,26 +335,92 @@ export async function buildCustomDeckSession(opts: {
     );
   }
 
-  const ordered = [...due, ...newIds.filter((id) => !due.includes(id))];
   const faces = await hydrateCustomFaces(ordered);
 
-  // Overlay deck-authored examples (work deck keeps JSON examples on core matches).
+  // Overlay deck-authored examples + sentence cards (work deck).
   if (parsed.kind === 'official' && officialDeckItems.length) {
-    for (const entry of officialDeckItems) {
+    const { buildSentenceCardFace } = await import('./sentenceCard');
+    const { V2CustomItemModel: PoolModel } = await import(
+      '@/lib/v2/mongo/models'
+    );
+    const poolMeta = new Map<
+      string,
+      { concept_en?: string; target?: string; tl?: string }
+    >();
+    const ugcIds = ordered.filter((id) => id.startsWith('ugc.'));
+    if (ugcIds.length) {
+      const docs = await PoolModel()
+        .find({ id: { $in: ugcIds } })
+        .select({ id: 1, concept_en: 1, target: 1, tl: 1 })
+        .lean();
+      for (const d of docs) {
+        poolMeta.set(String(d.id), {
+          concept_en: d.concept_en as string | undefined,
+          target: d.target as string | undefined,
+          tl: d.tl as string | undefined,
+        });
+      }
+    }
+
+    for (const entry of officialDeckItems as Array<{
+      item_id?: string;
+      example_tl?: string;
+      example_ar?: string;
+      sentences?: import('./importWorkDeck').WorkDeckSentence[];
+      conj?: import('./importWorkDeck').WorkDeckConj;
+      concept_en?: string;
+    }>) {
       const id = String(entry.item_id ?? '');
       if (!id || !faces.has(id)) continue;
       const example_tl =
         typeof entry.example_tl === 'string' ? entry.example_tl.trim() : '';
       const example_ar =
         typeof entry.example_ar === 'string' ? entry.example_ar.trim() : '';
-      if (!example_tl) continue;
       const face = faces.get(id)!;
-      if (!face.example) {
-        face.example = example_tl;
-        face.hint_tl = face.hint_tl || example_tl;
+      if (example_tl) {
+        if (!face.example) {
+          face.example = example_tl;
+          face.hint_tl = face.hint_tl || example_tl;
+        }
+        if (!face.example_ar && example_ar) {
+          face.example_ar = example_ar;
+        }
       }
-      if (!face.example_ar && example_ar) {
-        face.example_ar = example_ar;
+      if (Array.isArray(entry.sentences) && entry.sentences.length >= 2) {
+        const st = stateById.get(id);
+        const meta = poolMeta.get(id);
+        const concept =
+          entry.concept_en ||
+          meta?.concept_en ||
+          face.lemma ||
+          face.tl ||
+          'item';
+        const built = buildSentenceCardFace({
+          lemma: meta?.tl || face.lemma || face.tl,
+          concept_en: concept,
+          sentences: entry.sentences,
+          conj: entry.conj,
+          last_sentence_index: st?.last_sentence_index,
+          target: (meta?.target as 'produce' | 'understand') ?? undefined,
+          stage: st?.stage ?? 1,
+          review_count: st?.card_review_count ?? 0,
+        });
+        if (built) {
+          face.sentence = {
+            index: built.sentence_index,
+            tl: built.sentence_tl,
+            ar: built.sentence_ar,
+            highlight: built.highlight,
+            blank: built.blank,
+            image_key: built.image_key,
+            verb_line: built.verb_line,
+            conj_table: built.conj_table,
+          };
+          face.tl = built.blank
+            ? built.sentence_tl
+            : built.sentence_tl;
+          face.hint_tl = entry.sentences[built.sentence_index]?.tl;
+        }
       }
     }
   }

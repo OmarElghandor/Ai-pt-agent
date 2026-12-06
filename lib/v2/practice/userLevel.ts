@@ -22,7 +22,14 @@ export type SkillWindowStats = {
 
 export type PatternLevelStats = {
   stage: number;
-  last_result: 'correct' | 'wrong' | 'near_miss' | 'unclear' | 'self_rated' | null;
+  last_result:
+    | 'correct'
+    | 'correct_fixed'
+    | 'wrong'
+    | 'near_miss'
+    | 'unclear'
+    | 'self_rated'
+    | null;
   first_try_correct: number;
   attempts: number;
 };
@@ -109,7 +116,9 @@ function bumpSkill(
 ): void {
   if (!row.first_try) return;
   stats.attempts += 1;
-  if (row.verdict === 'correct') stats.first_try_correct += 1;
+  if (row.verdict === 'correct' || row.verdict === 'correct_fixed') {
+    stats.first_try_correct += 1;
+  }
   const ms = typeof row.time_ms === 'number' && row.time_ms > 0 ? row.time_ms : 0;
   if (ms > 0) {
     const type = row.type || 'unknown';
@@ -202,10 +211,13 @@ export function computeUserLevel(input: {
       };
       if (row.first_try) {
         cur.attempts += 1;
-        if (row.verdict === 'correct') cur.first_try_correct += 1;
+        if (row.verdict === 'correct' || row.verdict === 'correct_fixed') {
+          cur.first_try_correct += 1;
+        }
       }
       if (
         row.verdict === 'correct' ||
+        row.verdict === 'correct_fixed' ||
         row.verdict === 'wrong' ||
         row.verdict === 'near_miss' ||
         row.verdict === 'unclear' ||

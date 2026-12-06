@@ -108,6 +108,9 @@ export function ReviewSession({
   const [customIndex, setCustomIndex] = useState(0);
   const [customRated, setCustomRated] = useState(0);
   const [customDone, setCustomDone] = useState(false);
+  /** Remaining item ids for in-session relearn (20 §2.3b intensive). */
+  const [customQueue, setCustomQueue] = useState<string[]>([]);
+  const againCountsRef = useRef(new Map<string, number>());
   const [face, setFace] = useState<Face>('front');
   const [hintUsed, setHintUsed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -164,6 +167,10 @@ export function ReviewSession({
         if (cancelled) return;
         const cards = session.cards.filter((row) => Boolean(row.face));
         setCustomSession({ ...session, cards });
+        setCustomQueue(cards.map((c) => c.item_id));
+        setCustomIndex(0);
+        setCustomRated(0);
+        againCountsRef.current = new Map();
         // Empty queue → empty state, not a fake «خلّصت ٠».
         setCustomDone(false);
       } catch {
@@ -213,7 +220,13 @@ export function ReviewSession({
   });
   const open = pool.filter((row) => !row.rating);
   const curriculumCard = open[0];
-  const customCard = customSession?.cards[customIndex];
+  const customCardId = customMode
+    ? (customQueue[0] ?? customSession?.cards[customIndex]?.item_id)
+    : undefined;
+  const customCard = customCardId
+    ? customSession?.cards.find((c) => c.item_id === customCardId) ??
+      customSession?.cards[customIndex]
+    : customSession?.cards[customIndex];
   const lookup =
     !customMode &&
     Boolean(itemId) &&
@@ -278,15 +291,38 @@ export function ReviewSession({
 
     if (customMode && deckId) {
       const prevRated = customRated;
-      const prevIndex = customIndex;
+      const prevQueue = customQueue;
       const nextRated = customRated + 1;
-      const nextIndex = customIndex + 1;
+      // Intensive in-session relearn (20 §2.3b): again after ~5, hard at end.
+      const rest = customQueue.slice(1);
+      let nextQueue = rest;
+      if (rating === 'again' || rating === 'hard') {
+        // Dynamic import avoided — pure helper inlined via sync require path
+        // is awkward in client; duplicate tiny logic here matching applyInSessionRelearn.
+        if (rating === 'again') {
+          const n = (againCountsRef.current.get(itemIdRated) ?? 0) + 1;
+          againCountsRef.current.set(itemIdRated, n);
+          if (n <= 2) {
+            const at = Math.min(5, rest.length);
+            nextQueue = [
+              ...rest.slice(0, at),
+              itemIdRated,
+              ...rest.slice(at),
+            ];
+          }
+        } else if (rating === 'hard') {
+          if (rest[rest.length - 1] !== itemIdRated) {
+            nextQueue = [...rest, itemIdRated];
+          }
+        }
+      }
+      setCustomQueue(nextQueue);
       setCustomRated(nextRated);
-      // TODO(P11): when nextRated >= 10, notify streak/progress events.
-      if (!customSession || nextIndex >= customSession.cards.length) {
+      // Streak ≥10 is marked server-side in /api/v2/answers (deck_session_streak).
+      if (nextQueue.length === 0) {
         setCustomDone(true);
       } else {
-        setCustomIndex(nextIndex);
+        setCustomIndex((i) => i + 1);
         setFace('front');
         setHintUsed(false);
         playedOnFlip.current = null;
@@ -314,7 +350,7 @@ export function ReviewSession({
         })
         .catch(() => {
           setCustomRated(prevRated);
-          setCustomIndex(prevIndex);
+          setCustomQueue(prevQueue);
           setCustomDone(false);
           setFace('back');
           setError('rate_failed');

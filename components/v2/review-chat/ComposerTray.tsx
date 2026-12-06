@@ -7,7 +7,6 @@ import { ChipRow } from './ChipRow';
 import { ChoiceSheet } from './ChoiceSheet';
 import { ImageGrid } from './ImageGrid';
 import { MicComposer } from './MicComposer';
-import { SelfRating } from './SelfRating';
 import { TextComposer } from './TextComposer';
 import { TileTray } from './TileTray';
 
@@ -39,9 +38,7 @@ type Props = {
   setTileOrder: Dispatch<SetStateAction<number[]>>;
   submitTiles: () => void;
   onCantSpeak: () => void;
-  onMicRecorded: () => void;
-  selfRateNote: string;
-  onSelfRate: (rating: 'said_correct' | 'near' | 'still') => void;
+  onMicTranscript: (text: string) => void;
   advance: () => void;
   nextLabel: string;
   footer: string;
@@ -66,9 +63,7 @@ export function ComposerTray({
   setTileOrder,
   submitTiles,
   onCantSpeak,
-  onMicRecorded,
-  selfRateNote,
-  onSelfRate,
+  onMicTranscript,
   advance,
   nextLabel,
   footer,
@@ -145,13 +140,8 @@ export function ComposerTray({
       {composerKind === 'mic' ? (
         <MicComposer
           onCantSpeak={onCantSpeak}
-          onRecorded={onMicRecorded}
-          note={selfRateNote}
+          onTranscript={onMicTranscript}
         />
-      ) : null}
-
-      {composerKind === 'self_rate' ? (
-        <SelfRating onRate={onSelfRate} />
       ) : null}
 
       {composerKind === 'next' ? (

@@ -6,15 +6,12 @@ import {
   functionWordSets,
   normToken,
 } from '@/lib/v2/generation/lesson/functionWords';
+import {
+  diffWordsForHighlight,
+  normalizeExactLessonAnswer,
+} from './diffWords';
 
-/** Case + punct ignored; accents kept. */
-export function normalizeExactLessonAnswer(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s']/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
+export { diffWordsForHighlight, normalizeExactLessonAnswer };
 
 /**
  * Accent-stripped normalize for meaning near-match.
@@ -288,24 +285,3 @@ export function checkRepeatAgainstTarget(
 }
 
 /** Build simple from→to changes between learner and target for highlight. */
-export function diffWordsForHighlight(
-  learnerText: string,
-  targetTl: string,
-): Array<{ from: string; to: string }> {
-  const learnerWords = normalizeExactLessonAnswer(learnerText)
-    .split(/\s+/)
-    .filter(Boolean);
-  const targetWords = normalizeExactLessonAnswer(targetTl)
-    .split(/\s+/)
-    .filter(Boolean);
-  const changes: Array<{ from: string; to: string }> = [];
-  const n = Math.max(learnerWords.length, targetWords.length);
-  for (let i = 0; i < n; i++) {
-    const from = learnerWords[i] ?? '';
-    const to = targetWords[i] ?? '';
-    if (from === to || !to) continue;
-    // Mongoose String `required` rejects ''; use a visible insert marker.
-    changes.push({ from: from || '…', to });
-  }
-  return changes;
-}

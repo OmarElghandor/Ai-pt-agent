@@ -11,13 +11,17 @@ export function isCustomOnlyItemId(itemId: string): boolean {
 
 /**
  * Resolve a weight when a stored row may be missing.
- * Custom-only and unknown official items both fall back to 30.
+ * - Stored row wins (including official work-deck pool `ugc.*` after T2 recompute).
+ * - Learner custom with no row → fixed 30.
+ * - Unknown official with no row → 30 fallback.
  */
 export function weightOrDefault(
   itemId: string,
   stored: number | null | undefined,
 ): number {
+  if (stored != null && Number.isFinite(stored)) {
+    return Math.min(100, Math.max(0, Math.floor(stored)));
+  }
   if (isCustomOnlyItemId(itemId)) return CUSTOM_ONLY_WEIGHT;
-  if (stored == null || !Number.isFinite(stored)) return CUSTOM_ONLY_WEIGHT;
-  return Math.min(100, Math.max(0, Math.floor(stored)));
+  return CUSTOM_ONLY_WEIGHT;
 }

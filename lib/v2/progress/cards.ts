@@ -31,6 +31,8 @@ export type BuildQueueInput = {
   budgetSeconds?: number;
   hasLessonToday?: boolean;
   dailyMinutes?: number;
+  /** Learner local date — skip items already rated today (20 §2.4). */
+  localDate?: string;
 };
 
 /** Card/topic due: mastered → know-check; learning with no dueAt → due; else dueAt ≤ now. */
@@ -92,9 +94,17 @@ export function buildTodayQueue(input: BuildQueueInput): CardQueueEntry[] {
     const budgetSeconds =
       input.budgetSeconds ?? cardsBudgetSeconds(split.cards_minutes);
     const windowDays = new Set(window.map((w) => w.day));
-    const eligible = input.candidates.filter(
-      (c) => c.eligible && !c.hasOpenReports,
-    );
+    const eligible = input.candidates.filter((c) => {
+      if (!c.eligible || c.hasOpenReports) return false;
+      // No double review same day (20 §2.4).
+      if (
+        input.localDate &&
+        c.state.lastCardReviewLocalDate === input.localDate
+      ) {
+        return false;
+      }
+      return true;
+    });
     const dailyCandidates = eligible.map((c) =>
       toDailyCandidate(c, windowDays, now),
     );
@@ -129,6 +139,12 @@ function buildLegacy942(
   const currentDay = input.currentDay;
   const eligible = input.candidates.filter((c) => {
     if (!c.eligible || c.hasOpenReports) return false;
+    if (
+      input.localDate &&
+      c.state.lastCardReviewLocalDate === input.localDate
+    ) {
+      return false;
+    }
     if (c.state.card.masteryLevel === 'mastered') {
       return isKnowCheckDue(c.state, now);
     }

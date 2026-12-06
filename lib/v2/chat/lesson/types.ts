@@ -49,6 +49,8 @@ export type ChatLessonStatus = 'active' | 'paused' | 'done';
 
 export type ChatLessonVerdict =
   | 'correct'
+  | 'correct_fixed'
+  /** @deprecated Forced-repeat path; ≥80 now uses correct_fixed and advances (22). */
   | 'correct_form'
   | 'wrong_meaning'
   | 'gave_answer'
@@ -128,8 +130,12 @@ export type ChatLessonJudgeResult = {
   verdict: ChatLessonVerdict;
   source: ChatLessonVerdictSource;
   note?: string;
-  /** On correct_form: one of accepted_tl. */
+  /** On correct_form / correct_fixed: one of accepted_tl. */
   corrected_tl?: string | null;
+  /** Egyptian one-liner for the main fix (22). */
+  feedback_eg?: string | null;
+  /** Shared scorer number — never shown to the learner. */
+  score?: number;
   /** Wall time for this judge call (0 for code match). */
   judge_ms?: number;
   /** On gave_answer: meaning (2× wrong_meaning) or form (2 failed repeats). */

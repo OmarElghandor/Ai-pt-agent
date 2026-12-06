@@ -1,0 +1,382 @@
+{
+  "window_key": "1",
+  "window_days": [
+    1
+  ],
+  "version": "seed-1",
+  "status": "ready",
+  "scenes": [
+    {
+      "id": "s1",
+      "title_eg": "☀️ أول صباح في المكتب",
+      "place_eg": "المكتب",
+      "time_eg": "الصبح"
+    },
+    {
+      "id": "s2",
+      "title_eg": "🌤 العصر، الأسانسير",
+      "place_eg": "الأسانسير",
+      "time_eg": "العصر"
+    },
+    {
+      "id": "s3",
+      "title_eg": "🌙 بالليل، باب العمارة",
+      "place_eg": "باب العمارة",
+      "time_eg": "بالليل"
+    }
+  ],
+  "beats": [
+    {
+      "id": "w1.s1.b1",
+      "scene": "s1",
+      "kind": "act",
+      "narration_eg": "أول يوم شغل. الصبح، داخل المكتب ولقيت إينيش قاعدة على مكتبها.",
+      "accepted": [
+        {
+          "tl": "Bom dia!"
+        },
+        {
+          "tl": "Olá!"
+        },
+        {
+          "tl": "Olá, bom dia!"
+        }
+      ],
+      "nudge": [
+        {
+          "tl": "Boa tarde!",
+          "note_eg": "لسه الصبح ☀️"
+        }
+      ],
+      "hint_eg": "لسه الصبح ☀️",
+      "help_first_words": "Bom dia…",
+      "targets": [
+        {
+          "item_id": "phrase.good_morning",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w1.s1.b2",
+      "scene": "s1",
+      "kind": "reply",
+      "speaker": "ines",
+      "line_tl": "Bom dia! Como se chama?",
+      "line_ar": "صباح الخير! اسمك إيه؟",
+      "accepted": [
+        {
+          "tl": "Chamo-me {name}."
+        },
+        {
+          "tl": "Olá! Chamo-me {name}."
+        }
+      ],
+      "hint_eg": "بتسألك عن اسمك",
+      "help_first_words": "Chamo-me…",
+      "targets": [
+        {
+          "item_id": "phrase.whats_your_name",
+          "skill": "listening"
+        },
+        {
+          "item_id": "phrase.my_name_is",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w1.s1.b3",
+      "scene": "s1",
+      "kind": "reply",
+      "speaker": "ines",
+      "line_tl": "Muito prazer!",
+      "line_ar": "تشرفنا!",
+      "accepted": [
+        {
+          "tl": "Igualmente."
+        },
+        {
+          "tl": "Muito prazer!"
+        }
+      ],
+      "hint_eg": "رد على كلمته بأدب",
+      "help_first_words": "Igualmente…",
+      "next_line": "Igualmente!",
+      "targets": [
+        {
+          "item_id": "phrase.nice_to_meet",
+          "skill": "listening"
+        },
+        {
+          "item_id": "phrase.likewise",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w1.s1.b4",
+      "scene": "s1",
+      "kind": "act",
+      "narration_eg": "لسه ما سألتِهاش عن اسمها. اسألها.",
+      "accepted": [
+        {
+          "tl": "Como se chama?"
+        }
+      ],
+      "hint_eg": "عايز تعرف اسمها",
+      "help_first_words": "Como se…",
+      "next_line": "Chamo-me Inês.",
+      "targets": [
+        {
+          "item_id": "phrase.whats_your_name",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w1.s2.b5",
+      "scene": "s2",
+      "kind": "act",
+      "narration_eg": "الساعة ٣ العصر. الأسانسير فتح، وكارلوس المدير خارج منه ماسك ملف.",
+      "accepted": [
+        {
+          "tl": "Boa tarde!"
+        },
+        {
+          "tl": "Olá, boa tarde!"
+        }
+      ],
+      "nudge": [
+        {
+          "tl": "Olá!",
+          "note_eg": "ده المدير، سلّم بتحية الوقت"
+        }
+      ],
+      "hint_eg": "بقينا بعد الضهر 🌤",
+      "help_first_words": "Boa tarde…",
+      "after_correct_eg": "بقينا بعد الضهر 🌤",
+      "targets": [
+        {
+          "item_id": "phrase.good_afternoon",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w1.s2.b6",
+      "scene": "s2",
+      "kind": "reply",
+      "speaker": "carlos",
+      "line_tl": "Boa tarde! Como se chama?",
+      "line_ar": "مساء الخير! اسمك إيه؟",
+      "accepted": [
+        {
+          "tl": "Chamo-me {name}."
+        }
+      ],
+      "hint_eg": "نفس اللي إينيش سألتهولك الصبح",
+      "help_first_words": "Chamo-me…",
+      "targets": [
+        {
+          "item_id": "phrase.whats_your_name",
+          "skill": "listening"
+        },
+        {
+          "item_id": "phrase.my_name_is",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w1.s2.b7",
+      "scene": "s2",
+      "kind": "reply",
+      "speaker": "carlos",
+      "line_tl": "Muito prazer.",
+      "line_ar": "تشرفنا.",
+      "accepted": [
+        {
+          "tl": "Igualmente."
+        },
+        {
+          "tl": "Muito prazer."
+        }
+      ],
+      "hint_eg": "رد على كلمته بأدب",
+      "help_first_words": "Igualmente…",
+      "targets": [
+        {
+          "item_id": "phrase.nice_to_meet",
+          "skill": "listening"
+        },
+        {
+          "item_id": "phrase.likewise",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w1.s3.b8",
+      "scene": "s3",
+      "kind": "act",
+      "narration_eg": "الساعة ٩ بالليل، راجع البيت. دونا جراسا جارتك واقفة على باب العمارة.",
+      "accepted": [
+        {
+          "tl": "Boa noite!"
+        },
+        {
+          "tl": "Olá, boa noite!"
+        },
+        {
+          "tl": "Boa noite, Dona Graça!"
+        }
+      ],
+      "hint_eg": "الدنيا ليل 🌙",
+      "help_first_words": "Boa noite…",
+      "targets": [
+        {
+          "item_id": "phrase.good_night",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w1.s3.b9",
+      "scene": "s3",
+      "kind": "act",
+      "speaker": "graca",
+      "narration_eg": "إنت لسه ساكن جديد ومتعرفش اسمها. اسألها.",
+      "line_tl": "Boa noite!",
+      "line_ar": "تصبح على خير!",
+      "accepted": [
+        {
+          "tl": "Como se chama?"
+        }
+      ],
+      "hint_eg": "عايز تعرف اسمها",
+      "help_first_words": "Como se…",
+      "targets": [
+        {
+          "item_id": "phrase.whats_your_name",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w1.s3.b10",
+      "scene": "s3",
+      "kind": "reply",
+      "speaker": "graca",
+      "line_tl": "Chamo-me Graça. Muito prazer!",
+      "line_ar": "اسمي جراسا. تشرفنا!",
+      "accepted": [
+        {
+          "tl": "Igualmente."
+        },
+        {
+          "tl": "Muito prazer!"
+        }
+      ],
+      "hint_eg": "زي ما رديت على إينيش",
+      "help_first_words": "Igualmente…",
+      "targets": [
+        {
+          "item_id": "phrase.nice_to_meet",
+          "skill": "listening"
+        },
+        {
+          "item_id": "phrase.likewise",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w1.s3.b11",
+      "scene": "s3",
+      "kind": "act",
+      "narration_eg": "يوم طويل 😴 داخل تنام. ودّعها.",
+      "accepted": [
+        {
+          "tl": "Boa noite!"
+        },
+        {
+          "tl": "Boa noite, Dona Graça!"
+        }
+      ],
+      "hint_eg": "نفس تحية الليل بتنفع للوداع",
+      "help_first_words": "Boa noite…",
+      "targets": [
+        {
+          "item_id": "phrase.good_night",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w1.cb.good_morning",
+      "scene": "s1",
+      "kind": "comeback",
+      "narration_eg": "تاني يوم الصبح، داخل المكتب.",
+      "accepted": [
+        {
+          "tl": "Bom dia!"
+        }
+      ],
+      "hint_eg": "لسه الصبح ☀️",
+      "targets": [
+        {
+          "item_id": "phrase.good_morning",
+          "skill": "speaking"
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "w1.cb.my_name_is",
+      "scene": "s3",
+      "kind": "comeback",
+      "narration_eg": "عامل توصيل على الباب.",
+      "line_tl": "Boa noite! Como se chama?",
+      "accepted": [
+        {
+          "tl": "Chamo-me {name}."
+        }
+      ],
+      "hint_eg": "بيسألك عن اسمك",
+      "targets": [
+        {
+          "item_id": "phrase.my_name_is",
+          "skill": "speaking"
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "w1.cb.likewise",
+      "scene": "s1",
+      "kind": "comeback",
+      "narration_eg": "تياجو عند ماكينة القهوة.",
+      "line_tl": "Muito prazer!",
+      "accepted": [
+        {
+          "tl": "Igualmente."
+        }
+      ],
+      "hint_eg": "رد على كلمته",
+      "targets": [
+        {
+          "item_id": "phrase.likewise",
+          "skill": "speaking"
+        }
+      ],
+      "optional": true
+    }
+  ],
+  "comebacks": {
+    "phrase.good_morning": "w1.cb.good_morning",
+    "phrase.hello": "w1.cb.good_morning",
+    "phrase.my_name_is": "w1.cb.my_name_is",
+    "phrase.likewise": "w1.cb.likewise"
+  }
+}

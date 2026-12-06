@@ -1,0 +1,705 @@
+{
+  "window_key": "4-3-2",
+  "window_days": [
+    4,
+    3,
+    2
+  ],
+  "version": "1",
+  "status": "ready",
+  "scenes": [
+    {
+      "id": "s1",
+      "title_eg": "☕ الصبح، كافيه مانويل",
+      "place_eg": "الكافيه",
+      "time_eg": "الصبح"
+    },
+    {
+      "id": "s2",
+      "title_eg": "🌤 العصر، تياجو في الكافيه",
+      "place_eg": "الكافيه",
+      "time_eg": "العصر"
+    },
+    {
+      "id": "s3",
+      "title_eg": "🌙 بالليل، السوبرماركت",
+      "place_eg": "السوبرماركت",
+      "time_eg": "بالليل"
+    }
+  ],
+  "beats": [
+    {
+      "id": "w4.s1.b1",
+      "scene": "s1",
+      "kind": "reply",
+      "speaker": "manuel",
+      "narration_eg": "الصبح، داخل كافيه مانويل قبل الشغل، وهو واقف ورا الكاونتر.",
+      "line_tl": "Bom dia! Tudo bem?",
+      "accepted": [
+        {
+          "tl": "Tudo bem, obrigado."
+        },
+        {
+          "tl": "Tudo bem, obrigado. E tu?"
+        },
+        {
+          "tl": "Estou bem, obrigado."
+        }
+      ],
+      "accepted_f": [
+        {
+          "tl": "Tudo bem, obrigada."
+        },
+        {
+          "tl": "Tudo bem, obrigada. E tu?"
+        },
+        {
+          "tl": "Estou bem, obrigada."
+        }
+      ],
+      "hint_eg": "بيسألك عن حالك",
+      "help_first_words": "Tudo bem…",
+      "targets": [
+        {
+          "item_id": "phrase.how_are_you",
+          "skill": "listening"
+        },
+        {
+          "item_id": "phrase.fine_thanks",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w4.s1.b2",
+      "scene": "s1",
+      "kind": "act_open",
+      "speaker": "manuel",
+      "narration_eg": "عايز مشروب سخن يصحصحك قبل الشغل. اطلبه من مانويل بأدب.",
+      "accepted": [
+        {
+          "tl": "Queria um café, por favor.",
+          "slot": "drink",
+          "slot_value": "café"
+        },
+        {
+          "tl": "Queria um chá, por favor.",
+          "slot": "drink",
+          "slot_value": "chá"
+        },
+        {
+          "tl": "Queria um galão, por favor.",
+          "slot": "drink",
+          "slot_value": "galão"
+        },
+        {
+          "tl": "Queria um café, se faz favor.",
+          "slot": "drink",
+          "slot_value": "café"
+        }
+      ],
+      "nudge": [
+        {
+          "tl": "Um café, por favor.",
+          "note_eg": "تمام، وبكلمة الطلب المؤدبة تبقى أحلى"
+        }
+      ],
+      "hint_eg": "اطلب بأدب: كلمة الطلب وبعدها المشروب",
+      "help_first_words": "Queria um…",
+      "next_line": "Um {drink}.",
+      "targets": [
+        {
+          "item_id": "phrase.order_coffee",
+          "skill": "speaking"
+        },
+        {
+          "pattern_id": "pattern.queria_um_uma",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "word.coffee",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "word.tea",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "word.galao",
+          "skill": "speaking"
+        }
+      ],
+      "slot": "drink",
+      "slot_values": [
+        "café",
+        "chá",
+        "galão"
+      ]
+    },
+    {
+      "id": "w4.s1.b3",
+      "scene": "s1",
+      "kind": "reply",
+      "speaker": "manuel",
+      "line_tl": "Com leite?",
+      "accepted": [
+        {
+          "tl": "Com leite, por favor."
+        },
+        {
+          "tl": "Sim, com leite."
+        },
+        {
+          "tl": "Não, obrigado."
+        }
+      ],
+      "accepted_f": [
+        {
+          "tl": "Com leite, por favor."
+        },
+        {
+          "tl": "Sim, com leite."
+        },
+        {
+          "tl": "Não, obrigada."
+        }
+      ],
+      "hint_eg": "بيسألك عن حاجة بتتحط في المشروب",
+      "help_first_words": "Com…",
+      "targets": [
+        {
+          "item_id": "phrase.with_milk",
+          "skill": "listening"
+        },
+        {
+          "item_id": "word.milk",
+          "skill": "speaking"
+        }
+      ],
+      "requires": {
+        "slot_in": [
+          "café",
+          "chá"
+        ],
+        "slot": "drink"
+      }
+    },
+    {
+      "id": "w4.s1.b4",
+      "scene": "s1",
+      "kind": "reply",
+      "speaker": "manuel",
+      "line_tl": "Com açúcar ou sem açúcar?",
+      "accepted": [
+        {
+          "tl": "Com açúcar, por favor."
+        },
+        {
+          "tl": "Sem açúcar, por favor."
+        },
+        {
+          "tl": "Sem açúcar, obrigado."
+        }
+      ],
+      "accepted_f": [
+        {
+          "tl": "Com açúcar, por favor."
+        },
+        {
+          "tl": "Sem açúcar, por favor."
+        },
+        {
+          "tl": "Sem açúcar, obrigada."
+        }
+      ],
+      "hint_eg": "بيسألك عن الحلاوة في المشروب",
+      "help_first_words": "Com…",
+      "targets": [
+        {
+          "item_id": "rw.day4.com_acucar_ou_sem_acucar",
+          "skill": "listening"
+        },
+        {
+          "item_id": "word.sugar",
+          "skill": "speaking"
+        }
+      ],
+      "requires": {
+        "slot_in": [
+          "café",
+          "chá"
+        ],
+        "slot": "drink"
+      }
+    },
+    {
+      "id": "w4.s1.b5",
+      "scene": "s1",
+      "kind": "reply",
+      "speaker": "manuel",
+      "narration_eg": "فيه توست وكيكة في الفاترينة وريحتهم حلوة 😋",
+      "line_tl": "Mais alguma coisa?",
+      "accepted": [
+        {
+          "tl": "Queria uma torrada, por favor."
+        },
+        {
+          "tl": "Uma torrada, se faz favor."
+        },
+        {
+          "tl": "Queria um bolo, por favor."
+        },
+        {
+          "tl": "Um bolo, por favor."
+        }
+      ],
+      "hint_eg": "بيسألك لو عايز أكل مع المشروب",
+      "help_first_words": "Queria…",
+      "targets": [
+        {
+          "item_id": "phrase.anything_else",
+          "skill": "listening"
+        },
+        {
+          "item_id": "word.toast",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "word.cake",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w4.s1.b6",
+      "scene": "s1",
+      "kind": "act",
+      "narration_eg": "وإنت مستني الأكل، عطشت وعايز عصير في كوباية. اطلبه من مانويل.",
+      "accepted": [
+        {
+          "tl": "Queria um copo de sumo, por favor."
+        },
+        {
+          "tl": "Um copo de sumo, se faz favor."
+        },
+        {
+          "tl": "Queria um copo de sumo de laranja, por favor."
+        }
+      ],
+      "hint_eg": "اطلب العصير بالكوباية بأدب",
+      "help_first_words": "Queria um copo…",
+      "targets": [
+        {
+          "item_id": "word.juice",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "word.glass",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "rw.day4.um_copo_de_sumo_de_laranja",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w4.s1.b7",
+      "scene": "s1",
+      "kind": "reply",
+      "speaker": "manuel",
+      "line_tl": "Um copo de sumo. Mais alguma coisa?",
+      "accepted": [
+        {
+          "tl": "Só isto, obrigado."
+        },
+        {
+          "tl": "Não, só isto, obrigado."
+        }
+      ],
+      "accepted_f": [
+        {
+          "tl": "Só isto, obrigada."
+        },
+        {
+          "tl": "Não, só isto, obrigada."
+        }
+      ],
+      "hint_eg": "مش عايز حاجة تانية",
+      "help_first_words": "Só isto…",
+      "targets": [
+        {
+          "item_id": "phrase.anything_else",
+          "skill": "listening"
+        },
+        {
+          "item_id": "phrase.thats_all",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w4.s1.b8",
+      "scene": "s1",
+      "kind": "act",
+      "narration_eg": "خلّصت أكلك وعايز تعرف الحساب. اربط كلامك بكل اللي طلبته بكلمة في أوله.",
+      "accepted": [
+        {
+          "tl": "Então, quanto é?"
+        }
+      ],
+      "nudge": [
+        {
+          "tl": "Quanto é?",
+          "note_eg": "تمام، وبكلمة تربط الكلام تبقى طبيعي أكتر"
+        }
+      ],
+      "hint_eg": "عايز تعرف المبلغ اللي هتدفعه",
+      "help_first_words": "Então…",
+      "targets": [
+        {
+          "item_id": "phrase.then_how_much",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "word.entao",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w4.s1.b9",
+      "scene": "s1",
+      "kind": "reply",
+      "speaker": "manuel",
+      "narration_eg": "مانويل قالك الحساب، وإنت حطيت الفلوس على الكاونتر.",
+      "line_tl": "São 4,50 €.",
+      "accepted": [
+        {
+          "tl": "Pronto, obrigado."
+        }
+      ],
+      "accepted_f": [
+        {
+          "tl": "Pronto, obrigada."
+        }
+      ],
+      "hint_eg": "دفعت وبتشكره وخلاص",
+      "help_first_words": "Pronto…",
+      "targets": [
+        {
+          "item_id": "phrase.ok_thanks",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w4.s2.b10",
+      "scene": "s2",
+      "kind": "act",
+      "speaker": "tiago",
+      "narration_eg": "العصر، رجعت الكافيه وقعدت مع تياجو. ناولته السكر وهو شكرك.",
+      "line_tl": "Obrigado!",
+      "accepted": [
+        {
+          "tl": "De nada."
+        },
+        {
+          "tl": "De nada!"
+        }
+      ],
+      "hint_eg": "رد على شكره",
+      "help_first_words": "De…",
+      "targets": [
+        {
+          "item_id": "phrase.youre_welcome",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w4.s2.b11",
+      "scene": "s2",
+      "kind": "reply",
+      "speaker": "tiago",
+      "narration_eg": "تياجو بيبص على فنجانك وبيسأل عن رأيك فيه.",
+      "line_tl": "E o café?",
+      "accepted": [
+        {
+          "tl": "Gosto de café."
+        },
+        {
+          "tl": "Sim, gosto de café."
+        },
+        {
+          "tl": "Gosto muito de café."
+        }
+      ],
+      "hint_eg": "رد عليه بإحساسك ناحية المشروب ده",
+      "help_first_words": "Gosto…",
+      "targets": [
+        {
+          "item_id": "phrase.i_like_coffee",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w4.s2.b12",
+      "scene": "s2",
+      "kind": "act",
+      "narration_eg": "الكافيه زحمة وتياجو واقف في الممر الضيق وإنت طالع. عايز تعدّي من جنبه.",
+      "accepted": [
+        {
+          "tl": "Com licença."
+        },
+        {
+          "tl": "Com licença!"
+        }
+      ],
+      "hint_eg": "عايز تعدّي بأدب",
+      "help_first_words": "Com…",
+      "targets": [
+        {
+          "item_id": "phrase.excuse_me_pass",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w4.s2.b13",
+      "scene": "s2",
+      "kind": "reply",
+      "speaker": "tiago",
+      "line_tl": "Sim, sim. Até amanhã!",
+      "accepted": [
+        {
+          "tl": "Até amanhã!"
+        },
+        {
+          "tl": "Até amanhã, Tiago!"
+        },
+        {
+          "tl": "Adeus!"
+        }
+      ],
+      "hint_eg": "هتشوفه بكرة في الشغل",
+      "help_first_words": "Até…",
+      "targets": [
+        {
+          "item_id": "phrase.see_you_tomorrow",
+          "skill": "listening"
+        },
+        {
+          "item_id": "phrase.see_you_tomorrow",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "phrase.bye",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w4.s3.b14",
+      "scene": "s3",
+      "kind": "reply",
+      "speaker": "caixa",
+      "narration_eg": "بالليل، في السوبرماركت. حطيت العصير والكيكة على الكاشير.",
+      "line_tl": "Boa noite!",
+      "accepted": [
+        {
+          "tl": "Boa noite! Quanto é?"
+        },
+        {
+          "tl": "Boa noite, quanto é?"
+        },
+        {
+          "tl": "Quanto é?"
+        }
+      ],
+      "hint_eg": "رد على التحية وعايز تعرف المبلغ",
+      "help_first_words": "Boa noite…",
+      "targets": [
+        {
+          "item_id": "phrase.how_much_is_it",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w4.s3.b15",
+      "scene": "s3",
+      "kind": "reply",
+      "speaker": "caixa",
+      "narration_eg": "الكاشير قالتلك المبلغ، ومفيش كاش معاك، فعايز تدفع بالفيزا.",
+      "line_tl": "São 5,50 €.",
+      "accepted": [
+        {
+          "tl": "Pago com cartão."
+        },
+        {
+          "tl": "Pago com cartão, obrigado."
+        }
+      ],
+      "accepted_f": [
+        {
+          "tl": "Pago com cartão."
+        },
+        {
+          "tl": "Pago com cartão, obrigada."
+        }
+      ],
+      "hint_eg": "قولها إن الدفع هيبقى بالفيزا",
+      "help_first_words": "Pago…",
+      "targets": [
+        {
+          "item_id": "rw.day4.pago_com_cartao",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w4.cb.cake",
+      "scene": "s1",
+      "kind": "comeback",
+      "speaker": "manuel",
+      "narration_eg": "تاني يوم في الكافيه، وعايز حاجة حلوة مع قهوتك.",
+      "line_tl": "Mais alguma coisa?",
+      "accepted": [
+        {
+          "tl": "Queria um bolo, por favor."
+        },
+        {
+          "tl": "Um bolo, por favor."
+        }
+      ],
+      "hint_eg": "اطلب حاجة حلوة بأدب",
+      "next_line": "Um bolo, sim.",
+      "targets": [
+        {
+          "item_id": "word.cake",
+          "skill": "speaking"
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "w4.cb.excuse",
+      "scene": "s2",
+      "kind": "comeback",
+      "narration_eg": "الأسانسير زحمة وإينيش واقفة قدام الباب وإنت لازم تنزل.",
+      "accepted": [
+        {
+          "tl": "Com licença."
+        },
+        {
+          "tl": "Com licença!"
+        }
+      ],
+      "hint_eg": "عايز تعدّي بأدب",
+      "targets": [
+        {
+          "item_id": "phrase.excuse_me_pass",
+          "skill": "speaking"
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "w4.cb.youre_welcome",
+      "scene": "s2",
+      "kind": "comeback",
+      "speaker": "ines",
+      "narration_eg": "إينيش خدت منك الملف في المكتب وشكرتك.",
+      "line_tl": "Obrigada!",
+      "accepted": [
+        {
+          "tl": "De nada."
+        },
+        {
+          "tl": "De nada!"
+        }
+      ],
+      "hint_eg": "رد على شكرها",
+      "targets": [
+        {
+          "item_id": "phrase.youre_welcome",
+          "skill": "speaking"
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "w4.cb.sugar",
+      "scene": "s1",
+      "kind": "comeback",
+      "speaker": "manuel",
+      "narration_eg": "مانويل بيحضرلك مشروبك الصبح، وبيسألك عن الحلاوة.",
+      "line_tl": "Com açúcar ou sem açúcar?",
+      "accepted": [
+        {
+          "tl": "Com açúcar, por favor."
+        },
+        {
+          "tl": "Sem açúcar, por favor."
+        }
+      ],
+      "hint_eg": "بيسألك عن الحلاوة",
+      "targets": [
+        {
+          "item_id": "word.sugar",
+          "skill": "speaking"
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "w4.cb.how_much",
+      "scene": "s3",
+      "kind": "comeback",
+      "speaker": "caixa",
+      "narration_eg": "بعد الضهر في السوبرماركت، والكاشير مستنية تحط حاجتك وتعرف حسابها.",
+      "line_tl": "Boa tarde!",
+      "accepted": [
+        {
+          "tl": "Boa tarde! Quanto é?"
+        },
+        {
+          "tl": "Quanto é?"
+        }
+      ],
+      "hint_eg": "عايز تعرف المبلغ",
+      "next_line": "São 3,20 €.",
+      "targets": [
+        {
+          "item_id": "phrase.how_much_is_it",
+          "skill": "speaking"
+        }
+      ],
+      "optional": true
+    }
+  ],
+  "comebacks": {
+    "word.cake": "w4.cb.cake",
+    "phrase.excuse_me_pass": "w4.cb.excuse",
+    "phrase.youre_welcome": "w4.cb.youre_welcome",
+    "word.sugar": "w4.cb.sugar",
+    "phrase.how_much_is_it": "w4.cb.how_much"
+  },
+  "warnings": [
+    "repair_applied",
+    "essential «phrase.how_are_you» has no comeback beat",
+    "essential «phrase.fine_thanks» has no comeback beat",
+    "essential «phrase.see_you_tomorrow» has no comeback beat",
+    "essential «phrase.bye» has no comeback beat",
+    "essential «phrase.how_are_you_formal» has no comeback beat",
+    "essential «phrase.im_fine» has no comeback beat",
+    "essential «verb.voltar» has no comeback beat",
+    "essential «phrase.ill_be_back» has no comeback beat",
+    "essential «phrase.order_coffee» has no comeback beat",
+    "essential «phrase.thats_all» has no comeback beat",
+    "essential «word.entao» has no comeback beat",
+    "essential «phrase.ok_thanks» has no comeback beat"
+  ]
+}

@@ -13,6 +13,9 @@ import {
   resolveLearnerTimezone,
   userLocalDate,
 } from '@/lib/v2/progress/userLocalDate';
+import { enqueueConvoReviewPackBuild } from '@/lib/v2/convoReview/ensurePack';
+import { convoReviewWindow } from '@/lib/v2/convoReview/windowKey';
+import { PHASE1_STORY_DAYS } from '@/lib/v2/practice/window';
 
 export type HandleProgressEventOpts = {
   userId: string;
@@ -151,6 +154,38 @@ function maybeCompleteFromQuestions(
 }
 
 /**
+ * Enqueue the conversation-review pack for the window that applies after
+ * day N is completed (21 §7.1 / §7.2 build-ahead).
+ */
+function enqueueNextConvoReviewPack(opts: {
+  completedDay: number;
+}): void {
+  try {
+    // Treat 1..completedDay as completed for window math (story days skipped inside).
+    const completedDays = Array.from(
+      { length: opts.completedDay },
+      (_, i) => i + 1,
+    );
+    const currentDay = opts.completedDay + 1;
+    const win = convoReviewWindow({
+      currentDay,
+      completedDays,
+      storyDays: PHASE1_STORY_DAYS,
+    });
+    if (!win.key) return;
+    enqueueConvoReviewPackBuild({
+      windowKey: win.key,
+      windowDays: win.days,
+    });
+  } catch (err) {
+    console.error(
+      '[convo-review] enqueue after complete failed',
+      err instanceof Error ? err.message : err,
+    );
+  }
+}
+
+/**
  * After day N completes: mark 1..N-1 completed when their question counts
  * are already satisfied but status stuck (gap → empty /review window).
  */
@@ -258,6 +293,8 @@ export async function handleProgressEvent(
         lesson.status === 'in_progress' ||
         lesson.status === 'completed'
       ) {
+        const firstStart =
+          lesson.status === 'available' || !lesson.started_at;
         if (lesson.status === 'available') lesson.status = 'in_progress';
         lesson.last_opened_at = now;
         if (!lesson.started_at) lesson.started_at = now;
@@ -278,6 +315,11 @@ export async function handleProgressEvent(
         }
         if (event.day_questions_total != null) {
           lesson.day_questions.total = event.day_questions_total;
+        }
+        // Build-ahead: when today's lesson starts, the window after finishing
+        // it is known — start that pack now (not on learner wait).
+        if (firstStart) {
+          enqueueNextConvoReviewPack({ completedDay: event.day });
         }
       }
       lesson = await store.upsertLesson(lesson);
@@ -383,6 +425,7 @@ export async function handleProgressEvent(
           now,
         });
         nextDay = await scheduleNextDay(store, lesson, timezone, localDate);
+        enqueueNextConvoReviewPack({ completedDay: lesson.day });
       }
       activity = await bumpActivity(store, userId, localDate, {
         questions_answered: 1,
@@ -411,6 +454,7 @@ export async function handleProgressEvent(
             now,
           });
           nextDay = await scheduleNextDay(store, lesson, timezone, localDate);
+          enqueueNextConvoReviewPack({ completedDay: lesson.day });
         }
       } else {
         // Already complete: still repair gaps behind this day.

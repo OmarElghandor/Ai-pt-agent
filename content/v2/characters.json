@@ -49,6 +49,30 @@
    ],
    "description": "Woman about 45, short dark-brown bob, reading glasses on a cord, navy polo shirt uniform with a blank name badge"
   },
+  "caixa": {
+   "name": "Rita",
+   "role": "supermarket cashier",
+   "gender": "f",
+   "age": "about 45",
+   "home": [
+    "supermarket",
+    "shop",
+    "till"
+   ],
+   "description": "Woman about 45, short dark-brown bob, reading glasses on a cord, navy polo shirt uniform with a blank name badge, standing at a supermarket till"
+  },
+  "funcionario_supermercado": {
+   "name": "João",
+   "role": "supermarket aisle / fruit staff",
+   "gender": "m",
+   "age": "about 30",
+   "home": [
+    "supermarket",
+    "shop",
+    "market"
+   ],
+   "description": "Man about 30, short black hair, light olive skin, green supermarket apron over a plain white polo, name badge blank, standing by fruit crates"
+  },
   "carlos": {
    "name": "Carlos",
    "role": "manager / landlord",

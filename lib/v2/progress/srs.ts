@@ -34,6 +34,7 @@ export function createItemState(opts: {
     skills: {},
     card: emptyCardSrs(),
     lastImplicitReviewLocalDate: null,
+    lastCardReviewLocalDate: null,
     weakToolIds: [],
     stage: 1,
     stage_at: null,

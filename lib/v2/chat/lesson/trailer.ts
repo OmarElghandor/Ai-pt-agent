@@ -135,6 +135,19 @@ export function buildLessonTrailerMessage(opts: {
     return withGender(lines, opts.learnerGender);
   }
 
+  if (verdict === 'correct_fixed' || advance?.showFixCard) {
+    const target =
+      (task ? sampleAnswer(task) : '') ||
+      lesson.repeat?.target_tl?.trim() ||
+      '';
+    lines.push(
+      `They passed with a light fix (≥80). Closest form: «${target}».`,
+      'One short Egyptian cheer only (e.g. «كويس!»). The app shows the fix card; «قولها تاني» is optional — the lesson already moved on.',
+      'Do NOT write the Portuguese correction. Do not write a <task>.',
+    );
+    return withGender(lines, opts.learnerGender);
+  }
+
   if (
     (verdict === 'correct_form' || advance?.showRepeatCard) &&
     advance?.repeatWordDiffs?.length

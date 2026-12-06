@@ -23,9 +23,27 @@ import type { CustomItemFields } from './types';
 
 export const WORK_DECK_KEY = 'everyday-actions';
 export const WORK_DECK_TAB = 'work';
+/** Intensive ladder end date for Mãos à obra (20 §2.3b). */
+export const WORK_DECK_INTENSIVE_UNTIL = '2027-01-18';
 
 export type WorkDeckPriority = 'essential' | 'useful' | 'situational';
 export type WorkDeckTarget = 'produce' | 'understand';
+
+/** Sentence on a work-deck item (JSON v2). Validated fully in T1b. */
+export type WorkDeckSentence = {
+  tl: string;
+  ar: string;
+  highlight: string;
+  person?: 'eu' | 'nós' | 'ele';
+  tense?: 'pres' | 'pret';
+  image?: true | 'after_stage_2';
+};
+
+export type WorkDeckConj = {
+  presente?: { eu?: string; nós?: string; ele?: string };
+  perfeito?: { eu?: string; nós?: string; ele?: string };
+  note_eg?: string;
+};
 
 export type WorkDeckJsonItem = {
   group: string;
@@ -35,8 +53,12 @@ export type WorkDeckJsonItem = {
   tl_f?: string;
   gender?: 'm' | 'f' | 'n';
   eg_note?: string;
-  example_tl: string;
-  example_ar: string;
+  /** v1 word cards. Optional in v2 (replaced by sentences). */
+  example_tl?: string;
+  example_ar?: string;
+  /** v2 sentence cards (exactly 2; validated in T1b). */
+  sentences?: WorkDeckSentence[];
+  conj?: WorkDeckConj;
   concept_en?: string;
   priority: WorkDeckPriority;
   target: WorkDeckTarget;
@@ -52,10 +74,26 @@ export type WorkDeckJson = {
     title_ar: string;
     tags?: string[];
     note?: string;
+    version?: number;
   };
   groups: Array<{ id: string; title_ar: string }>;
   items: WorkDeckJsonItem[];
 };
+
+/** Prefer authored examples; else first sentence (v2); else empty for pool schema. */
+export function examplesFromRow(row: WorkDeckJsonItem): {
+  example_tl: string;
+  example_ar: string;
+} {
+  if (row.example_tl?.trim() && row.example_ar?.trim()) {
+    return { example_tl: row.example_tl, example_ar: row.example_ar };
+  }
+  const s0 = row.sentences?.[0];
+  if (s0?.tl && s0?.ar) {
+    return { example_tl: s0.tl, example_ar: s0.ar };
+  }
+  return { example_tl: '', example_ar: '' };
+}
 
 export type NearMatchReason =
   | 'different_pos'
@@ -83,6 +121,9 @@ export type DeckListEntry = {
   /** Always from the JSON — used on the card even when item_id is a core match. */
   example_tl?: string;
   example_ar?: string;
+  /** Sentence cards live on the deck list only (never on core items). */
+  sentences?: WorkDeckSentence[];
+  conj?: WorkDeckConj;
 };
 
 export type ImportDiff = {
@@ -130,6 +171,8 @@ export type ImportWorkDeckDeps = {
       key: string;
       status: 'draft' | 'published';
       source: string;
+      ladder?: 'intensive' | null;
+      intensive_until?: Date | null;
     }
   >;
   /** Called with the planned diff after loading `before`, before the deck write. */
@@ -354,6 +397,13 @@ export function officialDeckAppearsInTopics(d: {
   return tab == null || tab === '';
 }
 
+function sentencesFingerprint(entry: DeckListEntry): string {
+  return JSON.stringify({
+    sentences: entry.sentences ?? null,
+    conj: entry.conj ?? null,
+  });
+}
+
 export function computeDeckDiff(
   before: DeckListEntry[],
   after: DeckListEntry[],
@@ -370,7 +420,8 @@ export function computeDeckDiff(
     else if (
       prev.group !== e.group ||
       (prev.example_tl ?? '') !== (e.example_tl ?? '') ||
-      (prev.example_ar ?? '') !== (e.example_ar ?? '')
+      (prev.example_ar ?? '') !== (e.example_ar ?? '') ||
+      sentencesFingerprint(prev) !== sentencesFingerprint(e)
     ) {
       changed.push({ before: prev, after: e });
     }
@@ -379,6 +430,74 @@ export function computeDeckDiff(
     if (!afterById.has(e.item_id)) removed.push(e);
   }
   return { added, removed, changed };
+}
+
+/**
+ * Validate JSON v2 sentences + conj (20 T1b).
+ * Throws with the item `tl` named on the first failure.
+ */
+export function validateWorkDeckItemSentences(row: WorkDeckJsonItem): void {
+  const label = row.tl;
+  const sentences = row.sentences;
+  if (!Array.isArray(sentences) || sentences.length !== 2) {
+    throw new Error(
+      `Work deck item «${label}»: need exactly 2 sentences (got ${sentences?.length ?? 0})`,
+    );
+  }
+  for (let i = 0; i < sentences.length; i += 1) {
+    const s = sentences[i]!;
+    if (!s?.tl?.trim() || !s?.ar?.trim() || !s?.highlight?.trim()) {
+      throw new Error(
+        `Work deck item «${label}»: sentence ${i + 1} needs tl, ar, highlight`,
+      );
+    }
+    if (!s.tl.includes(s.highlight)) {
+      throw new Error(
+        `Work deck item «${label}»: highlight «${s.highlight}» not found in sentence «${s.tl}»`,
+      );
+    }
+    if (row.pos === 'verb') {
+      if (!s.person || !s.tense) {
+        throw new Error(
+          `Work deck item «${label}»: verb sentence ${i + 1} needs person + tense`,
+        );
+      }
+    }
+  }
+  if (row.pos === 'verb') {
+    const conj = row.conj;
+    if (!conj || typeof conj !== 'object') {
+      throw new Error(`Work deck item «${label}»: verb needs conj`);
+    }
+    const presente = conj.presente;
+    const perfeito = conj.perfeito;
+    if (!presente || !perfeito) {
+      throw new Error(
+        `Work deck item «${label}»: conj needs presente and perfeito`,
+      );
+    }
+    const hasEuNos =
+      (presente.eu && presente.nós) || (presente.ele && !presente.eu);
+    const hasPerf =
+      (perfeito.eu && perfeito.nós) || (perfeito.ele && !perfeito.eu);
+    // Impersonals may only carry ele; regular verbs need eu+nós.
+    if (!hasEuNos && !presente.ele) {
+      throw new Error(
+        `Work deck item «${label}»: conj.presente needs eu+nós or ele`,
+      );
+    }
+    if (!hasPerf && !perfeito.ele) {
+      throw new Error(
+        `Work deck item «${label}»: conj.perfeito needs eu+nós or ele`,
+      );
+    }
+  }
+}
+
+export function validateWorkDeckSentences(json: WorkDeckJson): void {
+  for (const row of json.items) {
+    validateWorkDeckItemSentences(row);
+  }
 }
 
 export function parseWorkDeckJson(raw: string): WorkDeckJson {
@@ -475,11 +594,34 @@ async function upsertPoolItem(
   return { item_id: id, created: true };
 }
 
+function deckEntryFromRow(
+  item_id: string,
+  row: WorkDeckJsonItem,
+): DeckListEntry {
+  const examples = examplesFromRow(row);
+  return {
+    item_id,
+    group: row.group,
+    example_tl: examples.example_tl || undefined,
+    example_ar: examples.example_ar || undefined,
+    ...(row.sentences ? { sentences: row.sentences } : {}),
+    ...(row.conj ? { conj: row.conj } : {}),
+  };
+}
+
 export async function importWorkDeck(
   json: WorkDeckJson,
   deps: ImportWorkDeckDeps = {},
 ): Promise<ImportWorkDeckResult> {
   const target_lang = json.deck.language || 'pt-PT';
+  // v2 sentence cards: validate before any writes (20 T1b).
+  if (
+    json.deck.version === 2 ||
+    json.items.some((i) => Array.isArray(i.sentences) && i.sentences.length > 0)
+  ) {
+    validateWorkDeckSentences(json);
+  }
+
   const known =
     deps.known ?? (await loadOfficialItemMap({ targetLang: target_lang }));
 
@@ -494,15 +636,12 @@ export async function importWorkDeck(
       throw new Error(`Item missing group: ${row.tl}`);
     }
     const pos = row.pos;
+    const examples = examplesFromRow(row);
     const exact = findExactOfficialItemId(known, row.tl, pos);
     if (exact) {
       exact_matches.push({ tl: row.tl, pos, item_id: exact });
-      items.push({
-        item_id: exact,
-        group: row.group,
-        example_tl: row.example_tl,
-        example_ar: row.example_ar,
-      });
+      // Sentences stay on the deck list — never written onto the core item.
+      items.push(deckEntryFromRow(exact, row));
       continue;
     }
 
@@ -521,8 +660,8 @@ export async function importWorkDeck(
         gender: row.gender,
         ar: row.ar,
         eg_note: row.eg_note,
-        example_tl: row.example_tl,
-        example_ar: row.example_ar,
+        example_tl: examples.example_tl,
+        example_ar: examples.example_ar,
         concept_en: row.concept_en,
         status: 'official',
         source: 'work_deck',
@@ -536,12 +675,7 @@ export async function importWorkDeck(
     );
     if (result.created) pool_created += 1;
     else pool_updated += 1;
-    items.push({
-      item_id: result.item_id,
-      group: row.group,
-      example_tl: row.example_tl,
-      example_ar: row.example_ar,
-    });
+    items.push(deckEntryFromRow(result.item_id, row));
   }
 
   const item_ids = items.map((i) => i.item_id);
@@ -559,6 +693,8 @@ export async function importWorkDeck(
     // Published so the «الشغل» tab can open sessions; excluded from مواضيع via tab.
     status: 'published' as const,
     source: 'work_deck' as const,
+    ladder: 'intensive' as const,
+    intensive_until: new Date(`${WORK_DECK_INTENSIVE_UNTIL}T00:00:00.000Z`),
   };
 
   // Load prior deck + print diff before any write (20 T1).
@@ -656,6 +792,11 @@ export function formatImportSummary(result: ImportWorkDeckResult): string {
       `  ~ ${m.tl} (${m.pos}) [${m.reason}] → ${m.candidate_id} (${m.candidate_tl})`,
     );
   }
+  const sentenceCount = result.items.reduce(
+    (n, e) => n + (e.sentences?.length ?? 0),
+    0,
+  );
+  lines.push(`Sentences on deck list: ${sentenceCount}`);
   lines.push(
     `Pool: created=${result.pool_created} updated=${result.pool_updated}`,
   );

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { SkillChip } from '@/components/v2/SkillChip';
+import { ScoreFeedbackPanel } from '@/components/v2/speech/CorrectFixedPanel';
 import type { Item } from '@/lib/v2/content/items';
 import type { Question, Skill } from '@/lib/v2/content/lesson';
 import {
@@ -51,6 +52,28 @@ function postAnswer(body: Record<string, unknown>): void {
   }).catch(() => {});
 }
 
+async function postAnswerAwait(
+  body: Record<string, unknown>,
+): Promise<Record<string, unknown> | null> {
+  try {
+    const res = await fetch('/api/v2/answers', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-timezone':
+          typeof Intl !== 'undefined'
+            ? Intl.DateTimeFormat().resolvedOptions().timeZone
+            : 'UTC',
+      },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
 function skillFor(q: Question): Skill {
   return (q.skill ?? 'reading') as Skill;
 }
@@ -94,6 +117,13 @@ export function QuestionSession({
   const [lastCorrect, setLastCorrect] = useState(false);
   const [cardAdded, setCardAdded] = useState(false);
   const [addingCard, setAddingCard] = useState(false);
+  const [scoreFeedback, setScoreFeedback] = useState<{
+    verdict: 'correct' | 'correct_fixed' | 'wrong' | 'unclear';
+    learnerText?: string;
+    correctedTl?: string;
+    feedbackEg?: string;
+  } | null>(null);
+  const [scoring, setScoring] = useState(false);
   const [stats, setStats] = useState<SessionStats>({
     correct: 0,
     total: 0,
@@ -171,6 +201,45 @@ export function QuestionSession({
     });
   }
 
+  function openAnswerBody(
+    question: Question,
+    meta: QuestionAnswerMeta,
+  ): Record<string, unknown> {
+    const skill = skillFor(question);
+    const itemId = Array.isArray(question.tests)
+      ? String(question.tests[0] ?? '')
+      : undefined;
+    const type = String(question.type ?? '');
+    const qExtra = question as Record<string, unknown>;
+    const promptEg =
+      typeof qExtra.prompt_eg === 'string' ? qExtra.prompt_eg : undefined;
+    return {
+      kind: 'open',
+      answer_id: newAnswerId(),
+      day,
+      skill: skill === 'grammar' ? 'writing' : skill,
+      text: meta.text ?? '',
+      item_id: itemId || undefined,
+      question_id: question.id,
+      question_type: type,
+      input_mode: meta.input_mode ?? 'typed',
+      use_score: true,
+      task_eg: promptEg,
+      hint_eg: typeof qExtra.hint === 'string' ? qExtra.hint : undefined,
+      accepted: Array.isArray(question.accepted) ? question.accepted : undefined,
+      near_miss: (() => {
+        const raw = qExtra.near_miss;
+        if (!Array.isArray(raw)) return undefined;
+        return raw.filter(
+          (n): n is { tl: string; feedback_eg?: string } =>
+            !!n &&
+            typeof n === 'object' &&
+            typeof (n as { tl?: unknown }).tl === 'string',
+        );
+      })(),
+    };
+  }
+
   function persistAnswer(
     question: Question,
     optionIndex: number,
@@ -186,28 +255,17 @@ export function QuestionSession({
     if (meta?.skip_srs || meta?.self_rated) return;
     if (isSpeakingType(type) && !meta?.text) return;
 
-    if (isOpenWriteType(type) || (isSpeakingType(type) && meta?.text && !meta.self_rated)) {
+    if (isOpenWriteType(type) && meta?.text && !meta.input_mode) {
+      // Legacy write path (no scorer) until SP wires typed write too.
       postAnswer({
-        kind: 'open',
-        answer_id: newAnswerId(),
-        day,
-        skill: skill === 'grammar' ? 'writing' : skill === 'speaking' ? 'writing' : skill,
-        text: meta?.text ?? '',
-        item_id: itemId || undefined,
-        question_id: question.id,
-        question_type: type,
-        accepted: Array.isArray(question.accepted) ? question.accepted : undefined,
-        near_miss: (() => {
-          const raw = (question as Record<string, unknown>).near_miss;
-          if (!Array.isArray(raw)) return undefined;
-          return raw.filter(
-            (n): n is { tl: string; feedback_eg?: string } =>
-              !!n &&
-              typeof n === 'object' &&
-              typeof (n as { tl?: unknown }).tl === 'string',
-          );
-        })(),
+        ...openAnswerBody(question, { ...meta, input_mode: 'typed' }),
+        use_score: false,
       });
+      return;
+    }
+
+    if (isSpeakingType(type) && meta?.text) {
+      // Awaited in handleImmediateGrade
       return;
     }
 
@@ -275,8 +333,63 @@ export function QuestionSession({
     }
   }
 
-  function handleImmediateGrade(result: QuestionGradeResult) {
+  async function handleImmediateGrade(result: QuestionGradeResult) {
     if (!q || graded) return;
+    const type = String(q.type ?? '');
+    if (isSpeakingType(type) && result.meta?.text) {
+      if (scoring) return;
+      setScoring(true);
+      setScoreFeedback(null);
+      try {
+        const data = await postAnswerAwait(openAnswerBody(q, result.meta));
+        if (!data) {
+          setScoreFeedback({
+            verdict: 'unclear',
+            feedbackEg: 'مش متأكد، جرّب تاني',
+          });
+          return;
+        }
+        if (data.not_attempt) {
+          setScoreFeedback({
+            verdict: 'unclear',
+            learnerText: result.meta.text,
+            feedbackEg:
+              typeof data.feedback_eg === 'string'
+                ? data.feedback_eg
+                : 'مش متأكد، جرّب تاني',
+          });
+          return;
+        }
+        const verdictRaw = String(data.verdict ?? 'wrong');
+        const verdict =
+          verdictRaw === 'correct' ||
+          verdictRaw === 'correct_fixed' ||
+          verdictRaw === 'unclear'
+            ? verdictRaw
+            : 'wrong';
+        const correct = data.correct === true;
+        setScoreFeedback({
+          verdict,
+          learnerText: result.meta.text,
+          correctedTl:
+            typeof data.corrected_tl === 'string'
+              ? data.corrected_tl
+              : undefined,
+          feedbackEg:
+            typeof data.feedback_eg === 'string'
+              ? data.feedback_eg
+              : undefined,
+        });
+        bumpStats(q, correct, result.meta);
+        setLastCorrect(correct);
+        setCardAdded(false);
+        setGraded(true);
+        setSelectedIndex(result.optionIndex);
+      } finally {
+        setScoring(false);
+      }
+      return;
+    }
     applyGrade(q, result.optionIndex, result.correct, result.meta);
   }
 
@@ -305,6 +418,7 @@ export function QuestionSession({
     setLastCorrect(false);
     setCardAdded(false);
     setDraftText('');
+    setScoreFeedback(null);
   }
 
   if (finished) {
@@ -325,7 +439,7 @@ export function QuestionSession({
     type !== 'build_sentence' &&
     !isOpenWriteType(type);
   // write/speak/tiles grade themselves via onGrade
-  const shellOwnsFooter = needsConfirm || graded;
+  const shellOwnsFooter = needsConfirm || graded || !!scoreFeedback || scoring;
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[390px] flex-col bg-v2-paper">
@@ -418,9 +532,21 @@ export function QuestionSession({
 
       {shellOwnsFooter ? (
         <footer className="border-t border-v2-rule bg-v2-paper px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          {graded ? (
+          {scoring ? (
+            <p className="text-center font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
+              بصحح…
+            </p>
+          ) : graded || scoreFeedback ? (
             <div className="space-y-3">
-              {!lastCorrect && rwItemId ? (
+              {scoreFeedback ? (
+                <ScoreFeedbackPanel
+                  verdict={scoreFeedback.verdict}
+                  learnerText={scoreFeedback.learnerText}
+                  correctedTl={scoreFeedback.correctedTl}
+                  feedbackEg={scoreFeedback.feedbackEg}
+                />
+              ) : null}
+              {!lastCorrect && rwItemId && graded ? (
                 <button
                   type="button"
                   disabled={cardAdded || addingCard}
@@ -430,13 +556,15 @@ export function QuestionSession({
                   {cardAdded ? '✓ في الكروت' : 'ضيفها للكروت'}
                 </button>
               ) : null}
-              <button
-                type="button"
-                onClick={goNext}
-                className="flex w-full items-center justify-center gap-2 rounded-v2-pill bg-v2-action py-3.5 font-[family-name:var(--font-v2-arabic)] text-base font-semibold text-white shadow-[var(--shadow-v2-soft)]"
-              >
-                التالي ←
-              </button>
+              {graded ? (
+                <button
+                  type="button"
+                  onClick={goNext}
+                  className="flex w-full items-center justify-center gap-2 rounded-v2-pill bg-v2-action py-3.5 font-[family-name:var(--font-v2-arabic)] text-base font-semibold text-white shadow-[var(--shadow-v2-soft)]"
+                >
+                  التالي ←
+                </button>
+              ) : null}
             </div>
           ) : needsConfirm ? (
             <button

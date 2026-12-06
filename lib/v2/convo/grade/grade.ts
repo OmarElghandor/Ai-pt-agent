@@ -81,6 +81,10 @@ function matchesTrigger(answer: string, trigger: string): boolean {
 /**
  * Grade one learner answer in code (09 §4.2 step 3).
  * No model / grader call.
+ *
+ * SP4 note: custom-lesson turns use `scoreAnswer` (22). Role-play / conversation
+ * review packs (`21`) will call the same scorer on reply beats; until those packs
+ * ship, this sync code path keeps `near_miss` as the ≥80-style pass.
  */
 export function gradeConvoAnswer(
   input: GradeConvoAnswerInput,

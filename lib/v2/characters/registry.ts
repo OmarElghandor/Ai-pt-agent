@@ -42,7 +42,16 @@ const VOICE_BY_ID: Record<string, string> = {
   sofia: 'pt-PT-RaquelNeural',
   nour: 'pt-PT-RaquelNeural',
   rita: 'pt-PT-FernandaNeural',
+  caixa: 'pt-PT-FernandaNeural',
+  funcionario_supermercado: 'pt-PT-DuarteNeural',
   graca: 'pt-PT-FernandaNeural',
+};
+
+/** Speaker ids used in packs → registry ids. */
+const SPEAKER_ALIASES: Record<string, string> = {
+  dona_graca: 'graca',
+  dona_graça: 'graca',
+  graça: 'graca',
 };
 
 export const NARRATOR_VOICE = 'pt-PT-RaquelNeural';
@@ -122,7 +131,8 @@ export function getCharacter(
   id: string,
   filePath?: string,
 ): CharacterRecord | null {
-  const key = id === 'learner' ? 'yassin' : id.toLowerCase();
+  const raw = id === 'learner' ? 'yassin' : id.toLowerCase();
+  const key = SPEAKER_ALIASES[raw] ?? raw;
   return loadCharacters(filePath).find((c) => c.id === key) ?? null;
 }
 

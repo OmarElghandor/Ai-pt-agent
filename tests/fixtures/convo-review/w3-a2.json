@@ -1,0 +1,19 @@
+{
+  "name": "W3 A2 mistakes",
+  "window": "3-2-1",
+  "learner": { "name": "Omar", "gender": "m" },
+  "steps": [
+    { "say": "Boa noite!" },
+    { "say": "Olá!" },
+    { "say": "Bom dia!" },
+    { "say": "Tudo bem" },
+    { "say": "Tudo bem, obrigado." },
+    { "say": "Queria uma café, por favor." },
+    { "say": "Queria um café, por favor." },
+    { "say": "يعني إيه leite؟" },
+    { "say": "Com leite, por favor." },
+    { "say": "Mais alguma coisa" },
+    { "say": "Obrigado" },
+    { "auto": true }
+  ]
+}

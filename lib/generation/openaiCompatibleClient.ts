@@ -85,23 +85,33 @@ export async function callOpenAICompatibleJson(
 
   const toolName = opts.tool?.name ?? 'submit_result';
   const schema = opts.zodSchema ?? AnyObjectSchema;
+  // Claude on DeepInfra rejects forced tool_choice (same as Anthropic 5.5).
+  const plainJson = /claude|anthropic\//i.test(opts.model);
 
-  const result = await generateText({
-    model,
-    maxOutputTokens: tokens,
-    temperature: 0.2,
-    system,
-    prompt: userPrompt,
-    tools: {
-      [toolName]: tool({
-        description:
-          opts.tool?.description ??
-          'Submit the structured JSON result for this stage. Call exactly once.',
-        inputSchema: schema,
-      }),
-    },
-    toolChoice: { type: 'tool', toolName },
-  });
+  const result = plainJson
+    ? await generateText({
+        model,
+        maxOutputTokens: tokens,
+        temperature: 0.2,
+        system,
+        prompt: `${userPrompt}\n\nReply with ONE JSON object only.`,
+      })
+    : await generateText({
+        model,
+        maxOutputTokens: tokens,
+        temperature: 0.2,
+        system,
+        prompt: userPrompt,
+        tools: {
+          [toolName]: tool({
+            description:
+              opts.tool?.description ??
+              'Submit the structured JSON result for this stage. Call exactly once.',
+            inputSchema: schema,
+          }),
+        },
+        toolChoice: { type: 'tool', toolName },
+      });
 
   const durationMs = Date.now() - started;
   const usage: ClaudeTokenUsage = {
@@ -113,17 +123,19 @@ export async function callOpenAICompatibleJson(
     `[v2-gen:call] ${opts.label ?? 'openai-compatible'} ${durationMs}ms in=${usage.input_tokens} out=${usage.output_tokens} model=${opts.model}`,
   );
 
-  const toolParts = result.toolCalls ?? [];
-  const match =
-    toolParts.find((t) => t.toolName === toolName) ?? toolParts[0];
-  if (match && 'input' in match) {
-    return {
-      data: match.input,
-      model: opts.model,
-      durationMs,
-      usage,
-      label: opts.label,
-    };
+  if (!plainJson) {
+    const toolParts = result.toolCalls ?? [];
+    const match =
+      toolParts.find((t) => t.toolName === toolName) ?? toolParts[0];
+    if (match && 'input' in match) {
+      return {
+        data: match.input,
+        model: opts.model,
+        durationMs,
+        usage,
+        label: opts.label,
+      };
+    }
   }
 
   const text = result.text?.trim() ?? '';

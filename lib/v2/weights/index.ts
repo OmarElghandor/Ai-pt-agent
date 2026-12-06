@@ -32,7 +32,16 @@ export {
   type ItemWeightRow,
 } from './buildRows';
 export {
+  buildWorkDeckPoolWeightRows,
+  type WorkPoolWeightInput,
+} from './workDeckRows';
+export {
   loadFreqRankMap,
   recomputeItemWeights,
   weightForItemId,
 } from './persist';
+export {
+  learnerNeed,
+  priorityScore,
+  type LearnerNeedInput,
+} from './priorityScore';

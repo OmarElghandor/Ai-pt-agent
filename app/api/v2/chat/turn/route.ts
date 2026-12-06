@@ -1075,6 +1075,7 @@ export async function POST(req: Request) {
                     : [],
                   trailer: inLesson ? effectiveTrailer : null,
                   repeat: showRepeat ? lesson.repeat : null,
+                  fix: advance?.showFixCard ? advance.fixCard : null,
                   chips: offerLeaveChips ? LEAVE_CHIPS : null,
                   miss_type: advance?.missType ?? null,
                   chat_away_streak: lesson.chat_away_streak ?? 0,

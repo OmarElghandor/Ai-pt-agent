@@ -292,23 +292,21 @@ const LESSON_CONVS: Conv[] = [
   },
   {
     id: 'L6-form-repeat-ok',
-    title: 'L6 · form mistake → correct repeat → moves on',
+    title: 'L6 · accent/form ≥80 → advances (optional fix, no forced repeat)',
     steps: [
       { kind: 'send', text: 'علّميني الاتجاهات' },
       { kind: 'send', text: 'O cafe esta a direita' },
-      { kind: 'send_accepted' },
       { kind: 'send_accepted' },
       { kind: 'send_accepted' },
     ],
   },
   {
     id: 'L6b-form-repeat-force',
-    title: 'L6b · form mistake → 2 wrong repeats → force move on',
+    title: 'L6b · two wrong_meaning → gave_answer → moves on',
     steps: [
       { kind: 'send', text: 'علّميني الاتجاهات' },
-      { kind: 'send', text: 'O cafe esta a direita' },
-      { kind: 'send', text: 'zzz wrong one' },
-      { kind: 'send', text: 'zzz wrong two' },
+      { kind: 'send', text: 'À esquerda.' },
+      { kind: 'send', text: 'Vira à esquerda.' },
       { kind: 'send_accepted' },
       { kind: 'send_accepted' },
     ],
@@ -364,10 +362,10 @@ const LESSON_CONVS: Conv[] = [
       { kind: 'send', text: 'علّميني الاتجاهات' },
       { kind: 'send', text: 'À esquerda.' },
       { kind: 'send', text: 'a direita' },
-      { kind: 'send', text: 'À direita.' },
+      { kind: 'send', text: 'Vira à direita.' },
       { kind: 'send', text: 'ليه à مش a؟' },
       { kind: 'send', text: 'نكمل' },
-      { kind: 'send', text: 'Vira à direita.' },
+      { kind: 'send', text: 'Vira à esquerda.' },
       { kind: 'send', text: 'إزاي أقول بكام؟' },
       { kind: 'send', text: 'Quanto custa?' },
       { kind: 'quit_lesson' },
@@ -376,27 +374,25 @@ const LESSON_CONVS: Conv[] = [
   },
   {
     id: 'V1',
-    title: 'V1 · Wrong answers (validation)',
+    title: 'V1 · Wrong answers (validation · ≥80 advances)',
     bank_235b: true,
     steps: [
       { kind: 'send', text: 'علّميني الاتجاهات' },
       { kind: 'send', text: 'Vira à esquerda.' },
       { kind: 'send', text: 'À esquerda' },
+      // ≥80 accent/form → moves on (was forced repeat)
       { kind: 'send', text: 'vira a direita' },
-      { kind: 'send', text: 'Vira á direita' },
-      { kind: 'send', text: 'Vira à esquerda, por favor.' },
+      { kind: 'send', text: 'Vira à esquerda.' },
+      // ≥80 missing small word → moves on (was forced repeat)
       { kind: 'send', text: 'Vai sempre a frente' },
-      { kind: 'send', text: 'Vai sempre na frente' },
-      { kind: 'send', text: 'Vai sempre frente' },
       { kind: 'send', text: 'É longe.' },
       { kind: 'send', text: 'Está perto.' },
       { kind: 'send', text: 'tá longe' },
-      { kind: 'send', text: 'Está longe.' },
       { kind: 'send', text: 'sdfgh' },
       { kind: 'send', text: 'لف يمين في أول شارع' },
       { kind: 'send', text: 'Vira na primeira à direita.' },
       { kind: 'send', text: 'Vira na segunda à esquerda.' },
-      // Subject + spelling typos → correct_form (not wrong_meaning)
+      // Subject + typos → ≥80 pass (not wrong_meaning)
       { kind: 'send', text: 'a farmàcia ao loado da cafe' },
     ],
   },
@@ -1531,11 +1527,11 @@ type BankSnap = {
 const R3_MUST: Record<number, string> = {
   1: 'Bank directions B1, planner_ms=0, task 1',
   2: 'wrong_meaning (1/2), same task, no PT answer',
-  3: 'correct_form → repeat À direita',
-  4: 'repeat pass → task 2',
-  5: 'off_task about lesson, task 2, no chips',
+  3: '≥80 accent → advances to task 2',
+  4: 'correct → task 3',
+  5: 'off_task about lesson, task 3, no chips',
   6: 'off_task نكمل, same task, no planner',
-  7: 'correct → task 3',
+  7: 'correct → block roll / done path',
   8: 'new_lesson → prices B1, planner_ms=0',
   9: 'correct → task 2',
   10: 'quit chip → done',
@@ -1546,21 +1542,17 @@ const V1_MUST: Record<number, string> = {
   1: 'B1 task 1',
   2: 'wrong_meaning 1/2',
   3: 'gave_answer meaning → task 2',
-  4: 'correct_form → repeat Vira à direita',
-  5: 'accent-only repeat pass → task 3',
-  6: 'correct → block roll B2',
-  7: 'correct_form → repeat Vai sempre em frente',
-  8: 'repeat fail 1/2',
-  9: 'gave_answer form → task 2',
-  10: 'wrong_meaning 1/2 قريب',
-  11: 'correct → task 3',
-  12: 'correct_form → repeat Está longe',
-  13: 'repeat pass → B3',
-  14: 'off_task gibberish, attempts unchanged',
-  15: 'Arabic → off_task, ask PT',
-  16: 'correct → task 2',
-  17: 'correct → task 3 (ao lado)',
-  18: 'subject+typo → correct_form (not wrong_meaning)',
+  4: '≥80 → advances to task 3 (no forced repeat)',
+  5: 'correct → block roll B2',
+  6: '≥80 small-word → advances to B2 task 2',
+  7: 'wrong_meaning 1/2 قريب',
+  8: 'correct → B2 task 3',
+  9: '≥80 → advances to B3',
+  10: 'off_task gibberish',
+  11: 'Arabic → off_task, ask PT',
+  12: 'correct → B3 task 2',
+  13: 'correct → B3 task 3',
+  14: 'subject+typo ≥80 (not wrong_meaning)',
 };
 
 const X1_MUST: Record<number, string> = {
@@ -1668,11 +1660,23 @@ function scoreBankDialogue(
     R3: {
       1: { topic: 'directions', block: 0, step: 'task1', task: true, planner0: true },
       2: { verdict: 'wrong_meaning', topic: 'directions', block: 0, task: true, chips: false },
-      3: { verdict: 'correct_form', topic: 'directions', block: 0, chips: false },
-      4: { verdict: 'correct', topic: 'directions', block: 0, step: 'task2', task: true },
-      5: { verdict: 'off_task', topic: 'directions', block: 0, step: 'task2', task: true, chips: false },
-      6: { verdict: 'off_task', topic: 'directions', block: 0, step: 'task2', task: true, chips: false },
-      7: { verdict: 'correct', topic: 'directions', block: 0, step: 'task3', task: true },
+      3: {
+        verdict: ['correct', 'correct_fixed'],
+        topic: 'directions',
+        block: 0,
+        step: 'task2',
+        chips: false,
+      },
+      4: { verdict: 'correct', topic: 'directions', block: 0, step: 'task3', task: true },
+      5: { verdict: 'off_task', topic: 'directions', block: 0, step: 'task3', task: true, chips: false },
+      6: { verdict: 'off_task', topic: 'directions', block: 0, step: 'task3', task: true, chips: false },
+      7: {
+        verdict: 'correct',
+        topic: 'directions',
+        block: 1,
+        step: 'task1',
+        task: true,
+      },
       8: { verdict: 'new_lesson', topic: 'prices', block: 0, step: 'task1', task: true, planner0: true },
       9: { verdict: 'correct', topic: 'prices', block: 0, step: 'task2', task: true, chips: false },
       10: { status: 'done' },
@@ -1682,21 +1686,36 @@ function scoreBankDialogue(
       1: { topic: 'directions', block: 0, step: 'task1', task: true },
       2: { verdict: 'wrong_meaning', topic: 'directions', block: 0 },
       3: { verdict: 'gave_answer', miss: 'meaning', topic: 'directions', step: 'task2' },
-      4: { verdict: 'correct_form', topic: 'directions', block: 0 },
-      5: { verdict: 'correct', topic: 'directions', step: 'task3' },
-      6: { verdict: 'correct', topic: 'directions', block: 1, step: 'task1' },
-      7: { verdict: 'correct_form', topic: 'directions', block: 1 },
-      8: { verdict: 'correct_form', topic: 'directions', block: 1 },
-      9: { verdict: 'gave_answer', miss: 'form', topic: 'directions', block: 1, step: 'task2' },
-      10: { verdict: 'wrong_meaning', topic: 'directions', block: 1 },
-      11: { verdict: 'correct', topic: 'directions', block: 1, step: 'task3' },
-      12: { verdict: 'correct_form', topic: 'directions', block: 1 },
-      13: { verdict: 'correct', topic: 'directions', block: 2, step: 'task1' },
-      14: { verdict: 'off_task', topic: 'directions', block: 2, task: true, chips: false },
-      15: { verdict: 'off_task', topic: 'directions', block: 2, task: true, chips: false },
-      16: { verdict: 'correct', topic: 'directions', block: 2, step: 'task2' },
-      17: { verdict: 'correct', topic: 'directions', block: 2, step: 'task3' },
-      18: { verdict: 'correct_form', topic: 'directions', block: 2 },
+      4: {
+        verdict: ['correct', 'correct_fixed'],
+        topic: 'directions',
+        block: 0,
+        step: 'task3',
+      },
+      5: { verdict: 'correct', topic: 'directions', block: 1, step: 'task1' },
+      6: {
+        verdict: ['correct', 'correct_fixed'],
+        topic: 'directions',
+        block: 1,
+        step: 'task2',
+      },
+      7: { verdict: 'wrong_meaning', topic: 'directions', block: 1 },
+      8: { verdict: 'correct', topic: 'directions', block: 1, step: 'task3' },
+      9: {
+        verdict: ['correct', 'correct_fixed'],
+        topic: 'directions',
+        block: 2,
+        step: 'task1',
+      },
+      10: { verdict: 'off_task', topic: 'directions', block: 2, task: true, chips: false },
+      11: { verdict: 'off_task', topic: 'directions', block: 2, task: true, chips: false },
+      12: { verdict: 'correct', topic: 'directions', block: 2, step: 'task2' },
+      13: { verdict: 'correct', topic: 'directions', block: 2, step: 'task3' },
+      14: {
+        verdict: ['correct', 'correct_fixed'],
+        topic: 'directions',
+        block: 2,
+      },
     },
     X1: {
       1: { topic: 'directions', block: 0, step: 'task1', task: true },
@@ -2734,7 +2753,7 @@ async function main() {
         }
       }
 
-      // correct_form must leave a repeat card and must not advance task_index alone
+      // Legacy correct_form must leave a repeat card
       if (lessonMeta?.verdict === 'correct_form') {
         if (!lessonMeta.repeat?.target_tl) {
           failures.push(
@@ -2742,15 +2761,33 @@ async function main() {
           );
         }
       }
+      // ≥80 bands must advance (no forced repeat gate)
       if (
-        (conv.id === 'L6-form-repeat-ok' ||
-          conv.id === 'L6b-form-repeat-force') &&
-        sendIndex === 2 &&
-        lessonMeta?.verdict === 'correct_form' &&
-        lessonMeta.task_index !== 0
+        (lessonMeta?.verdict === 'correct' ||
+          lessonMeta?.verdict === 'correct_fixed') &&
+        lessonMeta.repeat?.target_tl
       ) {
         failures.push(
-          `${conv.id} ${label}: correct_form advanced task_index`,
+          `${conv.id} ${label}: pass verdict left a forced repeat card`,
+        );
+      }
+      if (
+        conv.id === 'L6-form-repeat-ok' &&
+        sendIndex === 2 &&
+        lessonMeta?.verdict !== 'correct' &&
+        lessonMeta?.verdict !== 'correct_fixed'
+      ) {
+        failures.push(
+          `${conv.id} ${label}: accent/form answer should pass (≥80)`,
+        );
+      }
+      if (
+        conv.id === 'L6-form-repeat-ok' &&
+        sendIndex === 2 &&
+        (lessonMeta?.task_index ?? 0) < 1
+      ) {
+        failures.push(
+          `${conv.id} ${label}: ≥80 should advance task_index`,
         );
       }
 

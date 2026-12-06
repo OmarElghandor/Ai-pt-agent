@@ -50,6 +50,11 @@ export async function POST(req: Request) {
           : lang.slice(0, 2);
       upstream.append('language', whisperLang);
     }
+    // Optional vocab hint (window/lesson words only — never the expected sentence).
+    const promptRaw = form.get('prompt');
+    if (typeof promptRaw === 'string' && promptRaw.trim()) {
+      upstream.append('prompt', promptRaw.trim().slice(0, 800));
+    }
 
     const res = await fetch('https://api.openai.com/v1/audio/transcriptions', {
       method: 'POST',

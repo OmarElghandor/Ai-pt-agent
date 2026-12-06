@@ -71,6 +71,7 @@ type UiMessage =
       lines: ChatLine[];
       task?: string | null;
       repeat?: ChatRepeatCardData | null;
+      fix?: import('./chatCards').ChatFixCardData | null;
       leaveChips?: ChatLeaveChipData[] | null;
       blockComplete?: ChatBlockCompleteData | null;
       streaming?: boolean;
@@ -87,6 +88,7 @@ function assistantFromRaw(
     autoPlay?: boolean;
     task?: string | null;
     repeat?: ChatRepeatCardData | null;
+    fix?: import('./chatCards').ChatFixCardData | null;
     leaveChips?: ChatLeaveChipData[] | null;
     blockComplete?: ChatBlockCompleteData | null;
   },
@@ -98,6 +100,7 @@ function assistantFromRaw(
     lines: body.trim() ? parsePtReply(body) : [],
     task: opts?.task ?? null,
     repeat: opts?.repeat ?? null,
+    fix: opts?.fix ?? null,
     leaveChips: opts?.leaveChips ?? null,
     blockComplete: opts?.blockComplete ?? null,
     streaming: opts?.streaming,
@@ -500,6 +503,7 @@ export function ChatSession({
             if (e.reply != null) {
               const lessonTask = e.metrics?.lesson?.task_eg ?? null;
               const repeat = e.metrics?.lesson?.repeat ?? null;
+              const fix = e.metrics?.lesson?.fix ?? null;
               const leaveChips = e.metrics?.lesson?.chips ?? null;
               const blockComplete = e.metrics?.lesson?.block_complete ?? null;
               const final = assistantFromRaw(asstId, e.reply, {
@@ -511,6 +515,13 @@ export function ChatSession({
                       target_tl: repeat.target_tl,
                       changes: repeat.changes,
                       attempts: repeat.attempts,
+                    }
+                  : null,
+                fix: fix?.corrected_tl
+                  ? {
+                      corrected_tl: fix.corrected_tl,
+                      feedback_eg: fix.feedback_eg,
+                      original: fix.original,
                     }
                   : null,
                 leaveChips: leaveChips?.length ? leaveChips : null,
@@ -886,6 +897,7 @@ export function ChatSession({
           micStream={micStream}
           task={customMode ? latestAssistant?.task ?? null : null}
           repeat={customMode ? latestAssistant?.repeat ?? null : null}
+          fix={customMode ? latestAssistant?.fix ?? null : null}
           blockComplete={
             customMode ? latestAssistant?.blockComplete ?? null : null
           }
@@ -961,6 +973,7 @@ export function ChatSession({
                 autoPlay={m.autoPlay}
                 task={customMode ? m.task : null}
                 repeat={customMode ? m.repeat : null}
+                fix={customMode ? m.fix : null}
                 blockComplete={customMode ? m.blockComplete : null}
                 flushSignal={
                   m.id === latestAssistant?.id ? flushSignal : 0
@@ -1036,6 +1049,7 @@ export function ChatSession({
           setListening(on);
           setMicStream(stream);
         }}
+        sttLanguage={lessonActive ? 'pt-PT' : undefined}
       />
     </div>
   );

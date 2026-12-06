@@ -175,6 +175,30 @@ describe('v2 practice · question stats auto-flag (16 §9.3 / E8)', () => {
       false,
     );
   });
+
+  it('correct_fixed counts as first-try correct; avg_score flags under 50 (SP5)', () => {
+    const rows = Array.from({ length: 20 }, (_, i) => ({
+      question_id: 'q.score',
+      first_try: true,
+      verdict: i < 10 ? 'correct_fixed' : 'wrong',
+      time_ms: 5000,
+      score: i < 10 ? 85 : 40,
+      score_errors: i < 10 ? [{ type: 'agreement' }] : [{ type: 'meaning_wrong' }],
+      answer_key: `a-${i}`,
+    }));
+    const stats = computeQuestionStats('q.score', rows);
+    assert.equal(stats.first_try_correct, 10);
+    assert.equal(stats.avg_score, 63); // (10*85 + 10*40) / 20
+    assert.equal(stats.most_common_error_type, 'agreement'); // tied → first max
+    assert.equal(
+      shouldAutoFlagQuestion({
+        first_try_total: 20,
+        first_try_correct: 18,
+        avg_score: 45,
+      }),
+      true,
+    );
+  });
 });
 
 describe('v2 practice · home mastery + summary (16 §10 / E8)', () => {

@@ -38,6 +38,12 @@ export type ItemState = {
   skills: Partial<Record<Skill, SkillSrs>>;
   card: CardSrs;
   lastImplicitReviewLocalDate: string | null;
+  /** Local date of last explicit card rating (daily or any deck) — blocks double review same day. */
+  lastCardReviewLocalDate?: string | null;
+  /** Last shown work-deck sentence index (0|1) for rotation (20 §2.2b). */
+  last_sentence_index?: 0 | 1 | null;
+  /** Count of card reviews (for blank-recall cadence). */
+  card_review_count?: number;
   weakToolIds: string[];
   /** Per-user card opt-in (real-world «+ للكروت»). */
   opt_in_card?: boolean;

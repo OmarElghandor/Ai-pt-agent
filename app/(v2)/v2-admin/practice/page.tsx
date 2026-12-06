@@ -12,7 +12,9 @@ type QRow = {
   first_try_correct: number;
   percent: number | null;
   avg_time_ms: number;
+  avg_score: number | null;
   most_common_wrong: string | null;
+  most_common_error_type: string | null;
   would_auto_flag: boolean;
 };
 
@@ -107,7 +109,9 @@ export default function V2AdminPracticePage() {
             <th align="right">1st try</th>
             <th align="right">%</th>
             <th align="right">avg ms</th>
+            <th align="right">avg score</th>
             <th align="left">wrong</th>
+            <th align="left">error</th>
             <th align="left">actions</th>
           </tr>
         </thead>
@@ -124,8 +128,17 @@ export default function V2AdminPracticePage() {
               </td>
               <td align="right">{q.percent == null ? '—' : `${q.percent}%`}</td>
               <td align="right">{q.avg_time_ms || '—'}</td>
+              <td align="right">
+                {q.avg_score == null ? '—' : q.avg_score}
+              </td>
               <td className="max-w-[8rem] truncate" title={q.most_common_wrong ?? ''}>
                 {q.most_common_wrong ?? '—'}
+              </td>
+              <td
+                className="max-w-[8rem] truncate"
+                title={q.most_common_error_type ?? ''}
+              >
+                {q.most_common_error_type ?? '—'}
               </td>
               <td>
                 {q.status === 'flagged' ? (

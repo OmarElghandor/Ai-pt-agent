@@ -26,7 +26,37 @@ export {
   deckNewCardsPerDay,
   newCardsByDayKey,
   CUSTOM_DECK_NEW_PER_DAY,
+  buildRankedSessionQueue,
+  workDeckDueCap,
+  allowArabicToPortuguese,
+  sortIdsByPriorityScore,
+  capDueByScore,
+  wasRatedToday,
+  scoreForCard,
 } from './session';
+export { skipInDailyCurriculum, isWorkDeckPoolItem } from './dailyExclusion';
+export {
+  buildSentenceCardFace,
+  sentenceImageKey,
+  nextSentenceIndex,
+  shouldBlankRecall,
+  acceptBlankAnswer,
+  buildVerbLine,
+} from './sentenceCard';
+export {
+  WORK_DECK_SENTENCE_QUALITY,
+  WORK_DECK_DRAIN_STEP_MAX,
+  STALE_GENERATING_MS,
+  isStaleGenerating,
+  planDrainStep,
+  planSentenceImages,
+  selectEnqueueKeys,
+  buildSentenceImageSpec,
+  enqueueWorkDeckSentenceImages,
+  loadWorkDeckSentencePlan,
+  drainWorkDeckSentenceStep,
+} from './sentenceImages';
+
 export {
   ensureSituationCardBank,
   getSituationCardItems,
@@ -70,10 +100,21 @@ export {
   findNearMatches,
   officialDeckAppearsInTopics,
   computeDeckDiff,
+  examplesFromRow,
+  validateWorkDeckSentences,
+  validateWorkDeckItemSentences,
   importWorkDeck,
   loadWorkDeckFile,
   parseWorkDeckJson,
   formatImportSummary,
+  WORK_DECK_INTENSIVE_UNTIL,
+} from './importWorkDeck';
+export type {
+  WorkDeckSentence,
+  WorkDeckConj,
+  WorkDeckJsonItem,
+  WorkDeckJson,
+  DeckListEntry,
 } from './importWorkDeck';
 export {
   imageKeyForConcept,

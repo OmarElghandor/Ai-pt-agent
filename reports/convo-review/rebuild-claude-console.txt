@@ -1,0 +1,52 @@
+
+=== Building 4-3-2 ===
+[convo-review:input] window=[4,3,2] primary=43 recycle=12
+[convo-review:input] primary_ids=phrase.how_are_you,phrase.fine_thanks,phrase.see_you_tomorrow,phrase.bye,phrase.how_are_you_formal,phrase.im_fine,verb.voltar,phrase.ill_be_back,rw.day2.e_tu,rw.day2.e_o_senhor,rw.day2.ate_ja,word.coffee,word.galao,word.water,word.milk,word.tea,word.pastel_de_nata,phrase.order_coffee,phrase.with_milk,phrase.anything_else,phrase.thats_all,pattern.queria_um_uma,rw.day3.queria_um_galao_por_favor,rw.day3.tem_leite_sem_lactose,rw.day3.uma_agua_se_faz_favor,rw.day3.uma_bica_e_um_pastel_de_nata,rw.day3.a_conta_se_faz_favor,word.toast,word.sugar,word.juice,word.cake,word.glass,phrase.how_much_is_it,phrase.i_like_coffee,phrase.youre_welcome,phrase.excuse_me_pass,word.entao,phrase.then_how_much,phrase.ok_thanks,rw.day4.uma_torrada_se_faz_favor,rw.day4.com_acucar_ou_sem_acucar,rw.day4.um_copo_de_sumo_de_laranja,rw.day4.pago_com_cartao
+[convo-review:input] recycle_ids=phrase.hello,phrase.good_morning,phrase.good_afternoon,phrase.good_night,phrase.my_name_is,phrase.whats_your_name,phrase.nice_to_meet,phrase.likewise,pattern.chamo_me,rw.day1.bom_dia_a_todos,rw.day1.sou_novo_aqui,rw.day1.e_o_meu_primeiro_dia
+[v2-gen:call] convo-review-pack 152279ms in=5845 out=22840 max=32000 stop=end_turn cache_read=0 cache_create=16203
+[v2-gen:call] convo-review-critic 19754ms in=8000 out=2909 max=8000 stop=end_turn
+[v2-gen:call] convo-review-repair 156420ms in=11798 out=23874 max=32000 stop=end_turn cache_read=0 cache_create=16523
+[v2-gen:call] convo-review-critic 15207ms in=8277 out=2365 max=8000 stop=end_turn
+[v2-gen:call] convo-review-critic 15564ms in=8277 out=2382 max=8000 stop=end_turn
+[convo-review:build] pack=4-3-2 status=flagged calls=5 in=42197 out=54370 json_chars=22012 cache_read=0 cache_write=32726 cost_usd=1.0649 ms=359453
+[convo-review:build]   call=convo-review-pack model=claude-sonnet-5-5 thinking=disabled in=5845 out=22840 json_chars=10409 cache_read=0 cache_write=16203 cost_usd=0.4209 ms=152279
+[convo-review:build]   call=convo-review-critic model=claude-sonnet-5-5 thinking=default in=8000 out=2909 json_chars=— cache_read=0 cache_write=0 cost_usd=0.0676 ms=19755
+[convo-review:build]   call=convo-review-repair model=claude-sonnet-5-5 thinking=disabled in=11798 out=23874 json_chars=11603 cache_read=0 cache_write=16523 cost_usd=0.4555 ms=156423
+[convo-review:build]   call=convo-review-critic model=claude-sonnet-5-5 thinking=default in=8277 out=2365 json_chars=— cache_read=0 cache_write=0 cost_usd=0.0603 ms=15207
+[convo-review:build]   call=convo-review-critic model=claude-sonnet-5-5 thinking=default in=8277 out=2382 json_chars=— cache_read=0 cache_write=0 cost_usd=0.0606 ms=15564
+Wrote pack-4-3-2.md + build-4-3-2.md status=flagged
+
+=== Building 5-4-3 ===
+[convo-review:input] window=[5,4,3] primary=48 recycle=23
+[convo-review:input] primary_ids=word.coffee,word.galao,word.water,word.milk,word.tea,word.pastel_de_nata,phrase.order_coffee,phrase.with_milk,phrase.anything_else,phrase.thats_all,pattern.queria_um_uma,rw.day3.queria_um_galao_por_favor,rw.day3.tem_leite_sem_lactose,rw.day3.uma_agua_se_faz_favor,rw.day3.uma_bica_e_um_pastel_de_nata,rw.day3.a_conta_se_faz_favor,word.toast,word.sugar,word.juice,word.cake,word.glass,phrase.how_much_is_it,phrase.i_like_coffee,phrase.youre_welcome,phrase.excuse_me_pass,word.entao,phrase.then_how_much,phrase.ok_thanks,rw.day4.uma_torrada_se_faz_favor,rw.day4.com_acucar_ou_sem_acucar,rw.day4.um_copo_de_sumo_de_laranja,rw.day4.pago_com_cartao,word.supermarket,word.bread,word.cheese,word.apple,word.egg,word.rice,word.bag,phrase.where_is_x,phrase.what_is_this,pattern.article_gender,phrase.its_over_there,phrase.at_the_back,rw.day5.onde_fica_o_pao,rw.day5.queria_meio_quilo_de_queijo,rw.day5.uma_duzia_de_ovos_por_favor,rw.day5.nao_preciso_de_saco
+[convo-review:input] recycle_ids=phrase.hello,phrase.good_morning,phrase.good_afternoon,phrase.good_night,phrase.my_name_is,phrase.whats_your_name,phrase.nice_to_meet,phrase.likewise,pattern.chamo_me,rw.day1.bom_dia_a_todos,rw.day1.sou_novo_aqui,rw.day1.e_o_meu_primeiro_dia,phrase.how_are_you,phrase.fine_thanks,phrase.see_you_tomorrow,phrase.bye,phrase.how_are_you_formal,phrase.im_fine,verb.voltar,phrase.ill_be_back,rw.day2.e_tu,rw.day2.e_o_senhor,rw.day2.ate_ja
+[v2-gen:call] convo-review-pack 156007ms in=7138 out=23406 max=32000 stop=end_turn cache_read=0 cache_create=16203
+[v2-gen:call] convo-review-critic 14492ms in=7208 out=2194 max=8000 stop=end_turn
+[v2-gen:call] convo-review-repair 137250ms in=12831 out=21511 max=32000 stop=end_turn cache_read=0 cache_create=16428
+[v2-gen:call] convo-review-critic 15483ms in=8428 out=2373 max=8000 stop=end_turn
+[v2-gen:call] convo-review-critic 15942ms in=8428 out=2505 max=8000 stop=end_turn
+[convo-review:build] pack=5-4-3 status=flagged calls=5 in=44033 out=51989 json_chars=22135 cache_read=0 cache_write=32631 cost_usd=1.0343 ms=339241
+[convo-review:build]   call=convo-review-pack model=claude-sonnet-5-5 thinking=disabled in=7138 out=23406 json_chars=10373 cache_read=0 cache_write=16203 cost_usd=0.4333 ms=156010
+[convo-review:build]   call=convo-review-critic model=claude-sonnet-5-5 thinking=default in=7208 out=2194 json_chars=— cache_read=0 cache_write=0 cost_usd=0.0545 ms=14492
+[convo-review:build]   call=convo-review-repair model=claude-sonnet-5-5 thinking=disabled in=12831 out=21511 json_chars=11762 cache_read=0 cache_write=16428 cost_usd=0.4228 ms=137251
+[convo-review:build]   call=convo-review-critic model=claude-sonnet-5-5 thinking=default in=8428 out=2373 json_chars=— cache_read=0 cache_write=0 cost_usd=0.0609 ms=15483
+[convo-review:build]   call=convo-review-critic model=claude-sonnet-5-5 thinking=default in=8428 out=2505 json_chars=— cache_read=0 cache_write=0 cost_usd=0.0629 ms=15942
+Wrote pack-5-4-3.md + build-5-4-3.md status=flagged
+
+=== Building 6-5-4 ===
+[convo-review:input] window=[6,5,4] primary=46 recycle=39
+[convo-review:input] primary_ids=word.toast,word.sugar,word.juice,word.cake,word.glass,phrase.how_much_is_it,phrase.i_like_coffee,phrase.youre_welcome,phrase.excuse_me_pass,word.entao,phrase.then_how_much,phrase.ok_thanks,rw.day4.uma_torrada_se_faz_favor,rw.day4.com_acucar_ou_sem_acucar,rw.day4.um_copo_de_sumo_de_laranja,rw.day4.pago_com_cartao,word.supermarket,word.bread,word.cheese,word.apple,word.egg,word.rice,word.bag,phrase.where_is_x,phrase.what_is_this,pattern.article_gender,phrase.its_over_there,phrase.at_the_back,rw.day5.onde_fica_o_pao,rw.day5.queria_meio_quilo_de_queijo,rw.day5.uma_duzia_de_ovos_por_favor,rw.day5.nao_preciso_de_saco,word.banana,word.orange,word.tomato,word.potato,word.fruit,phrase.how_much_does_it_cost,phrase.need_a_bag,verb.dar,phrase.give_me_bag,pattern.plural_s,rw.day6.um_quilo_de_laranjas_por_favor,rw.day6.tem_tomates,rw.day6.as_bananas_estao_maduras,rw.day6.nao_obrigado_tenho_saco
+[convo-review:input] recycle_ids=phrase.hello,phrase.good_morning,phrase.good_afternoon,phrase.good_night,phrase.my_name_is,phrase.whats_your_name,phrase.nice_to_meet,phrase.likewise,pattern.chamo_me,rw.day1.bom_dia_a_todos,rw.day1.sou_novo_aqui,rw.day1.e_o_meu_primeiro_dia,phrase.how_are_you,phrase.fine_thanks,phrase.see_you_tomorrow,phrase.bye,phrase.how_are_you_formal,phrase.im_fine,verb.voltar,phrase.ill_be_back,rw.day2.e_tu,rw.day2.e_o_senhor,rw.day2.ate_ja,word.coffee,word.galao,word.water,word.milk,word.tea,word.pastel_de_nata,phrase.order_coffee,phrase.with_milk,phrase.anything_else,phrase.thats_all,pattern.queria_um_uma,rw.day3.queria_um_galao_por_favor,rw.day3.tem_leite_sem_lactose,rw.day3.uma_agua_se_faz_favor,rw.day3.uma_bica_e_um_pastel_de_nata,rw.day3.a_conta_se_faz_favor
+[v2-gen:call] convo-review-pack 187049ms in=8279 out=26956 max=32000 stop=end_turn cache_read=0 cache_create=16203
+[v2-gen:call] convo-review-critic 15360ms in=7440 out=2330 max=8000 stop=end_turn
+[v2-gen:call] convo-review-repair 130460ms in=13628 out=19816 max=32000 stop=end_turn cache_read=0 cache_create=16530
+[v2-gen:call] convo-review-critic 17811ms in=7897 out=2528 max=8000 stop=end_turn
+[convo-review:build] pack=6-5-4 status=ready calls=4 in=37244 out=51630 json_chars=19813 cache_read=0 cache_write=32733 cost_usd=1.0089 ms=350744
+[convo-review:build]   call=convo-review-pack model=claude-sonnet-5-5 thinking=disabled in=8279 out=26956 json_chars=9635 cache_read=0 cache_write=16203 cost_usd=0.4899 ms=187051
+[convo-review:build]   call=convo-review-critic model=claude-sonnet-5-5 thinking=default in=7440 out=2330 json_chars=— cache_read=0 cache_write=0 cost_usd=0.0573 ms=15361
+[convo-review:build]   call=convo-review-repair model=claude-sonnet-5-5 thinking=disabled in=13628 out=19816 json_chars=10178 cache_read=0 cache_write=16530 cost_usd=0.4001 ms=130465
+[convo-review:build]   call=convo-review-critic model=claude-sonnet-5-5 thinking=default in=7897 out=2528 json_chars=— cache_read=0 cache_write=0 cost_usd=0.0616 ms=17812
+[v2-gen:call] convo-review-critic 16242ms in=7897 out=2451 max=8000 stop=end_turn
+Wrote pack-6-5-4.md + build-6-5-4.md status=ready
+
+Wrote reports/convo-review/rebuild-summary.md

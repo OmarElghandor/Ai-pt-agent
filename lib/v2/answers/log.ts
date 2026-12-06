@@ -16,6 +16,7 @@ export type AnswerLogSource =
 
 export type AnswerLogVerdict =
   | 'correct'
+  | 'correct_fixed'
   | 'near_miss'
   | 'wrong'
   | 'unclear'
@@ -48,6 +49,12 @@ export type AnswerLogDoc = {
     to: number;
     answer_id?: string;
   }[];
+  /** Shared scorer (22) — never shown to the learner. */
+  score?: number;
+  /** Error types from the scorer (correct_fixed / wrong). */
+  score_errors?: { type: string; words?: string[] }[];
+  input_mode?: 'spoken' | 'typed';
+  corrected_tl?: string;
 };
 
 export type AnswerLogStore = {
@@ -114,6 +121,7 @@ export function mapAnswerSource(payload: AnswerPayload): AnswerLogSource {
 function mapVerdict(raw: string | undefined): AnswerLogVerdict {
   switch (raw) {
     case 'correct':
+    case 'correct_fixed':
     case 'near_miss':
     case 'wrong':
     case 'unclear':
@@ -185,7 +193,9 @@ function answerGiven(payload: AnswerPayload): unknown {
         answer_source: payload.answer_source,
       };
     case 'convo':
-      return { rung: payload.rung };
+      return payload.text
+        ? { rung: payload.rung, text: payload.text }
+        : { rung: payload.rung };
     case 'card_review':
       return { rating: payload.rating };
     case 'scene_mistake':
@@ -218,6 +228,13 @@ function itemIds(payload: AnswerPayload): string[] {
 }
 
 function skillOf(payload: AnswerPayload): string | undefined {
+  if (
+    'input_mode' in payload &&
+    payload.input_mode === 'spoken' &&
+    payload.kind === 'open'
+  ) {
+    return 'speaking';
+  }
   if ('skill' in payload && typeof payload.skill === 'string') return payload.skill;
   if (payload.kind === 'card_review') return 'reading';
   if (payload.kind === 'convo') return payload.rung === 'said' ? 'speaking' : 'listening';
@@ -237,6 +254,10 @@ export type BuildAnswerLogInput = {
   session_id?: string;
   question_version?: string;
   stage_moves?: AnswerLogDoc['stage_moves'];
+  score?: number;
+  score_errors?: AnswerLogDoc['score_errors'];
+  input_mode?: 'spoken' | 'typed';
+  corrected_tl?: string;
 };
 
 export function buildAnswerLogDoc(input: BuildAnswerLogInput): AnswerLogDoc {
@@ -275,6 +296,10 @@ export function buildAnswerLogDoc(input: BuildAnswerLogInput): AnswerLogDoc {
         ('time_ms' in payload ? (payload as { time_ms?: number }).time_ms : 0),
     ),
     stage_moves: input.stage_moves ?? [],
+    ...(typeof input.score === 'number' ? { score: input.score } : {}),
+    ...(input.score_errors?.length ? { score_errors: input.score_errors } : {}),
+    ...(input.input_mode ? { input_mode: input.input_mode } : {}),
+    ...(input.corrected_tl ? { corrected_tl: input.corrected_tl } : {}),
   };
 }
 

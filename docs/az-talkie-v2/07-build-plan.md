@@ -221,7 +221,7 @@ Every chat starts with: "Read `AGENTS.md`, then `docs/az-talkie-v2/00-decisions.
 5. **Player:**
    - a QuestionSession screen for "أسئلة اليوم" after the story test, with all types;
    - the grammar page `check` reuses 2–3 grammar questions;
-   - the speaking fallback ("سجّل واسمع نفسك") until STT is live.
+   - the speaking fallback ("سجّل واسمع نفسك") until STT is live **(replaced by `22`)**: STT → shared scorer; no self-rating.
 6. **Answers:** answers go to `/api/v2/answers` with skill and type. SRS updates item × skill (speaking only when graded by STT).
 
 **Done when**

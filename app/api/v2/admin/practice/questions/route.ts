@@ -49,6 +49,11 @@ export async function GET(req: Request) {
         first_try_total > 0
           ? Math.round((100 * first_try_correct) / first_try_total)
           : null;
+      const avg_score =
+        typeof (s as { avg_score?: number | null } | undefined)?.avg_score ===
+        'number'
+          ? (s as { avg_score: number }).avg_score
+          : null;
       return {
         id: String(q.id),
         type: q.type,
@@ -61,13 +66,19 @@ export async function GET(req: Request) {
         first_try_correct,
         percent,
         avg_time_ms: s?.avg_time_ms ?? 0,
+        avg_score,
         most_common_wrong: mostCommon(
           (s?.wrong_answers ?? {}) as Record<string, number>,
+        ),
+        most_common_error_type: mostCommon(
+          ((s as { error_types?: Record<string, number> } | undefined)
+            ?.error_types ?? {}) as Record<string, number>,
         ),
         auto_flagged_at: s?.auto_flagged_at ?? null,
         would_auto_flag: shouldAutoFlagQuestion({
           first_try_total,
           first_try_correct,
+          avg_score,
         }),
       };
     }),

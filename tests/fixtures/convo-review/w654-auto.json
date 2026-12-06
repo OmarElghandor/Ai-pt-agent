@@ -1,0 +1,6 @@
+{
+  "name": "W654 auto",
+  "window": "6-5-4",
+  "learner": { "name": "Omar", "gender": "m" },
+  "steps": [{ "auto": true }]
+}

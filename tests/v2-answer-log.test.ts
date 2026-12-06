@@ -344,6 +344,42 @@ describe('buildAnswerLogDoc + persist', () => {
     assert.equal(doc.hint_used, true);
     assert.equal(doc.source, 'cards');
   });
+
+  it('logs score + errors + spoken skill for correct_fixed (SP5)', async () => {
+    const rows: AnswerLogDoc[] = [];
+    setAnswerLogStore({
+      async insert(doc) {
+        rows.push(doc);
+      },
+    });
+    const doc = await recordAnswerLog({
+      payload: {
+        kind: 'open',
+        answer_id: UUID(),
+        day: 3,
+        skill: 'writing',
+        text: 'boa dia',
+        question_id: 'q.speak.1',
+        item_id: 'greet.bom_dia',
+        input_mode: 'spoken',
+        use_score: true,
+      },
+      user_id: 'u1',
+      local_date: '2026-12-05',
+      verdict: 'correct_fixed',
+      score: 90,
+      score_errors: [{ type: 'agreement', words: ['boa'] }],
+      corrected_tl: 'Bom dia!',
+      input_mode: 'spoken',
+    });
+    assert.equal(doc.verdict, 'correct_fixed');
+    assert.equal(doc.score, 90);
+    assert.equal(doc.score_errors?.[0]?.type, 'agreement');
+    assert.equal(doc.input_mode, 'spoken');
+    assert.equal(doc.corrected_tl, 'Bom dia!');
+    assert.equal(doc.skill, 'speaking');
+    assert.equal(rows.length, 1);
+  });
 });
 
 describe('A5 answer log', () => {

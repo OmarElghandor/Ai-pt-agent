@@ -93,6 +93,8 @@ export const V2_JOB_KINDS = [
   'convo_lang_check',
   'convo_assemble',
   'topic_angles',
+  /** Conversation-review pack for a practice window (21 §7). */
+  'convo_review_pack',
   /** Orchestrates lesson → gate → convo → audio for one day. */
   'prepare_day',
 ] as const;
@@ -107,6 +109,8 @@ const V2_JOB_STATUSES = [
   'stale',
   /** Soft job finished without a usable output; deps may still proceed. */
   'skipped',
+  /** Admin-paused (work-deck image drain); resume sets back to queued. */
+  'paused',
 ] as const;
 
 const v2JobAttemptSchema = new Schema(
@@ -333,6 +337,11 @@ const v2ItemStateSchema = new Schema(
     skills: { type: Schema.Types.Mixed, default: {} },
     card: { type: cardSrsSchema, required: true },
     lastImplicitReviewLocalDate: { type: String, required: false },
+    /** Last explicit card rating local date (20 §2.4 no double review). */
+    lastCardReviewLocalDate: { type: String, required: false },
+    /** Work-deck sentence rotation (20 §2.2b). */
+    last_sentence_index: { type: Number, required: false, min: 0, max: 1 },
+    card_review_count: { type: Number, required: false, default: 0 },
     weakToolIds: { type: [String], default: [] },
     /** Per-user flashcard opt-in (real-world «+ للكروت»). */
     opt_in_card: { type: Boolean, required: false, default: false },
@@ -593,7 +602,14 @@ const v2AnswerSchema = new Schema(
     verdict: {
       type: String,
       required: true,
-      enum: ['correct', 'near_miss', 'wrong', 'unclear', 'self_rated'],
+      enum: [
+        'correct',
+        'correct_fixed',
+        'near_miss',
+        'wrong',
+        'unclear',
+        'self_rated',
+      ],
     },
     hint_used: { type: Boolean, required: true, default: false },
     skill: { type: String, required: false, index: true },
@@ -616,6 +632,15 @@ const v2AnswerSchema = new Schema(
       ],
       default: [],
     },
+    /** Shared scorer (22) — never shown to the learner. */
+    score: { type: Number, required: false },
+    score_errors: { type: Schema.Types.Mixed, required: false },
+    input_mode: {
+      type: String,
+      required: false,
+      enum: ['spoken', 'typed'],
+    },
+    corrected_tl: { type: String, required: false },
   },
   { timestamps: true, collection: 'v2_answers' },
 );
@@ -659,6 +684,43 @@ export function V2AnswerIdempotencyModel(): Model<V2AnswerIdempotencyDoc> {
       'V2AnswerIdempotency',
       v2AnswerIdempotencySchema,
     )
+  );
+}
+
+/** Deterministic scorer cache: (beat_id, pack_version, norm_answer, input_mode). */
+const v2ScoreCacheSchema = new Schema(
+  {
+    beat_id: { type: String, required: true },
+    pack_version: { type: String, required: true },
+    norm_answer: { type: String, required: true },
+    input_mode: {
+      type: String,
+      required: true,
+      enum: ['spoken', 'typed'],
+    },
+    band: { type: String, required: true },
+    score: { type: Number, required: false },
+    score_errors: { type: Schema.Types.Mixed, required: true },
+    corrected_tl: { type: String, required: false },
+    feedback_eg: { type: String, required: false },
+    path: { type: String, required: false },
+  },
+  { timestamps: true, collection: 'v2_score_cache' },
+);
+
+v2ScoreCacheSchema.index(
+  { beat_id: 1, pack_version: 1, norm_answer: 1, input_mode: 1 },
+  { unique: true },
+);
+
+export type V2ScoreCacheDoc = InferSchemaType<typeof v2ScoreCacheSchema> & {
+  _id: mongoose.Types.ObjectId;
+};
+
+export function V2ScoreCacheModel(): Model<V2ScoreCacheDoc> {
+  return (
+    (mongoose.models.V2ScoreCache as Model<V2ScoreCacheDoc>) ||
+    mongoose.model<V2ScoreCacheDoc>('V2ScoreCache', v2ScoreCacheSchema)
   );
 }
 
@@ -728,6 +790,133 @@ export function V2ConvoPackModel(): Model<V2ConvoPackDoc> {
   return (
     (mongoose.models.V2ConvoPack as Model<V2ConvoPackDoc>) ||
     mongoose.model<V2ConvoPackDoc>('V2ConvoPack', v2ConvoPackSchema)
+  );
+}
+
+/**
+ * Conversation-review packs (21): shared per window key.
+ * Separate collection — legacy `v2_convo_packs` is day-keyed tutor packs.
+ */
+const V2_CONVO_REVIEW_STATUSES = [
+  'ready',
+  'flagged',
+  'flagged_attempt',
+  'building',
+  'draft',
+] as const;
+
+/** Live pack statuses — at most one doc per window_key (partial unique index). */
+export const V2_CONVO_REVIEW_LIVE_STATUSES = [
+  'ready',
+  'flagged',
+  'building',
+] as const;
+
+const v2ConvoReviewPackSchema = new Schema(
+  {
+    window_key: { type: String, required: true, index: true },
+    window_days: { type: [Number], required: true },
+    version: { type: String, required: true },
+    status: {
+      type: String,
+      required: true,
+      enum: V2_CONVO_REVIEW_STATUSES,
+      index: true,
+    },
+    scenes: { type: Schema.Types.Mixed, required: true },
+    beats: { type: Schema.Types.Mixed, required: true },
+    comebacks: { type: Schema.Types.Mixed, required: false, default: {} },
+    warnings: { type: [String], required: false, default: [] },
+    build_usage: { type: Schema.Types.Mixed, required: false },
+    build_cost_usd: { type: Number, required: false },
+    attempted_at: { type: Date, required: false },
+  },
+  { timestamps: true, collection: 'v2_convo_review_packs' },
+);
+
+// One live row per window (ready | flagged | building). Many flagged_attempt OK.
+v2ConvoReviewPackSchema.index(
+  { window_key: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      status: { $in: ['ready', 'flagged', 'building'] },
+    },
+    name: 'v2_convo_review_live_window_unique',
+  },
+);
+
+export type V2ConvoReviewPackDoc = InferSchemaType<
+  typeof v2ConvoReviewPackSchema
+> & {
+  _id: mongoose.Types.ObjectId;
+};
+
+export function V2ConvoReviewPackModel(): Model<V2ConvoReviewPackDoc> {
+  return (
+    (mongoose.models.V2ConvoReviewPack as Model<V2ConvoReviewPackDoc>) ||
+    mongoose.model<V2ConvoReviewPackDoc>(
+      'V2ConvoReviewPack',
+      v2ConvoReviewPackSchema,
+    )
+  );
+}
+
+/**
+ * Per-learner conversation-review session (21 §5).
+ * Separate from tutor `v2_convo_sessions`.
+ */
+const V2_CONVO_REVIEW_SESSION_STATUSES = ['open', 'done', 'building'] as const;
+
+const v2ConvoReviewSessionSchema = new Schema(
+  {
+    user_id: { type: String, required: true, index: true },
+    local_date: { type: String, required: true, index: true },
+    window_key: { type: String, required: true, index: true },
+    pack_version: { type: String, required: true },
+    beat_order: { type: [String], required: true, default: [] },
+    current_beat_index: { type: Number, required: true, default: 0 },
+    attempts: { type: Schema.Types.Mixed, required: false, default: {} },
+    slots: { type: Schema.Types.Mixed, required: false, default: {} },
+    results: { type: Schema.Types.Mixed, required: false, default: {} },
+    missed_targets: { type: [String], required: false, default: [] },
+    previous_answer: { type: String, required: false, default: '' },
+    learner_name: { type: String, required: false, default: 'Omar' },
+    learner_gender: {
+      type: String,
+      required: false,
+      enum: ['m', 'f'],
+      default: 'm',
+    },
+    status: {
+      type: String,
+      required: true,
+      enum: V2_CONVO_REVIEW_SESSION_STATUSES,
+      default: 'open',
+    },
+    resume_beat_id: { type: String, required: false },
+  },
+  { timestamps: true, collection: 'v2_convo_review_sessions' },
+);
+
+v2ConvoReviewSessionSchema.index(
+  { user_id: 1, local_date: 1 },
+  { unique: true },
+);
+
+export type V2ConvoReviewSessionDoc = InferSchemaType<
+  typeof v2ConvoReviewSessionSchema
+> & {
+  _id: mongoose.Types.ObjectId;
+};
+
+export function V2ConvoReviewSessionModel(): Model<V2ConvoReviewSessionDoc> {
+  return (
+    (mongoose.models.V2ConvoReviewSession as Model<V2ConvoReviewSessionDoc>) ||
+    mongoose.model<V2ConvoReviewSessionDoc>(
+      'V2ConvoReviewSession',
+      v2ConvoReviewSessionSchema,
+    )
   );
 }
 
@@ -1620,8 +1809,12 @@ const v2PracticeQuestionStatsSchema = new Schema(
     first_try_total: { type: Number, required: true, default: 0 },
     first_try_correct: { type: Number, required: true, default: 0 },
     avg_time_ms: { type: Number, required: true, default: 0 },
+    /** Mean scorer score over first tries that have a score (22 §6). */
+    avg_score: { type: Number, required: false, default: null },
     /** Histogram of wrong/near_miss answer keys → count. */
     wrong_answers: { type: Schema.Types.Mixed, required: false, default: {} },
+    /** Histogram of scorer error types → count. */
+    error_types: { type: Schema.Types.Mixed, required: false, default: {} },
     auto_flagged_at: { type: Date, required: false, default: null },
     rebuilt_at: { type: Date, required: true },
   },
@@ -1866,6 +2059,8 @@ const v2UserDeckSchema = new Schema(
     added_at: { type: Date, required: true, default: () => new Date() },
     /** local_date → count of new cards introduced that day for this deck */
     new_cards_by_day: { type: Schema.Types.Mixed, default: {} },
+    /** local_date → ratings in a deck session (for streak ≥10). */
+    ratings_by_day: { type: Schema.Types.Mixed, default: {} },
   },
   { timestamps: true, collection: 'v2_user_decks' },
 );
@@ -2026,6 +2221,9 @@ const v2OfficialDeckSchema = new Schema(
           /** Deck-authored example (kept even when item_id is a core match). */
           example_tl: { type: String, required: false },
           example_ar: { type: String, required: false },
+          /** Work-deck sentence cards (20 §2.2b) — on the deck list only, never on core items. */
+          sentences: { type: Schema.Types.Mixed, required: false },
+          conj: { type: Schema.Types.Mixed, required: false },
         },
       ],
       default: [],
@@ -2043,6 +2241,14 @@ const v2OfficialDeckSchema = new Schema(
     tab: { type: String, required: false, default: null, index: true },
     /** Stable file-import key (e.g. everyday-actions). Unique with target_lang when set. */
     key: { type: String, required: false, index: true },
+    /** Intensive SRS ladder (20 §2.3b). */
+    ladder: {
+      type: String,
+      required: false,
+      enum: ['intensive'],
+      default: null,
+    },
+    intensive_until: { type: Date, required: false, default: null },
     status: {
       type: String,
       required: true,

@@ -541,6 +541,14 @@ function AdminFlashcardsInner() {
         <p className="text-sm text-v2-ink-muted">
           Situation decks (curriculum) · official themes · learner custom decks
         </p>
+        <p className="pt-1 text-sm">
+          <Link
+            href="/v2-admin/flashcards/work-images"
+            className="text-v2-action"
+          >
+            صور كروت الشغل
+          </Link>
+        </p>
       </header>
 
       <div className="flex flex-wrap gap-2">

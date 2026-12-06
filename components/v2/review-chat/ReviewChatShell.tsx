@@ -123,9 +123,7 @@ export function ReviewChatShell({
         setTileOrder={s.setTileOrder}
         submitTiles={s.submitTiles}
         onCantSpeak={s.onCantSpeak}
-        onMicRecorded={s.onMicRecorded}
-        selfRateNote={s.selfRateNote}
-        onSelfRate={s.onSelfRate}
+        onMicTranscript={s.onMicTranscript}
         advance={s.advance}
         nextLabel={s.nextLabel}
         footer={s.footer}

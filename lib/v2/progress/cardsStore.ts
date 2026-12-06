@@ -54,6 +54,8 @@ function docToState(doc: Record<string, unknown>): ItemState {
     },
     lastImplicitReviewLocalDate:
       (doc.lastImplicitReviewLocalDate as string | null) ?? null,
+    lastCardReviewLocalDate:
+      (doc.lastCardReviewLocalDate as string | null) ?? null,
     weakToolIds: Array.isArray(doc.weakToolIds)
       ? (doc.weakToolIds as string[])
       : [],
@@ -245,6 +247,7 @@ export async function getOrCreateTodayCards(opts: {
     budgetSeconds,
     hasLessonToday: Boolean(hasLessonToday),
     dailyMinutes,
+    localDate: local_date,
   });
   const session = createCardsSession({
     user_id: opts.user_id,
@@ -403,8 +406,21 @@ async function loadCardCandidates(opts: {
     openReportCounts([...stateById.keys()]),
     loadWeakItemIds(opts.user_id),
   ]);
+  // Work-deck pool items never enter the curriculum daily deck (20 §2.4).
+  const ugcIds = [...stateById.keys()].filter((id) => id.startsWith('ugc.'));
+  const workDeckIds = new Set<string>();
+  if (ugcIds.length) {
+    const { V2CustomItemModel } = await import('@/lib/v2/mongo/models');
+    const workDocs = await V2CustomItemModel()
+      .find({ id: { $in: ugcIds }, source: 'work_deck' })
+      .select({ id: 1 })
+      .lean();
+    for (const d of workDocs) workDeckIds.add(String(d.id));
+  }
+
   const candidates: CardCandidate[] = [];
   for (const [itemId, state] of stateById) {
+    if (workDeckIds.has(itemId)) continue;
     const item = opts.items?.find((i) => i.id === itemId);
     const eligible = item
       ? isFlashcardItem(item) || Boolean(state.opt_in_card)

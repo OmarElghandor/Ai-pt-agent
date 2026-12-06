@@ -1,0 +1,55 @@
+# W654 mistakes
+
+Window: `6-5-4` · 3262 ms
+
+## Turns
+
+| scene | beat | kind | speaker | Omar | verdict | score | errors | shown | next | model | path | ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ☕ فطار في كافيه مانويل | w6.s1.b1 | act_open | Bom dia! | Queria um torrada, por favor. | correct_fixed | 90 | agreement | ack:تمام ✓ · fix:Queria uma torrada, por favor. · hint:قولها تاني · repeat | w6.s1.b2 | none | cache | 42 |
+| ☕ فطار في كافيه مانويل | w6.s1.b2 | reply | Mais alguma coisa? | Queria um café com açúcar, por favor. | correct | 100 | — | ack:صح ✓ | w6.s1.b3 | none | exact | 0 |
+| ☕ فطار في كافيه مانويل | w6.s1.b3 | act | Aqui está o café. | Tudo bem | unclear | n/a | — | hint:مش متأكد، جرّب تاني | w6.s1.b3 | scorer | llm | 634 |
+| ☕ فطار في كافيه مانويل | w6.s1.b3 | act | Aqui está o café. | Gosto de café. | correct | 100 | — | ack:كده ✓ | w6.s1.b4 | none | exact | 0 |
+| ☕ فطار في كافيه مانويل | w6.s1.b4 | act | Muito bem! | عايز قهوة | unclear | n/a | — | hint:قولها بالبرتغالي 🙂 | w6.s1.b4 | none | exact | 1 |
+| ☕ فطار في كافيه مانويل | w6.s1.b4 | act | Muito bem! | Boa noite! | unclear | n/a | — | hint:مش متأكد، جرّب تاني | w6.s1.b4 | scorer | llm | 252 |
+| ☕ فطار في كافيه مانويل | w6.s1.b4 | act | Muito bem! | Quanto é? | correct | 100 | — | ack:تمام ✓ | w6.s2.b5 | none | exact | 0 |
+| 🤝 إينيش وتياجو في الكافيه | w6.s2.b5 | reply | Obrigada! | (empty) | unclear | n/a | — | hint:جرّب تاني 🙂 | w6.s2.b5 | none | exact | 0 |
+| 🤝 إينيش وتياجو في الكافيه | w6.s2.b5 | reply | Obrigada! | Queria um bolo, por favor. | unclear | n/a | — | hint:مش متأكد، جرّب تاني | w6.s2.b5 | scorer | llm | 229 |
+| 🤝 إينيش وتياجو في الكافيه | w6.s2.b5 | reply | Obrigada! | De nada. | correct | 100 | — | ack:كده ✓ | w6.s2.b6 | none | exact | 1 |
+| 🤝 إينيش وتياجو في الكافيه | w6.s2.b6 | act | Olá! Bom dia! | Com licença. | correct | 100 | — | ack:تمام ✓ | w6.s3.b7 | none | exact | 1 |
+| 🛒 السوبر ماركت، بين الرفوف | w6.s3.b7 | act | Boa tarde! | a que é isto? | correct | 95 | — | ack:كده ✓ | w6.s3.b8 | none | cache | 38 |
+| 🛒 السوبر ماركت، بين الرفوف | w6.s3.b8 | act | É uma banana. | Onde fica o leite? | correct | 100 | — | ack:تمام ✓ | w6.s3.b9 | none | exact | 0 |
+| 🛒 السوبر ماركت، بين الرفوف | w6.s3.b9 | act_open | Está lá atrás. Mais alguma coisa? | Queria laranja, por favor. | correct_fixed | 90 | agreement | ack:صح ✓ · fix:Queria laranjas, por favor. · hint:قولها تاني · repeat | w6.s3.b10 | none | cache | 38 |
+| 🛒 السوبر ماركت، بين الرفوف | w6.s3.b10 | act | Pronto. | Queria um bolo, por favor. | unclear | n/a | — | hint:مش متأكد، جرّب تاني | w6.s3.b10 | scorer | llm | 228 |
+| 🛒 السوبر ماركت، بين الرفوف | w6.s3.b10 | act | Pronto. | Quanto custa isso? | correct | 100 | — | ack:كده ✓ | w6.s4.b11 | none | exact | 0 |
+| 🧾 عند الكاشير | w6.s4.b11 | reply | Precisa de saco? | Sim, pode dar-me um saco? | correct | 100 | — | ack:تمام ✓ | w6.s4.b12 | none | exact | 0 |
+| 🧾 عند الكاشير | w6.s4.b12 | act | Aqui tem o saco. | Tudo bem | unclear | n/a | — | hint:مش متأكد، جرّب تاني | w6.s4.b12 | scorer | llm | 230 |
+| 🧾 عند الكاشير | w6.s4.b12 | act | Aqui tem o saco. | Então, quanto é? | correct | 100 | — | ack:تمام ✓ | w6.s4.b13 | none | exact | 0 |
+| 🧾 عند الكاشير | w6.s4.b13 | act | Aqui está a conta. | Pronto | unclear | n/a | — | hint:مش متأكد، جرّب تاني | w6.s4.b13 | scorer | llm | 240 |
+| 🧾 عند الكاشير | w6.s4.b13 | act | Aqui está a conta. | Boa noite! | unclear | n/a | — | hint:مش متأكد، جرّب تاني | w6.s4.b13 | scorer | llm | 231 |
+| 🧾 عند الكاشير | w6.s4.b13 | act | Aqui está a conta. | Pronto, obrigado. | correct | 100 | — | ack:تمام ✓ | END | none | exact | 0 |
+
+## Scorer path timing
+
+| path | n | p50 ms | p95 ms |
+| --- | --- | --- | --- |
+| overall | 22 | 1 | 252 |
+| cache | 3 | 38 | 42 |
+| exact | 12 | 0 | 1 |
+| llm | 7 | 231 | 634 |
+
+## PASS/FAIL
+
+| check | result | reason |
+| --- | --- | --- |
+| correct first answers make no live model call | PASS |  |
+| no question counter / ترجم / اختار in shown lines | PASS |  |
+| character lines use only known words (validator) | PASS |  |
+| narration does not contain its accepted answer | PASS |  |
+| no third attempt on a beat | PASS |  |
+| comebacks at most 3, different moments | PASS | used=0 moments= |
+| unclear / Arabic / nudge are not attempts | PASS |  |
+| answer log one entry per attempt with source convo | PASS | logs=13 attempts=13 |
+| ≥80 correct_fixed moves on / <80 wrong path | PASS | ≥80-ish=4 <80=0 scores=[w6.s1.b1:90/correct_fixed/agreement; w6.s1.b2:100/correct/—; w6.s1.b3:100/correct/—; w6.s1.b4:100/correct/—; w6.s2.b5:100/correct/—; w6.s2.b6:100/correct/—; w6.s3.b7:95/correct/—; w6.s3.b8:100/correct/—; w6.s3.b9:90/correct_fixed/agreement; w6.s3.b10:100/correct/—; w6.s4.b11:100/correct/—; w6.s4.b12:100/correct/—; w6.s4.b13:100/correct/—] |
+
+**All checks passed**

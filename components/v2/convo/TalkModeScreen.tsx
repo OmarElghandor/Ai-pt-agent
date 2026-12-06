@@ -6,14 +6,20 @@ import { Icon } from '@/components/v2/Icon';
 
 const STORAGE_KEY = 'v2.talk.lastMode';
 
-export type TalkMode = 'free' | 'custom' | 'roleplay';
+export type TalkMode = 'practice' | 'free' | 'custom' | 'roleplay';
 
 function readLastMode(): TalkMode | null {
   try {
     const v = localStorage.getItem(STORAGE_KEY);
-    if (v === 'free' || v === 'custom' || v === 'roleplay') return v;
+    if (
+      v === 'practice' ||
+      v === 'free' ||
+      v === 'custom' ||
+      v === 'roleplay'
+    ) {
+      return v;
+    }
     // Legacy keys from before §0
-    if (v === 'practice') return 'free';
     if (v === 'learn') return 'roleplay';
   } catch {
     /* ignore */
@@ -35,6 +41,12 @@ const MODES: Array<{
   title: string;
   subtitle: string;
 }> = [
+  {
+    id: 'practice',
+    href: '/talk/practice',
+    title: 'ممارسة',
+    subtitle: 'تمرين على درس اليوم — قول واكتب مع نور',
+  },
   {
     id: 'free',
     href: '/talk/chat',
@@ -77,7 +89,7 @@ export function TalkModeScreen() {
             محادثة
           </h1>
           <p className="font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
-            كلام حر، دروس مخصصة، أو رول بلاي
+            ممارسة، كلام حر، دروس مخصصة، أو رول بلاي
           </p>
         </div>
       </header>

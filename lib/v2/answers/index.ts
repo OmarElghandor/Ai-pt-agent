@@ -9,4 +9,6 @@ export * from './idempotency';
 export * from './sceneMistakeHelpers';
 export * from './sceneMistake';
 export * from './log';
+export * from './score';
+
 

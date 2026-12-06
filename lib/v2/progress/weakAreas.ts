@@ -47,6 +47,35 @@ export function weakToolAfterError(
 }
 
 /**
+ * correct_fixed (22 §6): same error type on the same item twice in 7 days
+ * → weak in that skill (returns tool_id).
+ */
+export function weakAfterRepeatedFix(
+  recentIncludingNew: ProgressError[],
+  now: Date = new Date(),
+  opts?: { windowDays?: number; threshold?: number },
+): string | null {
+  const last = recentIncludingNew[recentIncludingNew.length - 1];
+  if (!last || !isWeakEligibleError(last) || !last.scope) return null;
+  if (!last.item_id && !last.tool_id) return null;
+  const windowDays = opts?.windowDays ?? 7;
+  const threshold = opts?.threshold ?? 2;
+  const cutoff = now.getTime() - windowDays * 86_400_000;
+  const n = recentIncludingNew.filter((e) => {
+    if (!isWeakEligibleError(e)) return false;
+    if (e.scope !== last.scope) return false;
+    if (last.item_id) {
+      if (e.item_id !== last.item_id) return false;
+    } else if (e.tool_id !== last.tool_id) {
+      return false;
+    }
+    const t = Date.parse(e.at);
+    return Number.isFinite(t) && t >= cutoff;
+  }).length;
+  return n >= threshold ? last.tool_id ?? last.item_id ?? null : null;
+}
+
+/**
  * Item ids that the weak-area rule marks weak.
  * `errors` is chronological (oldest first). Uses the last 10 eligible attempts.
  * An item is weak when 3 of those share its scope + tool_id.

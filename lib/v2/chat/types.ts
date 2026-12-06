@@ -109,6 +109,12 @@ export type ChatTurnMetrics = {
       original: string;
       changes: Array<{ from: string; to: string }>;
     } | null;
+    /** Optional fix after correct_fixed (≥80) — does not gate the next task. */
+    fix?: {
+      corrected_tl: string;
+      feedback_eg?: string | null;
+      original?: string;
+    } | null;
     /** Leave chips under Nour's reply (first `chat` only). */
     chips?: ChatLeaveChip[] | null;
     /** Forced miss type when verdict is gave_answer. */

@@ -1,0 +1,443 @@
+{
+  "window_key": "2-1",
+  "window_days": [
+    2,
+    1
+  ],
+  "version": "seed-1",
+  "status": "ready",
+  "scenes": [
+    {
+      "id": "s1",
+      "title_eg": "☀️ تاني يوم، مطبخ المكتب"
+    },
+    {
+      "id": "s2",
+      "title_eg": "📞 اجتماع مع إينيش"
+    },
+    {
+      "id": "s3",
+      "title_eg": "🌤 العصر، الأسانسير مع كارلوس"
+    },
+    {
+      "id": "s4",
+      "title_eg": "🌇 آخر اليوم"
+    },
+    {
+      "id": "s5",
+      "title_eg": "🌙 بالليل، على السلم"
+    }
+  ],
+  "beats": [
+    {
+      "id": "w2.s1.b1",
+      "scene": "s1",
+      "kind": "act",
+      "narration_eg": "تاني يوم في الشغل، الصبح. داخل مطبخ المكتب، وتياجو واقف ماسك موزة.",
+      "accepted": [
+        {
+          "tl": "Bom dia!"
+        },
+        {
+          "tl": "Olá!"
+        },
+        {
+          "tl": "Olá, bom dia!"
+        }
+      ],
+      "hint_eg": "لسه الصبح ☀️",
+      "targets": [
+        {
+          "item_id": "phrase.good_morning",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w2.s1.b2",
+      "scene": "s1",
+      "kind": "reply",
+      "speaker": "tiago",
+      "line_tl": "Bom dia! Tudo bem?",
+      "accepted": [
+        {
+          "tl": "Tudo bem, obrigado."
+        },
+        {
+          "tl": "Tudo bem, obrigado. E tu?"
+        },
+        {
+          "tl": "Estou bem, obrigado."
+        }
+      ],
+      "accepted_f": [
+        {
+          "tl": "Tudo bem, obrigada."
+        },
+        {
+          "tl": "Tudo bem, obrigada. E tu?"
+        },
+        {
+          "tl": "Estou bem, obrigada."
+        }
+      ],
+      "hint_eg": "بيسألك عن حالك",
+      "help_first_words": "Tudo bem…",
+      "targets": [
+        {
+          "item_id": "phrase.how_are_you",
+          "skill": "listening"
+        },
+        {
+          "item_id": "phrase.fine_thanks",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w2.s1.b3",
+      "scene": "s1",
+      "kind": "follow_up",
+      "narration_eg": "تياجو قد سنك. ارجع اسأله هو كمان.",
+      "line_tl": "Tudo bem!",
+      "accepted": [
+        {
+          "tl": "E tu?"
+        },
+        {
+          "tl": "Tudo bem?"
+        },
+        {
+          "tl": "E tu, tudo bem?"
+        }
+      ],
+      "hint_eg": "نفس سؤاله، رجّعهوله",
+      "requires": {
+        "previous_missing": "E tu"
+      },
+      "targets": [
+        {
+          "item_id": "phrase.how_are_you",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w2.s1.b4",
+      "scene": "s1",
+      "kind": "reply",
+      "speaker": "tiago",
+      "line_tl": "Chamo-me Tiago. E tu?",
+      "accepted": [
+        {
+          "tl": "Chamo-me {name}."
+        }
+      ],
+      "hint_eg": "قالك اسمه وبيسألك عن اسمك",
+      "targets": [
+        {
+          "item_id": "phrase.my_name_is",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w2.s1.b5",
+      "scene": "s1",
+      "kind": "reply",
+      "speaker": "tiago",
+      "line_tl": "Muito prazer!",
+      "accepted": [
+        {
+          "tl": "Igualmente."
+        },
+        {
+          "tl": "Muito prazer!"
+        }
+      ],
+      "hint_eg": "رد على كلمته",
+      "targets": [
+        {
+          "item_id": "phrase.nice_to_meet",
+          "skill": "listening"
+        },
+        {
+          "item_id": "phrase.likewise",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w2.s2.b6",
+      "scene": "s2",
+      "kind": "act",
+      "narration_eg": "إنت في اجتماع مع إينيش، وتليفونك رن. لازم تطلع دقيقة وترجع.",
+      "line_tl": "Até já!",
+      "speaker": "ines",
+      "accepted": [
+        {
+          "tl": "Já volto!"
+        },
+        {
+          "tl": "Já volto."
+        }
+      ],
+      "hint_eg": "قولها إنك راجع على طول",
+      "targets": [
+        {
+          "item_id": "phrase.ill_be_back",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "verb.voltar",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w2.s3.b7",
+      "scene": "s3",
+      "kind": "act",
+      "narration_eg": "الساعة ٣، ودخلت الأسانسير لقيت كارلوس المدير جوه.",
+      "accepted": [
+        {
+          "tl": "Boa tarde!"
+        },
+        {
+          "tl": "Olá, boa tarde!"
+        }
+      ],
+      "nudge": [
+        {
+          "tl": "Olá!",
+          "note_eg": "ده المدير، سلّم بتحية الوقت"
+        }
+      ],
+      "hint_eg": "بقينا بعد الضهر 🌤",
+      "targets": [
+        {
+          "item_id": "phrase.good_afternoon",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w2.s3.b8",
+      "scene": "s3",
+      "kind": "act",
+      "speaker": "carlos",
+      "narration_eg": "اسأله عن حاله، بأدب عشان ده المدير.",
+      "line_tl": "Boa tarde!",
+      "accepted": [
+        {
+          "tl": "Como está?"
+        },
+        {
+          "tl": "Boa tarde! Como está?"
+        }
+      ],
+      "nudge": [
+        {
+          "tl": "Tudo bem?",
+          "note_eg": "دي للصحاب، فيه طريقة أشيك"
+        }
+      ],
+      "hint_eg": "السؤال المؤدب عن الحال",
+      "targets": [
+        {
+          "item_id": "phrase.how_are_you_formal",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w2.s3.b9",
+      "scene": "s3",
+      "kind": "reply",
+      "speaker": "carlos",
+      "line_tl": "Estou bem, obrigado. E o senhor?",
+      "accepted": [
+        {
+          "tl": "Estou bem, obrigado."
+        },
+        {
+          "tl": "Tudo bem, obrigado."
+        },
+        {
+          "tl": "Bem, obrigado."
+        }
+      ],
+      "accepted_f": [
+        {
+          "tl": "Estou bem, obrigada."
+        },
+        {
+          "tl": "Tudo bem, obrigada."
+        },
+        {
+          "tl": "Bem, obrigada."
+        }
+      ],
+      "hint_eg": "رجّعلك السؤال",
+      "targets": [
+        {
+          "item_id": "phrase.im_fine",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w2.s4.b10",
+      "scene": "s4",
+      "kind": "reply",
+      "speaker": "ines",
+      "narration_eg": "الساعة ٦، إينيش لابسة الجاكيت وماشية.",
+      "line_tl": "Até amanhã!",
+      "accepted": [
+        {
+          "tl": "Até amanhã!"
+        },
+        {
+          "tl": "Até amanhã, Inês!"
+        },
+        {
+          "tl": "Adeus!"
+        },
+        {
+          "tl": "Tchau!"
+        }
+      ],
+      "hint_eg": "هتشوفها بكرة الصبح",
+      "targets": [
+        {
+          "item_id": "phrase.see_you_tomorrow",
+          "skill": "listening"
+        },
+        {
+          "item_id": "phrase.see_you_tomorrow",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w2.s5.b11",
+      "scene": "s5",
+      "kind": "act",
+      "narration_eg": "الساعة ٩ بالليل، قابلت دونا جراسا على السلم نازلة بالشنطة. سلّم عليها واسألها عن حالها بأدب.",
+      "accepted": [
+        {
+          "tl": "Boa noite! Como está?"
+        },
+        {
+          "tl": "Boa noite, Dona Graça! Como está?"
+        },
+        {
+          "tl": "Como está?"
+        }
+      ],
+      "nudge": [
+        {
+          "tl": "Tudo bem?",
+          "note_eg": "هي كبيرة في السن… السؤال المؤدب"
+        }
+      ],
+      "hint_eg": "هي كبيرة في السن… السؤال المؤدب",
+      "targets": [
+        {
+          "item_id": "phrase.good_night",
+          "skill": "speaking"
+        },
+        {
+          "item_id": "phrase.how_are_you_formal",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w2.s5.b12",
+      "scene": "s5",
+      "kind": "reply",
+      "speaker": "graca",
+      "line_tl": "Estou bem, obrigada. E o senhor?",
+      "accepted": [
+        {
+          "tl": "Estou bem, obrigado."
+        },
+        {
+          "tl": "Bem, obrigado."
+        },
+        {
+          "tl": "Tudo bem, obrigado."
+        }
+      ],
+      "accepted_f": [
+        {
+          "tl": "Estou bem, obrigada."
+        },
+        {
+          "tl": "Bem, obrigada."
+        },
+        {
+          "tl": "Tudo bem, obrigada."
+        }
+      ],
+      "hint_eg": "رجّعتلك السؤال",
+      "targets": [
+        {
+          "item_id": "phrase.im_fine",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w2.s5.b13",
+      "scene": "s5",
+      "kind": "act",
+      "narration_eg": "هي نازلة وإنت طالع. ودّعها.",
+      "accepted": [
+        {
+          "tl": "Adeus!"
+        },
+        {
+          "tl": "Boa noite!"
+        },
+        {
+          "tl": "Até amanhã!"
+        },
+        {
+          "tl": "Tchau!"
+        }
+      ],
+      "hint_eg": "سلام وإنت ماشي",
+      "targets": [
+        {
+          "item_id": "phrase.bye",
+          "skill": "speaking"
+        }
+      ]
+    },
+    {
+      "id": "w2.cb.fine_thanks",
+      "scene": "s1",
+      "kind": "comeback",
+      "optional": true,
+      "narration_eg": "مانويل على باب الكافيه.",
+      "line_tl": "Bom dia! Tudo bem?",
+      "accepted": [
+        {
+          "tl": "Tudo bem, obrigado."
+        }
+      ],
+      "hint_eg": "بيسألك عن حالك",
+      "targets": [
+        {
+          "item_id": "phrase.fine_thanks",
+          "skill": "speaking"
+        }
+      ]
+    }
+  ],
+  "comebacks": {
+    "phrase.fine_thanks": "w2.cb.fine_thanks"
+  }
+}

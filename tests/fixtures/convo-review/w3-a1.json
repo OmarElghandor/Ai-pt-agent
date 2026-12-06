@@ -1,0 +1,11 @@
+{
+  "name": "W3 A1 all correct",
+  "window": "3-2-1",
+  "learner": { "name": "Omar", "gender": "m" },
+  "steps": [
+    { "say": "Bom dia a todos!" },
+    { "say": "Tudo bem, obrigado. E tu?" },
+    { "say": "Queria um galão, por favor." },
+    { "auto": true }
+  ]
+}

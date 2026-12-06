@@ -13,3 +13,4 @@ export * from './problems';
 export * from './classify/codeRules';
 export * from './weak/rules';
 export * from './streak/compute';
+export * from './intensiveLadder';
