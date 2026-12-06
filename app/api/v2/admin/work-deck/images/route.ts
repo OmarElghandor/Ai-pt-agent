@@ -47,7 +47,8 @@ export async function GET(req: Request) {
 
   const url = new URL(req.url);
   const mode = parseMode(url.searchParams.get('mode') ?? 'first');
-  const plan = await loadWorkDeckSentencePlan({ mode });
+  const force = url.searchParams.get('force') === '1';
+  const plan = await loadWorkDeckSentencePlan({ mode, force });
   if (!plan) {
     return NextResponse.json({ error: 'not_found' }, { status: 404 });
   }
@@ -163,6 +164,7 @@ export async function GET(req: Request) {
     over_cap: plan.over_cap,
     n_generate: plan.to_generate.length,
     keys: plan.keys,
+    force,
     grid,
     job_total_usd: jobCost[0]?.total ?? 0,
   });
@@ -184,6 +186,7 @@ export async function POST(req: Request) {
       | 'retry_failed'
       | 'drain_step';
     confirm_over_cap?: boolean;
+    force?: boolean;
     deck_id?: string;
   } | null;
 
@@ -219,6 +222,7 @@ export async function POST(req: Request) {
     mode,
     deckId,
     confirm_over_cap: Boolean(body?.confirm_over_cap),
+    force: Boolean(body?.force),
   });
 
   if (!result.ok) {

@@ -171,9 +171,12 @@ export function planSentenceImages(opts: {
   quality?: ImageQuality;
   daily_cap_left?: number;
   job_active?: boolean;
+  /** When true, ready keys are queued for regenerate (override on success). */
+  force?: boolean;
 }): SentenceImagePlan {
   const model = opts.model ?? customDeckImageModelId();
   const quality = opts.quality ?? WORK_DECK_SENTENCE_QUALITY;
+  const force = Boolean(opts.force);
   const statusMap =
     opts.statusByKey instanceof Map
       ? opts.statusByKey
@@ -226,7 +229,8 @@ export function planSentenceImages(opts: {
         if (
           status === 'missing' ||
           status === 'failed' ||
-          status === 'queued'
+          status === 'queued' ||
+          (force && status === 'ready')
         ) {
           if (slot === 1) n1 += 1;
           else n2 += 1;
@@ -256,7 +260,7 @@ export function planSentenceImages(opts: {
         action: 'skip_other',
       };
 
-      if (status === 'ready') {
+      if (status === 'ready' && !force) {
         row.action = 'reuse';
         reused.push(row);
         continue;
@@ -275,7 +279,8 @@ export function planSentenceImages(opts: {
         status === 'missing' ||
         status === 'failed' ||
         status === 'queued' ||
-        staleGenerating
+        staleGenerating ||
+        (force && status === 'ready')
       ) {
         row.action = 'generate';
         to_generate.push(row);
@@ -407,6 +412,7 @@ export async function findWorkDeckId(): Promise<string | null> {
 export async function loadWorkDeckSentencePlan(opts: {
   mode: SentenceImageMode;
   deckId?: string;
+  force?: boolean;
 }): Promise<SentenceImagePlan | null> {
   if (!mongoConfigured()) return null;
   await connectMongo();
@@ -495,6 +501,7 @@ export async function loadWorkDeckSentencePlan(opts: {
     quality: WORK_DECK_SENTENCE_QUALITY,
     daily_cap_left,
     job_active,
+    force: Boolean(opts.force),
   });
 }
 
@@ -540,12 +547,16 @@ export async function enqueueWorkDeckSentenceImages(opts: {
   mode: SentenceImageMode;
   deckId?: string;
   confirm_over_cap?: boolean;
+  /** Regenerate ready keys; successful generate overrides URL/spec. */
+  force?: boolean;
 }): Promise<EnqueueSentenceImagesResult> {
   if (!mongoConfigured()) return { ok: false, reason: 'mongo' };
 
+  const force = Boolean(opts.force);
   const plan = await loadWorkDeckSentencePlan({
     mode: opts.mode,
     deckId: opts.deckId,
+    force,
   });
   if (!plan) return { ok: false, reason: 'not_found' };
 
@@ -568,7 +579,7 @@ export async function enqueueWorkDeckSentenceImages(opts: {
   const deck = await V2OfficialDeckModel().findById(plan.deck_id).lean();
   if (!deck) return { ok: false, reason: 'not_found' };
 
-  // Attach ready reused keys onto used_by (no cost).
+  // Attach ready reused keys onto used_by (no cost). Skipped when force.
   if (selected.reused_keys.length) {
     await V2ImageModel().updateMany(
       { key: { $in: selected.reused_keys } },
@@ -600,6 +611,7 @@ export async function enqueueWorkDeckSentenceImages(opts: {
           spec,
           type: spec.type,
           kind: 'content',
+          ...(force ? { prompt_override: null } : {}),
         },
         $addToSet: { used_by: `official:${plan.deck_id}` },
         $setOnInsert: { key, cost_usd: 0, version: 1 },
@@ -622,7 +634,7 @@ export async function enqueueWorkDeckSentenceImages(opts: {
         source: 'work_deck_sentences',
         manifest_source: 'sentence',
         aspect: '1:1',
-        force: false,
+        force,
         quality,
         model,
         sentence_slot: row.slot,

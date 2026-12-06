@@ -66,12 +66,15 @@ export default function WorkDeckImagesAdminPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  /** Override ready images when enqueueing (replace on successful generate). */
+  const [forceReady, setForceReady] = useState(false);
   /** Page-driven drain: true after enqueue until queue empty (or paused). */
   const [draining, setDraining] = useState(false);
   const [paused, setPaused] = useState(false);
   const [stepStats, setStepStats] = useState<DrainStepPayload | null>(null);
   const drainingRef = useRef(false);
   const pausedRef = useRef(false);
+  const forceReadyRef = useRef(false);
   const inFlightDrain = useRef(false);
 
   useEffect(() => {
@@ -80,10 +83,16 @@ export default function WorkDeckImagesAdminPage() {
   useEffect(() => {
     pausedRef.current = paused;
   }, [paused]);
+  useEffect(() => {
+    forceReadyRef.current = forceReady;
+  }, [forceReady]);
 
   const load = useCallback(async () => {
     setError(null);
-    const res = await fetch('/api/v2/admin/work-deck/images?mode=first');
+    const forceQ = forceReadyRef.current ? '&force=1' : '';
+    const res = await fetch(
+      `/api/v2/admin/work-deck/images?mode=first${forceQ}`,
+    );
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       setError(body.error ?? `HTTP ${res.status}`);
@@ -102,6 +111,35 @@ export default function WorkDeckImagesAdminPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    void load();
+  }, [forceReady, load]);
+
+  async function reimportDeck() {
+    const ok = window.confirm(
+      'أعد استيراد الشغل؟\nهيتكتب فوق المحتوى من JSON.\nالصور الجاهزة مش هتتمسح — ولّد بـ «بدّل الجاهزة» لو عايز صور جديدة.',
+    );
+    if (!ok) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const res = await fetch('/api/v2/admin/work-deck/import', {
+        method: 'POST',
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMessage(json.error ?? `HTTP ${res.status}`);
+        return;
+      }
+      setMessage(
+        `اتستورد: ${json.item_count} عنصر · ${json.sentence_count} جملة · pool +${json.pool_created}/~${json.pool_updated} · diff +${json.diff?.added}/-${json.diff?.removed}/~${json.diff?.changed}`,
+      );
+      await load();
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const runDrainStep = useCallback(async () => {
     if (!data?.deck_id || inFlightDrain.current) return;
@@ -194,16 +232,23 @@ export default function WorkDeckImagesAdminPage() {
 
   function confirmEnqueue(mode: 'first' | 'second', n: number, estimate: number) {
     if (n <= 0) {
-      setMessage('مفيش صور ناقصة للزر ده.');
+      setMessage(
+        forceReady
+          ? 'مفيش مفاتيح تتولّد للزر ده.'
+          : 'مفيش صور ناقصة للزر ده.',
+      );
       return;
     }
     const label =
       mode === 'first' ? 'صور الجملة الأولى' : 'صور الجملة التانية';
+    const forceLine = forceReady
+      ? '\nهيبدّل الصور الجاهزة بعد ما الصورة الجديدة تخلص.'
+      : '';
     const ok = window.confirm(
-      `ولّد ${label}؟\nعدد ${n} · تقدير ~$${estimate.toFixed(2)}\nجودة medium · ${data?.model ?? ''}\nالصفحة هتولّد ≤${data?.drain_step_max ?? 2} صورة في كل خطوة.`,
+      `ولّد ${label}؟\nعدد ${n} · تقدير ~$${estimate.toFixed(2)}\nجودة medium · ${data?.model ?? ''}\nالصفحة هتولّد ≤${data?.drain_step_max ?? 2} صورة في كل خطوة.${forceLine}`,
     );
     if (!ok) return;
-    void post({ action: 'enqueue', mode });
+    void post({ action: 'enqueue', mode, force: forceReady });
   }
 
   const c = data?.counts;
@@ -257,7 +302,27 @@ export default function WorkDeckImagesAdminPage() {
               : ''}
           </p>
 
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              disabled={busy || draining}
+              className="rounded-md border border-v2-ink/20 px-3 py-2 text-sm disabled:opacity-50"
+              onClick={() => void reimportDeck()}
+            >
+              أعد استيراد الشغل
+            </button>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={forceReady}
+                disabled={busy || draining}
+                onChange={(e) => setForceReady(e.target.checked)}
+              />
+              بدّل الصور الجاهزة
+            </label>
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
               disabled={busy || draining}
@@ -266,7 +331,8 @@ export default function WorkDeckImagesAdminPage() {
                 confirmEnqueue('first', c?.n1 ?? 0, data.estimate_usd)
               }
             >
-              ولّد صور الجملة الأولى ({c?.n1 ?? 0})
+              {forceReady ? 'ولّد وبدّل الجملة الأولى' : 'ولّد صور الجملة الأولى'}{' '}
+              ({c?.n1 ?? 0})
             </button>
             <button
               type="button"
@@ -281,7 +347,10 @@ export default function WorkDeckImagesAdminPage() {
                 confirmEnqueue('second', n2, per * n2);
               }}
             >
-              ولّد صور الجملة التانية ({c?.n2 ?? 0})
+              {forceReady
+                ? 'ولّد وبدّل الجملة التانية'
+                : 'ولّد صور الجملة التانية'}{' '}
+              ({c?.n2 ?? 0})
             </button>
             <button
               type="button"

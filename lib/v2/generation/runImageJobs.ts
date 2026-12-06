@@ -175,8 +175,11 @@ export async function processImageJob(job: JobView): Promise<void> {
         'string'
           ? (input as { prompt_override?: string }).prompt_override!.trim()
           : '';
+      // Force regen (incl. work-deck sentences): ignore stale prompt_override.
       const scenePrompt =
-        existing?.prompt_override?.trim() || inputOverride || undefined;
+        force
+          ? inputOverride || undefined
+          : existing?.prompt_override?.trim() || inputOverride || undefined;
       let result = await generateContentImage({
         key,
         spec,

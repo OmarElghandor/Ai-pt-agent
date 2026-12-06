@@ -104,7 +104,9 @@ One simple page in the existing admin dashboard, under the decks section. Its on
 **What the page shows**
 - Counts at the top: «محتاجة صورة N · جاهزة M · فاشلة F · محتاجة مراجعة R · مالهاش صورة (عبارات) P».
 - The estimated cost of generating the N missing images (quality and model from the deck image config), and the daily image cap left today.
-- Two enqueue buttons: **«ولّد صور الجملة الأولى (N1)»** and **«ولّد صور الجملة التانية (N2)»**. Each shows count + estimated cost once more, then queues jobs after confirmation.
+- **«أعد استيراد الشغل»**: re-imports the committed JSON via `POST /api/v2/admin/work-deck/import` and **overwrites** deck/pool content (sentences, conj, titles). Ready images are **not** deleted on re-import alone.
+- Checkbox **«بدّل الصور الجاهزة»** (force): when on, N1/N2 enqueue includes `ready` keys; a successful new generate **replaces** the old URL/spec. Default is off (missing/failed only).
+- Two enqueue buttons: **«ولّد صور الجملة الأولى (N1)»** and **«ولّد صور الجملة التانية (N2)»** (or «ولّد وبدّل…» when force is on). Each shows count + estimated cost once more, then queues jobs after confirmation.
 - While work is queued: a progress line (done / failed / left), a live grid of thumbnails filling in, and **«وقّف»** / **«كمّل»**.
 - Under the grid: **«جرّب الفاشلة تاني (F)»**, which queues failed keys **and** `generating` keys older than **5 minutes** (stale; treated like failed for retry).
 - Each card in the grid: thumbnail or placeholder, `tl`, status chip; tapping it opens the existing single-image card (regenerate, edit spec, approve, upload).
@@ -112,7 +114,8 @@ One simple page in the existing admin dashboard, under the decks section. Its on
 **What "missing" means (the job's filter)**
 - Sentence images (§2.2b): every item, phrases included, since each card is a sentence.
 - Key `sentence.<concept_en>.<n>` with **no ready image**: never generated, or `failed`.
-- **Skipped:** keys already `ready` (reused for free), keys currently `generating` and younger than 5 minutes (never forced), and keys `flagged` for review (left for the admin, not paid again).
+- **Skipped (non-force):** keys already `ready` (reused for free), keys currently `generating` and younger than 5 minutes (never forced), and keys `flagged` for review (left for the admin, not paid again).
+- **Force:** `ready` keys are queued; fresh `generating` and `flagged` still skipped. Override happens only after a successful generate.
 - A second press while a job queue is active adds nothing: one queue per deck.
 
 **How it runs (page-driven drain — Vercel-safe)**
@@ -130,6 +133,7 @@ One simple page in the existing admin dashboard, under the decks section. Its on
 
 - The deck appears in the existing official decks admin with its tab, groups, item weights and `weight_why`.
 - Admin can edit an item's text, `priority`, `target`, `survival` (weight recomputes), reorder or remove items, and re-run the import (it updates by key, never duplicates).
+- **«أعد استيراد الشغل»** (flashcards + work-images pages) calls the same `importWorkDeck` as the CLI against `content/v2/plan/pt-PT.deck.everyday-actions.json`. Content is overwritten; images stay until force regenerate succeeds.
 
 ---
 

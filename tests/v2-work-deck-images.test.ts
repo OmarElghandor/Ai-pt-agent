@@ -124,6 +124,68 @@ describe('T4a · work deck sentence images (stubbed)', () => {
     assert.ok(!sel.keys.includes(k));
   });
 
+  it('force includes ready keys; non-force reuses them', () => {
+    const items = sampleItems();
+    const k1 = sentenceImageKey('tighten', 1);
+    const statusByKey = {
+      [k1]: 'ready',
+      [sentenceImageKey('didnt_understand', 1)]: 'ready',
+      [sentenceImageKey('to_do', 1)]: 'ready',
+    };
+    const soft = planSentenceImages({
+      deck_id: 'deck1',
+      mode: 'first',
+      items,
+      statusByKey,
+      model: MODEL,
+      daily_cap_left: 100,
+      force: false,
+    });
+    assert.ok(soft.reused.some((r) => r.key === k1));
+    assert.ok(!soft.keys.includes(k1));
+
+    const forced = planSentenceImages({
+      deck_id: 'deck1',
+      mode: 'first',
+      items,
+      statusByKey,
+      model: MODEL,
+      daily_cap_left: 100,
+      force: true,
+    });
+    assert.ok(forced.keys.includes(k1));
+    assert.equal(forced.keys.length, 3);
+    assert.equal(forced.reused.length, 0);
+    assert.ok(forced.estimate_usd > soft.estimate_usd);
+  });
+
+  it('force still skips fresh generating and flagged', () => {
+    const items = sampleItems();
+    const gen = sentenceImageKey('tighten', 1);
+    const flagged = sentenceImageKey('didnt_understand', 1);
+    const now = Date.now();
+    const plan = planSentenceImages({
+      deck_id: 'deck1',
+      mode: 'first',
+      items,
+      statusByKey: {
+        [gen]: 'generating',
+        [flagged]: 'flagged',
+        [sentenceImageKey('to_do', 1)]: 'ready',
+      },
+      generatingStartedAtByKey: { [gen]: now - 30_000 },
+      nowMs: now,
+      model: MODEL,
+      daily_cap_left: 100,
+      force: true,
+    });
+    assert.ok(plan.skipped_generating.some((s) => s.key === gen));
+    assert.ok(plan.skipped_flagged.some((s) => s.key === flagged));
+    assert.ok(!plan.keys.includes(gen));
+    assert.ok(!plan.keys.includes(flagged));
+    assert.ok(plan.keys.includes(sentenceImageKey('to_do', 1)));
+  });
+
   it('flagged key is skipped by the main button', () => {
     const items = sampleItems();
     const k = sentenceImageKey('tighten', 1);
@@ -297,6 +359,22 @@ describe('T4a · Phase 1 image-cost wiring (verify present)', () => {
     assert.match(route, /drain_step/);
     assert.match(route, /drainWorkDeckSentenceStep/);
     assert.doesNotMatch(route, /void drainDeckImageJobs/);
-    assert.ok(!route.includes("drainImages"));
+    assert.ok(!route.includes('drainImages'));
+  });
+
+  it('admin import route calls importWorkDeck / loadWorkDeckFile (content overwrite)', async () => {
+    const fs = await import('node:fs');
+    const route = fs.readFileSync(
+      new URL(
+        '../app/api/v2/admin/work-deck/import/route.ts',
+        import.meta.url,
+      ),
+      'utf8',
+    );
+    assert.match(route, /importWorkDeck/);
+    assert.match(route, /loadWorkDeckFile/);
+    assert.match(route, /formatImportSummary/);
+    assert.match(route, /pt-PT\.deck\.everyday-actions\.json/);
+    assert.ok(route.includes('images_touched: false'));
   });
 });

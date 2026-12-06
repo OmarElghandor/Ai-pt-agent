@@ -541,13 +541,46 @@ function AdminFlashcardsInner() {
         <p className="text-sm text-v2-ink-muted">
           Situation decks (curriculum) · official themes · learner custom decks
         </p>
-        <p className="pt-1 text-sm">
+        <p className="flex flex-wrap items-center gap-3 pt-1 text-sm">
           <Link
             href="/v2-admin/flashcards/work-images"
             className="text-v2-action"
           >
             صور كروت الشغل
           </Link>
+          <button
+            type="button"
+            disabled={busy}
+            className="rounded-md border border-v2-ink/20 px-2 py-1 text-sm disabled:opacity-50"
+            onClick={() => {
+              const ok = window.confirm(
+                'أعد استيراد الشغل؟\nهيتكتب فوق المحتوى من JSON.\nالصور الجاهزة مش هتتمسح.',
+              );
+              if (!ok) return;
+              void (async () => {
+                setBusy(true);
+                setMessage(null);
+                try {
+                  const res = await fetch('/api/v2/admin/work-deck/import', {
+                    method: 'POST',
+                  });
+                  const json = await res.json().catch(() => ({}));
+                  if (!res.ok) {
+                    setMessage(json.error ?? `HTTP ${res.status}`);
+                    return;
+                  }
+                  setMessage(
+                    `استيراد الشغل: ${json.item_count} عنصر · جمل ${json.sentence_count} · +${json.diff?.added}/-${json.diff?.removed}/~${json.diff?.changed}`,
+                  );
+                  if (tab === 'official') await loadOfficial();
+                } finally {
+                  setBusy(false);
+                }
+              })();
+            }}
+          >
+            أعد استيراد الشغل
+          </button>
         </p>
       </header>
 
