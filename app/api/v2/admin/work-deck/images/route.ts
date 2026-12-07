@@ -63,6 +63,7 @@ export async function GET(req: Request) {
     tl: string;
     status: string;
     url: string | null;
+    reason: string | null;
   }> = [];
 
   if (deck) {
@@ -102,13 +103,17 @@ export async function GET(req: Request) {
     const docs = keys.length
       ? await V2ImageModel()
           .find({ key: { $in: keys } })
-          .select({ key: 1, status: 1, url: 1 })
+          .select({ key: 1, status: 1, url: 1, reason: 1 })
           .lean()
       : [];
     const byKey = new Map(
       docs.map((d) => [
         String(d.key),
-        { status: String(d.status), url: (d.url as string | null) ?? null },
+        {
+          status: String(d.status),
+          url: (d.url as string | null) ?? null,
+          reason: (d.reason as string | null) ?? null,
+        },
       ]),
     );
     for (const e of entries) {
@@ -117,13 +122,40 @@ export async function GET(req: Request) {
         ...e,
         status: img?.status ?? 'missing',
         url: img?.url ?? null,
+        reason: img?.reason ?? null,
       });
     }
   }
 
+  const reasonCounts = new Map<
+    string,
+    { status: string; reason: string; n: number }
+  >();
+  let blocked_images = 0;
+  for (const cell of grid) {
+    const status = cell.status;
+    if (status === 'blocked') blocked_images += 1;
+    if (status === 'blocked' || status === 'failed') {
+      const reason = String(cell.reason ?? status).slice(0, 120);
+      const mapKey = `${status}|${reason}`;
+      const prev = reasonCounts.get(mapKey);
+      if (prev) prev.n += 1;
+      else reasonCounts.set(mapKey, { status, reason, n: 1 });
+    }
+  }
+  const top_reasons = [...reasonCounts.values()]
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 5);
+
   const queued_left = await V2JobModel().countDocuments({
     kind: 'image',
     status: 'queued',
+    'input.source': 'work_deck_sentences',
+    'input.deck_id': plan.deck_id,
+  });
+  const running_left = await V2JobModel().countDocuments({
+    kind: 'image',
+    status: 'running',
     'input.source': 'work_deck_sentences',
     'input.deck_id': plan.deck_id,
   });
@@ -153,10 +185,15 @@ export async function GET(req: Request) {
     mode: plan.mode,
     quality: plan.quality,
     model: plan.model,
-    counts: plan.counts,
+    counts: {
+      ...plan.counts,
+      blocked: blocked_images,
+    },
+    top_reasons,
     estimate_usd: plan.estimate_usd,
-    job_active: plan.job_active || queued_left > 0,
+    job_active: plan.job_active || queued_left + running_left > 0,
     queued_left,
+    running_left,
     paused_left,
     drain_step_max: WORK_DECK_DRAIN_STEP_MAX,
     daily_cap_left: plan.daily_cap_left,

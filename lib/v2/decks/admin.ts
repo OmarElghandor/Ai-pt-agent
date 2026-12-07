@@ -98,6 +98,12 @@ export async function costPerDay(local_date: string): Promise<{
   return { jobs, quota_jobs };
 }
 
+export type AdminImageReasonRow = {
+  status: string;
+  reason: string;
+  n: number;
+};
+
 /**
  * Official themed decks for admin flashcards hub.
  * missing_images = imageable custom items whose word.<concept_en> is not ready.
@@ -115,6 +121,9 @@ export async function listAdminOfficialDecks(): Promise<
     source: string | null;
     groups: Array<{ id: string; title_ar: string }>;
     missing_images: number;
+    blocked_images: number;
+    failed_images: number;
+    top_reasons: AdminImageReasonRow[];
     images_status: 'none' | 'partial' | 'ready';
   }[]
 > {
@@ -138,6 +147,9 @@ export async function listAdminOfficialDecks(): Promise<
     source: string | null;
     groups: Array<{ id: string; title_ar: string }>;
     missing_images: number;
+    blocked_images: number;
+    failed_images: number;
+    top_reasons: AdminImageReasonRow[];
     images_status: 'none' | 'partial' | 'ready';
   }[] = [];
 
@@ -158,13 +170,36 @@ export async function listAdminOfficialDecks(): Promise<
     }
     const keyList = [...keys];
     let ready = 0;
+    let blocked_images = 0;
+    let failed_images = 0;
+    const reasonCounts = new Map<string, AdminImageReasonRow>();
     if (keyList.length) {
-      ready = await V2ImageModel().countDocuments({
-        key: { $in: keyList },
-        status: 'ready',
-      });
+      const imgs = await V2ImageModel()
+        .find({ key: { $in: keyList } })
+        .select({ key: 1, status: 1, reason: 1 })
+        .lean();
+      const byKey = new Map(
+        imgs.map((img) => [String(img.key), img] as const),
+      );
+      for (const key of keyList) {
+        const img = byKey.get(key);
+        const status = img ? String(img.status) : 'missing';
+        if (status === 'ready') ready += 1;
+        else if (status === 'blocked') blocked_images += 1;
+        else if (status === 'failed') failed_images += 1;
+        if (status === 'blocked' || status === 'failed') {
+          const reason = String(img?.reason ?? status).slice(0, 120);
+          const mapKey = `${status}|${reason}`;
+          const prev = reasonCounts.get(mapKey);
+          if (prev) prev.n += 1;
+          else reasonCounts.set(mapKey, { status, reason, n: 1 });
+        }
+      }
     }
     const missing_images = Math.max(0, keyList.length - ready);
+    const top_reasons = [...reasonCounts.values()]
+      .sort((a, b) => b.n - a.n)
+      .slice(0, 5);
     const images_status =
       keyList.length === 0
         ? 'none'
@@ -190,6 +225,9 @@ export async function listAdminOfficialDecks(): Promise<
           }))
         : [],
       missing_images,
+      blocked_images,
+      failed_images,
+      top_reasons,
       images_status,
     });
   }

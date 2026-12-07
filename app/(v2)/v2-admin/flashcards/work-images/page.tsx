@@ -24,13 +24,16 @@ type StatusPayload = {
     ready: number;
     failed: number;
     flagged: number;
+    blocked?: number;
     no_image_phrases: number;
     n1: number;
     n2: number;
   };
+  top_reasons?: Array<{ status: string; reason: string; n: number }>;
   estimate_usd: number;
   job_active: boolean;
   queued_left: number;
+  running_left?: number;
   paused_left: number;
   drain_step_max: number;
   daily_cap_left: number;
@@ -288,15 +291,26 @@ export default function WorkDeckImagesAdminPage() {
 
           <p className="mt-3 text-base">
             محتاجة صورة {c?.missing ?? 0} · جاهزة {c?.ready ?? 0} · فاشلة{' '}
-            {c?.failed ?? 0} · محتاجة مراجعة {c?.flagged ?? 0} · مالهاش صورة
-            (عبارات) {c?.no_image_phrases ?? 0}
+            {c?.failed ?? 0} · blocked {c?.blocked ?? 0} · محتاجة مراجعة{' '}
+            {c?.flagged ?? 0} · مالهاش صورة (عبارات) {c?.no_image_phrases ?? 0}
           </p>
+          {data.top_reasons && data.top_reasons.length > 0 ? (
+            <p className="mt-1 text-sm text-amber-900">
+              أسباب:{' '}
+              {data.top_reasons
+                .map((r) => `${r.status}:${r.reason}×${r.n}`)
+                .join(' · ')}
+            </p>
+          ) : null}
           <p className="mt-1 text-sm text-v2-ink-muted">
             تقدير الناقص (الجملة ١): ~$
             {data.estimate_usd.toFixed(2)} · الحد اليومي المتبقي:{' '}
             {data.daily_cap_left}
             {draining && !paused ? ' · الصفحة بتصرّف الشغل دلوقتي' : ''}
             {paused ? ' · موقوف' : ''}
+            {(data.queued_left ?? 0) + (data.running_left ?? 0) > 0
+              ? ` · شغل متبقي ${data.queued_left + (data.running_left ?? 0)} (queued ${data.queued_left} · running ${data.running_left ?? 0})`
+              : ''}
             {data.job_total_usd > 0
               ? ` · تكلفة الشغل المنتهي: $${Number(data.job_total_usd).toFixed(2)}`
               : ''}

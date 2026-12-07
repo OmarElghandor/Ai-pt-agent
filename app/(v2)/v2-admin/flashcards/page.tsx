@@ -32,8 +32,15 @@ type OfficialDeck = {
   key?: string | null;
   source?: string | null;
   missing_images: number;
+  blocked_images?: number;
+  failed_images?: number;
+  top_reasons?: Array<{ status: string; reason: string; n: number }>;
   images_status: string;
 };
+
+function isWorkOfficialDeck(d: OfficialDeck): boolean {
+  return d.tab === 'work' || d.source === 'work_deck';
+}
 
 type CustomDeck = {
   id: string;
@@ -141,7 +148,8 @@ function AdminFlashcardsInner() {
 
   const allIds = useMemo(() => {
     if (tab === 'situations') return situations.map((d) => String(d.day));
-    if (tab === 'official') return official.map((d) => d.id);
+    if (tab === 'official')
+      return official.filter((d) => !isWorkOfficialDeck(d)).map((d) => d.id);
     return custom.map((d) => d.id);
   }, [tab, situations, official, custom]);
 
@@ -346,8 +354,19 @@ function AdminFlashcardsInner() {
       await bulkSituationImages();
       return;
     }
-    const deck_ids = [...selected];
-    if (!deck_ids.length) return;
+    const deck_ids =
+      tab === 'official'
+        ? [...selected].filter((id) => {
+            const d = official.find((row) => row.id === id);
+            return d ? !isWorkOfficialDeck(d) : true;
+          })
+        : [...selected];
+    if (!deck_ids.length) {
+      if (tab === 'official' && selected.size > 0) {
+        setMessage('مجموعة الشغل بتولّد من صفحة صور كروت الشغل، مش من هنا.');
+      }
+      return;
+    }
     setBusy(true);
     setMessage(null);
     try {
@@ -812,13 +831,26 @@ function AdminFlashcardsInner() {
               </tr>
             </thead>
             <tbody>
-              {official.map((d) => (
+              {official.map((d) => {
+                const work = isWorkOfficialDeck(d);
+                const reasonHint =
+                  d.top_reasons && d.top_reasons.length
+                    ? d.top_reasons
+                        .slice(0, 2)
+                        .map((r) => `${r.status}:${r.reason}×${r.n}`)
+                        .join(' · ')
+                    : null;
+                return (
                 <tr key={d.id} className="border-t border-v2-rule/60">
                   <td className="px-3 py-2">
                     <input
                       type="checkbox"
                       checked={selected.has(d.id)}
-                      onChange={() => toggle(d.id)}
+                      disabled={work}
+                      onChange={() => {
+                        if (work) return;
+                        toggle(d.id);
+                      }}
                     />
                   </td>
                   <td className="px-3 py-2">
@@ -832,17 +864,41 @@ function AdminFlashcardsInner() {
                   <td className="px-3 py-2">{d.status}</td>
                   <td className="px-3 py-2 text-right">{d.word_count}</td>
                   <td className="px-3 py-2">{d.images_status}</td>
-                  <td className="px-3 py-2 text-right">{d.missing_images}</td>
+                  <td className="px-3 py-2 text-right">
+                    <div>{d.missing_images}</div>
+                    {(d.failed_images ?? 0) > 0 || (d.blocked_images ?? 0) > 0 ? (
+                      <div className="text-xs text-v2-ink-muted">
+                        fail {d.failed_images ?? 0} · blocked {d.blocked_images ?? 0}
+                      </div>
+                    ) : null}
+                    {reasonHint ? (
+                      <div
+                        className="max-w-[14rem] truncate text-xs text-amber-800"
+                        title={reasonHint}
+                      >
+                        {reasonHint}
+                      </div>
+                    ) : null}
+                  </td>
                   <td className="px-3 py-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={anyBusy || d.missing_images === 0}
-                        onClick={() => void generateDeckImages(d.id, 'official')}
-                        className="text-xs text-v2-action underline disabled:opacity-40"
-                      >
-                        {busyDeckId === d.id ? '…' : 'ولّد الصور'}
-                      </button>
+                      {work ? (
+                        <Link
+                          href="/v2-admin/flashcards/work-images"
+                          className="text-xs text-v2-action underline"
+                        >
+                          صور كروت الشغل
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={anyBusy || d.missing_images === 0}
+                          onClick={() => void generateDeckImages(d.id, 'official')}
+                          className="text-xs text-v2-action underline disabled:opacity-40"
+                        >
+                          {busyDeckId === d.id ? '…' : 'ولّد الصور'}
+                        </button>
+                      )}
                       {d.source_deck ? (
                         <Link
                           href={`/v2-admin/custom-decks/${d.source_deck}/promote`}
@@ -856,7 +912,8 @@ function AdminFlashcardsInner() {
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         ) : (

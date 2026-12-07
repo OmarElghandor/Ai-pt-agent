@@ -31,8 +31,30 @@ export const WORK_DECK_SENTENCE_QUALITY: ImageQuality = 'medium';
 /** Admin drain step: at most this many images per Vercel invocation. */
 export const WORK_DECK_DRAIN_STEP_MAX = 2;
 
+/** Per-image timeout inside drain_step (route maxDuration is 60s; 2× parallel). */
+export const WORK_DECK_IMAGE_TIMEOUT_MS = 25_000;
+
 /** `generating` older than this is stale → included in «جرّب الفاشلة تاني». */
 export const STALE_GENERATING_MS = 5 * 60 * 1000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error(`${label} timeout after ${ms}ms`)),
+      ms,
+    );
+    promise.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
 
 export type SentenceSlot = 1 | 2;
 
@@ -709,7 +731,7 @@ export type DrainStepResult = {
 
 /**
  * One page-driven drain step: claim ≤2 queued work-deck sentence jobs and
- * process them. Inject `processJob` in tests (never call a real image API).
+ * process them in parallel. Inject `processJob` in tests (never call a real image API).
  */
 export async function drainWorkDeckSentenceStep(opts: {
   deckId: string;
@@ -720,19 +742,56 @@ export async function drainWorkDeckSentenceStep(opts: {
     key: string;
     input: Record<string, unknown>;
   }) => Promise<'ready' | 'failed' | 'skipped'>;
+  /** Override per-image timeout (tests). */
+  timeoutMs?: number;
 }): Promise<DrainStepResult> {
   if (!mongoConfigured()) {
     return { processed: 0, ready: 0, failed: 0, left: 0, done: true, keys: [] };
   }
   await connectMongo();
 
+  const deckJobFilter = {
+    kind: 'image' as const,
+    'input.source': 'work_deck_sentences',
+    'input.deck_id': opts.deckId,
+  };
+
+  // Reclaim this deck's expired running leases → queued.
+  await V2JobModel().updateMany(
+    {
+      ...deckJobFilter,
+      status: 'running',
+      lease_expires_at: { $lt: new Date() },
+    },
+    {
+      $set: { status: 'queued' },
+      $unset: { worker_id: 1, lease_expires_at: 1 },
+    },
+  );
+
+  // Reset stale generating images for this deck (older than 5 minutes).
+  const staleBefore = new Date(Date.now() - STALE_GENERATING_MS);
+  await V2ImageModel().updateMany(
+    {
+      status: 'generating',
+      generating_started_at: { $lt: staleBefore },
+      used_by: `official:${opts.deckId}`,
+    },
+    {
+      $set: {
+        status: 'failed',
+        reason: 'stale generating reset',
+      },
+      $unset: { generating_started_at: 1 },
+    },
+  );
+
   const max = Math.max(1, opts.max ?? WORK_DECK_DRAIN_STEP_MAX);
+  const timeoutMs = opts.timeoutMs ?? WORK_DECK_IMAGE_TIMEOUT_MS;
   const queuedDocs = await V2JobModel()
     .find({
-      kind: 'image',
+      ...deckJobFilter,
       status: 'queued',
-      'input.source': 'work_deck_sentences',
-      'input.deck_id': opts.deckId,
       $or: [
         { not_before: { $exists: false } },
         { not_before: null },
@@ -751,15 +810,13 @@ export async function drainWorkDeckSentenceStep(opts: {
 
   const { to_process } = planDrainStep({ queued, max });
 
-  let ready = 0;
-  let failed = 0;
-  const keys: string[] = [];
-
-  for (const ref of to_process) {
-    if (!ref.key) continue;
+  async function runOne(ref: DrainStepJobRef): Promise<{
+    key: string;
+    outcome: 'ready' | 'failed' | 'skipped' | 'missed';
+  }> {
+    if (!ref.key) return { key: '', outcome: 'missed' };
 
     if (opts.processJob) {
-      // Claim lightly for the stub path
       const claimed = await V2JobModel().findOneAndUpdate(
         { _id: ref.id, status: 'queued' },
         {
@@ -771,15 +828,17 @@ export async function drainWorkDeckSentenceStep(opts: {
         },
         { returnDocument: 'after' },
       );
-      if (!claimed) continue;
-      const outcome = await opts.processJob({
-        id: ref.id,
-        key: ref.key,
-        input: (claimed.input as Record<string, unknown>) ?? {},
-      });
-      keys.push(ref.key);
+      if (!claimed) return { key: ref.key, outcome: 'missed' };
+      const outcome = await withTimeout(
+        opts.processJob({
+          id: ref.id,
+          key: ref.key,
+          input: (claimed.input as Record<string, unknown>) ?? {},
+        }),
+        timeoutMs,
+        `stub ${ref.key}`,
+      );
       if (outcome === 'ready') {
-        ready += 1;
         await V2JobModel().updateOne(
           { _id: ref.id },
           {
@@ -801,7 +860,6 @@ export async function drainWorkDeckSentenceStep(opts: {
           },
         );
       } else if (outcome === 'failed') {
-        failed += 1;
         await V2JobModel().updateOne(
           { _id: ref.id },
           {
@@ -826,7 +884,7 @@ export async function drainWorkDeckSentenceStep(opts: {
           },
         );
       }
-      continue;
+      return { key: ref.key, outcome };
     }
 
     const { claimJobById, processLessonJob } = await import(
@@ -834,10 +892,13 @@ export async function drainWorkDeckSentenceStep(opts: {
     );
     const workerId = `work-deck-drain-${process.pid}-${Date.now().toString(36)}`;
     const job = await claimJobById(ref.id, workerId);
-    if (!job) continue;
-    keys.push(ref.key);
+    if (!job) return { key: ref.key, outcome: 'missed' };
     try {
-      await processLessonJob(job, workerId);
+      await withTimeout(
+        processLessonJob(job, workerId),
+        timeoutMs,
+        `image ${ref.key}`,
+      );
       const after = await V2JobModel()
         .findById(ref.id)
         .select({ status: 1, output: 1 })
@@ -847,26 +908,55 @@ export async function drainWorkDeckSentenceStep(opts: {
           after?.status ??
           '',
       );
-      if (outStatus === 'ready' || after?.status === 'done') ready += 1;
-      else if (after?.status === 'failed' || outStatus === 'failed') failed += 1;
-    } catch {
+      if (outStatus === 'ready' || after?.status === 'done') {
+        return { key: ref.key, outcome: 'ready' };
+      }
+      if (after?.status === 'failed' || outStatus === 'failed') {
+        return { key: ref.key, outcome: 'failed' };
+      }
+      return { key: ref.key, outcome: 'skipped' };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      await V2JobModel().updateOne(
+        { _id: ref.id, status: { $in: ['running', 'queued'] } },
+        {
+          $set: {
+            status: 'queued',
+            error: message.slice(0, 400),
+          },
+          $unset: { worker_id: 1, lease_expires_at: 1 },
+        },
+      );
+      return { key: ref.key, outcome: 'failed' };
+    }
+  }
+
+  const settled = await Promise.allSettled(to_process.map((ref) => runOne(ref)));
+
+  let ready = 0;
+  let failed = 0;
+  const keys: string[] = [];
+  for (const item of settled) {
+    if (item.status === 'fulfilled') {
+      if (item.value.key) keys.push(item.value.key);
+      if (item.value.outcome === 'ready') ready += 1;
+      else if (item.value.outcome === 'failed') failed += 1;
+    } else {
       failed += 1;
     }
   }
 
-  const leftQueued = await V2JobModel().countDocuments({
-    kind: 'image',
-    status: 'queued',
-    'input.source': 'work_deck_sentences',
-    'input.deck_id': opts.deckId,
+  const left = await V2JobModel().countDocuments({
+    ...deckJobFilter,
+    status: { $in: ['queued', 'running'] },
   });
 
   return {
     processed: keys.length,
     ready,
     failed,
-    left: leftQueued,
-    done: leftQueued === 0,
+    left,
+    done: left === 0,
     keys,
   };
 }

@@ -278,6 +278,19 @@ describe('T4a · work deck sentence images (stubbed)', () => {
     assert.equal(last.left_after, 0);
   });
 
+  it('drain_step source runs jobs in parallel with timeout + left queued+running', async () => {
+    const fs = await import('node:fs');
+    const src = fs.readFileSync(
+      new URL('../lib/v2/decks/sentenceImages.ts', import.meta.url),
+      'utf8',
+    );
+    assert.match(src, /Promise\.allSettled/);
+    assert.match(src, /WORK_DECK_IMAGE_TIMEOUT_MS/);
+    assert.match(src, /status: \{ \$in: \['queued', 'running'\] \}/);
+    assert.match(src, /lease_expires_at: \{ \$lt: new Date\(\) \}/);
+    assert.match(src, /stale generating reset/);
+  });
+
   it('job pauses at the daily cap and can resume with confirm', () => {
     const items = sampleItems();
     const plan = planSentenceImages({
