@@ -43,9 +43,14 @@ A bare word card ("apertar = يشدّ") didn't stick. Each card is now **a sente
 - Sentences prefer high-frequency words and recurring frames (eu, nós, não, já, aqui, isto, tudo, hoje, está, preciso, tenho de…), so each card also reviews other common words for free.
 - Each sentence has `image`: `true` for the first sentence, `"after_stage_2"` for the second (see images below).
 
-**The card:**
-- **Front:** the sentence in Portuguese with audio, the highlighted part in the primary colour, and the sentence's picture. No Arabic.
-- **Back:** the sentence's Arabic, the item's meaning, and for verbs one line built by code from `person` + `tense` + `conj`: «aperto ← apertar · أنا · حاضر», plus the small eu/nós table (presente, perfeito).
+**The card (layout revised 2026-12-07: the sentence appears once only):**
+- **Front, top to bottom:** the picture; the sentence **once**, highlight in the primary colour; the audio buttons (اسمع · بطيء). No Arabic, no second copy of the sentence.
+- **Back, top to bottom** (the front stays, nothing is repeated):
+  1. the sentence's Arabic, once, right under the sentence;
+  2. **the word block:** for verbs the **infinitive** large (apertar) with its meaning, then the form line «aperto = أنا · حاضر», then the eu/nós table (presente, perfeito) with the form used in the sentence marked; for other items the item `tl` (with article) and meaning;
+  3. the `eg_note` line, if any, once;
+  4. **«مثال تاني»:** the item's other sentence, small, with its own highlight, audio button and Arabic. For verbs it usually shows the other person/tense (eu ↔ nós, presente ↔ perfeito), so the learner sees the verb in a second conjugation.
+- Then the rating buttons.
 - **Rotation:** the SRS state stays **on the item**. Each review shows the item's other sentence than last time, so the learner doesn't memorise one sentence.
 - **Recall check (produce items only):** from stage 2 on, every second review shows the same sentence and picture with the highlighted part blanked and the Arabic sentence under it; the learner types or says the missing part. Accepted: the exact form, ignoring case and accents for the first two weeks, then accents count. understand items never get the blank.
 
@@ -166,9 +171,9 @@ One task per session, in order, tests included, stop at "Done when". Prompt:
 - Done when: the import loads 153 items with 306 sentences.
 
 **T3c · Sentence card**
-- §2.2b card: front (sentence, highlight, audio, picture), back (Arabic, meaning, verb line + eu/nós table), rotation between the two sentences, the blank recall check for produce items from stage 2.
-- Tests: two reviews in a row of the same item show different sentences; an understand item never gets the blank; the verb line is built from `person` + `tense` + `conj`; a missing second image falls back to the first.
-- Done when: Omar reviews «apertar» twice and sees «Eu aperto bem o parafuso» then «Nós apertámos tudo», each with its own highlight.
+- §2.2b card (2026-12-07): front picture → sentence once → audio; back keeps front, adds Arabic once, infinitive + form line + marked eu/nós table (or tl + meaning), eg_note, «مثال تاني» as the other sentence; rotation + blank recall.
+- Tests: the sentence text appears once on the front; the back shows the infinitive for verbs; «مثال تاني» is the other sentence; two reviews rotate; understand never blanks; verb line is «form = person · tense»; missing `.2` image falls back to `.1`.
+- Done when: Omar reviews «apertar» twice and sees «Eu aperto bem o parafuso» then «Nós apertámos tudo», each with its own highlight and the other as «مثال تاني».
 
 **T2 · Weights**
 - Extend the weight job to official deck items (§2.2); custom learner items keep 30.

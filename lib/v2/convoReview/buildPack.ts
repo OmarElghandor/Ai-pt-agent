@@ -20,7 +20,16 @@ import {
   seedFewShotBlock,
   sharedCachedSystemBlocks,
 } from './packPrompt';
-import { resolveConvoPackModel, type PackBuildUsage } from './packModel';
+import {
+  addConvoPackSessionSpend,
+  assertConvoPackSpendAllowed,
+  estimateCallUsd,
+  resetConvoPackSpendSession,
+  resolveConvoPackModel,
+  resolveConvoRepairModel,
+  type ConvoModelRole,
+  type PackBuildUsage,
+} from './packModel';
 import { validateConvoReviewPack } from './validatePack';
 import type { ConvoBeat, ConvoPack, ConvoScene } from './types';
 import { windowKeyFromDays } from './windowKey';
@@ -97,6 +106,10 @@ const PackOutSchema = z.object({
   ),
   beats: z.array(BeatSchema),
   comebacks: z.record(z.string(), z.string()).optional(),
+});
+
+const BeatRepairOutSchema = z.object({
+  beats: z.array(BeatSchema).min(1),
 });
 
 const ScenePlanSchema = z.object({
@@ -182,11 +195,33 @@ function usageFromClaude(
   };
 }
 
+function roleForGenerate(input: {
+  repair?: string;
+  label?: string;
+}): ConvoModelRole {
+  const label = input.label ?? '';
+  if (
+    input.repair ||
+    label.includes('repair') ||
+    label.includes('beat-repair')
+  ) {
+    return 'repair';
+  }
+  return 'pack';
+}
+
 export const defaultGeneratePack: GeneratePackFn = async (input) => {
-  const resolved = resolveConvoPackModel();
+  const role = roleForGenerate(input);
+  const resolved =
+    role === 'repair' ? resolveConvoRepairModel() : resolveConvoPackModel();
   const label =
     input.label ??
     (input.repair ? 'convo-review-repair' : 'convo-review-pack');
+  await assertConvoPackSpendAllowed({
+    label,
+    estimateUsd: estimateCallUsd(role),
+  });
+
   const provider =
     resolved.provider === 'claude' ? 'anthropic' : resolved.provider;
   const extra = input.repair
@@ -194,64 +229,72 @@ export const defaultGeneratePack: GeneratePackFn = async (input) => {
     : undefined;
   const systemBlocks = sharedCachedSystemBlocks(extra);
 
-  if (resolved.provider === 'anthropic' || resolved.provider === 'claude') {
-    const result = await callClaudeJson(
-      buildRulesPrompt(),
-      input.user,
-      {
-        model: resolved.model,
-        label,
-        maxTokens: PACK_MAX_TOKENS,
-        skipProviderFork: true,
-        systemBlocks,
-        // Sonnet 5.5: omit thinking (default = no pre-response thinking).
-      },
-    );
-    const jsonChars = JSON.stringify(result.data ?? {}).length;
-    return {
-      data: result.data,
-      usage: usageFromClaude(label, resolved.model, provider, result, {
-        json_chars: jsonChars,
-        thinking: 'disabled',
-      }),
-    };
-  }
+  let data: unknown;
+  let usage: PackBuildUsage;
 
-  if (!openaiCompatibleApiKey()) {
-    throw new Error('No API key for convo pack build');
-  }
-  const system = extra
-    ? `${buildRulesPrompt()}\n\n${seedFewShotBlock()}\n\n${extra}`
-    : `${buildRulesPrompt()}\n\n${seedFewShotBlock()}`;
-  const result = await callOpenAICompatibleJson(system, input.user, {
-    model: resolved.model,
-    label,
-    maxTokens: PACK_MAX_TOKENS,
-    systemBlocks,
-    tool: {
-      name: 'submit_convo_pack',
-      description: 'Submit the conversation-review pack JSON',
-      inputSchema: zodToolSchema(PackOutSchema),
-    },
-    zodSchema: PackOutSchema,
-  });
-  const u = {
-    input_tokens: result.usage?.input_tokens ?? 0,
-    output_tokens: result.usage?.output_tokens ?? 0,
-  };
-  const jsonChars = JSON.stringify(result.data ?? {}).length;
-  return {
-    data: result.data,
-    usage: {
+  if (resolved.provider === 'anthropic' || resolved.provider === 'claude') {
+    // Legacy systemPrompt ignored when systemBlocks set — pass '' so nothing
+    // variable can prepend the cached rules+seeds prefix.
+    const result = await callClaudeJson('', input.user, {
+      model: resolved.model,
+      label,
+      maxTokens: PACK_MAX_TOKENS,
+      skipProviderFork: true,
+      systemBlocks,
+    });
+    data = result.data;
+    const jsonChars = JSON.stringify(result.data ?? {}).length;
+    usage = usageFromClaude(label, resolved.model, provider, result, {
+      json_chars: jsonChars,
+      thinking: 'disabled',
+    });
+  } else {
+    if (!openaiCompatibleApiKey()) {
+      throw new Error('No API key for convo pack build');
+    }
+    const system = extra
+      ? `${buildRulesPrompt()}\n\n${seedFewShotBlock()}\n\n${extra}`
+      : `${buildRulesPrompt()}\n\n${seedFewShotBlock()}`;
+    const isBeatRepair = label.includes('beat-repair');
+    const result = await callOpenAICompatibleJson(system, input.user, {
+      model: resolved.model,
+      label,
+      maxTokens: PACK_MAX_TOKENS,
+      systemBlocks,
+      tool: {
+        name: isBeatRepair ? 'submit_beat_repair' : 'submit_convo_pack',
+        description: isBeatRepair
+          ? 'Submit replacement beats JSON'
+          : 'Submit the conversation-review pack JSON',
+        inputSchema: zodToolSchema(
+          isBeatRepair ? BeatRepairOutSchema : PackOutSchema,
+        ),
+      },
+      zodSchema: isBeatRepair ? BeatRepairOutSchema : PackOutSchema,
+    });
+    data = result.data;
+    const u = {
+      input_tokens: result.usage?.input_tokens ?? 0,
+      output_tokens: result.usage?.output_tokens ?? 0,
+    };
+    const jsonChars = JSON.stringify(result.data ?? {}).length;
+    usage = {
       label,
       ...u,
       json_chars: jsonChars,
       thinking: 'disabled',
       model: result.model,
       duration_ms: result.durationMs,
-      cost_usd: estimateUsd(provider, result.model, u),
-    },
-  };
+      cost_usd: estimateUsd(
+        provider === 'kimi' ? 'openai-compatible' : provider,
+        result.model,
+        u,
+      ),
+    };
+  }
+
+  addConvoPackSessionSpend(usage.cost_usd ?? 0);
+  return { data, usage };
 };
 
 export function buildUserPrompt(windowDays: number[]): string {
@@ -474,16 +517,61 @@ export async function buildConvoReviewPack(opts: {
   critic?: typeof criticConvoPack;
 }): Promise<PackBuildResult> {
   const started = Date.now();
+  resetConvoPackSpendSession();
   const generate = opts.generate ?? defaultGeneratePack;
   const critic = opts.critic ?? criticConvoPack;
   const usage: PackBuildUsage[] = [];
   const user = buildUserPrompt(opts.windowDays);
   const key = windowKeyFromDays(opts.windowDays);
+  const track = async (u: PackBuildUsage) => {
+    usage.push(u);
+  };
   let firstTryFatals: string[] = [];
   let repairNotes: string[] = [];
 
   let pack: ConvoPack | null = null;
   let zodFails = 0;
+
+  const readyResult = (
+    p: ConvoPack,
+    extras?: { beat_repair?: boolean },
+  ): PackBuildResult => {
+    const build_ms = Date.now() - started;
+    logBuildSummary(key, usage, build_ms, 'ready');
+    return {
+      pack: p,
+      usage,
+      failed_checks: [],
+      build_ms,
+      first_try_fatals: firstTryFatals,
+      repair_notes: repairNotes,
+      beat_repair: extras?.beat_repair,
+    };
+  };
+
+  const flaggedResult = (
+    p: ConvoPack,
+    fatals: string[],
+    extras?: { beat_repair?: boolean },
+  ): PackBuildResult => {
+    const flaggedPack: ConvoPack = {
+      ...p,
+      status: 'flagged',
+      version: 'flagged',
+      warnings: [...fatals, ...repairNotes],
+    };
+    const build_ms = Date.now() - started;
+    logBuildSummary(key, usage, build_ms, 'flagged');
+    return {
+      pack: flaggedPack,
+      usage,
+      failed_checks: fatals,
+      build_ms,
+      first_try_fatals: firstTryFatals.length ? firstTryFatals : fatals,
+      repair_notes: repairNotes,
+      beat_repair: extras?.beat_repair,
+    };
+  };
 
   // --- First generate (with one zod retry, then scene-by-scene) ---
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -494,7 +582,7 @@ export async function buildConvoReviewPack(opts: {
         user,
         label: attempt === 0 ? 'convo-review-pack' : 'convo-review-pack-retry',
       });
-      usage.push(first.usage);
+      await track(first.usage);
       const norm = tryNormalize(opts.windowDays, first.data);
       if ('pack' in norm) {
         pack = norm.pack;
@@ -506,6 +594,24 @@ export async function buildConvoReviewPack(opts: {
       const msg = err instanceof Error ? err.message : String(err);
       zodFails += 1;
       repairNotes.push(`generate_fail_${attempt + 1}: ${msg}`);
+      if (
+        err instanceof Error &&
+        (err.name === 'ConvoPackLiveRequiredError' ||
+          err.name === 'ConvoPackSpendCapError')
+      ) {
+        return flaggedResult(
+          {
+            window_key: key,
+            window_days: opts.windowDays,
+            version: 'flagged',
+            status: 'flagged',
+            scenes: [],
+            beats: [],
+            warnings: [msg],
+          },
+          [msg],
+        );
+      }
       if (/max_tokens|truncat|Unexpected|JSON/i.test(msg)) {
         // fall through to retry / scene-by-scene
       } else if (attempt === 1) {
@@ -525,227 +631,192 @@ export async function buildConvoReviewPack(opts: {
       repairNotes.push('fell_back_to_scene_by_scene');
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      const failed = [`generate_failed: ${msg}`, ...repairNotes];
-      const flagged: ConvoPack = {
+      return flaggedResult(
+        {
+          window_key: key,
+          window_days: opts.windowDays,
+          version: 'flagged',
+          status: 'flagged',
+          scenes: [],
+          beats: [],
+          warnings: [],
+        },
+        [`generate_failed: ${msg}`, ...repairNotes],
+      );
+    }
+  }
+
+  if (!pack) {
+    return flaggedResult(
+      {
         window_key: key,
         window_days: opts.windowDays,
         version: 'flagged',
         status: 'flagged',
         scenes: [],
         beats: [],
-        warnings: failed,
-      };
-      const build_ms = Date.now() - started;
-      logBuildSummary(key, usage, build_ms, 'flagged');
-      return {
-        pack: flagged,
-        usage,
-        failed_checks: failed,
-        build_ms,
-        first_try_fatals: failed,
-        repair_notes: repairNotes,
-      };
-    }
-  }
-
-  if (!pack) {
-    const failed = ['generate_failed: no pack', ...repairNotes];
-    const flagged: ConvoPack = {
-      window_key: key,
-      window_days: opts.windowDays,
-      version: 'flagged',
-      status: 'flagged',
-      scenes: [],
-      beats: [],
-      warnings: failed,
-    };
-    const build_ms = Date.now() - started;
-    logBuildSummary(key, usage, build_ms, 'flagged');
-    return {
-      pack: flagged,
-      usage,
-      failed_checks: failed,
-      build_ms,
-      first_try_fatals: failed,
-      repair_notes: repairNotes,
-    };
+        warnings: [],
+      },
+      ['generate_failed: no pack', ...repairNotes],
+    );
   }
 
   // --- Validate + critic (first pass) ---
   let validation = validateConvoReviewPack(pack);
   let criticResult = await critic(pack);
-  usage.push(criticResult.usage);
+  await track(criticResult.usage);
   let allFatals = [...validation.fatals, ...criticResult.issues];
   firstTryFatals = formatFatals(allFatals);
 
   if (allFatals.length === 0) {
-    pack = {
+    return readyResult({
       ...pack,
       status: 'ready',
       warnings: validation.warnings.map((w) => w.message),
-    };
-    const build_ms = Date.now() - started;
-    logBuildSummary(key, usage, build_ms, 'ready');
-    return {
-      pack,
-      usage,
-      failed_checks: [],
-      build_ms,
-      first_try_fatals: [],
-      repair_notes: repairNotes,
-    };
-  }
-
-  // --- One repair round ---
-  try {
-    const repair = await generate({
-      windowDays: opts.windowDays,
-      system: buildRulesPrompt(),
-      user: `${user}\n\nPrevious invalid pack:\n${JSON.stringify({ scenes: pack.scenes, beats: pack.beats, comebacks: pack.comebacks })}`,
-      repair: firstTryFatals.join('\n'),
-      label: 'convo-review-repair',
     });
-    usage.push(repair.usage);
-    const norm = tryNormalize(opts.windowDays, repair.data);
-    if ('pack' in norm) {
-      pack = norm.pack;
-      repairNotes.push('repair_applied');
-    } else {
-      repairNotes.push(`repair_zod_fail: ${norm.error}`);
-    }
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    repairNotes.push(`repair_failed: ${msg}`);
   }
 
-  // --- Validate + critic (second pass) ---
-  validation = validateConvoReviewPack(pack);
-  criticResult = await critic(pack);
-  usage.push(criticResult.usage);
-  allFatals = [...validation.fatals, ...criticResult.issues];
-
-  if (allFatals.length === 0) {
-    pack = {
-      ...pack,
-      status: 'ready',
-      warnings: [
-        ...repairNotes,
-        ...validation.warnings.map((w) => w.message),
-      ],
-    };
-    const build_ms = Date.now() - started;
-    logBuildSummary(key, usage, build_ms, 'ready');
-    return {
-      pack,
-      usage,
-      failed_checks: [],
-      build_ms,
-      first_try_fatals: firstTryFatals,
-      repair_notes: repairNotes,
-    };
-  }
-
-  // Mechanical code repair only — never invents content.
-  // Ready only if BOTH validate and the last critic are clean (no c2-alone shortcut).
-  const repaired = codeRepairConvoPack(pack);
-  repairNotes.push(...repaired.notes);
-  pack = repaired.pack;
-
-  validation = validateConvoReviewPack(pack);
-  criticResult = await critic(pack);
-  usage.push(criticResult.usage);
-  allFatals = [...validation.fatals, ...criticResult.issues];
-
-  if (allFatals.length === 0) {
-    pack = {
-      ...pack,
-      status: 'ready',
-      warnings: [
-        ...repairNotes,
-        ...validation.warnings.map((w) => w.message),
-      ],
-    };
-    const build_ms = Date.now() - started;
-    logBuildSummary(key, usage, build_ms, 'ready');
-    return {
-      pack,
-      usage,
-      failed_checks: [],
-      build_ms,
-      first_try_fatals: firstTryFatals,
-      repair_notes: repairNotes,
-      beat_repair: false,
-    };
-  }
-
-  // --- Targeted beat repair (1–3 failing beats) ---
+  // --- LLM repair: beat-level if 1–3 failing beats; full pack only if 4+ ---
   let beatRepair = false;
-  const beatIds = distinctBeatIds(allFatals);
-  if (beatIds.length >= 1 && beatIds.length <= 3) {
+  const firstBeatIds = distinctBeatIds(allFatals);
+  const packWide =
+    firstBeatIds.length === 0 && allFatals.length > 0;
+
+  if (firstBeatIds.length >= 1 && firstBeatIds.length <= 3) {
     beatRepair = true;
-    repairNotes.push(`beat_repair:${beatIds.join(',')}`);
+    repairNotes.push(`beat_repair_first:${firstBeatIds.join(',')}`);
     try {
-      const merged = await runBeatLevelRepair({
+      pack = await runBeatLevelRepair({
         pack,
-        beatIds,
-        fatals: formatFatals(allFatals),
+        beatIds: firstBeatIds,
+        fatals: firstTryFatals,
         user,
         generate,
         usage,
       });
-      pack = merged;
       repairNotes.push('beat_repair_applied');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      repairNotes.push(`beat_repair_failed: ${msg}`);
+      repairNotes.push(
+        `beat_repair_failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
+  } else if (packWide || firstBeatIds.length > 3) {
+    repairNotes.push(
+      packWide
+        ? 'full_repair:pack_wide'
+        : `full_repair:${firstBeatIds.length}_beats`,
+    );
+    try {
+      const repair = await generate({
+        windowDays: opts.windowDays,
+        system: buildRulesPrompt(),
+        user: `${user}\n\nPrevious invalid pack:\n${JSON.stringify({ scenes: pack.scenes, beats: pack.beats })}`,
+        repair: firstTryFatals.join('\n'),
+        label: 'convo-review-repair',
+      });
+      await track(repair.usage);
+      const norm = tryNormalize(opts.windowDays, repair.data);
+      if ('pack' in norm) {
+        pack = norm.pack;
+        repairNotes.push('repair_applied');
+      } else {
+        repairNotes.push(`repair_zod_fail: ${norm.error}`);
+      }
+    } catch (err) {
+      repairNotes.push(
+        `repair_failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  }
 
-    validation = validateConvoReviewPack(pack);
-    criticResult = await critic(pack);
-    usage.push(criticResult.usage);
-    allFatals = [...validation.fatals, ...criticResult.issues];
+  // --- Validate + critic (after LLM repair) ---
+  validation = validateConvoReviewPack(pack);
+  criticResult = await critic(pack);
+  await track(criticResult.usage);
+  allFatals = [...validation.fatals, ...criticResult.issues];
 
-    if (allFatals.length === 0) {
-      pack = {
+  if (allFatals.length === 0) {
+    return readyResult(
+      {
         ...pack,
         status: 'ready',
         warnings: [
           ...repairNotes,
           ...validation.warnings.map((w) => w.message),
         ],
-      };
-      const build_ms = Date.now() - started;
-      logBuildSummary(key, usage, build_ms, 'ready');
-      return {
+      },
+      { beat_repair: beatRepair },
+    );
+  }
+
+  // Mechanical code repair only — never invents content.
+  const repaired = codeRepairConvoPack(pack);
+  repairNotes.push(...repaired.notes);
+  pack = repaired.pack;
+
+  validation = validateConvoReviewPack(pack);
+  criticResult = await critic(pack);
+  await track(criticResult.usage);
+  allFatals = [...validation.fatals, ...criticResult.issues];
+
+  if (allFatals.length === 0) {
+    return readyResult(
+      {
+        ...pack,
+        status: 'ready',
+        warnings: [
+          ...repairNotes,
+          ...validation.warnings.map((w) => w.message),
+        ],
+      },
+      { beat_repair: beatRepair },
+    );
+  }
+
+  // One more beat-level pass if still 1–3 failing beats
+  const lateBeatIds = distinctBeatIds(allFatals);
+  if (lateBeatIds.length >= 1 && lateBeatIds.length <= 3) {
+    beatRepair = true;
+    repairNotes.push(`beat_repair_late:${lateBeatIds.join(',')}`);
+    try {
+      pack = await runBeatLevelRepair({
         pack,
+        beatIds: lateBeatIds,
+        fatals: formatFatals(allFatals),
+        user,
+        generate,
         usage,
-        failed_checks: [],
-        build_ms,
-        first_try_fatals: firstTryFatals,
-        repair_notes: repairNotes,
-        beat_repair: true,
-      };
+      });
+      repairNotes.push('beat_repair_late_applied');
+    } catch (err) {
+      repairNotes.push(
+        `beat_repair_late_failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+
+    validation = validateConvoReviewPack(pack);
+    criticResult = await critic(pack);
+    await track(criticResult.usage);
+    allFatals = [...validation.fatals, ...criticResult.issues];
+
+    if (allFatals.length === 0) {
+      return readyResult(
+        {
+          ...pack,
+          status: 'ready',
+          warnings: [
+            ...repairNotes,
+            ...validation.warnings.map((w) => w.message),
+          ],
+        },
+        { beat_repair: true },
+      );
     }
   }
 
-  const secondFails = formatFatals(allFatals);
-  const flaggedPack: ConvoPack = {
-    ...pack,
-    status: 'flagged',
-    version: 'flagged',
-    warnings: [...secondFails, ...repairNotes],
-  };
-  const build_ms = Date.now() - started;
-  logBuildSummary(key, usage, build_ms, 'flagged');
-  return {
-    pack: flaggedPack,
-    usage,
-    failed_checks: secondFails,
-    build_ms,
-    first_try_fatals: firstTryFatals,
-    repair_notes: repairNotes,
+  return flaggedResult(pack, formatFatals(allFatals), {
     beat_repair: beatRepair,
-  };
+  });
 }
 
 function distinctBeatIds(
@@ -761,10 +832,6 @@ function distinctBeatIds(
   }
   return [...ids];
 }
-
-const BeatRepairOutSchema = z.object({
-  beats: z.array(BeatSchema).min(1),
-});
 
 async function runBeatLevelRepair(opts: {
   pack: ConvoPack;

@@ -11,8 +11,10 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
 import { ensureConvoReviewPack } from '@/lib/v2/convoReview/ensurePack';
+import { confirmConvoPackLive } from '@/lib/v2/convoReview/liveConfirm';
 import { personaliseConvoPack } from '@/lib/v2/convoReview/personalise';
 import { formatPackAsTables } from '@/lib/v2/convoReview/printPack';
+import { getPackByWindowKey } from '@/lib/v2/convoReview/packStore';
 import {
   currentBeatView,
   runConvoReviewTurn,
@@ -25,6 +27,18 @@ import { knownTokensForWindow, tokenizePt, stripPlaceholders } from '@/lib/v2/co
 import { windowDaysFromKey } from '@/lib/v2/convoReview/windowKey';
 import { logConvoReviewAnswer } from '@/lib/v2/convoReview/logAnswer';
 import { V2AnswersModel, V2ConvoReviewSessionModel } from '@/lib/v2/mongo/models';
+
+function loadFrozenPack(windowKey: string): ConvoPack | null {
+  const readyPath = path.join(
+    process.cwd(),
+    `tests/fixtures/convo-review/pack-${windowKey}-ready.json`,
+  );
+  try {
+    return JSON.parse(readFileSync(readyPath, 'utf8')) as ConvoPack;
+  } catch {
+    return null;
+  }
+}
 
 type ScriptStep = {
   say?: string;
@@ -68,14 +82,23 @@ function parseArgs(argv: string[]) {
   let scriptPath = '';
   let auto = false;
   let outName = '';
+  let live = false;
+  let yes = false;
+  let maxUsd: number | null = null;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     if (a === '--window') windowKey = argv[++i] ?? '';
     else if (a === '--script') scriptPath = argv[++i] ?? '';
     else if (a === '--auto') auto = true;
     else if (a === '--out') outName = argv[++i] ?? '';
+    else if (a === '--live') live = true;
+    else if (a === '--yes' || a === '-y') yes = true;
+    else if (a === '--max-usd') {
+      const n = Number(argv[++i] ?? '');
+      maxUsd = Number.isFinite(n) ? n : null;
+    }
   }
-  return { windowKey, scriptPath, auto, outName };
+  return { windowKey, scriptPath, auto, outName, live, yes, maxUsd };
 }
 
 /** Rotate mistake types so every mutation actually changes the string. */
@@ -673,60 +696,93 @@ async function main() {
     process.exit(1);
   }
 
-  if (!mongoConfigured()) {
-    console.error('MongoDB not configured');
+  let pack: ConvoPack | null = null;
+
+  if (args.live) {
+    const ok = await confirmConvoPackLive({
+      action: `convo-review-play ${windowKey}`,
+      live: true,
+      yes: args.yes,
+      maxUsd: args.maxUsd,
+    });
+    if (!ok) process.exit(1);
+    if (!mongoConfigured()) {
+      console.error('MongoDB not configured');
+      process.exit(1);
+    }
+    await connectMongo();
+    const days = windowDaysFromKey(windowKey);
+    const ensured = await ensureConvoReviewPack({
+      windowKey,
+      windowDays: days,
+      asyncBuild: false,
+    });
+    pack = ensured.pack;
+  } else {
+    // Default: frozen fixture or existing ready row — never build / critic / LLM score.
+    process.env.V2_SCORE_NO_LLM = '1';
+    pack = loadFrozenPack(windowKey);
+    if (!pack && mongoConfigured()) {
+      await connectMongo();
+      const existing = await getPackByWindowKey(windowKey);
+      if (existing?.status === 'ready') pack = existing;
+    }
+    if (!pack) {
+      console.error(
+        `No ready fixture/pack for ${windowKey}. Use tests/fixtures/convo-review/pack-${windowKey}-ready.json or --live.`,
+      );
+      process.exit(1);
+    }
+    console.log(`Play (offline): ${windowKey} · no pack/critic/score LLM`);
+  }
+
+  if (pack.status !== 'ready') {
+    console.error(`Pack ${windowKey} status=${pack.status}`);
     process.exit(1);
   }
-  await connectMongo();
 
-  const days = windowDaysFromKey(windowKey);
-  const ensured = await ensureConvoReviewPack({
-    windowKey,
-    windowDays: days,
-    asyncBuild: false,
-  });
-
-  if (ensured.pack.status !== 'ready') {
-    console.error(`Pack ${windowKey} status=${ensured.pack.status}`);
-    process.exit(1);
-  }
-
-  // Re-run validator + critic before playing — fail the run if the pack fails.
-  // SKIP_PRE_CRITIC=1 skips the LLM critic (e.g. provider balance) but still validates.
-  const preVal = validateConvoReviewPack(ensured.pack);
-  const skipCritic = process.env.SKIP_PRE_CRITIC === '1';
-  const preCritic = skipCritic
-    ? { issues: [] as Awaited<ReturnType<typeof criticConvoPack>>['issues'], entries: [] as Awaited<ReturnType<typeof criticConvoPack>>['entries'] }
-    : await criticConvoPack(ensured.pack);
-  if (!preVal.ok || preCritic.issues.length > 0) {
-    const fatals = [
-      ...preVal.fatals.map((f) => `${f.code}: ${f.message}`),
-      ...preCritic.issues.map((f) => `${f.code}: ${f.message}`),
-    ];
+  const preVal = validateConvoReviewPack(pack);
+  const criticByBeat: Record<string, { ok: boolean; reason: string }> = {};
+  if (args.live && process.env.SKIP_PRE_CRITIC !== '1') {
+    const preCritic = await criticConvoPack(pack);
+    for (const e of preCritic.entries) {
+      criticByBeat[e.id] = { ok: e.ok, reason: e.reason };
+    }
+    if (!preVal.ok || preCritic.issues.length > 0) {
+      const fatals = [
+        ...preVal.fatals.map((f) => `${f.code}: ${f.message}`),
+        ...preCritic.issues.map((f) => `${f.code}: ${f.message}`),
+      ];
+      console.error(
+        `Pack ${windowKey} failed pre-play validator/critic:\n${fatals.join('\n')}`,
+      );
+      process.exit(1);
+    }
+  } else if (!preVal.ok) {
     console.error(
-      `Pack ${windowKey} failed pre-play validator/critic:\n${fatals.join('\n')}`,
+      `Pack ${windowKey} failed validator:\n${preVal.fatals.map((f) => `${f.code}: ${f.message}`).join('\n')}`,
     );
     process.exit(1);
   }
-  if (skipCritic) console.warn('SKIP_PRE_CRITIC=1 — critic not re-run');
 
-  const criticByBeat: Record<string, { ok: boolean; reason: string }> = {};
-  for (const e of preCritic.entries) {
-    criticByBeat[e.id] = { ok: e.ok, reason: e.reason };
+  if (!mongoConfigured()) {
+    console.error('MongoDB not configured (needed for answer log)');
+    process.exit(1);
   }
+  await connectMongo();
 
   const outDir = path.join(process.cwd(), 'reports/convo-review');
   mkdirSync(outDir, { recursive: true });
 
   writeFileSync(
     path.join(outDir, `pack-${windowKey}.md`),
-    formatPackAsTables(ensured.pack, { criticByBeat }),
+    formatPackAsTables(pack, { criticByBeat }),
   );
   console.log(`Wrote reports/convo-review/pack-${windowKey}.md`);
 
   const userId = `convo-play-omar-${windowKey}-${Date.now()}`;
   const played = await play({
-    pack: ensured.pack,
+    pack,
     windowKey,
     script,
     auto: args.auto,

@@ -496,6 +496,10 @@ export type CardFacePayload = {
       presente: { eu?: string; nós?: string; ele?: string };
       perfeito: { eu?: string; nós?: string; ele?: string };
     } | null;
+    person?: 'eu' | 'nós' | 'ele';
+    tense?: 'pres' | 'pret';
+    /** Other sentence for «مثال تاني». */
+    other_sentence?: { tl: string; ar: string; highlight: string };
   };
   item_id: string;
   kind: 'word' | 'phrase' | 'verb';

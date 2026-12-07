@@ -103,6 +103,7 @@ export async function POST(req: Request) {
       scene_title: view.scene?.title_eg,
       narration_eg: view.narration_eg,
       character_line: view.character_line,
+      character_ar: view.beat?.line_ar,
       speaker: view.beat?.speaker,
       help_first_words: view.beat?.help_first_words,
     },

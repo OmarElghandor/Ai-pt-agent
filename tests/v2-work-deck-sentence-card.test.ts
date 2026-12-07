@@ -62,6 +62,57 @@ describe('T3c · sentence card', () => {
     );
   });
 
+  it('the sentence text appears once on the front (single sentence_tl)', () => {
+    const face = buildSentenceCardFace({
+      lemma: 'apertar',
+      concept_en: 'to_tighten',
+      sentences,
+      conj,
+      last_sentence_index: null,
+    })!;
+    assert.equal(typeof face.sentence_tl, 'string');
+    assert.ok(face.sentence_tl.length > 0);
+    // One main sentence string — other is separate for «مثال تاني».
+    assert.notEqual(face.other_sentence.tl, face.sentence_tl);
+  });
+
+  it('the back shows the infinitive for verbs (lemma separate from verb_line)', () => {
+    const face = buildSentenceCardFace({
+      lemma: 'apertar',
+      concept_en: 'to_tighten',
+      sentences,
+      conj,
+      last_sentence_index: null,
+    })!;
+    assert.equal(face.lemma, 'apertar');
+    assert.ok(!face.verb_line?.includes('←'));
+    assert.ok(!face.verb_line?.includes('apertar'));
+  });
+
+  it('مثال تاني is the other sentence', () => {
+    const face = buildSentenceCardFace({
+      lemma: 'apertar',
+      concept_en: 'to_tighten',
+      sentences,
+      conj,
+      last_sentence_index: null,
+    })!;
+    assert.equal(face.sentence_index, 0);
+    assert.equal(face.other_sentence.tl, sentences[1]!.tl);
+    assert.equal(face.other_sentence.highlight, 'apertámos');
+    assert.equal(face.other_sentence.ar, sentences[1]!.ar);
+
+    const flipped = buildSentenceCardFace({
+      lemma: 'apertar',
+      concept_en: 'to_tighten',
+      sentences,
+      conj,
+      last_sentence_index: 0,
+    })!;
+    assert.equal(flipped.sentence_index, 1);
+    assert.equal(flipped.other_sentence.tl, sentences[0]!.tl);
+  });
+
   it('an understand item never gets the blank', () => {
     assert.equal(
       shouldBlankRecall({
@@ -84,13 +135,13 @@ describe('T3c · sentence card', () => {
     assert.ok(!face.sentence_tl.includes('______'));
   });
 
-  it('the verb line is built from person + tense + conj', () => {
+  it('the verb line is form = person · tense', () => {
     const line = buildVerbLine({
       lemma: 'apertar',
       sentence: sentences[0]!,
       conj,
     });
-    assert.equal(line, 'aperto ← apertar · أنا · حاضر');
+    assert.equal(line, 'aperto = أنا · حاضر');
   });
 
   it('a missing second image falls back to the first', () => {
@@ -126,7 +177,7 @@ describe('T3c · sentence card', () => {
       acceptBlankAnswer({
         expected: 'apertámos',
         given: 'apertamos',
-        daysSinceIntro: 20,
+        daysSinceIntro: 14,
       }),
       false,
     );

@@ -66,7 +66,12 @@ async function getUgCDeckDetail(opts: {
   let title_tl = '';
   let title_ar = '';
   let item_ids: string[] = [];
-  let officialDeckItems: Array<{ item_id?: string; group?: string }> = [];
+  let officialDeckItems: Array<{
+    item_id?: string;
+    group?: string;
+    tl?: string;
+    sentences?: Array<{ tl?: string }>;
+  }> = [];
   let groupsMeta: Array<{ id?: string; title_ar?: string }> = [];
   let added_count = 0;
 
@@ -102,6 +107,15 @@ async function getUgCDeckDetail(opts: {
     );
   }
 
+  /** Work-deck sentence cards: prefer first sentence over lemma for the list. */
+  const sentenceTlById = new Map<string, string>();
+  for (const entry of officialDeckItems) {
+    const itemId = entry.item_id ? String(entry.item_id) : '';
+    if (!itemId) continue;
+    const first = entry.sentences?.[0]?.tl?.trim();
+    if (first) sentenceTlById.set(itemId, first);
+  }
+
   const [states, userDeck, customItems] = await Promise.all([
     V2ItemStateModel()
       .find({ user_id: opts.user_id, item_id: { $in: item_ids } })
@@ -130,10 +144,11 @@ async function getUgCDeckDetail(opts: {
   const items: DeckItemRow[] = item_ids.map((item_id) => {
     const st = stateById.get(item_id);
     const mastered = st?.card?.masteryLevel === 'mastered';
+    const sentenceTl = sentenceTlById.get(item_id);
     return {
       item_id,
-      tl: tlById.get(item_id) ?? item_id,
-      type: 'word',
+      tl: sentenceTl || tlById.get(item_id) || item_id,
+      type: sentenceTl ? 'phrase' : 'word',
       status: mastered ? 'graduated' : st ? 'reviewing' : 'new',
     };
   });

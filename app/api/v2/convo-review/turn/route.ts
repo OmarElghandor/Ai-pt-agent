@@ -7,7 +7,10 @@ import {
   persistConvoReviewSession,
 } from '@/lib/v2/convoReview/session';
 import { personaliseConvoPack } from '@/lib/v2/convoReview/personalise';
-import { runConvoReviewTurn } from '@/lib/v2/convoReview/engine/turn';
+import {
+  currentBeatView,
+  runConvoReviewTurn,
+} from '@/lib/v2/convoReview/engine/turn';
 import { logConvoReviewAnswer } from '@/lib/v2/convoReview/logAnswer';
 import { windowDaysFromKey } from '@/lib/v2/convoReview/windowKey';
 
@@ -87,9 +90,31 @@ export async function POST(req: Request) {
     inputMode: body.input_mode ?? 'typed',
   });
 
+  const view = currentBeatView(state, pack, personalised.beatsById);
+  const shown = {
+    ...result.shown,
+    scene_id: result.scene?.id ?? view.scene?.id,
+    scene_title: result.scene?.title_eg ?? view.scene?.title_eg,
+    speaker: view.beat?.speaker ?? beat?.speaker,
+    character_ar: view.beat?.line_ar ?? beat?.line_ar,
+    help_first_words: view.beat?.help_first_words,
+  };
+
   return NextResponse.json({
     ...result,
+    shown,
     session_status: state.status,
     current_beat_index: state.current_beat_index,
+    current: {
+      beat_id: view.beat?.id,
+      beat_kind: view.beat?.kind,
+      scene_id: view.beat?.scene,
+      scene_title: view.scene?.title_eg,
+      narration_eg: view.narration_eg,
+      character_line: view.character_line,
+      character_ar: view.beat?.line_ar,
+      speaker: view.beat?.speaker,
+      help_first_words: view.beat?.help_first_words,
+    },
   });
 }

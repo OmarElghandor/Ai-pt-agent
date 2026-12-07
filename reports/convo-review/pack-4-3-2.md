@@ -1,3 +1,9 @@
+# Pack 4-3-2
+
+status: ready · val_ok: true · beats: 22 · scenes: 5
+
+(frozen fixture; no critic)
+
 # Pack · window [4, 3, 2] · `4-3-2`
 
 Status: **ready** · version 1 · 22 beats · 5 scenes
@@ -56,3 +62,4 @@ Status: **ready** · version 1 · 22 beats · 5 scenes
 - `phrase.youre_welcome` → `w4.cb.de_nada`
 - `phrase.how_are_you_formal` → `w4.cb.formal`
 - `phrase.thats_all` → `w4.cb.thats_all`
+

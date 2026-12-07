@@ -226,6 +226,21 @@ export async function scoreAnswer(
   }
 
   // --- LLM error list ---
+  if (
+    process.env.V2_SCORE_NO_LLM === '1' ||
+    process.env.V2_SCORE_NO_LLM === 'true'
+  ) {
+    return withPath(
+      {
+        band: 'unclear',
+        errors: [],
+        feedback_eg: UNSURE_EG,
+        called_model: false,
+        not_attempt: true,
+      },
+      'unclear',
+    );
+  }
   const llm = opts?.llm ?? callScoreLlm;
   let llmOut: ScoreLlmOutput;
   try {

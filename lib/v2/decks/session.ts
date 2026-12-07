@@ -345,19 +345,20 @@ export async function buildCustomDeckSession(opts: {
     );
     const poolMeta = new Map<
       string,
-      { concept_en?: string; target?: string; tl?: string }
+      { concept_en?: string; target?: string; tl?: string; eg_note?: string }
     >();
     const ugcIds = ordered.filter((id) => id.startsWith('ugc.'));
     if (ugcIds.length) {
       const docs = await PoolModel()
         .find({ id: { $in: ugcIds } })
-        .select({ id: 1, concept_en: 1, target: 1, tl: 1 })
+        .select({ id: 1, concept_en: 1, target: 1, tl: 1, eg_note: 1 })
         .lean();
       for (const d of docs) {
         poolMeta.set(String(d.id), {
           concept_en: d.concept_en as string | undefined,
           target: d.target as string | undefined,
           tl: d.tl as string | undefined,
+          eg_note: d.eg_note as string | undefined,
         });
       }
     }
@@ -366,6 +367,7 @@ export async function buildCustomDeckSession(opts: {
       item_id?: string;
       example_tl?: string;
       example_ar?: string;
+      eg_note?: string;
       sentences?: import('./importWorkDeck').WorkDeckSentence[];
       conj?: import('./importWorkDeck').WorkDeckConj;
       concept_en?: string;
@@ -415,11 +417,17 @@ export async function buildCustomDeckSession(opts: {
             image_key: built.image_key,
             verb_line: built.verb_line,
             conj_table: built.conj_table,
+            person: built.person,
+            tense: built.tense,
+            other_sentence: built.other_sentence,
           };
+          face.lemma = built.lemma;
           face.tl = built.blank
             ? built.sentence_tl
             : built.sentence_tl;
           face.hint_tl = entry.sentences[built.sentence_index]?.tl;
+          const eg = entry.eg_note || meta?.eg_note || face.context_eg;
+          if (eg) face.context_eg = String(eg);
         }
       }
     }

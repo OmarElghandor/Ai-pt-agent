@@ -1,19 +1,126 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AudioButton } from '@/components/v2/AudioButton';
 import { Icon } from '@/components/v2/Icon';
 import { DemoImageGenerate } from '@/components/v2/DemoImageGenerate';
 import { ImageSlot } from '@/components/v2/ImageSlot';
 import { PrimaryButton } from '@/components/v2/PrimaryButton';
 import { ReportErrorButton } from '@/components/v2/ReportErrorButton';
-import { shouldShowCardExample } from '@/components/v2/cards/cardFacesHelpers';
+import {
+  lemmaDuplicatesSentence,
+  sameText,
+  shouldShowCardExample,
+} from '@/components/v2/cards/cardFacesHelpers';
 import { TargetWord } from '@/components/v2/cards/TargetWord';
 import { VerbPoster } from '@/components/v2/cards/VerbPoster';
 import { cloudinaryDisplayUrl } from '@/lib/v2/images/cloudinaryUrl';
 import type { CardFacePayload } from '@/lib/v2/decks';
 
-export { shouldShowCardExample } from '@/components/v2/cards/cardFacesHelpers';
+export {
+  lemmaDuplicatesSentence,
+  sameText,
+  shouldShowCardExample,
+} from '@/components/v2/cards/cardFacesHelpers';
+
+function HighlightedTl(opts: {
+  tl: string;
+  highlight: string;
+  blank?: boolean;
+  className?: string;
+}): ReactNode {
+  const { tl, highlight, blank, className } = opts;
+  if (blank) {
+    return (
+      <span
+        dir="ltr"
+        className={className}
+        style={{ unicodeBidi: 'isolate' }}
+      >
+        {tl}
+      </span>
+    );
+  }
+  const full = tl.includes('______')
+    ? tl.replace('______', highlight)
+    : tl;
+  if (!highlight || !full.includes(highlight)) {
+    return (
+      <span
+        dir="ltr"
+        className={className}
+        style={{ unicodeBidi: 'isolate' }}
+      >
+        {full}
+      </span>
+    );
+  }
+  return (
+    <span
+      dir="ltr"
+      className={className}
+      style={{ unicodeBidi: 'isolate' }}
+    >
+      {full.split(highlight).map((part, i, arr) => (
+        <span key={`${i}-${part.slice(0, 8)}`}>
+          {part}
+          {i < arr.length - 1 ? (
+            <span className="text-v2-primary">{highlight}</span>
+          ) : null}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function ConjMiniTable({
+  table,
+  person,
+  tense,
+}: {
+  table: NonNullable<NonNullable<CardFacePayload['sentence']>['conj_table']>;
+  person?: 'eu' | 'nós' | 'ele';
+  tense?: 'pres' | 'pret';
+}) {
+  const tenseKey = tense === 'pret' ? 'perfeito' : 'presente';
+  const personKey = person === 'nós' ? 'nós' : person === 'ele' ? 'ele' : 'eu';
+  const cell = (
+    tenseRow: 'presente' | 'perfeito',
+    p: 'eu' | 'nós' | 'ele',
+    value: string | undefined,
+  ) => {
+    const marked = tenseRow === tenseKey && p === personKey;
+    return (
+      <span
+        className={
+          marked
+            ? 'font-semibold text-v2-primary'
+            : 'text-v2-ink-muted'
+        }
+      >
+        {value ?? '—'}
+      </span>
+    );
+  };
+
+  return (
+    <div
+      dir="ltr"
+      className="mx-auto mt-2 grid max-w-xs grid-cols-3 gap-1 text-center font-[family-name:var(--font-v2-target)] text-xs"
+      style={{ unicodeBidi: 'isolate' }}
+    >
+      <span />
+      <span className="text-v2-ink-muted">eu</span>
+      <span className="text-v2-ink-muted">nós</span>
+      <span className="text-v2-ink-muted">pres.</span>
+      {cell('presente', 'eu', table.presente.eu)}
+      {cell('presente', 'nós', table.presente.nós)}
+      <span className="text-v2-ink-muted">perf.</span>
+      {cell('perfeito', 'eu', table.perfeito.eu)}
+      {cell('perfeito', 'nós', table.perfeito.nós)}
+    </div>
+  );
+}
 
 export function FrontFace({
   face,
@@ -39,43 +146,59 @@ export function FrontFace({
     ? sentence.tl.replace('______', sentence.highlight)
     : sentence?.tl ?? face.tl;
 
+  if (sentence) {
+    return (
+      <div className="flex min-h-[60dvh] flex-1 flex-col">
+        <div className="flex flex-col items-center gap-4 pt-2">
+          <ImageSlot variant="flashcard" src={face.image_url ?? null} />
+          <p className="max-w-full px-2 text-center font-[family-name:var(--font-v2-target)] text-2xl font-semibold leading-snug text-v2-ink">
+            <HighlightedTl
+              tl={sentence.tl}
+              highlight={sentence.highlight}
+              blank={sentence.blank}
+            />
+          </p>
+          <AudioButton text={audioText} showSlow label="اسمع" />
+          {sentence.blank ? (
+            <p
+              dir="rtl"
+              className="max-w-full px-2 text-center font-[family-name:var(--font-v2-arabic)] text-lg text-v2-ink-muted"
+            >
+              {sentence.ar}
+            </p>
+          ) : null}
+        </div>
+        <div className="mt-auto flex w-full flex-col items-center gap-3 pb-1 pt-8">
+          <p className="text-center font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
+            فاكر معناها؟ قولها في سرّك واقلب
+          </p>
+          <PrimaryButton className="w-full" onClick={onFlip}>
+            اقلب
+          </PrimaryButton>
+          {showHint ? (
+            <p className="font-[family-name:var(--font-v2-arabic)] text-xs text-v2-action">
+              استخدمت تلميح
+            </p>
+          ) : face.hint_tl ? (
+            <button
+              type="button"
+              onClick={onHint}
+              className="min-h-11 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-primary"
+            >
+              محتاج تلميح؟
+            </button>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-[60dvh] flex-1 flex-col">
       <div className="flex flex-[0_0_33%] flex-col items-center justify-start gap-5 pt-6">
-        {sentence ? (
-          <p
-            dir="ltr"
-            className="max-w-full px-2 text-center font-[family-name:var(--font-v2-target)] text-2xl font-semibold leading-snug text-v2-ink"
-            style={{ unicodeBidi: 'isolate' }}
-          >
-            {sentence.blank ? (
-              sentence.tl
-            ) : (
-              <>
-                {sentence.tl.split(sentence.highlight).map((part, i, arr) => (
-                  <span key={`${i}-${part.slice(0, 8)}`}>
-                    {part}
-                    {i < arr.length - 1 ? (
-                      <span className="text-v2-primary">{sentence.highlight}</span>
-                    ) : null}
-                  </span>
-                ))}
-              </>
-            )}
-          </p>
-        ) : (
-          <TargetWord tl={face.tl} gender={face.gender} size="xl" />
-        )}
+        <TargetWord tl={face.tl} gender={face.gender} size="xl" />
         <AudioButton text={audioText} showSlow label="اسمع" />
-        {sentence?.blank ? (
-          <p
-            dir="rtl"
-            className="max-w-full px-2 text-center font-[family-name:var(--font-v2-arabic)] text-lg text-v2-ink-muted"
-          >
-            {sentence.ar}
-          </p>
-        ) : null}
-        {showHint && face.hint_tl && !sentence ? (
+        {showHint && face.hint_tl ? (
           <p
             dir="ltr"
             className="max-w-full rounded-v2-row bg-v2-note/40 px-4 py-3 text-center font-[family-name:var(--font-v2-target)] text-xl font-semibold text-v2-primary"
@@ -153,72 +276,199 @@ export function BackFace({
     }
   }
 
-  const showWordMeta =
-    face.kind === 'word' && Boolean(face.plural);
-  const showExample = shouldShowCardExample(face);
-
   const sentence = face.sentence;
 
-  return (
-    <div className="flex h-auto flex-col gap-4">
-      <div className="space-y-1 text-center">
-        {sentence ? (
-          <>
-            <p
+  if (sentence) {
+    const mainTl = sentence.tl.includes('______')
+      ? sentence.tl.replace('______', sentence.highlight)
+      : sentence.tl;
+    const headword = (face.lemma || '').trim();
+    const isVerb = face.kind === 'verb' || Boolean(sentence.verb_line);
+    const other = sentence.other_sentence;
+    // Phrase frames («Como se diz …») must not reprint under the sentence.
+    const showHeadword =
+      Boolean(headword) &&
+      !lemmaDuplicatesSentence(headword, mainTl) &&
+      !lemmaDuplicatesSentence(headword, sentence.tl);
+    const showMeaning =
+      Boolean(face.ar?.trim()) &&
+      !sameText(face.ar, sentence.ar) &&
+      !lemmaDuplicatesSentence(face.ar, sentence.ar);
+    const showEgNote =
+      Boolean(face.context_eg?.trim()) &&
+      !sameText(face.context_eg, sentence.ar) &&
+      !sameText(face.context_eg, face.ar) &&
+      !lemmaDuplicatesSentence(face.context_eg, sentence.ar);
+
+    return (
+      <div className="flex h-auto flex-col gap-4">
+        {/* Front stays: picture + main sentence (once) + speaker. */}
+        <div className="flex flex-col items-center gap-3">
+          <div className="relative w-full">
+            <ImageSlot variant="flashcard" src={imgSrc} />
+            {day != null ? (
+              <DemoImageGenerate
+                body={{ kind: 'item', day, item_id: face.item_id }}
+                label={imgSrc ? 'Regenerate' : 'Generate'}
+                onReady={(url) =>
+                  setImgSrc(
+                    cloudinaryDisplayUrl(url, { aspect: '4:3', width: 600 }),
+                  )
+                }
+              />
+            ) : null}
+          </div>
+          <div
+            className="flex max-w-full items-center justify-center gap-2 px-2"
+            dir="ltr"
+          >
+            <AudioButton
+              text={mainTl}
+              size="chip"
+              label={`نطق ${mainTl}`}
+            />
+            <p className="min-w-0 text-center font-[family-name:var(--font-v2-target)] text-xl font-semibold leading-snug text-v2-ink">
+              <HighlightedTl tl={mainTl} highlight={sentence.highlight} />
+            </p>
+          </div>
+        </div>
+
+        {/* 1. Sentence Arabic once */}
+        <p className="text-center font-[family-name:var(--font-v2-arabic)] text-lg text-v2-ink">
+          {sentence.ar}
+        </p>
+
+        {/* 2. Word block — skip when headword would duplicate the sentence */}
+        {isVerb && showHeadword ? (
+          <div className="space-y-1 text-center">
+            <div
+              className="flex items-center justify-center gap-2"
               dir="ltr"
-              className="font-[family-name:var(--font-v2-target)] text-xl font-semibold text-v2-ink"
-              style={{ unicodeBidi: 'isolate' }}
             >
-              {sentence.tl.includes('______')
-                ? sentence.tl.replace('______', sentence.highlight)
-                : sentence.tl}
-            </p>
-            <p className="font-[family-name:var(--font-v2-arabic)] text-lg text-v2-ink">
-              {sentence.ar}
-            </p>
-            {face.ar ? (
-              <p className="font-[family-name:var(--font-v2-arabic)] text-base text-v2-ink-muted">
+              <AudioButton
+                text={headword}
+                size="chip"
+                label={`نطق ${headword}`}
+              />
+              <p
+                className="font-[family-name:var(--font-v2-target)] text-2xl font-bold text-v2-primary"
+                style={{ unicodeBidi: 'isolate' }}
+              >
+                {headword}
+              </p>
+            </div>
+            {showMeaning ? (
+              <p className="font-[family-name:var(--font-v2-arabic)] text-base text-v2-ink">
                 {face.ar}
               </p>
             ) : null}
             {sentence.verb_line ? (
               <p
                 dir="ltr"
-                className="pt-1 font-[family-name:var(--font-v2-target)] text-sm text-v2-primary"
+                className="pt-1 font-[family-name:var(--font-v2-target)] text-sm text-v2-ink-muted"
                 style={{ unicodeBidi: 'isolate' }}
               >
                 {sentence.verb_line}
               </p>
             ) : null}
             {sentence.conj_table ? (
+              <ConjMiniTable
+                table={sentence.conj_table}
+                person={sentence.person}
+                tense={sentence.tense}
+              />
+            ) : null}
+          </div>
+        ) : !isVerb && (showHeadword || showMeaning) ? (
+          <div className="space-y-1 text-center">
+            {showHeadword ? (
               <div
+                className="flex items-center justify-center gap-2"
                 dir="ltr"
-                className="mx-auto mt-2 grid max-w-xs grid-cols-3 gap-1 text-center font-[family-name:var(--font-v2-target)] text-xs text-v2-ink-muted"
-                style={{ unicodeBidi: 'isolate' }}
               >
-                <span />
-                <span>eu</span>
-                <span>nós</span>
-                <span>pres.</span>
-                <span>{sentence.conj_table.presente.eu ?? '—'}</span>
-                <span>{sentence.conj_table.presente.nós ?? '—'}</span>
-                <span>perf.</span>
-                <span>{sentence.conj_table.perfeito.eu ?? '—'}</span>
-                <span>{sentence.conj_table.perfeito.nós ?? '—'}</span>
+                <AudioButton
+                  text={headword}
+                  size="chip"
+                  label={`نطق ${headword}`}
+                />
+                <TargetWord
+                  tl={headword}
+                  gender={face.gender}
+                  size="lg"
+                  nounTone="ink"
+                />
               </div>
             ) : null}
-            <AudioButton
-              text={
-                sentence.tl.includes('______')
-                  ? sentence.tl.replace('______', sentence.highlight)
-                  : sentence.tl
-              }
-              showSlow
-              label="اسمع الجملة"
-            />
-          </>
-        ) : (
-          <>
+            {showMeaning ? (
+              <p className="font-[family-name:var(--font-v2-arabic)] text-base text-v2-ink">
+                {face.ar}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {/* 3. eg_note once — skip if it repeats sentence/item Arabic */}
+        {showEgNote ? (
+          <p className="text-center font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
+            {face.context_eg}
+          </p>
+        ) : null}
+
+        {/* 4. مثال تاني — other sentence */}
+        {other ? (
+          <div className="flex flex-col gap-1.5 rounded-v2-row bg-v2-paper-deep/50 px-3 py-3">
+            <p className="font-[family-name:var(--font-v2-arabic)] text-xs font-semibold text-v2-ink-muted">
+              مثال تاني
+            </p>
+            <div className="flex items-start gap-2" dir="ltr">
+              <AudioButton
+                text={other.tl}
+                size="chip"
+                label={`نطق ${other.tl}`}
+              />
+              <p className="min-w-0 flex-1 text-start font-[family-name:var(--font-v2-target)] text-sm text-v2-ink">
+                <HighlightedTl tl={other.tl} highlight={other.highlight} />
+              </p>
+            </div>
+            <p className="font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
+              {other.ar}
+            </p>
+          </div>
+        ) : null}
+
+        {hintUsed ? (
+          <p className="font-[family-name:var(--font-v2-arabic)] text-xs text-v2-action">
+            استخدمت تلميح · التقييم مقفول على صعب أو متوسط
+          </p>
+        ) : null}
+
+        {day != null ? (
+          <ReportErrorButton day={day} itemId={face.item_id} label="فيه غلط" />
+        ) : null}
+        {day == null && deckId && imgSrc ? (
+          <button
+            type="button"
+            onClick={() => void reportWrongPicture()}
+            className="min-h-11 self-start font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted underline"
+          >
+            الصورة غلط
+          </button>
+        ) : null}
+        {picMsg ? (
+          <p className="font-[family-name:var(--font-v2-arabic)] text-xs text-v2-ink-muted">
+            {picMsg}
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  const showWordMeta = face.kind === 'word' && Boolean(face.plural);
+  const showExample = shouldShowCardExample(face);
+
+  return (
+    <div className="flex h-auto flex-col gap-4">
+      <div className="space-y-1 text-center">
         <TargetWord
           tl={face.tl}
           gender={face.gender}
@@ -235,8 +485,6 @@ export function BackFace({
             استخدمت تلميح · التقييم مقفول على صعب أو متوسط
           </p>
         ) : null}
-          </>
-        )}
       </div>
 
       <div className="relative">

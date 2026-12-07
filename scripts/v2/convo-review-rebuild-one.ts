@@ -1,29 +1,69 @@
 /**
- * Force-rebuild one window. Usage:
- *   V2_CONVO_PACK_MODEL=kimi:moonshotai/Kimi-K3 npx tsx --env-file=.env \
- *     scripts/v2/convo-review-rebuild-one.ts 5-4-3
+ * Force-rebuild one window (paid). Requires --live.
+ *
+ *   npx tsx --env-file=.env scripts/v2/convo-review-rebuild-one.ts 7-6-5 --live --max-usd 1.5 --yes
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
 import { V2ConvoReviewPackModel } from '@/lib/v2/mongo/models';
 import { ensureConvoReviewPack } from '@/lib/v2/convoReview/ensurePack';
+import { confirmConvoPackLive } from '@/lib/v2/convoReview/liveConfirm';
 import { criticConvoPack } from '@/lib/v2/convoReview/criticPack';
 import { formatPackAsTables } from '@/lib/v2/convoReview/printPack';
 import { validateConvoReviewPack } from '@/lib/v2/convoReview/validatePack';
 import { windowDaysFromKey } from '@/lib/v2/convoReview/windowKey';
 import type { PackBuildResult } from '@/lib/v2/convoReview/buildPack';
 
+function parseArgs(argv: string[]) {
+  let key = '';
+  let live = false;
+  let yes = false;
+  let maxUsd: number | null = null;
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i]!;
+    if (a === '--live') live = true;
+    else if (a === '--yes' || a === '-y') yes = true;
+    else if (a === '--max-usd') {
+      const n = Number(argv[++i] ?? '');
+      maxUsd = Number.isFinite(n) ? n : null;
+    } else if (a === '--window') key = argv[++i] ?? '';
+    else if (!a.startsWith('-') && !key) key = a;
+  }
+  return { key, live, yes, maxUsd };
+}
+
 async function main() {
-  const key = process.argv[2];
+  const { key, live, yes, maxUsd } = parseArgs(process.argv.slice(2));
   if (!key) {
-    console.error('Usage: convo-review-rebuild-one.ts <window-key>');
+    console.error(
+      'Usage: convo-review-rebuild-one.ts <window-key> --live --max-usd <n> [--yes]',
+    );
     process.exit(1);
   }
   if (!mongoConfigured()) {
     console.error('MongoDB not configured');
     process.exit(1);
   }
+
+  process.env.V2_CONVO_PACK_MODEL =
+    process.env.V2_CONVO_PACK_MODEL?.trim() || 'anthropic:claude-sonnet-5-5';
+  process.env.V2_CONVO_CRITIC_MODEL =
+    process.env.V2_CONVO_CRITIC_MODEL?.trim() ||
+    'openai-compatible:Qwen/Qwen3.8-Max';
+  process.env.V2_CONVO_REPAIR_MODEL =
+    process.env.V2_CONVO_REPAIR_MODEL?.trim() ||
+    'openai-compatible:Qwen/Qwen3.8-Max';
+
+  const ok = await confirmConvoPackLive({
+    action: `rebuild ${key}`,
+    live,
+    yes,
+    maxUsd: maxUsd ?? 1.5,
+    requireMaxUsd: true,
+  });
+  if (!ok) process.exit(1);
+
   await connectMongo();
   const days = windowDaysFromKey(key);
   if (!days.length) {
@@ -31,21 +71,21 @@ async function main() {
     process.exit(1);
   }
 
-  // Clear stuck building lock
-  await V2ConvoReviewPackModel().findOneAndUpdate(
-    { window_key: key },
+  // Clear stuck building lock without wiping ready (force keepReady path).
+  await V2ConvoReviewPackModel().updateMany(
+    { window_key: key, status: 'building' },
     {
       $set: {
         status: 'flagged',
         version: '1',
-        scenes: [],
-        beats: [],
         warnings: ['cleared_for_rebuild'],
       },
     },
   );
 
-  console.log(`Building ${key} with ${process.env.V2_CONVO_PACK_MODEL}`);
+  console.log(
+    `Building ${key} pack=${process.env.V2_CONVO_PACK_MODEL} critic=${process.env.V2_CONVO_CRITIC_MODEL} repair=${process.env.V2_CONVO_REPAIR_MODEL}`,
+  );
   const result = await ensureConvoReviewPack({
     windowKey: key,
     windowDays: days,
@@ -64,7 +104,7 @@ async function main() {
   );
 
   const criticByBeat: Record<string, { ok: boolean; reason: string }> = {};
-  if (result.pack.beats.length) {
+  if (result.pack.beats.length && result.pack.status === 'ready') {
     try {
       const c = await criticConvoPack(result.pack);
       for (const e of c.entries) {
@@ -73,7 +113,7 @@ async function main() {
       console.log('critic issues', c.issues.length);
       if (build) build.usage.push(c.usage);
     } catch (err) {
-      console.error('critic failed', err);
+      console.error('post-build critic failed', err);
     }
   }
 
@@ -86,26 +126,38 @@ async function main() {
 
   const lines: string[] = [`# Build log · \`${key}\``, ''];
   lines.push(`- status: **${result.pack.status}**`);
-  lines.push(`- model_env: ${process.env.V2_CONVO_PACK_MODEL ?? '(default)'}`);
+  lines.push(`- pack_model: ${process.env.V2_CONVO_PACK_MODEL}`);
+  lines.push(`- critic_model: ${process.env.V2_CONVO_CRITIC_MODEL}`);
+  lines.push(`- repair_model: ${process.env.V2_CONVO_REPAIR_MODEL}`);
   if (build) {
     const cost = build.usage.reduce((s, u) => s + (u.cost_usd ?? 0), 0);
     const inn = build.usage.reduce((s, u) => s + u.input_tokens, 0);
     const out = build.usage.reduce((s, u) => s + u.output_tokens, 0);
     const jc = build.usage.reduce((s, u) => s + (u.json_chars ?? 0), 0);
+    const cacheR = build.usage.reduce(
+      (s, u) => s + (u.cache_read_input_tokens ?? 0),
+      0,
+    );
+    const cacheW = build.usage.reduce(
+      (s, u) => s + (u.cache_creation_input_tokens ?? 0),
+      0,
+    );
     lines.push(`- build_ms: ${build.build_ms}`);
     lines.push(`- tokens in/out: ${inn} / ${out}`);
     lines.push(`- json_chars: ${jc}`);
+    lines.push(`- cache_read / cache_write: ${cacheR} / ${cacheW}`);
     lines.push(`- cost_usd: ${cost.toFixed(4)}`);
+    lines.push(`- beat_repair: ${build.beat_repair ? 'yes' : 'no'}`);
     lines.push('');
     lines.push('## Calls');
     lines.push('');
     lines.push(
-      '| label | model | thinking | in | out | json_chars | cost_usd | ms |',
+      '| label | model | thinking | in | out | json_chars | cache_read | cache_write | cost_usd | ms |',
     );
-    lines.push('| --- | --- | --- | --- | --- | --- | --- | --- |');
+    lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
     for (const u of build.usage) {
       lines.push(
-        `| ${u.label ?? '—'} | ${u.model} | ${u.thinking ?? 'default'} | ${u.input_tokens} | ${u.output_tokens} | ${u.json_chars ?? '—'} | ${(u.cost_usd ?? 0).toFixed(4)} | ${u.duration_ms} |`,
+        `| ${u.label ?? '—'} | ${u.model} | ${u.thinking ?? 'default'} | ${u.input_tokens} | ${u.output_tokens} | ${u.json_chars ?? '—'} | ${u.cache_read_input_tokens ?? 0} | ${u.cache_creation_input_tokens ?? 0} | ${(u.cost_usd ?? 0).toFixed(4)} | ${u.duration_ms} |`,
       );
     }
     lines.push('');

@@ -70,18 +70,18 @@ export function CorrectFixedPanel({
   return (
     <div
       className={[
-        'flex w-full flex-col gap-2 rounded-v2-bubble border border-v2-success/30 bg-v2-success-panel px-4 py-3 text-v2-success-text shadow-sm',
+        'flex w-full flex-col gap-2 rounded-[20px] bg-[var(--ft-success-soft)] px-4 py-3 text-[var(--ft-ink)] shadow-[var(--ft-shadow-soft)] ring-1 ring-[var(--ft-sage)]/25',
         className,
       ]
         .filter(Boolean)
         .join(' ')}
     >
-      <p className="font-[family-name:var(--font-v2-arabic)] text-sm font-bold">
+      <p className="font-[family-name:var(--font-ft-ar)] text-sm font-bold text-[var(--ft-sage-dark)]">
         صح ✓
       </p>
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1 space-y-1">
-          <p className="font-[family-name:var(--font-v2-arabic)] text-xs">
+          <p className="font-[family-name:var(--font-ft-ar)] text-xs text-[var(--ft-text-secondary)]">
             بس الأحسن تقول:
           </p>
           <HighlightedCorrection
@@ -92,7 +92,7 @@ export function CorrectFixedPanel({
         <AudioButton text={correctedTl} label="اسمع" size="chip" />
       </div>
       {feedbackEg ? (
-        <p className="font-[family-name:var(--font-v2-arabic)] text-xs leading-relaxed text-v2-ink">
+        <p className="font-[family-name:var(--font-ft-ar)] text-xs leading-relaxed text-[var(--ft-ink)]">
           {feedbackEg}
         </p>
       ) : null}
@@ -100,7 +100,7 @@ export function CorrectFixedPanel({
         <button
           type="button"
           onClick={onRepeat}
-          className="self-start font-[family-name:var(--font-v2-arabic)] text-xs font-semibold text-v2-action underline-offset-2 hover:underline"
+          className="self-start font-[family-name:var(--font-ft-ar)] text-xs font-semibold text-[var(--ft-sage)] underline-offset-2 hover:underline"
         >
           قولها تاني
         </button>

@@ -1,37 +1,25 @@
 # Convo-review backfill
 
-Model: `anthropic:claude-sonnet-5-5` · concurrency=4
+Model: pack=`anthropic:claude-sonnet-5-5` critic=`openai-compatible:Qwen/Qwen3.8-Max` repair=`openai-compatible:Qwen/Qwen3.8-Max` · concurrency=4 · run_spend=$0.0000 · max_usd=—
 
-Stopped mid-run when Anthropic credit balance hit zero. Prompt cache **working** (`cache_read=16233` on critic/repair after first pack write).
-
-## Table
-
-| window | status | cost | ms | first-try fatals | beat_repair |
-| --- | --- | --- | --- | --- | --- |
+window | status | cost | ms | first-try fatals | beat_repair
+--- | --- | --- | --- | --- | ---
 | 1 | existing | — | — | — | — |
 | 2-1 | existing | — | — | — | — |
 | 3-2-1 | existing | — | — | — | — |
-| 4-3-2 | existing (restored ready) | — | — | — | — |
-| 5-4-3 | existing (restored ready) | — | — | — | — |
-| 6-5-4 | existing | 1.0089 | — | — | — |
-| 8-6-5 | flagged (cleared stuck building) | — | — | credit abort | — |
-| 9-8-6 | flagged | 1.0397 | 340161 | (see build log) | yes |
-| 10-9-8 | flagged | 1.3074 | 445965 | (see build log) | yes |
-| 11-10-9 | flagged | 1.0786 | 345084 | (see build log) | yes |
-| 12-11-10 | flagged | 0.9986 | 359552 | (see build log) | no |
-| 13-12-11 … | aborted | — | — | Anthropic credit too low | — |
-
-## Prompt cache (sample from 9-8-6 / 10-9-8)
-
-| call | cache_read | cache_write | notes |
-| --- | --- | --- | --- |
-| convo-review-pack (first) | 0 | 16233 | writes shared rules+seeds |
-| convo-review-critic | 16233 | 0 | hit |
-| convo-review-repair | 16233 | 0 | hit |
-| convo-review-beat-repair | 16233 | 0 | hit |
-
-Per-pack cost after cache ≈ **$1.00–1.30** (was ~$1.00 with no reads; reads cut repeat system tokens).
-
-## json_chars vs out
-
-Example pack=9-8-6: `json_chars=18421` vs `out=49025` (~2.7×). Beat-repair call: `json_chars=2227` vs `out=3305`.
+| 4-3-2 | ready (dry-run) | — | — | — | — |
+| 5-4-3 | ready (dry-run) | — | — | — | — |
+| 6-5-4 | ready (dry-run) | — | — | — | — |
+| 8-6-5 | flagged (dry-run) | — | — | — | — |
+| 9-8-6 | flagged (dry-run) | — | — | — | — |
+| 10-9-8 | flagged (dry-run) | — | — | — | — |
+| 11-10-9 | flagged (dry-run) | — | — | — | — |
+| 12-11-10 | flagged (dry-run) | — | — | — | — |
+| 13-12-11 | flagged (dry-run) | — | — | — | — |
+| 15-13-12 | flagged (dry-run) | — | — | — | — |
+| 16-15-13 | flagged (dry-run) | — | — | — | — |
+| 17-16-15 | flagged (dry-run) | — | — | — | — |
+| 18-17-16 | missing (dry-run) | — | — | — | — |
+| 19-18-17 | missing (dry-run) | — | — | — | — |
+| 20-19-18 | missing (dry-run) | — | — | — | — |
+| 22-20-19 | missing (dry-run) | — | — | — | — |

@@ -13,7 +13,13 @@ import {
   seedFewShotBlock,
   sharedCachedSystemBlocks,
 } from './packPrompt';
-import { resolveConvoPackModel, type PackBuildUsage } from './packModel';
+import {
+  addConvoPackSessionSpend,
+  assertConvoPackSpendAllowed,
+  estimateCallUsd,
+  resolveConvoCriticModel,
+  type PackBuildUsage,
+} from './packModel';
 import type {
   ConvoBeat,
   ConvoPack,
@@ -123,7 +129,12 @@ export type CriticPackResult = {
 export async function criticConvoPack(
   pack: ConvoPack,
 ): Promise<CriticPackResult> {
-  const resolved = resolveConvoPackModel();
+  const resolved = resolveConvoCriticModel();
+  await assertConvoPackSpendAllowed({
+    label: 'convo-review-critic',
+    estimateUsd: estimateCallUsd('critic'),
+  });
+
   const expected = learnerBeats(pack);
   const user = JSON.stringify(packForCritic(pack), null, 2);
   const started = Date.now();
@@ -137,10 +148,11 @@ export async function criticConvoPack(
     cache_read_input_tokens: 0,
   };
 
+  // Same cached prefix text as pack/repair; critic instructions only after.
   const systemBlocks = sharedCachedSystemBlocks(CRITIC_SYSTEM);
 
   if (resolved.provider === 'anthropic' || resolved.provider === 'claude') {
-    const result = await callClaudeJson(CRITIC_SYSTEM, user, {
+    const result = await callClaudeJson('', user, {
       model: resolved.model,
       label: 'convo-review-critic',
       maxTokens: 8_000,
@@ -205,7 +217,11 @@ export async function criticConvoPack(
   }
 
   const provider =
-    resolved.provider === 'claude' ? 'anthropic' : resolved.provider;
+    resolved.provider === 'claude'
+      ? 'anthropic'
+      : resolved.provider === 'kimi'
+        ? 'openai-compatible'
+        : resolved.provider;
   const usage: PackBuildUsage = {
     label: 'convo-review-critic',
     input_tokens: usageRaw.input_tokens,
@@ -216,6 +232,7 @@ export async function criticConvoPack(
     duration_ms: Date.now() - started,
     cost_usd: estimateUsd(provider, model, usageRaw),
   };
+  addConvoPackSessionSpend(usage.cost_usd ?? 0);
 
   return { issues, entries, usage };
 }

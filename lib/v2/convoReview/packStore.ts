@@ -351,6 +351,24 @@ export async function claimPackBuild(opts: {
   }
 }
 
+/** Append usage onto the live building/flagged/ready row so daily spend sums mid-build. */
+export async function appendPackBuildUsage(
+  windowKey: string,
+  usage: Array<{ cost_usd?: number }>,
+): Promise<void> {
+  if (!mongoConfigured()) return;
+  await connectMongo();
+  const add = usage.reduce((s, u) => s + (u.cost_usd ?? 0), 0);
+  if (!(add > 0)) return;
+  await V2ConvoReviewPackModel().findOneAndUpdate(
+    { window_key: windowKey, status: { $in: LIVE_STATUSES } },
+    {
+      $inc: { build_cost_usd: add },
+      $push: { build_usage: { $each: usage } },
+    },
+  );
+}
+
 export async function waitForPack(
   windowKey: string,
   opts?: { timeoutMs?: number; pollMs?: number },

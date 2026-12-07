@@ -20,7 +20,14 @@ export {
   windowItemsForPackBuild,
   logWindowItemIds,
 } from './lexicon';
-export { resolveConvoPackModel } from './packModel';
+export {
+  resolveConvoPackModel,
+  resolveConvoCriticModel,
+  resolveConvoRepairModel,
+  assertConvoPackLiveAllowed,
+  convoPackDailyCapUsd,
+  sumTodayConvoPackSpendUsd,
+} from './packModel';
 export { criticConvoPack, packForCritic } from './criticPack';
 export { codeRepairConvoPack } from './codeRepair';
 export {

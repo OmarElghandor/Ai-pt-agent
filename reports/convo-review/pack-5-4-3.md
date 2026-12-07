@@ -1,3 +1,9 @@
+# Pack 5-4-3
+
+status: ready · val_ok: true · beats: 22 · scenes: 4
+
+(frozen fixture; no critic)
+
 # Pack · window [5, 4, 3] · `5-4-3`
 
 Status: **ready** · version 1 · 22 beats · 4 scenes
@@ -54,3 +60,4 @@ Status: **ready** · version 1 · 22 beats · 4 scenes
 - `word.milk` → `w5.cb.where_is`
 - `phrase.what_is_this` → `w5.cb.what_is_this`
 - `phrase.excuse_me_pass` → `w5.cb.excuse_me`
+

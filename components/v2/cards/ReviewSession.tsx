@@ -563,8 +563,8 @@ export function ReviewSession({
     : cardsHref('/cards', dayOverride);
 
   return (
-    <main className="flex min-h-dvh flex-1 flex-col px-4 pb-8 pt-4">
-      <header className="mb-6 flex flex-col gap-2">
+    <main className="flex min-h-dvh flex-1 flex-col px-4 pt-4">
+      <header className="mb-4 shrink-0 flex flex-col gap-2">
         <div className="flex items-center gap-2">
           <Link
             href={closeHref}
@@ -580,35 +580,46 @@ export function ReviewSession({
         <ProgressBar value={progressValue} label="تقدم المراجعة" />
       </header>
 
-      <article className="flex min-h-[60dvh] w-full flex-col rounded-v2-card bg-v2-card p-4 shadow-[var(--shadow-v2-soft)]">
-        {face === 'front' || face === 'hint' ? (
-          <FrontFace
-            face={activeFace}
-            showHint={face === 'hint'}
-            onFlip={() => setFace('back')}
-            onHint={() => {
-              setHintUsed(true);
-              setFace('hint');
-            }}
-          />
-        ) : (
-          <BackFace
-            face={activeFace}
-            hintUsed={hintUsed}
-            day={day}
-            deckId={customMode ? deckId : undefined}
-          />
-        )}
-      </article>
+      <div className="min-h-0 flex-1 overflow-y-auto pb-4">
+        <article className="flex w-full flex-col rounded-v2-card bg-v2-card p-4 shadow-[var(--shadow-v2-soft)]">
+          {face === 'front' || face === 'hint' ? (
+            <FrontFace
+              face={activeFace}
+              showHint={face === 'hint'}
+              onFlip={() => setFace('back')}
+              onHint={() => {
+                setHintUsed(true);
+                setFace('hint');
+              }}
+            />
+          ) : (
+            <BackFace
+              face={activeFace}
+              hintUsed={hintUsed}
+              day={day}
+              deckId={customMode ? deckId : undefined}
+            />
+          )}
+        </article>
+
+        {lookup && face === 'back' ? (
+          <PrimaryButton
+            href={cardsHref('/cards', dayOverride)}
+            className="mt-6 w-full"
+          >
+            رجوع
+          </PrimaryButton>
+        ) : null}
+      </div>
 
       {face === 'back' && showRating ? (
-        <div className="mt-6 flex flex-col gap-2">
+        <div className="shrink-0 border-t border-v2-line bg-v2-paper px-0 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
           <p className="text-center font-[family-name:var(--font-v2-arabic)] text-xs text-v2-ink-muted">
             {hintUsed
               ? 'التلميح قفل التقييم على صعب أو متوسط'
               : 'قدّر قد إيه كانت سهلة'}
           </p>
-          <div className="grid grid-cols-3 gap-3" dir="rtl">
+          <div className="mt-2 grid grid-cols-3 gap-3" dir="rtl">
             <RateBtn
               label="صعب"
               icon="replay"
@@ -632,20 +643,11 @@ export function ReviewSession({
             type="button"
             disabled={busy || hintUsed}
             onClick={() => void rate('know')}
-            className="min-h-11 w-full font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted disabled:opacity-40"
+            className="mt-1 min-h-11 w-full font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted disabled:opacity-40"
           >
             عارفها
           </button>
         </div>
-      ) : null}
-
-      {lookup && face === 'back' ? (
-        <PrimaryButton
-          href={cardsHref('/cards', dayOverride)}
-          className="mt-6 w-full"
-        >
-          رجوع
-        </PrimaryButton>
       ) : null}
     </main>
   );

@@ -4,6 +4,12 @@
 
 import type { WorkDeckConj, WorkDeckSentence } from './importWorkDeck';
 
+export type SentenceOther = {
+  tl: string;
+  ar: string;
+  highlight: string;
+};
+
 export type SentenceCardFace = {
   sentence_index: number;
   sentence_tl: string;
@@ -16,11 +22,16 @@ export type SentenceCardFace = {
   image_key_fallback: string | null;
   person?: WorkDeckSentence['person'];
   tense?: WorkDeckSentence['tense'];
+  /** «form = person · tense» — infinitive shown separately in UI. */
   verb_line?: string | null;
   conj_table?: {
     presente: { eu?: string; nós?: string; ele?: string };
     perfeito: { eu?: string; nós?: string; ele?: string };
   } | null;
+  /** The item's other sentence («مثال تاني»). */
+  other_sentence: SentenceOther;
+  /** Infinitive / headword for the word block. */
+  lemma: string;
 };
 
 const PERSON_AR: Record<string, string> = {
@@ -67,22 +78,22 @@ export function blankSentence(tl: string, highlight: string): string {
 }
 
 /**
- * Verb line: «aperto ← apertar · أنا · حاضر»
+ * Verb form line: «aperto = أنا · حاضر» (infinitive is separate in the UI).
  */
 export function buildVerbLine(opts: {
   lemma: string;
   sentence: WorkDeckSentence;
   conj?: WorkDeckConj | null;
 }): string | null {
-  const { lemma, sentence, conj } = opts;
+  const { sentence, conj } = opts;
   if (!sentence.person || !sentence.tense) return null;
   const tenseKey = sentence.tense === 'pres' ? 'presente' : 'perfeito';
+  const personKey = sentence.person === 'nós' ? 'nós' : sentence.person;
   const form =
-    conj?.[tenseKey]?.[sentence.person === 'nós' ? 'nós' : sentence.person] ??
-    sentence.highlight;
+    conj?.[tenseKey]?.[personKey] ?? sentence.highlight;
   const personAr = PERSON_AR[sentence.person] ?? sentence.person;
   const tenseAr = TENSE_AR[sentence.tense] ?? sentence.tense;
-  return `${form} ← ${lemma} · ${personAr} · ${tenseAr}`;
+  return `${form} = ${personAr} · ${tenseAr}`;
 }
 
 export function buildSentenceCardFace(opts: {
@@ -99,7 +110,9 @@ export function buildSentenceCardFace(opts: {
 }): SentenceCardFace | null {
   if (!opts.sentences || opts.sentences.length < 2) return null;
   const index = nextSentenceIndex(opts.last_sentence_index);
+  const otherIndex = (1 - index) as 0 | 1;
   const sentence = opts.sentences[index]!;
+  const other = opts.sentences[otherIndex]!;
   const n = (index + 1) as 1 | 2;
   const primary = sentenceImageKey(opts.concept_en, n);
   const fallbackKey = sentenceImageKey(opts.concept_en, 1);
@@ -138,6 +151,12 @@ export function buildSentenceCardFace(opts: {
           perfeito: opts.conj.perfeito ?? {},
         }
       : null,
+    other_sentence: {
+      tl: other.tl,
+      ar: other.ar,
+      highlight: other.highlight,
+    },
+    lemma: opts.lemma,
   };
 }
 
