@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { denyUnlessV2Admin } from '@/lib/v2/generation/adminGate';
 import { mongoConfigured } from '@/lib/mongo';
 import {
@@ -72,21 +72,23 @@ export async function POST(
   const storage = cloudinaryConfigured() ? 'cloudinary' : 'local';
   const started = result.enqueued > 0;
   if (started) {
-    void drainDeckImageJobs()
-      .then((n) => {
+    // `after()` keeps the drain alive on Vercel after the response (void does not).
+    after(async () => {
+      try {
+        const n = await drainDeckImageJobs();
         console.info(
           '[v2-admin custom-deck images] drain done',
           id,
           `processed=${n}`,
         );
-      })
-      .catch((err) => {
+      } catch (err) {
         console.error(
           '[v2-admin custom-deck images] drain failed',
           id,
           err instanceof Error ? err.message : err,
         );
-      });
+      }
+    });
   }
 
   return NextResponse.json({

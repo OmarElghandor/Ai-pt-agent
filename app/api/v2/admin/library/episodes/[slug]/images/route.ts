@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { denyUnlessV2Admin } from '@/lib/v2/generation/adminGate';
 import { mongoConfigured } from '@/lib/mongo';
 import { drainDeckImageJobs } from '@/lib/v2/generation/drainImages';
@@ -68,20 +68,21 @@ export async function POST(
         force: body.force === true,
       });
       if (enqueued.jobIds.length > 0) {
-        void drainDeckImageJobs({
-          workerId: `admin-library-img-${slug}-${Date.now().toString(36)}`,
-        })
-          .then((n) => {
+        const workerId = `admin-library-img-${slug}-${Date.now().toString(36)}`;
+        // `after()` keeps the drain alive on Vercel after the response (void does not).
+        after(async () => {
+          try {
+            const n = await drainDeckImageJobs({ workerId });
             console.info(
               '[v2-admin library images] drain done',
               slug,
               `processed=${n}`,
             );
-          })
-          .catch((err) => {
+          } catch (err) {
             const msg = err instanceof Error ? err.message : String(err);
             console.error('[v2-admin library images] drain failed', slug, msg);
-          });
+          }
+        });
       }
       const view = await getEpisodeImages(slug);
       return NextResponse.json({

@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { requireV2User } from '@/lib/v2/auth/session';
 import { isV2Enabled } from '@/lib/v2/flags';
 import { mongoConfigured } from '@/lib/mongo';
@@ -90,18 +90,18 @@ export async function POST(req: Request) {
 
     const storage = cloudinaryConfigured() ? 'cloudinary' : 'local';
     if (enqueued.jobIds.length > 0) {
-      void drainLessonImageJobs({
-        day: enqueued.day,
-        targetLang: enqueued.target_lang,
-      })
-        .then((n) => {
+      const day = enqueued.day;
+      const targetLang = enqueued.target_lang;
+      // `after()` keeps the drain alive on Vercel after the response (void does not).
+      after(async () => {
+        try {
+          const n = await drainLessonImageJobs({ day, targetLang });
           console.info(
             '[v2-admin images generate] drain done',
             key,
             `processed=${n}`,
           );
-        })
-        .catch(async (err) => {
+        } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
           console.error('[v2-admin images generate] drain failed', key, msg);
           try {
@@ -119,7 +119,8 @@ export async function POST(req: Request) {
           } catch {
             // best-effort status for operators polling GET /images
           }
-        });
+        }
+      });
     }
 
     return NextResponse.json({

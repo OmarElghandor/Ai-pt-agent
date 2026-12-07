@@ -33,9 +33,10 @@ describe('C8 · promote wiring', () => {
     );
     assert.match(official, /publishOfficialDeck/);
     assert.match(official, /enqueueDeckImages/);
-    // Official deck images: enqueue jobs + background drain (not sync generate).
+    // Official deck images: enqueue jobs + after() drain (survives Vercel response).
     assert.match(official, /drainDeckImageJobs/);
-    assert.match(official, /void drainDeckImageJobs/);
+    assert.match(official, /after\(async \(\) =>/);
+    assert.doesNotMatch(official, /void drainDeckImageJobs/);
     // Drain also when jobs were already pending (stuck queued).
     assert.match(
       official,

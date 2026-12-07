@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { denyUnlessV2Admin } from '@/lib/v2/generation/adminGate';
 import { mongoConfigured } from '@/lib/mongo';
 import {
@@ -85,21 +85,23 @@ export async function POST(req: Request) {
     `kind=${result.kind} enqueued=${result.totals.enqueued} pending=${result.totals.pending} drain=${started ? 'start' : 'skip'}`,
   );
   if (started) {
-    void drainDeckImageJobs()
-      .then((n) => {
+    // `after()` keeps the drain alive on Vercel after the response (void does not).
+    after(async () => {
+      try {
+        const n = await drainDeckImageJobs();
         console.info(
           '[v2-admin flashcards images bulk] drain done',
           `processed=${n}`,
           `enqueued=${result.totals.enqueued}`,
           `pending=${result.totals.pending}`,
         );
-      })
-      .catch((err) => {
+      } catch (err) {
         console.error(
           '[v2-admin flashcards images bulk] drain failed',
           err instanceof Error ? err.message : err,
         );
-      });
+      }
+    });
   }
 
   return NextResponse.json({

@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { denyUnlessV2Admin } from '@/lib/v2/generation/adminGate';
 import { mongoConfigured } from '@/lib/mongo';
 import {
@@ -41,18 +41,22 @@ export async function POST(req: Request) {
 
     const storage = cloudinaryConfigured() ? 'cloudinary' : 'local';
     if (enqueued.jobIds.length > 0) {
-      void drainLessonImageJobs({
-        day: enqueued.day,
-        targetLang: enqueued.target_lang,
-      })
-        .then((n) => {
+      const keys = enqueued.keys;
+      const drainDay = enqueued.day;
+      const targetLang = enqueued.target_lang;
+      // `after()` keeps the drain alive on Vercel after the response (void does not).
+      after(async () => {
+        try {
+          const n = await drainLessonImageJobs({
+            day: drainDay,
+            targetLang,
+          });
           console.info(
             '[v2-admin images generate-missing] drain done',
             `day=${day}`,
             `processed=${n}`,
           );
-        })
-        .catch(async (err) => {
+        } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
           console.error(
             '[v2-admin images generate-missing] drain failed',
@@ -61,10 +65,10 @@ export async function POST(req: Request) {
           );
           try {
             const { V2ImageModel } = await import('@/lib/v2/mongo/models');
-            if (enqueued.keys.length) {
+            if (keys.length) {
               await V2ImageModel().updateMany(
                 {
-                  key: { $in: enqueued.keys },
+                  key: { $in: keys },
                   status: { $in: ['queued', 'generating'] },
                 },
                 {
@@ -79,7 +83,8 @@ export async function POST(req: Request) {
           } catch {
             // best-effort status for operators polling GET /images
           }
-        });
+        }
+      });
     }
 
     return NextResponse.json({
