@@ -73,36 +73,52 @@ export async function uploadImage(opts: {
     ensureCloudinary();
     const folder = folderForKey(opts.key);
     const publicId = publicIdForKey(opts.key);
-    const uploaded = await new Promise<{
+    let uploaded: {
       secure_url: string;
       public_id: string;
       version?: number;
-    }>((resolve, reject) => {
-      const stream = cloudinary.uploader.upload_stream(
-        {
-          folder,
-          public_id: publicId,
-          overwrite: true,
-          invalidate: true,
-          resource_type: 'image',
-          format: 'png',
-        },
-        (err, result) => {
-          if (err || !result) {
-            reject(err ?? new Error('Cloudinary upload returned empty'));
-            return;
-          }
-          resolve({
-            secure_url: result.secure_url,
-            public_id: result.public_id,
-            version: result.version,
-          });
-        },
+    };
+    try {
+      uploaded = await new Promise<{
+        secure_url: string;
+        public_id: string;
+        version?: number;
+      }>((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          {
+            folder,
+            public_id: publicId,
+            overwrite: true,
+            invalidate: true,
+            resource_type: 'image',
+            format: 'png',
+          },
+          (err, result) => {
+            if (err || !result) {
+              reject(err ?? new Error('Cloudinary upload returned empty'));
+              return;
+            }
+            resolve({
+              secure_url: result.secure_url,
+              public_id: result.public_id,
+              version: result.version,
+            });
+          },
+        );
+        stream.end(opts.buffer);
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new Error(`Cloudinary upload failed for ${opts.key}: ${msg}`);
+    }
+    const url = uploaded.secure_url;
+    if (!url.startsWith('https://') || isLocalImageUrl(url)) {
+      throw new Error(
+        `Cloudinary upload for ${opts.key} returned a non-HTTPS/local URL: ${url}`,
       );
-      stream.end(opts.buffer);
-    });
+    }
     return {
-      url: uploaded.secure_url,
+      url,
       public_id: uploaded.public_id,
       version: uploaded.version,
     };
@@ -128,6 +144,31 @@ export async function uploadImage(opts: {
 
 export function isLocalImageUrl(url: string): boolean {
   return url.startsWith('/api/v2/dev/local-images/');
+}
+
+/** Clear reason when a ref still points at a local-dev URL under Cloudinary. */
+export const LOCAL_DEV_REF_REASON =
+  'reference has a local dev URL: run the migration';
+
+/** Absolute loopback hosts that must never be fetched in production. */
+export function isLoopbackImageUrl(url: string): boolean {
+  try {
+    if (!url.startsWith('http://') && !url.startsWith('https://')) return false;
+    const host = new URL(url).hostname;
+    return host === '127.0.0.1' || host === 'localhost' || host === '::1';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * When Cloudinary is configured, local-dev and loopback URLs are not usable as
+ * edit references (files are not on the serverless disk / not publicly reachable).
+ */
+export function urlUnusableAsRef(url: string | null | undefined): boolean {
+  if (!url) return true;
+  if (!cloudinaryConfigured()) return false;
+  return isLocalImageUrl(url) || isLoopbackImageUrl(url);
 }
 
 export function resolveLocalPathFromUrl(url: string): string | null {

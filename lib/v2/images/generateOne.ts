@@ -38,7 +38,15 @@ import {
 } from './pricing';
 import { isWordImageType, qualityForImageType } from './qualityTiers';
 import { denormalizeReadyImage } from './rehydrate';
-import { resolveLocalPathFromUrl, uploadImage } from './storage';
+import {
+  LOCAL_DEV_REF_REASON,
+  cloudinaryConfigured,
+  isLocalImageUrl,
+  isLoopbackImageUrl,
+  resolveLocalPathFromUrl,
+  uploadImage,
+  urlUnusableAsRef,
+} from './storage';
 import type { V2ImageStatus } from './types';
 
 const STALE_GENERATING_MS = 10 * 60 * 1000;
@@ -127,6 +135,9 @@ type RefCache = Map<string, Buffer>;
 async function fetchRefBuffer(url: string, cache: RefCache): Promise<Buffer> {
   const hit = cache.get(url);
   if (hit) return hit;
+  if (cloudinaryConfigured() && (isLocalImageUrl(url) || isLoopbackImageUrl(url))) {
+    throw new Error(LOCAL_DEV_REF_REASON);
+  }
   const local = resolveLocalPathFromUrl(url);
   if (local) {
     const { readFileSync: read } = await import('node:fs');
@@ -135,17 +146,27 @@ async function fetchRefBuffer(url: string, cache: RefCache): Promise<Buffer> {
     return buf;
   }
   if (url.startsWith('http://') || url.startsWith('https://')) {
+    if (isLoopbackImageUrl(url) && cloudinaryConfigured()) {
+      throw new Error(LOCAL_DEV_REF_REASON);
+    }
     const res = await fetch(url);
     if (!res.ok) throw new Error(`Failed to fetch ref ${url}: ${res.status}`);
     const buf = Buffer.from(await res.arrayBuffer());
     cache.set(url, buf);
     return buf;
   }
+  if (cloudinaryConfigured()) {
+    throw new Error(LOCAL_DEV_REF_REASON);
+  }
   const base =
     process.env.V2_PUBLIC_ORIGIN?.trim() ||
     process.env.NEXT_PUBLIC_APP_URL?.trim() ||
     'http://127.0.0.1:3000';
-  const res = await fetch(new URL(url, base).toString());
+  const absolute = new URL(url, base).toString();
+  if (isLoopbackImageUrl(absolute)) {
+    throw new Error(LOCAL_DEV_REF_REASON);
+  }
+  const res = await fetch(absolute);
   if (!res.ok) throw new Error(`Failed to fetch ref ${url}: ${res.status}`);
   const buf = Buffer.from(await res.arrayBuffer());
   cache.set(url, buf);
@@ -244,7 +265,22 @@ async function getReadyCharacterSheet(
       url: { $exists: true, $ne: '' },
     })
     .lean();
-  return doc ? toLean(doc as V2ImageDoc) : null;
+  if (!doc) return null;
+  const lean = toLean(doc as V2ImageDoc);
+  if (urlUnusableAsRef(lean.url)) return null;
+  return lean;
+}
+
+/** True when a character sheet doc exists but only has a local/loopback URL. */
+async function characterSheetHasLocalDevUrl(
+  characterId: string,
+): Promise<boolean> {
+  await connectMongo();
+  const doc = await V2ImageModel()
+    .findOne({ key: characterImageKey(characterId) })
+    .select({ url: 1 })
+    .lean();
+  return Boolean(doc?.url && urlUnusableAsRef(String(doc.url)));
 }
 
 async function getReadyStyleAnchor(): Promise<LeanImage | null> {
@@ -256,7 +292,10 @@ async function getReadyStyleAnchor(): Promise<LeanImage | null> {
       url: { $exists: true, $ne: '' },
     })
     .lean();
-  return doc ? toLean(doc as V2ImageDoc) : null;
+  if (!doc) return null;
+  const lean = toLean(doc as V2ImageDoc);
+  if (urlUnusableAsRef(lean.url)) return null;
+  return lean;
 }
 
 /** Prefer ready; else any style_anchor doc that still has a downloadable url. */
@@ -270,19 +309,22 @@ async function getUsableStyleAnchor(): Promise<LeanImage | null> {
       url: { $exists: true, $ne: '' },
     })
     .lean();
-  return doc ? toLean(doc as V2ImageDoc) : null;
+  if (!doc) return null;
+  const lean = toLean(doc as V2ImageDoc);
+  if (urlUnusableAsRef(lean.url)) return null;
+  return lean;
 }
 
-async function getUsableObjectStyleAnchor(): Promise<LeanImage | null> {
+async function styleAnchorHasLocalDevUrl(): Promise<boolean> {
   await connectMongo();
-  const existing = await V2ImageModel()
-    .findOne({
-      key: STYLE_ANCHOR_OBJECT_KEY,
-      url: { $exists: true, $ne: '' },
-    })
+  const doc = await V2ImageModel()
+    .findOne({ key: STYLE_ANCHOR_KEY })
+    .select({ url: 1 })
     .lean();
-  if (existing) return toLean(existing as V2ImageDoc);
+  return Boolean(doc?.url && urlUnusableAsRef(String(doc.url)));
+}
 
+async function uploadObjectStyleAnchorFromDisk(): Promise<LeanImage | null> {
   const localPath = path.join(
     process.cwd(),
     'content/v2/assets/style-anchor-object.png',
@@ -305,6 +347,7 @@ async function getUsableObjectStyleAnchor(): Promise<LeanImage | null> {
         cloudinary_version: uploaded.version,
         kind: 'style_anchor',
         type: 'object',
+        reason: null,
         prompt: 'object style anchor (local style-anchor-object.png)',
         spec: {
           type: 'object',
@@ -318,11 +361,29 @@ async function getUsableObjectStyleAnchor(): Promise<LeanImage | null> {
         version: 1,
         used_by: [],
       },
+      $unset: { generating_started_at: 1 },
     },
     { upsert: true },
   );
   const doc = await Model.findOne({ key: STYLE_ANCHOR_OBJECT_KEY }).lean();
   return doc ? toLean(doc as V2ImageDoc) : null;
+}
+
+async function getUsableObjectStyleAnchor(): Promise<LeanImage | null> {
+  await connectMongo();
+  const existing = await V2ImageModel()
+    .findOne({
+      key: STYLE_ANCHOR_OBJECT_KEY,
+      url: { $exists: true, $ne: '' },
+    })
+    .lean();
+  if (existing) {
+    const lean = toLean(existing as V2ImageDoc);
+    if (!urlUnusableAsRef(lean.url)) return lean;
+    // Local/loopback URL under Cloudinary — re-upload from bundled asset.
+  }
+
+  return uploadObjectStyleAnchorFromDisk();
 }
 
 function characterBootstrapPrompt(characterId: string): string {
@@ -827,10 +888,11 @@ export async function generateContentImage(opts: {
       for (const id of uniqueChars) {
         const sheet = await getReadyCharacterSheet(id);
         if (!sheet?.url) {
-          const doc = await markStatus(key, 'blocked', {
-            reason: 'no sheet',
-          });
-          return { doc, skipped: false, reason: 'no sheet' };
+          const reason = (await characterSheetHasLocalDevUrl(id))
+            ? LOCAL_DEV_REF_REASON
+            : 'no sheet';
+          const doc = await markStatus(key, 'blocked', { reason });
+          return { doc, skipped: false, reason };
         }
       }
       for (const id of sheetChars) {
@@ -841,8 +903,14 @@ export async function generateContentImage(opts: {
     } else {
       let anchor = await getUsableStyleAnchor();
       if (!anchor?.url) {
+        if (await styleAnchorHasLocalDevUrl()) {
+          const doc = await markStatus(key, 'blocked', {
+            reason: LOCAL_DEV_REF_REASON,
+          });
+          return { doc, skipped: false, reason: LOCAL_DEV_REF_REASON };
+        }
         const boot = await generateStyleAnchor();
-        if (!boot.doc.url) {
+        if (!boot.doc.url || urlUnusableAsRef(boot.doc.url)) {
           const doc = await markStatus(key, 'blocked', {
             reason: 'no style anchor',
           });

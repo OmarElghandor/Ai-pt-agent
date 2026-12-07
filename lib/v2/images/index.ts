@@ -28,7 +28,15 @@ export {
   qualityForImageType,
   isWordImageType,
 } from './qualityTiers';
-export { uploadImage, cloudinaryConfigured, localImagePath } from './storage';
+export {
+  uploadImage,
+  cloudinaryConfigured,
+  localImagePath,
+  isLocalImageUrl,
+  isLoopbackImageUrl,
+  urlUnusableAsRef,
+  LOCAL_DEV_REF_REASON,
+} from './storage';
 export {
   rehydrateLessonImages,
   rehydrateStoryImages,
