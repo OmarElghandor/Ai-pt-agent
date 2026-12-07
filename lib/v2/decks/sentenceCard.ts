@@ -45,9 +45,30 @@ const TENSE_AR: Record<string, string> = {
   pret: 'ماضي',
 };
 
+/** Same slug rules as sentenceImageKey (trim → lower → spaces to _). */
+export function slugConceptEn(raw: string): string {
+  return raw.trim().toLowerCase().replace(/\s+/g, '_');
+}
+
 export function sentenceImageKey(concept_en: string, n: 1 | 2): string {
-  const slug = concept_en.trim().toLowerCase().replace(/\s+/g, '_');
-  return `sentence.${slug}.${n}`;
+  return `sentence.${slugConceptEn(concept_en)}.${n}`;
+}
+
+/**
+ * Resolve the concept slug used for work-deck sentence image keys.
+ * Prefer deck-list concept_en (from import), then pool/core meta, then tl slug.
+ */
+export function workDeckConceptFor(
+  entry: { concept_en?: string | null; tl?: string | null; item_id?: string },
+  meta?: { concept_en?: string | null } | null,
+): string {
+  const fromEntry = entry.concept_en ? String(entry.concept_en).trim() : '';
+  if (fromEntry) return slugConceptEn(fromEntry);
+  const fromMeta = meta?.concept_en ? String(meta.concept_en).trim() : '';
+  if (fromMeta) return slugConceptEn(fromMeta);
+  const fromTl = entry.tl ? String(entry.tl).trim() : '';
+  if (fromTl) return slugConceptEn(fromTl);
+  return '';
 }
 
 /** Rotate: show the other sentence than last time (SRS stays on the item). */

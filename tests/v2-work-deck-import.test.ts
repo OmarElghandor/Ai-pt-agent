@@ -220,6 +220,9 @@ describe('T1 · importWorkDeck', () => {
     const fazer = result.items.find((i) => i.item_id === 'verb.fazer');
     assert.equal(fazer?.example_tl, 'Como se faz isto?');
     assert.equal(fazer?.example_ar, 'كيف يُعمل هذا؟');
+    assert.equal(fazer?.concept_en, 'to_do');
+    assert.equal(fazer?.tl, 'fazer');
+    assert.equal(fazer?.pos, 'verb');
   });
 
   it('re-run creates no duplicate deck or pool ids', async () => {
@@ -423,18 +426,69 @@ describe('T1 · computeDeckDiff', () => {
   it('detects added removed changed', () => {
     const diff = computeDeckDiff(
       [
-        { item_id: 'a', group: 'verbs' },
-        { item_id: 'b', group: 'verbs' },
+        {
+          item_id: 'a',
+          group: 'verbs',
+          concept_en: 'a',
+          tl: 'a',
+          pos: 'verb',
+        },
+        {
+          item_id: 'b',
+          group: 'verbs',
+          concept_en: 'b',
+          tl: 'b',
+          pos: 'verb',
+        },
       ],
       [
-        { item_id: 'b', group: 'class' },
-        { item_id: 'c', group: 'class' },
+        {
+          item_id: 'b',
+          group: 'class',
+          concept_en: 'b',
+          tl: 'b',
+          pos: 'verb',
+        },
+        {
+          item_id: 'c',
+          group: 'class',
+          concept_en: 'c',
+          tl: 'c',
+          pos: 'phrase',
+        },
       ],
     );
-    assert.deepEqual(diff.added, [{ item_id: 'c', group: 'class' }]);
-    assert.deepEqual(diff.removed, [{ item_id: 'a', group: 'verbs' }]);
+    assert.equal(diff.added.length, 1);
+    assert.equal(diff.added[0]!.item_id, 'c');
+    assert.equal(diff.removed.length, 1);
+    assert.equal(diff.removed[0]!.item_id, 'a');
     assert.equal(diff.changed.length, 1);
     assert.equal(diff.changed[0]!.after.group, 'class');
+  });
+
+  it('marks changed when only concept_en updates', () => {
+    const before = [
+      {
+        item_id: 'verb.fazer',
+        group: 'verbs',
+        concept_en: '',
+        tl: 'fazer',
+        pos: 'verb' as const,
+      },
+    ];
+    const after = [
+      {
+        item_id: 'verb.fazer',
+        group: 'verbs',
+        concept_en: 'to_do',
+        tl: 'fazer',
+        pos: 'verb' as const,
+      },
+    ];
+    const diff = computeDeckDiff(before, after);
+    assert.equal(diff.changed.length, 1);
+    assert.equal(diff.changed[0]!.before.concept_en, '');
+    assert.equal(diff.changed[0]!.after.concept_en, 'to_do');
   });
 });
 

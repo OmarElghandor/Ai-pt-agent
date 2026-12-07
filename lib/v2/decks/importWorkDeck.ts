@@ -119,6 +119,11 @@ export type ExactMatch = {
 export type DeckListEntry = {
   item_id: string;
   group: string;
+  /** From JSON — stable sentence image key even for core-matched item_ids. */
+  concept_en: string;
+  /** Lemma / headword from JSON (card + concept fallback). */
+  tl: string;
+  pos: CustomItemPos;
   /** Always from the JSON — used on the card even when item_id is a core match. */
   example_tl?: string;
   example_ar?: string;
@@ -420,6 +425,9 @@ export function computeDeckDiff(
     if (!prev) added.push(e);
     else if (
       prev.group !== e.group ||
+      (prev.concept_en ?? '') !== (e.concept_en ?? '') ||
+      (prev.tl ?? '') !== (e.tl ?? '') ||
+      (prev.pos ?? '') !== (e.pos ?? '') ||
       (prev.example_tl ?? '') !== (e.example_tl ?? '') ||
       (prev.example_ar ?? '') !== (e.example_ar ?? '') ||
       sentencesFingerprint(prev) !== sentencesFingerprint(e)
@@ -530,6 +538,21 @@ export function deckHasSentenceCards(deck: {
   );
 }
 
+/**
+ * True when any sentence card entry lacks concept_en (legacy import shape).
+ * Triggers re-import so image keys can be planned.
+ */
+export function deckMissingConceptEn(deck: {
+  items?: Array<{ sentences?: unknown; concept_en?: string | null }>;
+}): boolean {
+  return (deck.items ?? []).some((entry) => {
+    if (!Array.isArray(entry.sentences) || entry.sentences.length === 0) {
+      return false;
+    }
+    return !String(entry.concept_en ?? '').trim();
+  });
+}
+
 async function upsertPoolItem(
   fields: Omit<CustomItemFields, 'deck_ids'> & { deck_ids?: string[] },
   deps: ImportWorkDeckDeps,
@@ -612,7 +635,7 @@ async function upsertPoolItem(
   return { item_id: id, created: true };
 }
 
-function deckEntryFromRow(
+export function deckEntryFromRow(
   item_id: string,
   row: WorkDeckJsonItem,
 ): DeckListEntry {
@@ -620,6 +643,9 @@ function deckEntryFromRow(
   return {
     item_id,
     group: row.group,
+    concept_en: String(row.concept_en ?? '').trim(),
+    tl: String(row.tl ?? '').trim(),
+    pos: row.pos,
     example_tl: examples.example_tl || undefined,
     example_ar: examples.example_ar || undefined,
     ...(row.sentences ? { sentences: row.sentences } : {}),
@@ -733,11 +759,17 @@ export async function importWorkDeck(
       target_lang,
       key: WORK_DECK_KEY,
     }).lean();
-    before = (existing?.items as DeckListEntry[] | undefined) ??
-      (existing?.item_ids ?? []).map((id: string) => ({
-        item_id: id,
-        group: '',
-      }));
+    before =
+      (existing?.items as DeckListEntry[] | undefined) ??
+      (existing?.item_ids ?? []).map(
+        (id: string): DeckListEntry => ({
+          item_id: id,
+          group: '',
+          concept_en: '',
+          tl: '',
+          pos: 'phrase',
+        }),
+      );
     if (existing) {
       existingMongoId = String(existing._id);
       deck_id = existingMongoId;
@@ -828,9 +860,23 @@ export function formatImportSummary(result: ImportWorkDeckResult): string {
     lines.push(`  - ${e.item_id} [${e.group}]`);
   }
   for (const c of result.diff.changed) {
-    lines.push(
-      `  ~ ${c.after.item_id}: group ${c.before.group} → ${c.after.group}`,
-    );
+    const bits: string[] = [];
+    if (c.before.group !== c.after.group) {
+      bits.push(`group ${c.before.group} → ${c.after.group}`);
+    }
+    if ((c.before.concept_en ?? '') !== (c.after.concept_en ?? '')) {
+      bits.push(
+        `concept_en ${c.before.concept_en ?? '∅'} → ${c.after.concept_en ?? '∅'}`,
+      );
+    }
+    if ((c.before.tl ?? '') !== (c.after.tl ?? '')) {
+      bits.push(`tl ${c.before.tl ?? '∅'} → ${c.after.tl ?? '∅'}`);
+    }
+    if ((c.before.pos ?? '') !== (c.after.pos ?? '')) {
+      bits.push(`pos ${c.before.pos ?? '∅'} → ${c.after.pos ?? '∅'}`);
+    }
+    if (bits.length === 0) bits.push('sentences/examples');
+    lines.push(`  ~ ${c.after.item_id}: ${bits.join(', ')}`);
   }
   return lines.join('\n');
 }

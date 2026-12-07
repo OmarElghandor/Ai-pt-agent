@@ -2218,6 +2218,11 @@ const v2OfficialDeckSchema = new Schema(
         {
           item_id: { type: String, required: true },
           group: { type: String, required: true },
+          /** JSON concept slug for sentence.<concept_en>.n image keys. */
+          concept_en: { type: String, required: false },
+          /** JSON lemma / headword (card + concept fallback). */
+          tl: { type: String, required: false },
+          pos: { type: String, required: false },
           /** Deck-authored example (kept even when item_id is a core match). */
           example_tl: { type: String, required: false },
           example_ar: { type: String, required: false },

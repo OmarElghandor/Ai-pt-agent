@@ -186,6 +186,9 @@ describe('T1b · import stores sentences on deck list only', () => {
     assert.equal(entry.sentences?.length, 2);
     assert.equal(entry.sentences?.[0]?.highlight, 'faço');
     assert.ok(entry.conj?.presente?.eu);
+    assert.equal(entry.concept_en, 'to_do');
+    assert.equal(entry.tl, 'fazer');
+    assert.equal(entry.pos, 'verb');
     // Core map untouched — no pool row, known item has no sentences field.
     assert.equal(pool.has(customItemId('pt-PT', 'fazer', 'verb')), false);
     const core = known.get('verb.fazer') as Item & { sentences?: unknown };

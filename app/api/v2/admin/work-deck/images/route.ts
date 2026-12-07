@@ -5,6 +5,7 @@ import { cancelWorkDeckWordImageJobs } from '@/lib/v2/decks/cancelWorkDeckWordJo
 import { healWorkDeckImageRefs } from '@/lib/v2/decks/healWorkDeckImageRefs';
 import {
   deckHasSentenceCards,
+  deckMissingConceptEn,
   importWorkDeck,
   loadBundledWorkDeck,
   WORK_DECK_KEY,
@@ -16,9 +17,10 @@ import {
   loadWorkDeckSentencePlan,
   WORK_DECK_DRAIN_STEP_MAX,
 } from '@/lib/v2/decks/sentenceImages';
-import { sentenceImageKey } from '@/lib/v2/decks/sentenceCard';
+import { sentenceImageKey, workDeckConceptFor } from '@/lib/v2/decks/sentenceCard';
 import { cloudinaryConfigured } from '@/lib/v2/images/storage';
 import {
+  V2CustomItemModel,
   V2ImageModel,
   V2JobModel,
   V2OfficialDeckModel,
@@ -47,13 +49,24 @@ async function resolveDeck(): Promise<{
   };
 }
 
-/** Auto-import bundled JSON when the deck is missing or has no sentences. */
+/**
+ * Auto-import bundled JSON when the deck is missing, has no sentences, or any
+ * sentence entry lacks concept_en (legacy list shape → N=0).
+ */
 async function ensureWorkDeckSentences(): Promise<{
   deckId: string;
   imported: boolean;
 }> {
   let deck = await resolveDeck();
-  if (deck && deckHasSentenceCards({ items: deck.items as Array<{ sentences?: unknown }> })) {
+  const items = (deck?.items ?? []) as Array<{
+    sentences?: unknown;
+    concept_en?: string | null;
+  }>;
+  const needsImport =
+    !deck ||
+    !deckHasSentenceCards({ items }) ||
+    deckMissingConceptEn({ items });
+  if (!needsImport && deck) {
     return { deckId: deck.id, imported: false };
   }
   const json = loadBundledWorkDeck();
@@ -107,17 +120,32 @@ export async function GET() {
       key: string;
       tl: string;
     }> = [];
-    for (const entry of (deck.items ?? []) as Array<{
+    const rawEntries = (deck.items ?? []) as Array<{
       item_id?: string;
       concept_en?: string;
       tl?: string;
       sentences?: Array<{ tl?: string }>;
-    }>) {
+    }>;
+    const ugcIds = rawEntries
+      .map((e) => (e.item_id ? String(e.item_id) : ''))
+      .filter((id) => id.startsWith('ugc.'));
+    const poolMeta = new Map<string, { concept_en?: string }>();
+    if (ugcIds.length) {
+      const metaDocs = await V2CustomItemModel()
+        .find({ id: { $in: ugcIds } })
+        .select({ id: 1, concept_en: 1 })
+        .lean();
+      for (const d of metaDocs) {
+        poolMeta.set(String(d.id), {
+          concept_en: d.concept_en ? String(d.concept_en) : undefined,
+        });
+      }
+    }
+    for (const entry of rawEntries) {
       const item_id = entry.item_id ? String(entry.item_id) : '';
-      const concept =
-        (entry.concept_en ? String(entry.concept_en) : '') ||
-        (entry.tl ? String(entry.tl) : '');
-      if (!item_id || !concept) continue;
+      if (!item_id) continue;
+      const concept = workDeckConceptFor(entry, poolMeta.get(item_id));
+      if (!concept) continue;
       for (const slot of [1, 2] as const) {
         const s = entry.sentences?.[slot - 1];
         if (!s?.tl) continue;
@@ -206,9 +234,16 @@ export async function GET() {
     drain_step_max: WORK_DECK_DRAIN_STEP_MAX,
     quality: plan.quality,
     model: plan.model,
-    needs_import: !deckHasSentenceCards({
-      items: (deck?.items ?? []) as Array<{ sentences?: unknown }>,
-    }),
+    needs_import:
+      !deckHasSentenceCards({
+        items: (deck?.items ?? []) as Array<{ sentences?: unknown }>,
+      }) ||
+      deckMissingConceptEn({
+        items: (deck?.items ?? []) as Array<{
+          sentences?: unknown;
+          concept_en?: string | null;
+        }>,
+      }),
   });
 }
 

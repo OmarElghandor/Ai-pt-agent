@@ -12,9 +12,19 @@ import {
   selectEnqueueKeys,
   type SentenceImageDeckItem,
 } from '../lib/v2/decks/sentenceImages';
-import { sentenceImageKey } from '../lib/v2/decks/sentenceCard';
+import {
+  buildSentenceCardFace,
+  sentenceImageKey,
+  workDeckConceptFor,
+} from '../lib/v2/decks/sentenceCard';
 import { customDeckImageModelId } from '../lib/v2/decks/images';
-import { deckHasSentenceCards } from '../lib/v2/decks/importWorkDeck';
+import {
+  deckEntryFromRow,
+  deckHasSentenceCards,
+  deckMissingConceptEn,
+  type DeckListEntry,
+  type WorkDeckJsonItem,
+} from '../lib/v2/decks/importWorkDeck';
 
 /**
  * Simplified §2.6b · stubbed sentence-image planner / drain (never calls an image API).
@@ -22,39 +32,173 @@ import { deckHasSentenceCards } from '../lib/v2/decks/importWorkDeck';
 
 const MODEL = 'gpt-image-2.5-flare-2026-09-08';
 
-function sampleItems(): SentenceImageDeckItem[] {
-  return [
+/** Import-shaped deck list entries (what Mongo stores after import). */
+function sampleDeckEntries(): DeckListEntry[] {
+  const rows: Array<{ item_id: string; row: WorkDeckJsonItem }> = [
     {
       item_id: 'ugc.pt.verb.apertar',
-      concept_en: 'tighten',
-      pos: 'verb',
-      sentences: [
-        { tl: 'Eu aperto bem o parafuso.', ar: 'بأربط السداية كويس.' },
-        { tl: 'Nós apertámos tudo.', ar: 'ربطنا كل حاجة.' },
-      ],
+      row: {
+        group: 'verbs',
+        tl: 'apertar',
+        pos: 'verb',
+        ar: 'يربط',
+        concept_en: 'tighten',
+        priority: 'essential',
+        target: 'produce',
+        survival: false,
+        sentences: [
+          {
+            tl: 'Eu aperto bem o parafuso.',
+            ar: 'بأربط السداية كويس.',
+            highlight: 'aperto',
+          },
+          {
+            tl: 'Nós apertámos tudo.',
+            ar: 'ربطنا كل حاجة.',
+            highlight: 'apertámos',
+          },
+        ],
+      },
     },
     {
       item_id: 'ugc.pt.phrase.nao_percebi',
-      concept_en: 'didnt_understand',
-      pos: 'phrase',
-      sentences: [
-        { tl: 'Não percebi.', ar: 'مافهمتش.' },
-        { tl: 'Não percebi bem.', ar: 'مافهمتش كويس.' },
-      ],
+      row: {
+        group: 'class',
+        tl: 'Não percebi.',
+        pos: 'phrase',
+        ar: 'لم أفهم',
+        concept_en: 'didnt_understand',
+        priority: 'essential',
+        target: 'produce',
+        survival: true,
+        sentences: [
+          { tl: 'Não percebi.', ar: 'مافهمتش.', highlight: 'percebi' },
+          {
+            tl: 'Não percebi bem.',
+            ar: 'مافهمتش كويس.',
+            highlight: 'percebi',
+          },
+        ],
+      },
     },
     {
-      item_id: 'ugc.pt.verb.fazer',
-      concept_en: 'to_do',
-      pos: 'verb',
-      sentences: [
-        { tl: 'Eu faço isto.', ar: 'بعمل ده.' },
-        { tl: 'Nós fizemos.', ar: 'عملنا.' },
-      ],
+      // Core-matched style: item_id is core, concept_en still from JSON.
+      item_id: 'verb.fazer',
+      row: {
+        group: 'verbs',
+        tl: 'fazer',
+        pos: 'verb',
+        ar: 'يعمل',
+        concept_en: 'to_do',
+        priority: 'essential',
+        target: 'produce',
+        survival: false,
+        sentences: [
+          { tl: 'Eu faço isto.', ar: 'بعمل ده.', highlight: 'faço' },
+          { tl: 'Nós fizemos.', ar: 'عملنا.', highlight: 'fizemos' },
+        ],
+      },
     },
   ];
+  return rows.map(({ item_id, row }) => deckEntryFromRow(item_id, row));
+}
+
+/** Map import-shaped entries → planner items via the shared resolver. */
+function itemsFromDeckEntries(
+  entries: DeckListEntry[],
+  metaById?: Map<string, { concept_en?: string }>,
+): SentenceImageDeckItem[] {
+  const out: SentenceImageDeckItem[] = [];
+  for (const entry of entries) {
+    const concept = workDeckConceptFor(entry, metaById?.get(entry.item_id));
+    if (!concept) continue;
+    const sentences = (entry.sentences ?? [])
+      .filter((s) => s?.tl)
+      .map((s) => ({ tl: s.tl, ar: s.ar ?? '' }));
+    if (sentences.length === 0) continue;
+    out.push({
+      item_id: entry.item_id,
+      concept_en: concept,
+      lemma: entry.tl,
+      pos: entry.pos,
+      sentences,
+    });
+  }
+  return out;
+}
+
+function sampleItems(): SentenceImageDeckItem[] {
+  return itemsFromDeckEntries(sampleDeckEntries());
 }
 
 describe('§2.6b · work deck sentence images (stubbed)', () => {
+  it('deckEntryFromRow writes concept_en/tl/pos like import', () => {
+    const entries = sampleDeckEntries();
+    for (const e of entries) {
+      assert.ok(e.concept_en);
+      assert.ok(e.tl);
+      assert.ok(e.pos);
+      assert.ok(Array.isArray(e.sentences) && e.sentences.length === 2);
+    }
+    const core = entries.find((e) => e.item_id === 'verb.fazer')!;
+    assert.equal(core.concept_en, 'to_do');
+    assert.equal(core.tl, 'fazer');
+  });
+
+  it('legacy entry without concept_en is skipped unless meta/tl resolves', () => {
+    const legacy: DeckListEntry = {
+      item_id: 'verb.fazer',
+      group: 'verbs',
+      concept_en: '',
+      tl: '',
+      pos: 'verb',
+      sentences: [
+        { tl: 'Eu faço isto.', ar: 'بعمل ده.', highlight: 'faço' },
+        { tl: 'Nós fizemos.', ar: 'عملنا.', highlight: 'fizemos' },
+      ],
+    };
+    assert.equal(workDeckConceptFor(legacy), '');
+    assert.equal(itemsFromDeckEntries([legacy]).length, 0);
+
+    const viaMeta = workDeckConceptFor(legacy, { concept_en: 'to_do' });
+    assert.equal(viaMeta, 'to_do');
+
+    const viaTl: DeckListEntry = { ...legacy, tl: 'fazer' };
+    assert.equal(workDeckConceptFor(viaTl), 'fazer');
+  });
+
+  it('planner and card session return the same key for a core-matched item', () => {
+    const entry = sampleDeckEntries().find((e) => e.item_id === 'verb.fazer')!;
+    // No hand-stuffed planner concept — resolve like loader + session.
+    const concept = workDeckConceptFor(entry);
+    assert.equal(concept, 'to_do');
+
+    const plannerItems = itemsFromDeckEntries([entry]);
+    const plan = planSentenceImages({
+      deck_id: 'deck1',
+      mode: 'all',
+      items: plannerItems,
+      statusByKey: {},
+      model: MODEL,
+    });
+    const plannedKey = plan.keys.find((k) => k.endsWith('.1'));
+    assert.equal(plannedKey, sentenceImageKey(concept, 1));
+
+    const face = buildSentenceCardFace({
+      lemma: entry.tl,
+      concept_en: concept,
+      sentences: entry.sentences!,
+      last_sentence_index: null,
+      target: 'produce',
+      stage: 1,
+      review_count: 0,
+    });
+    assert.ok(face);
+    assert.equal(face!.image_key, plannedKey);
+    // Must not fall back to lemma «fazer» (old session bug for core matches).
+    assert.notEqual(face!.image_key, sentenceImageKey('fazer', 1));
+  });
+
   it('ready keys are not in N / not enqueued', () => {
     const items = sampleItems();
     const k1 = sentenceImageKey('tighten', 1);
@@ -164,7 +308,7 @@ describe('§2.6b · work deck sentence images (stubbed)', () => {
     assert.equal(sel.paused_at_cap, false);
   });
 
-  it('deckHasSentenceCards detects empty vs present sentences (import trigger)', () => {
+  it('deckHasSentenceCards / deckMissingConceptEn trigger import', () => {
     assert.equal(deckHasSentenceCards({ items: [] }), false);
     assert.equal(
       deckHasSentenceCards({ items: [{ sentences: [] }] }),
@@ -175,6 +319,18 @@ describe('§2.6b · work deck sentence images (stubbed)', () => {
         items: [{ sentences: [{ tl: 'x' }] }],
       }),
       true,
+    );
+    assert.equal(
+      deckMissingConceptEn({
+        items: [{ sentences: [{ tl: 'x' }], concept_en: '' }],
+      }),
+      true,
+    );
+    assert.equal(
+      deckMissingConceptEn({
+        items: [{ sentences: [{ tl: 'x' }], concept_en: 'to_do' }],
+      }),
+      false,
     );
   });
 
@@ -206,9 +362,10 @@ describe('§2.6b · work deck sentence images (stubbed)', () => {
     assert.match(src, /status: \{ \$in: \['queued', 'running'\] \}/);
     assert.match(src, /lease_expires_at: \{ \$lt: new Date\(\) \}/);
     assert.match(src, /stale generating reset/);
+    assert.match(src, /workDeckConceptFor/);
   });
 
-  it('admin route: generate_missing + drain_step only; no force / first-second / cap', async () => {
+  it('admin route: generate_missing reimports missing concept_en; drain_step only', async () => {
     const fs = await import('node:fs');
     const route = fs.readFileSync(
       new URL(
@@ -220,6 +377,8 @@ describe('§2.6b · work deck sentence images (stubbed)', () => {
     assert.match(route, /generate_missing/);
     assert.match(route, /drain_step/);
     assert.match(route, /loadBundledWorkDeck/);
+    assert.match(route, /deckMissingConceptEn/);
+    assert.match(route, /workDeckConceptFor/);
     assert.match(route, /healWorkDeckImageRefs/);
     assert.match(route, /cancelWorkDeckWordImageJobs/);
     assert.match(route, /mode: 'all'/);
@@ -267,6 +426,7 @@ describe('§2.6b · work deck sentence images (stubbed)', () => {
     );
     assert.match(importSrc, /loadBundledWorkDeck/);
     assert.match(importSrc, /pt-PT\.deck\.everyday-actions\.json/);
+    assert.match(importSrc, /concept_en: String\(row\.concept_en/);
     const nextCfg = fs.readFileSync(
       new URL('../next.config.ts', import.meta.url),
       'utf8',

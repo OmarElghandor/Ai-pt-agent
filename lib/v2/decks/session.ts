@@ -339,7 +339,9 @@ export async function buildCustomDeckSession(opts: {
 
   // Overlay deck-authored examples + sentence cards (work deck).
   if (parsed.kind === 'official' && officialDeckItems.length) {
-    const { buildSentenceCardFace } = await import('./sentenceCard');
+    const { buildSentenceCardFace, workDeckConceptFor } = await import(
+      './sentenceCard'
+    );
     const { V2CustomItemModel: PoolModel } = await import(
       '@/lib/v2/mongo/models'
     );
@@ -368,6 +370,7 @@ export async function buildCustomDeckSession(opts: {
       example_tl?: string;
       example_ar?: string;
       eg_note?: string;
+      tl?: string;
       sentences?: import('./importWorkDeck').WorkDeckSentence[];
       conj?: import('./importWorkDeck').WorkDeckConj;
       concept_en?: string;
@@ -391,14 +394,13 @@ export async function buildCustomDeckSession(opts: {
       if (Array.isArray(entry.sentences) && entry.sentences.length >= 2) {
         const st = stateById.get(id);
         const meta = poolMeta.get(id);
-        const concept =
-          entry.concept_en ||
-          meta?.concept_en ||
-          face.lemma ||
-          face.tl ||
-          'item';
+        const concept = workDeckConceptFor(
+          { concept_en: entry.concept_en, tl: entry.tl ?? face.tl },
+          meta,
+        );
+        if (!concept) continue;
         const built = buildSentenceCardFace({
-          lemma: meta?.tl || face.lemma || face.tl,
+          lemma: entry.tl || meta?.tl || face.lemma || face.tl,
           concept_en: concept,
           sentences: entry.sentences,
           conj: entry.conj,

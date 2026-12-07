@@ -14,6 +14,7 @@ import {
 } from '@/lib/v2/images/pricing';
 import type { ImageSpec } from '@/lib/v2/generation/images/templates';
 import {
+  V2CustomItemModel,
   V2ImageModel,
   V2JobModel,
   V2OfficialDeckModel,
@@ -23,7 +24,7 @@ import {
   customDeckImageModelId,
 } from './images';
 import { WORK_DECK_KEY, WORK_DECK_TAB } from './importWorkDeck';
-import { sentenceImageKey } from './sentenceCard';
+import { sentenceImageKey, workDeckConceptFor } from './sentenceCard';
 
 /** Sentence scenes always use medium (20 §2.2b / §2.6b). */
 export const WORK_DECK_SENTENCE_QUALITY: ImageQuality = 'medium';
@@ -476,18 +477,36 @@ export async function loadWorkDeckSentencePlan(opts: {
   const items: SentenceImageDeckItem[] = [];
   const keys: string[] = [];
 
-  for (const entry of (deck.items ?? []) as Array<{
+  const rawEntries = (deck.items ?? []) as Array<{
     item_id?: string;
     concept_en?: string;
     tl?: string;
     pos?: string;
     sentences?: Array<{ tl?: string; ar?: string }>;
-  }>) {
+  }>;
+
+  // Pool meta fallback when legacy deck entries lack concept_en.
+  const needMetaIds = rawEntries
+    .map((e) => (e.item_id ? String(e.item_id) : ''))
+    .filter((id) => id.startsWith('ugc.'));
+  const poolMeta = new Map<string, { concept_en?: string }>();
+  if (needMetaIds.length) {
+    const docs = await V2CustomItemModel()
+      .find({ id: { $in: needMetaIds } })
+      .select({ id: 1, concept_en: 1 })
+      .lean();
+    for (const d of docs) {
+      poolMeta.set(String(d.id), {
+        concept_en: d.concept_en ? String(d.concept_en) : undefined,
+      });
+    }
+  }
+
+  for (const entry of rawEntries) {
     const item_id = entry.item_id ? String(entry.item_id) : '';
-    const concept =
-      (entry.concept_en ? String(entry.concept_en) : '') ||
-      (entry.tl ? String(entry.tl) : '');
-    if (!item_id || !concept) continue;
+    if (!item_id) continue;
+    const concept = workDeckConceptFor(entry, poolMeta.get(item_id));
+    if (!concept) continue;
     const sentences = Array.isArray(entry.sentences)
       ? entry.sentences
           .filter((s) => s?.tl)
