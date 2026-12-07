@@ -13,6 +13,13 @@ const nextConfig: NextConfig = {
   },
   // Hide the idle «1 Issue» / Next DevTools badge in local UI testing.
   devIndicators: false,
+  // Work-deck admin: import JSON + object style anchor must be on the serverless FS.
+  outputFileTracingIncludes: {
+    '/api/v2/admin/work-deck/**': [
+      './content/v2/plan/pt-PT.deck.everyday-actions.json',
+      './content/v2/assets/**',
+    ],
+  },
 };
 
 export default nextConfig;

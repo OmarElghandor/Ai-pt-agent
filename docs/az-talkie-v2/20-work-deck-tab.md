@@ -102,37 +102,16 @@ This deck is studied intensively before a fixed date, so its items use **shorter
 - Audio: lazy through `/api/tts`, Azure pt-PT voice, like other cards. Examples also get a play button.
 - Images: one situation image per sentence (§2.2b), keys `sentence.<concept_en>.<n>`. No automatic threshold for this deck: the admin generates them from the «صور كروت الشغل» page (§2.6b). Cards show the placeholder until then.
 
-### 2.6b Admin page: «صور كروت الشغل» (decided 2026-12-02)
+### 2.6b Admin page: «صور كروت الشغل» (simplified 2026-12-07, replaces the earlier version)
 
-One simple page in the existing admin dashboard, under the decks section. Its only job: generate every missing image for this deck's cards.
+One button, no options: **«ولّد الصور الناقصة (N)»**.
 
-**What the page shows**
-- Counts at the top: «محتاجة صورة N · جاهزة M · فاشلة F · محتاجة مراجعة R · مالهاش صورة (عبارات) P».
-- The estimated cost of generating the N missing images (quality and model from the deck image config), and the daily image cap left today.
-- **«أعد استيراد الشغل»**: re-imports the committed JSON via `POST /api/v2/admin/work-deck/import` and **overwrites** deck/pool content (sentences, conj, titles). Ready images are **not** deleted on re-import alone.
-- Checkbox **«بدّل الصور الجاهزة»** (force): when on, N1/N2 enqueue includes `ready` keys; a successful new generate **replaces** the old URL/spec. Default is off (missing/failed only).
-- Two enqueue buttons: **«ولّد صور الجملة الأولى (N1)»** and **«ولّد صور الجملة التانية (N2)»** (or «ولّد وبدّل…» when force is on). Each shows count + estimated cost once more, then queues jobs after confirmation.
-- While work is queued: a progress line (done / failed / left), a live grid of thumbnails filling in, and **«وقّف»** / **«كمّل»**.
-- Under the grid: **«جرّب الفاشلة تاني (F)»**, which queues failed keys **and** `generating` keys older than **5 minutes** (stale; treated like failed for retry).
-- Each card in the grid: thumbnail or placeholder, `tl`, status chip; tapping it opens the existing single-image card (regenerate, edit spec, approve, upload).
-
-**What "missing" means (the job's filter)**
-- Sentence images (§2.2b): every item, phrases included, since each card is a sentence.
-- Key `sentence.<concept_en>.<n>` with **no ready image**: never generated, or `failed`.
-- **Skipped (non-force):** keys already `ready` (reused for free), keys currently `generating` and younger than 5 minutes (never forced), and keys `flagged` for review (left for the admin, not paid again).
-- **Force:** `ready` keys are queued; fresh `generating` and `flagged` still skipped. Override happens only after a successful generate.
-- A second press while a job queue is active adds nothing: one queue per deck.
-
-**How it runs (page-driven drain — Vercel-safe)**
-- Enqueue writes `v2_jobs` (`kind: image`, `input.source: work_deck_sentences`) and `v2_images` docs. It does **not** fire-and-forget a background drain after the HTTP response (unreliable on Vercel).
-- While the admin page is open and not paused, it calls a **drain step** endpoint every few seconds. Each step processes **at most 2** queued jobs within the function time limit and returns counts (`processed` / `ready` / `failed` / `left` / `done`).
-- **«وقّف»** stops the page's drain-step calls (and marks remaining queued jobs `paused`). **«كمّل»** resumes the calls (and re-queues paused jobs). Closing the tab also stops progress until someone opens the page again.
-- Uses the existing image job runner + `v2_images`, same Cloudinary folder, same Haiku QA.
-- Uses the deck image model from env (`CUSTOM_DECK_IMAGE_MODEL`) at **medium** quality (sentence scenes, §2.2b). Depends on the image-cost plan Phase 1 fixes: `low` must reach the API, the deck model must be the one called, and a lock skip must never become a forced regenerate.
-- On a QA fail: one retry only if the failure is "text in image" or "wrong person count"; otherwise flag it (image-cost plan Phase 4).
-- The daily image cap applies; when it's reached, enqueue pauses and the page says «وقف عند الحد اليومي، هيكمّل بكرة» with a «كمّل دلوقتي» confirm that passes the cap.
-- When a key becomes ready, its url is written on every item that uses it, so the card shows it at once.
-- The real cost per image (from the API usage block, image-cost plan Phase 0) is logged and the page shows the job's total when it ends.
+- N = sentence images (both sentences of every item, `sentence.<concept_en>.<n>`) whose `v2_images` doc is missing, failed, blocked, or stuck `generating` for more than 5 minutes. Ready images are never regenerated.
+- If the deck in the DB has no sentences, the button first re-imports the deck from the bundled JSON, then counts again.
+- The open page drives the work: one call per step, 2 images in parallel per step, until N = 0. Closing the page stops it; pressing again continues from what's left.
+- No daily cap, no confirm dialog, no force checkbox, no separate second-sentence button, no pause/resume, no stage-2 trigger for the second image.
+- References heal themselves: a style anchor or character sheet with a local dev URL is re-uploaded or regenerated automatically before the first image; nothing to run by hand.
+- The page shows: N left, ready count, failed count with the last error, a grid of thumbnails, and the real cost so far.
 
 ### 2.7 Admin
 

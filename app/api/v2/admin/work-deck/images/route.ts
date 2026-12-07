@@ -1,56 +1,87 @@
 import { NextResponse } from 'next/server';
 import { denyUnlessV2Admin } from '@/lib/v2/generation/adminGate';
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
+import { cancelWorkDeckWordImageJobs } from '@/lib/v2/decks/cancelWorkDeckWordJobs';
+import { healWorkDeckImageRefs } from '@/lib/v2/decks/healWorkDeckImageRefs';
+import {
+  deckHasSentenceCards,
+  importWorkDeck,
+  loadBundledWorkDeck,
+  WORK_DECK_KEY,
+  WORK_DECK_TAB,
+} from '@/lib/v2/decks/importWorkDeck';
 import {
   drainWorkDeckSentenceStep,
   enqueueWorkDeckSentenceImages,
   loadWorkDeckSentencePlan,
-  pauseWorkDeckSentenceJobs,
-  resumeWorkDeckSentenceJobs,
   WORK_DECK_DRAIN_STEP_MAX,
-  type SentenceImageMode,
 } from '@/lib/v2/decks/sentenceImages';
+import { sentenceImageKey } from '@/lib/v2/decks/sentenceCard';
 import { cloudinaryConfigured } from '@/lib/v2/images/storage';
 import {
   V2ImageModel,
   V2JobModel,
   V2OfficialDeckModel,
 } from '@/lib/v2/mongo/models';
-import { WORK_DECK_KEY, WORK_DECK_TAB } from '@/lib/v2/decks/importWorkDeck';
-import { sentenceImageKey } from '@/lib/v2/decks/sentenceCard';
 
 export const runtime = 'nodejs';
 /** One drain step ≤2 images; keep room under Vercel limits. */
 export const maxDuration = 60;
 
-function parseMode(v: unknown): SentenceImageMode {
-  if (v === 'second' || v === 'failed') return v;
-  return 'first';
-}
-
-async function resolveDeckId(explicit?: string): Promise<string | undefined> {
-  if (explicit) return explicit;
+async function resolveDeck(): Promise<{
+  id: string;
+  title_tl?: string;
+  title_ar?: string;
+  items?: unknown[];
+} | null> {
   await connectMongo();
   const deck = await V2OfficialDeckModel()
     .findOne({ $or: [{ key: WORK_DECK_KEY }, { tab: WORK_DECK_TAB }] })
-    .select({ _id: 1 })
     .lean();
-  return deck ? String(deck._id) : undefined;
+  if (!deck) return null;
+  return {
+    id: String(deck._id),
+    title_tl: deck.title_tl ? String(deck.title_tl) : undefined,
+    title_ar: deck.title_ar ? String(deck.title_ar) : undefined,
+    items: (deck.items as unknown[]) ?? [],
+  };
 }
 
-export async function GET(req: Request) {
+/** Auto-import bundled JSON when the deck is missing or has no sentences. */
+async function ensureWorkDeckSentences(): Promise<{
+  deckId: string;
+  imported: boolean;
+}> {
+  let deck = await resolveDeck();
+  if (deck && deckHasSentenceCards({ items: deck.items as Array<{ sentences?: unknown }> })) {
+    return { deckId: deck.id, imported: false };
+  }
+  const json = loadBundledWorkDeck();
+  await importWorkDeck(json);
+  deck = await resolveDeck();
+  if (!deck) throw new Error('work deck import produced no deck');
+  return { deckId: deck.id, imported: true };
+}
+
+export async function GET() {
   const denied = await denyUnlessV2Admin();
   if (denied) return denied;
   if (!mongoConfigured()) {
     return NextResponse.json({ error: 'MongoDB not configured' }, { status: 503 });
   }
 
-  const url = new URL(req.url);
-  const mode = parseMode(url.searchParams.get('mode') ?? 'first');
-  const force = url.searchParams.get('force') === '1';
-  const plan = await loadWorkDeckSentencePlan({ mode, force });
+  const plan = await loadWorkDeckSentencePlan({ mode: 'all' });
   if (!plan) {
-    return NextResponse.json({ error: 'not_found' }, { status: 404 });
+    return NextResponse.json({
+      deck_id: null,
+      n_missing: 0,
+      ready: 0,
+      failed: 0,
+      last_error: null,
+      grid: [],
+      cost_usd: 0,
+      needs_import: true,
+    });
   }
 
   await connectMongo();
@@ -66,6 +97,7 @@ export async function GET(req: Request) {
     reason: string | null;
   }> = [];
 
+  let last_error: string | null = null;
   if (deck) {
     const keys: string[] = [];
     const entries: Array<{
@@ -103,7 +135,7 @@ export async function GET(req: Request) {
     const docs = keys.length
       ? await V2ImageModel()
           .find({ key: { $in: keys } })
-          .select({ key: 1, status: 1, url: 1, reason: 1 })
+          .select({ key: 1, status: 1, url: 1, reason: 1, updatedAt: 1 })
           .lean()
       : [];
     const byKey = new Map(
@@ -113,55 +145,34 @@ export async function GET(req: Request) {
           status: String(d.status),
           url: (d.url as string | null) ?? null,
           reason: (d.reason as string | null) ?? null,
+          updatedAt: (d as { updatedAt?: Date }).updatedAt,
         },
       ]),
     );
+    let latestFailAt = 0;
     for (const e of entries) {
       const img = byKey.get(e.key);
+      const status = img?.status ?? 'missing';
+      const reason = img?.reason ?? null;
       grid.push({
         ...e,
-        status: img?.status ?? 'missing',
+        status,
         url: img?.url ?? null,
-        reason: img?.reason ?? null,
+        reason,
       });
+      if ((status === 'failed' || status === 'blocked') && reason) {
+        const t = img?.updatedAt ? new Date(img.updatedAt).getTime() : 0;
+        if (t >= latestFailAt) {
+          latestFailAt = t;
+          last_error = reason;
+        }
+      }
     }
   }
-
-  const reasonCounts = new Map<
-    string,
-    { status: string; reason: string; n: number }
-  >();
-  let blocked_images = 0;
-  for (const cell of grid) {
-    const status = cell.status;
-    if (status === 'blocked') blocked_images += 1;
-    if (status === 'blocked' || status === 'failed') {
-      const reason = String(cell.reason ?? status).slice(0, 120);
-      const mapKey = `${status}|${reason}`;
-      const prev = reasonCounts.get(mapKey);
-      if (prev) prev.n += 1;
-      else reasonCounts.set(mapKey, { status, reason, n: 1 });
-    }
-  }
-  const top_reasons = [...reasonCounts.values()]
-    .sort((a, b) => b.n - a.n)
-    .slice(0, 5);
 
   const queued_left = await V2JobModel().countDocuments({
     kind: 'image',
-    status: 'queued',
-    'input.source': 'work_deck_sentences',
-    'input.deck_id': plan.deck_id,
-  });
-  const running_left = await V2JobModel().countDocuments({
-    kind: 'image',
-    status: 'running',
-    'input.source': 'work_deck_sentences',
-    'input.deck_id': plan.deck_id,
-  });
-  const paused_left = await V2JobModel().countDocuments({
-    kind: 'image',
-    status: 'paused',
+    status: { $in: ['queued', 'running'] },
     'input.source': 'work_deck_sentences',
     'input.deck_id': plan.deck_id,
   });
@@ -178,32 +189,26 @@ export async function GET(req: Request) {
     { $group: { _id: null, total: { $sum: { $ifNull: ['$usd', 0] } } } },
   ]);
 
+  const n_missing = plan.counts.n_missing ?? plan.to_generate.length;
+
   return NextResponse.json({
     deck_id: plan.deck_id,
     title_tl: deck?.title_tl ?? 'Mãos à obra',
     title_ar: deck?.title_ar ?? 'الشغل',
-    mode: plan.mode,
+    n_missing,
+    ready: plan.counts.ready,
+    failed: plan.counts.failed + (plan.counts.blocked ?? 0),
+    last_error,
+    grid,
+    cost_usd: jobCost[0]?.total ?? 0,
+    left: queued_left,
+    job_active: plan.job_active || queued_left > 0,
+    drain_step_max: WORK_DECK_DRAIN_STEP_MAX,
     quality: plan.quality,
     model: plan.model,
-    counts: {
-      ...plan.counts,
-      blocked: blocked_images,
-    },
-    top_reasons,
-    estimate_usd: plan.estimate_usd,
-    job_active: plan.job_active || queued_left + running_left > 0,
-    queued_left,
-    running_left,
-    paused_left,
-    drain_step_max: WORK_DECK_DRAIN_STEP_MAX,
-    daily_cap_left: plan.daily_cap_left,
-    within_cap: plan.within_cap,
-    over_cap: plan.over_cap,
-    n_generate: plan.to_generate.length,
-    keys: plan.keys,
-    force,
-    grid,
-    job_total_usd: jobCost[0]?.total ?? 0,
+    needs_import: !deckHasSentenceCards({
+      items: (deck?.items ?? []) as Array<{ sentences?: unknown }>,
+    }),
   });
 }
 
@@ -215,35 +220,21 @@ export async function POST(req: Request) {
   }
 
   const body = (await req.json().catch(() => null)) as {
-    mode?: SentenceImageMode;
-    action?:
-      | 'enqueue'
-      | 'pause'
-      | 'resume'
-      | 'retry_failed'
-      | 'drain_step';
-    confirm_over_cap?: boolean;
-    force?: boolean;
+    action?: 'generate_missing' | 'drain_step';
     deck_id?: string;
   } | null;
 
-  const action = body?.action ?? 'enqueue';
-  const deckId = await resolveDeckId(body?.deck_id);
+  const action = body?.action ?? 'generate_missing';
 
-  if (!deckId) {
-    return NextResponse.json({ error: 'not_found' }, { status: 404 });
-  }
-
-  if (action === 'pause') {
-    const n = await pauseWorkDeckSentenceJobs(deckId);
-    return NextResponse.json({ ok: true, paused: n });
-  }
-  if (action === 'resume') {
-    const n = await resumeWorkDeckSentenceJobs(deckId);
-    // Page resumes drain-step polling — no fire-and-forget drain on Vercel.
-    return NextResponse.json({ ok: true, resumed: n, drain: 'page_driven' });
-  }
   if (action === 'drain_step') {
+    let deckId = body?.deck_id;
+    if (!deckId) {
+      const deck = await resolveDeck();
+      deckId = deck?.id;
+    }
+    if (!deckId) {
+      return NextResponse.json({ error: 'not_found' }, { status: 404 });
+    }
     const step = await drainWorkDeckSentenceStep({ deckId });
     return NextResponse.json({
       ok: true,
@@ -252,39 +243,85 @@ export async function POST(req: Request) {
     });
   }
 
-  const mode: SentenceImageMode =
-    action === 'retry_failed' ? 'failed' : parseMode(body?.mode);
+  if (action !== 'generate_missing') {
+    return NextResponse.json(
+      { error: 'unknown_action', hint: 'use generate_missing or drain_step' },
+      { status: 400 },
+    );
+  }
+
+  let imported = false;
+  let deckId: string;
+  try {
+    const ensured = await ensureWorkDeckSentences();
+    deckId = ensured.deckId;
+    imported = ensured.imported;
+  } catch (err) {
+    return NextResponse.json(
+      {
+        error: 'import_failed',
+        message: err instanceof Error ? err.message : String(err),
+      },
+      { status: 500 },
+    );
+  }
+
+  // Cancel leftover word-image jobs for this deck (sentence images only).
+  const cancelled_words = await cancelWorkDeckWordImageJobs(deckId);
+
+  // Heal style anchors before first enqueue (local-dev URLs → Cloudinary / regen).
+  const heal = await healWorkDeckImageRefs({ characterIds: [] });
 
   const result = await enqueueWorkDeckSentenceImages({
-    mode,
+    mode: 'all',
     deckId,
-    confirm_over_cap: Boolean(body?.confirm_over_cap),
-    force: Boolean(body?.force),
   });
 
   if (!result.ok) {
     const status =
       result.reason === 'not_found'
         ? 404
-        : result.reason === 'needs_confirm_over_cap' ||
-            result.reason === 'job_active'
-          ? 409
+        : result.reason === 'nothing'
+          ? 200
           : 400;
+    if (result.reason === 'nothing') {
+      return NextResponse.json({
+        ok: true,
+        started: false,
+        enqueued: 0,
+        imported,
+        heal,
+        cancelled_words,
+        n_missing: result.plan?.counts.n_missing ?? 0,
+        message: 'Nothing to generate — all sentence images ready or in flight.',
+      });
+    }
     return NextResponse.json(result, { status });
   }
 
   const storage = cloudinaryConfigured() ? 'cloudinary' : 'local';
-  const started = result.enqueued > 0;
+
+  // Recount N after enqueue
+  const plan = await loadWorkDeckSentencePlan({ mode: 'all', deckId });
+  const n_missing = plan?.counts.n_missing ?? result.enqueued;
+  const started = result.enqueued > 0 || (plan?.job_active ?? false);
 
   return NextResponse.json({
-    ...result,
+    ok: true,
     started,
+    enqueued: result.enqueued,
+    keys: result.keys,
+    imported,
+    heal,
+    cancelled_words,
+    n_missing,
+    estimate_usd: result.estimate_usd,
+    quality: result.quality,
+    model: result.model,
     storage,
     drain: 'page_driven',
     message: started
       ? 'Jobs enqueued. Keep this page open — it drains ≤2 images per step.'
-      : result.reused > 0
-        ? 'Ready keys reused; nothing new to generate.'
-        : 'No images to generate.',
+      : 'Nothing left to drain.',
   });
 }

@@ -58,7 +58,8 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
 
 export type SentenceSlot = 1 | 2;
 
-export type SentenceImageMode = 'first' | 'second' | 'failed';
+/** `all` = both sentence slots (simplified §2.6b). Legacy modes kept for tests. */
+export type SentenceImageMode = 'all' | 'first' | 'second' | 'failed';
 
 export function isStaleGenerating(
   startedAt: Date | string | number | null | undefined,
@@ -126,12 +127,15 @@ export type SentenceImagePlan = {
   reused: SentenceImagePlanItem[];
   skipped_generating: SentenceImagePlanItem[];
   skipped_flagged: SentenceImagePlanItem[];
-  /** Counts for the admin chip line: N / M / F / R / P */
+  /** Counts for the admin chip line: N / ready / failed */
   counts: {
     missing: number;
     ready: number;
     failed: number;
     flagged: number;
+    blocked?: number;
+    /** Keys that need generate (both slots): missing/failed/blocked/stale. */
+    n_missing?: number;
     /** Phrases historically had no word image; sentence cards still get images (P=0). */
     no_image_phrases: number;
     n1: number;
@@ -148,10 +152,27 @@ export type SentenceImagePlan = {
   daily_cap_left: number;
 };
 
-function slotFromMode(mode: SentenceImageMode): SentenceSlot | 'failed' {
+function slotFromMode(mode: SentenceImageMode): SentenceSlot | 'failed' | 'all' {
+  if (mode === 'all') return 'all';
   if (mode === 'first') return 1;
   if (mode === 'second') return 2;
   return 'failed';
+}
+
+/** N include: missing / failed / blocked / stale generating. Never ready or fresh generating. */
+export function needsSentenceImageGenerate(
+  status: string,
+  staleGenerating: boolean,
+): boolean {
+  if (status === 'ready' || status === 'flagged') return false;
+  if (status === 'generating') return staleGenerating;
+  if (status === 'queued') return true;
+  return (
+    status === 'missing' ||
+    status === 'failed' ||
+    status === 'blocked' ||
+    staleGenerating
+  );
 }
 
 /**
@@ -221,9 +242,11 @@ export function planSentenceImages(opts: {
   let ready = 0;
   let failed = 0;
   let flagged = 0;
+  let blocked = 0;
   let missing = 0;
   let n1 = 0;
   let n2 = 0;
+  let n_missing = 0;
 
   const counted = new Set<string>();
   const seenModeKeys = new Set<string>();
@@ -239,34 +262,35 @@ export function planSentenceImages(opts: {
       const key = sentenceImageKey(concept, slot);
       const status = statusMap.get(key) ?? 'missing';
 
+      const staleGenerating =
+        status === 'generating' &&
+        isStaleGenerating(startedMap.get(key), nowMs);
+
       if (!counted.has(key)) {
         counted.add(key);
         if (status === 'ready') ready += 1;
         else if (status === 'failed') failed += 1;
         else if (status === 'flagged') flagged += 1;
+        else if (status === 'blocked') blocked += 1;
         else if (status === 'generating' || status === 'queued') {
-          /* in flight — not in N/F/R chips */
+          /* in flight */
         } else missing += 1;
 
-        if (
-          status === 'missing' ||
-          status === 'failed' ||
-          status === 'queued' ||
-          (force && status === 'ready')
-        ) {
+        if (needsSentenceImageGenerate(status, staleGenerating) || (force && status === 'ready')) {
+          n_missing += 1;
           if (slot === 1) n1 += 1;
           else n2 += 1;
         }
       }
 
-      const staleGenerating =
-        status === 'generating' &&
-        isStaleGenerating(startedMap.get(key), nowMs);
-
       const inMode =
-        modeSlot === 'failed'
-          ? status === 'failed' || staleGenerating
-          : slot === modeSlot;
+        modeSlot === 'all'
+          ? true
+          : modeSlot === 'failed'
+            ? status === 'failed' ||
+              status === 'blocked' ||
+              staleGenerating
+            : slot === modeSlot;
       if (!inMode) continue;
       if (seenModeKeys.has(key)) continue;
       seenModeKeys.add(key);
@@ -298,10 +322,7 @@ export function planSentenceImages(opts: {
         continue;
       }
       if (
-        status === 'missing' ||
-        status === 'failed' ||
-        status === 'queued' ||
-        staleGenerating ||
+        needsSentenceImageGenerate(status, staleGenerating) ||
         (force && status === 'ready')
       ) {
         row.action = 'generate';
@@ -338,6 +359,8 @@ export function planSentenceImages(opts: {
       ready,
       failed,
       flagged,
+      blocked,
+      n_missing,
       no_image_phrases: 0,
       n1,
       n2,
@@ -352,12 +375,15 @@ export function planSentenceImages(opts: {
 }
 
 /**
- * Deduplicate enqueue keys: second press while job active → empty.
- * Cap slice when not confirming over cap.
+ * Keys to enqueue for a mode.
+ * Mode `all` (simplified §2.6b): no daily-cap / job_active gate; caller skips
+ * keys that already have an open job.
  */
 export function selectEnqueueKeys(opts: {
   plan: SentenceImagePlan;
   confirm_over_cap?: boolean;
+  /** Skip job_active / daily-cap gates (default for mode `all`). */
+  ignore_caps?: boolean;
 }): {
   keys: string[];
   reused_keys: string[];
@@ -366,7 +392,8 @@ export function selectEnqueueKeys(opts: {
   reason?: 'job_active' | 'nothing' | 'needs_confirm_over_cap';
 } {
   const { plan } = opts;
-  if (plan.job_active) {
+  const ignoreCaps = opts.ignore_caps ?? plan.mode === 'all';
+  if (plan.job_active && !ignoreCaps) {
     return {
       keys: [],
       reused_keys: plan.reused.map((r) => r.key),
@@ -390,7 +417,7 @@ export function selectEnqueueKeys(opts: {
       reason: 'nothing',
     };
   }
-  if (plan.over_cap > 0 && !opts.confirm_over_cap) {
+  if (!ignoreCaps && plan.over_cap > 0 && !opts.confirm_over_cap) {
     if (plan.within_cap === 0) {
       return {
         keys: [],
@@ -400,7 +427,6 @@ export function selectEnqueueKeys(opts: {
         reason: 'needs_confirm_over_cap',
       };
     }
-    // Queue only within cap; rest paused
     return {
       keys: plan.keys.slice(0, plan.within_cap),
       reused_keys: plan.reused.map((r) => r.key),
@@ -585,6 +611,7 @@ export async function enqueueWorkDeckSentenceImages(opts: {
   const selected = selectEnqueueKeys({
     plan,
     confirm_over_cap: opts.confirm_over_cap,
+    ignore_caps: plan.mode === 'all',
   });
 
   if (selected.reason === 'job_active') {
@@ -594,6 +621,21 @@ export async function enqueueWorkDeckSentenceImages(opts: {
     return { ok: false, reason: 'needs_confirm_over_cap', plan };
   }
   if (selected.keys.length === 0 && selected.reused_keys.length === 0) {
+    // Mode `all`: still "ok" when jobs are already draining (continue).
+    if (plan.mode === 'all' && plan.job_active) {
+      return {
+        ok: true,
+        enqueued: 0,
+        keys: [],
+        reused: 0,
+        reused_keys: [],
+        paused_at_cap: false,
+        quality: WORK_DECK_SENTENCE_QUALITY,
+        model: customDeckImageModelId(),
+        estimate_usd: 0,
+        job_ids: [],
+      };
+    }
     return { ok: false, reason: 'nothing', plan };
   }
 
@@ -618,6 +660,19 @@ export async function enqueueWorkDeckSentenceImages(opts: {
   for (const key of selected.keys) {
     const row = byKey.get(key);
     if (!row) continue;
+
+    // Don't duplicate an open job for the same key.
+    const openJob = await V2JobModel()
+      .findOne({
+        kind: 'image',
+        status: { $in: ['queued', 'running'] },
+        'input.key': key,
+        'input.source': 'work_deck_sentences',
+      })
+      .select({ _id: 1 })
+      .lean();
+    if (openJob) continue;
+
     const spec = buildSentenceImageSpec({
       tl: row.tl,
       ar: row.ar,
@@ -664,6 +719,14 @@ export async function enqueueWorkDeckSentenceImages(opts: {
     });
     job_ids.push(String(job._id));
     keys.push(key);
+  }
+
+  if (
+    keys.length === 0 &&
+    selected.reused_keys.length === 0 &&
+    !(plan.mode === 'all' && plan.job_active)
+  ) {
+    return { ok: false, reason: 'nothing', plan };
   }
 
   return {

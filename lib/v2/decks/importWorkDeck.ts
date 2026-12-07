@@ -13,6 +13,7 @@ import {
   V2CustomItemModel,
   V2OfficialDeckModel,
 } from '@/lib/v2/mongo/models';
+import bundledEverydayActions from '@/content/v2/plan/pt-PT.deck.everyday-actions.json';
 import { findOfficialItemId, loadOfficialItemMap } from './items';
 import {
   customItemId,
@@ -510,6 +511,23 @@ export function parseWorkDeckJson(raw: string): WorkDeckJson {
 
 export function loadWorkDeckFile(filePath: string): WorkDeckJson {
   return parseWorkDeckJson(readFileSync(filePath, 'utf8'));
+}
+
+/**
+ * Bundled everyday-actions JSON (static import → always in the Vercel bundle).
+ * Prefer this over `readFile` of a cwd path in serverless.
+ */
+export function loadBundledWorkDeck(): WorkDeckJson {
+  return bundledEverydayActions as WorkDeckJson;
+}
+
+/** True when at least one deck item has a non-empty sentences array. */
+export function deckHasSentenceCards(deck: {
+  items?: Array<{ sentences?: unknown }>;
+}): boolean {
+  return (deck.items ?? []).some(
+    (entry) => Array.isArray(entry.sentences) && entry.sentences.length > 0,
+  );
 }
 
 async function upsertPoolItem(
