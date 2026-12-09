@@ -6,6 +6,7 @@ import {
   buildPalavrasSet,
   buildWeightRows,
   buildWorkDeckPoolWeightRows,
+  topPrioritiesAreEssential,
   computeWeight,
   CUSTOM_ONLY_WEIGHT,
   lookupFreqRank,
@@ -307,5 +308,97 @@ describe('v2 item weights · work deck pool (20 T2)', () => {
     const a = buildWorkDeckPoolWeightRows(input);
     const b = buildWorkDeckPoolWeightRows(input);
     assert.deepEqual(a, b);
+  });
+});
+
+describe('v2 item weights · vocab levels pool (21 L2)', () => {
+  it('weights vocab_levels official pool with the same formula', () => {
+    const rows = buildWorkDeckPoolWeightRows({
+      coreIds: new Set(),
+      items: [
+        {
+          id: 'ugc.pt-PT.olá.phrase',
+          tl: 'olá',
+          pos: 'phrase',
+          priority: 'essential',
+          status: 'official',
+          source: 'vocab_levels',
+        },
+        {
+          id: 'ugc.pt-PT.talvez.phrase',
+          tl: 'talvez',
+          pos: 'phrase',
+          priority: 'situational',
+          status: 'official',
+          source: 'vocab_levels',
+        },
+      ],
+    });
+    assert.equal(rows.length, 2);
+    assert.equal(rows[0]!.priority, 'essential');
+    assert.ok(rows[0]!.weight >= 60);
+    assert.ok(rows[0]!.weight > rows[1]!.weight);
+  });
+
+  it('each level top 20 by weight are essential when essentials fill the top', () => {
+    const items = [];
+    for (let i = 0; i < 25; i++) {
+      items.push({
+        id: `ugc.pt-PT.ess${i}.phrase`,
+        tl: `ess${i}`,
+        pos: 'phrase' as const,
+        priority: 'essential' as const,
+        status: 'official',
+        source: 'vocab_levels',
+      });
+    }
+    for (let i = 0; i < 10; i++) {
+      items.push({
+        id: `ugc.pt-PT.sit${i}.noun`,
+        tl: `sit${i}`,
+        pos: 'noun' as const,
+        priority: 'situational' as const,
+        status: 'official',
+        source: 'vocab_levels',
+      });
+    }
+    const rows = buildWorkDeckPoolWeightRows({
+      coreIds: new Set(),
+      items,
+    });
+    const levelIds = new Set(items.map((x) => x.id));
+    assert.equal(topPrioritiesAreEssential(rows, levelIds, 20), true);
+    assert.equal(
+      rows.filter((r) => levelIds.has(r.item_id)).slice(0, 20).every(
+        (r) => r.priority === 'essential',
+      ),
+      true,
+    );
+  });
+
+  it('skips learner custom even when mixed with vocab_levels', () => {
+    const rows = buildWorkDeckPoolWeightRows({
+      coreIds: new Set(),
+      items: [
+        {
+          id: 'ugc.pt-PT.mine.noun',
+          tl: 'mine',
+          pos: 'noun',
+          priority: 'essential',
+          status: 'custom',
+          source: 'custom',
+        },
+        {
+          id: 'ugc.pt-PT.bom-dia.phrase',
+          tl: 'bom dia',
+          pos: 'phrase',
+          priority: 'essential',
+          status: 'official',
+          source: 'vocab_levels',
+        },
+      ],
+    });
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0]!.item_id, 'ugc.pt-PT.bom-dia.phrase');
   });
 });

@@ -33,7 +33,10 @@ export {
 } from './buildRows';
 export {
   buildWorkDeckPoolWeightRows,
+  topPrioritiesAreEssential,
+  OFFICIAL_POOL_WEIGHT_SOURCES,
   type WorkPoolWeightInput,
+  type OfficialPoolWeightSource,
 } from './workDeckRows';
 export {
   loadFreqRankMap,

@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
 import { flashcardItems, isFlashcardItem } from '@/lib/v2/content/flashcards';
 import { getPublishedLesson } from '@/lib/v2/content/getPublishedLesson';
@@ -26,6 +24,7 @@ import {
   findCoreItemById,
   type CoreItem,
 } from '@/lib/v2/generation/lesson/coreItems';
+import { listDaySpecs } from '@/lib/v2/generation/lesson/daySpec';
 import { readyMap } from '@/lib/v2/images/rehydrate';
 
 export type PlanDay = {
@@ -109,14 +108,20 @@ export type DecksListing = {
 
 type DayPlanFile = { days: PlanDay[] };
 
-let cachedPlan: DayPlanFile | null = null;
-
-export function loadDayPlan(
-  path = join(process.cwd(), 'content/v2/plan/pt-PT.days.json'),
-): DayPlanFile {
-  if (cachedPlan) return cachedPlan;
-  cachedPlan = JSON.parse(readFileSync(/*turbopackIgnore: true*/ path, 'utf8')) as DayPlanFile;
-  return cachedPlan;
+/** Situation-deck titles from day specs (`content/v2/spec/<lang>/day-NN.json`). */
+export function loadDayPlan(lang = 'pt-PT'): DayPlanFile {
+  return {
+    days: listDaySpecs(lang).map((spec) => ({
+      day: spec.day,
+      title_tl: spec.title.tl,
+      title_ar: spec.title.ar,
+      situation_eg: spec.situation.eg ?? '',
+      generation: {
+        situation_tl:
+          typeof spec.situation.tl === 'string' ? spec.situation.tl : undefined,
+      },
+    })),
+  };
 }
 
 function isWeakItem(
@@ -499,8 +504,10 @@ export type CardFacePayload = {
       presente: { eu?: string; nós?: string; ele?: string };
       perfeito: { eu?: string; nós?: string; ele?: string };
     } | null;
-    person?: 'eu' | 'nós' | 'ele';
-    tense?: 'pres' | 'pret';
+    /** Levels: verified table for the used tense (21 §7). */
+    tense_table?: Array<{ person: string; tl: string; used: boolean }> | null;
+    person?: string;
+    tense?: string;
     /** Other sentence for «مثال تاني». */
     other_sentence?: { tl: string; ar: string; highlight: string };
   };

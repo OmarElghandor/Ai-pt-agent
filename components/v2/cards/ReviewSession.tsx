@@ -46,6 +46,8 @@ type CustomSessionPayload = {
   cards: CustomSessionCard[];
   empty_reason?: 'no_cards_today' | 'group_empty';
   group?: string;
+  group_title_tl?: string;
+  group_title_ar?: string;
 };
 
 type Face = 'front' | 'hint' | 'back';
@@ -85,6 +87,7 @@ export function ReviewSession({
   previewFace,
   itemIds,
   group,
+  mode,
 }: {
   dayOverride: number | null;
   deckId?: string;
@@ -94,9 +97,32 @@ export function ReviewSession({
   itemIds?: string[];
   /** Official/work deck group id (e.g. verbs). */
   group?: string;
+  /** 21 §6: study writes SRS; browse flips only. Deep-link override. */
+  mode?: 'study' | 'browse';
 }) {
   const deckSessionMode = isDeckSessionMode(deckId);
   const customMode = deckSessionMode;
+  const needsGate =
+    Boolean(deckId) &&
+    isCustomOrOfficialDeck(deckId) &&
+    !deckId.startsWith('day:');
+
+  const [activeMode, setActiveMode] = useState<'study' | 'browse' | null>(
+    () => mode ?? null,
+  );
+  const [needsChoice, setNeedsChoice] = useState(false);
+  const [choiceBusy, setChoiceBusy] = useState(false);
+  const [choiceMeta, setChoiceMeta] = useState<{
+    title_ar: string;
+    title_tl: string;
+    card_count: number;
+  } | null>(null);
+  const [deckStateReady, setDeckStateReady] = useState(() => {
+    if (!needsGate) return true;
+    if (mode === 'study' || mode === 'browse') return false;
+    return false;
+  });
+  const browseOnly = (activeMode ?? mode) === 'browse';
 
   const [data, setData] = useState<TodayPayload | null>(null);
   const [deckMeta, setDeckMeta] = useState<DeckDetail | null | undefined>(
@@ -118,6 +144,11 @@ export function ReviewSession({
   const playedOnFlip = useRef<string | null>(null);
   /** item_ids with a rating POST in flight — blocks double-tap, not the next card. */
   const ratingInFlight = useRef(new Set<string>());
+
+  const bareDeckId = deckId
+    ? deckId.replace(/^(custom|official):/, '')
+    : '';
+  const deckKind = deckId?.startsWith('custom:') ? 'custom' : 'official';
 
   const reloadToday = useCallback(async () => {
     const res = await fetch(`/api/v2/cards/today${apiQuery(dayOverride)}`);
@@ -141,6 +172,22 @@ export function ReviewSession({
     return (await res.json()) as CustomSessionPayload;
   }, [deckId, itemIds, group]);
 
+  const postDeckAction = useCallback(
+    async (action: 'study' | 'browse') => {
+      if (!bareDeckId) return;
+      await fetch('/api/v2/user-decks/state', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          deck_id: bareDeckId,
+          deck_kind: deckKind,
+          action,
+        }),
+      });
+    },
+    [bareDeckId, deckKind],
+  );
+
   useEffect(() => {
     if (customMode) return;
     let cancelled = false;
@@ -158,8 +205,106 @@ export function ReviewSession({
     };
   }, [customMode, reloadToday]);
 
+  /** Resolve study/browse: deep-link mode, or GET state → choice / continue. */
   useEffect(() => {
-    if (!customMode || !deckId) return;
+    if (!needsGate || !deckId) {
+      setDeckStateReady(true);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      if (mode === 'study' || mode === 'browse') {
+        try {
+          await postDeckAction(mode);
+        } catch {
+          // Non-fatal.
+        }
+        if (!cancelled) {
+          setActiveMode(mode);
+          setNeedsChoice(false);
+          setDeckStateReady(true);
+        }
+        return;
+      }
+      try {
+        const res = await fetch(
+          `/api/v2/user-decks/state?deck_id=${encodeURIComponent(bareDeckId)}`,
+        );
+        const body = (await res.json().catch(() => ({}))) as {
+          state?: string;
+        };
+        const state = body.state ?? 'none';
+        if (cancelled) return;
+        if (state === 'studying') {
+          setActiveMode('study');
+          setNeedsChoice(false);
+          setDeckStateReady(true);
+        } else {
+          // none | browsing | paused → choice screen (21 §6.0)
+          setNeedsChoice(true);
+          setDeckStateReady(false);
+        }
+      } catch {
+        if (!cancelled) {
+          setNeedsChoice(true);
+          setDeckStateReady(false);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [needsGate, deckId, mode, bareDeckId, postDeckAction]);
+
+  async function chooseMode(choice: 'study' | 'browse') {
+    if (choiceBusy) return;
+    setChoiceBusy(true);
+    try {
+      await postDeckAction(choice);
+    } catch {
+      // Still open the session.
+    }
+    setActiveMode(choice);
+    setNeedsChoice(false);
+    setDeckStateReady(true);
+    setChoiceBusy(false);
+  }
+
+  useEffect(() => {
+    if (!needsChoice || !deckId || !isCustomOrOfficialDeck(deckId)) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(
+          `/api/v2/decks/${encodeURIComponent(deckId)}${apiQuery(dayOverride)}`,
+        );
+        if (!res.ok) return;
+        const detail = (await res.json()) as DeckDetail & {
+          title_ar?: string;
+          title_tl?: string;
+          total?: number;
+          items?: unknown[];
+        };
+        if (cancelled) return;
+        setChoiceMeta({
+          title_ar: String(detail.title_ar ?? ''),
+          title_tl: String(detail.title_tl ?? ''),
+          card_count: Number(
+            detail.total ??
+              (Array.isArray(detail.items) ? detail.items.length : 0),
+          ),
+        });
+      } catch {
+        // Titles optional on choice screen.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [needsChoice, deckId, dayOverride]);
+
+  useEffect(() => {
+    if (!customMode || !deckId || !deckStateReady || needsChoice) return;
     let cancelled = false;
     (async () => {
       try {
@@ -180,7 +325,7 @@ export function ReviewSession({
     return () => {
       cancelled = true;
     };
-  }, [customMode, deckId, loadDeckSession]);
+  }, [customMode, deckId, loadDeckSession, deckStateReady, needsChoice]);
 
   useEffect(() => {
     if (customMode || !deckId) {
@@ -329,6 +474,11 @@ export function ReviewSession({
       }
       setBusy(false);
 
+      if (browseOnly) {
+        ratingInFlight.current.delete(itemIdRated);
+        return;
+      }
+
       const answerDay = deckId.startsWith('day:')
         ? Number(deckId.slice(4)) || 1
         : 1;
@@ -432,8 +582,66 @@ export function ReviewSession({
       });
   }
 
+  if (needsChoice && customMode && deckId) {
+    return (
+      <main className="flex flex-1 flex-col gap-6 px-4 py-8">
+        <Link
+          href={cardsHref('/cards', dayOverride)}
+          className="inline-flex min-h-11 w-fit items-center gap-1 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-primary"
+        >
+          <Icon name="arrow_forward" size={20} />
+          رجوع
+        </Link>
+        <div className="space-y-2 text-center">
+          <h1 className="font-[family-name:var(--font-v2-arabic)] text-2xl font-bold text-v2-ink">
+            {choiceMeta?.title_ar || 'المجموعة'}
+          </h1>
+          {choiceMeta?.title_tl ? (
+            <p
+              dir="ltr"
+              className="font-[family-name:var(--font-v2-target)] text-base text-[#5F6B67]"
+            >
+              {choiceMeta.title_tl}
+            </p>
+          ) : null}
+          {choiceMeta && choiceMeta.card_count > 0 ? (
+            <p className="font-[family-name:var(--font-v2-arabic)] text-sm text-[#5F6B67]">
+              {toArDigits(choiceMeta.card_count)} كارت
+            </p>
+          ) : null}
+        </div>
+        <div className="space-y-3 rounded-2xl border border-[#D5DEDA] bg-white p-4">
+          <p className="font-[family-name:var(--font-v2-arabic)] text-sm leading-6 text-v2-ink">
+            <strong>ذاكر:</strong> الكروت تدخل مراجعتك اليومية · حوالي +٣ دقايق
+            في اليوم
+          </p>
+          <p className="font-[family-name:var(--font-v2-arabic)] text-sm leading-6 text-[#5F6B67]">
+            <strong>تصفّح:</strong> تقلّب الكروت بس، من غير ما تدخل المراجعة
+          </p>
+        </div>
+        <div className="mt-auto flex flex-col gap-3 pb-4">
+          <PrimaryButton
+            className="w-full"
+            disabled={choiceBusy}
+            onClick={() => void chooseMode('study')}
+          >
+            ذاكر
+          </PrimaryButton>
+          <button
+            type="button"
+            disabled={choiceBusy}
+            onClick={() => void chooseMode('browse')}
+            className="flex min-h-11 w-full items-center justify-center rounded-xl bg-[#F2F5F4] font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-primary disabled:opacity-50"
+          >
+            تصفّح
+          </button>
+        </div>
+      </main>
+    );
+  }
+
   const loading = customMode
-    ? !customSession && !error
+    ? (!deckStateReady || !customSession) && !error
     : !data || (Boolean(deckId) && deckMeta === undefined);
 
   if (error && (customMode ? !customSession : !data)) {
@@ -468,7 +676,9 @@ export function ReviewSession({
         <div className="flex flex-col gap-3">
           {deckId ? (
             <PrimaryButton
-              href={cardsHref(`/cards/deck/${deckId}`, dayOverride)}
+              href={cardsHref(`/cards/deck/${deckId}`, dayOverride, {
+                group: customSession?.group ?? group,
+              })}
             >
               فتح المجموعة
             </PrimaryButton>
@@ -554,13 +764,18 @@ export function ReviewSession({
       : null
     : (data?.current_day ?? dayOverride ?? 1);
   const headerTitle = customMode
-    ? customSession?.title_tl?.trim() ||
+    ? customSession?.group_title_tl?.trim() ||
+      customSession?.group_title_ar?.trim() ||
+      customSession?.title_tl?.trim() ||
       customSession?.title_ar?.trim() ||
       'راجع المجموعة دي'
     : reviewHeaderTitle(deckId, deckMeta);
-  const closeHref = customMode && deckId
-    ? cardsHref(`/cards/deck/${encodeURIComponent(deckId)}`, dayOverride)
-    : cardsHref('/cards', dayOverride);
+  const closeHref =
+    customMode && deckId
+      ? cardsHref(`/cards/deck/${deckId}`, dayOverride, {
+          group: customSession?.group ?? group,
+        })
+      : cardsHref('/cards', dayOverride);
 
   return (
     <main className="flex min-h-dvh flex-1 flex-col px-4 pt-4">

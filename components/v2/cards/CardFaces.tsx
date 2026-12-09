@@ -73,17 +73,57 @@ function HighlightedTl(opts: {
   );
 }
 
+function LevelsTenseTable({
+  rows,
+}: {
+  rows: Array<{ person: string; tl: string; used: boolean }>;
+}) {
+  const label: Record<string, string> = {
+    eu: 'eu',
+    tu: 'tu',
+    ele: 'ele/ela',
+    nos: 'nós',
+    eles: 'vocês',
+  };
+  return (
+    <div
+      dir="ltr"
+      className="mx-auto mt-2 grid max-w-sm grid-cols-2 gap-x-3 gap-y-1 text-center font-[family-name:var(--font-v2-target)] text-xs"
+      style={{ unicodeBidi: 'isolate' }}
+    >
+      {rows.map((r) => (
+        <p
+          key={r.person}
+          className={
+            r.used ? 'font-semibold text-v2-primary' : 'text-v2-ink-muted'
+          }
+        >
+          <span className="text-[10px] uppercase opacity-70">
+            {label[r.person] ?? r.person}
+          </span>{' '}
+          {r.tl}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 function ConjMiniTable({
   table,
   person,
   tense,
 }: {
   table: NonNullable<NonNullable<CardFacePayload['sentence']>['conj_table']>;
-  person?: 'eu' | 'nós' | 'ele';
-  tense?: 'pres' | 'pret';
+  person?: string;
+  tense?: string;
 }) {
   const tenseKey = tense === 'pret' ? 'perfeito' : 'presente';
-  const personKey = person === 'nós' ? 'nós' : person === 'ele' ? 'ele' : 'eu';
+  const personKey =
+    person === 'nós' || person === 'nos'
+      ? 'nós'
+      : person === 'ele' || person === 'ela'
+        ? 'ele'
+        : 'eu';
   const cell = (
     tenseRow: 'presente' | 'perfeito',
     p: 'eu' | 'nós' | 'ele',
@@ -150,6 +190,11 @@ export function FrontFace({
     return (
       <div className="flex min-h-[60dvh] flex-1 flex-col">
         <div className="flex flex-col items-center gap-4 pt-2">
+          {face.image_url ? (
+            <div className="w-full max-w-sm">
+              <ImageSlot variant="flashcard" src={face.image_url} />
+            </div>
+          ) : null}
           <p className="max-w-full px-2 text-center font-[family-name:var(--font-v2-target)] text-2xl font-semibold leading-snug text-v2-ink">
             <HighlightedTl
               tl={sentence.tl}
@@ -376,6 +421,9 @@ export function BackFace({
                 person={sentence.person}
                 tense={sentence.tense}
               />
+            ) : null}
+            {!sentence.conj_table && sentence.tense_table?.length ? (
+              <LevelsTenseTable rows={sentence.tense_table} />
             ) : null}
           </div>
         ) : !isVerb && (showHeadword || showMeaning) ? (

@@ -11,6 +11,8 @@ export type CustomItemFields = {
   tl_f?: string;
   gender?: 'm' | 'f' | 'n';
   ar: string;
+  /** Meanings keyed by UI language (21). */
+  meaning?: Record<string, string>;
   eg_note?: string;
   example_tl: string;
   example_ar: string;

@@ -1,21 +1,28 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import { Icon } from '@/components/v2/Icon';
-import { ImageSlot } from '@/components/v2/ImageSlot';
-import { PrimaryButton } from '@/components/v2/PrimaryButton';
-import { ProgressBar } from '@/components/v2/ProgressBar';
-import { RichText } from '@/components/v2/RichText';
 import { ScreenLoading } from '@/components/v2/ScreenLoading';
 import { WorkDeckTab } from '@/components/v2/cards/WorkDeckTab';
 import { apiQuery, cardsHref } from '@/components/v2/cards/href';
 import { toArDigits } from '@/lib/v2/formatAr';
 import type {
   DecksListing,
+  LevelsDeckRow,
+  LevelsTabHome,
   SituationDeckSummary,
   VerbDeckSummary,
 } from '@/lib/v2/decks';
+import {
+  clearLevelsHomeCache,
+  loadLevelsHomeProgressive,
+} from '@/components/v2/cards/levelsHomeCache';
 
 type TodayRes = {
   status: string;
@@ -31,7 +38,13 @@ type TodayRes = {
   cards: { item_id: string }[];
 };
 
-type Tab = 'situations' | 'work' | 'verbs' | 'themes' | 'learners';
+type Tab =
+  | 'levels'
+  | 'lessons'
+  | 'work'
+  | 'verbs'
+  | 'themes'
+  | 'learners';
 
 type PublicTile = {
   id: string;
@@ -41,33 +54,63 @@ type PublicTile = {
   added_count: number;
 };
 
-const VERB_TILE: Record<string, string> = {
-  ar: 'text-v2-verb-ar-text',
-  er: 'text-v2-verb-er',
-  ir: 'text-v2-verb-ir-text',
-  irregular: 'text-v2-verb-irregular',
+type MicroSeries = {
+  id: string | null;
+  slug: string;
+  title_ar: string;
+  title_tl: string;
+  clip_count: number;
+  finished_count: number;
+  in_progress: boolean;
+  official_deck_id: string | null;
+  levels: number[];
 };
 
+/** Main home = vocab levels; lesson situation decks live under الدروس. */
+const TABS: ReadonlyArray<[Tab, string]> = [
+  ['levels', 'المستويات'],
+  ['lessons', 'الدروس'],
+  ['work', 'الشغل'],
+  ['verbs', 'الأفعال'],
+  ['themes', 'مواضيع'],
+  ['learners', 'من المتعلمين'],
+];
+
+const TILE_SHADOW = 'shadow-[0_8px_24px_-4px_rgba(23,31,29,0.04)]';
+
+/** Simple substring: any query letters that appear in a title show the row. */
+function titleMatches(q: string, ...titles: Array<string | null | undefined>) {
+  const needle = q.trim().toLowerCase();
+  if (!needle) return true;
+  return titles.some((t) => (t ?? '').toLowerCase().includes(needle));
+}
+
+function masteredPct(graduated: number, total: number) {
+  if (total <= 0) return 0;
+  return Math.round((graduated / total) * 100);
+}
+
+function pickShorter(a: string, b: string) {
+  const aa = a.trim();
+  const bb = b.trim();
+  if (!aa) return bb;
+  if (!bb) return aa;
+  return aa.length <= bb.length ? aa : bb;
+}
+
 export function CardsHome({ dayOverride }: { dayOverride: number | null }) {
-  const [tab, setTab] = useState<Tab>('situations');
+  const [tab, setTab] = useState<Tab>('levels');
+  const [searchQ, setSearchQ] = useState('');
   const [listing, setListing] = useState<DecksListing | null>(null);
   const [today, setToday] = useState<TodayRes | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [learnerDecks, setLearnerDecks] = useState<PublicTile[]>([]);
   const [themeDecks, setThemeDecks] = useState<PublicTile[]>([]);
-  const [microSeries, setMicroSeries] = useState<
-    Array<{
-      id: string;
-      slug: string;
-      title_ar: string;
-      title_tl: string;
-      clip_count: number;
-      finished_count: number;
-      in_progress: boolean;
-      official_deck_id: string | null;
-      levels: number[];
-    }>
-  >([]);
+  const [levelsHome, setLevelsHome] = useState<LevelsTabHome | null>(null);
+  const [levelsLoading, setLevelsLoading] = useState(false);
+  const [levelsScrolled, setLevelsScrolled] = useState(false);
+  const pathDeckRef = useRef<HTMLDivElement | null>(null);
+  const [microSeries, setMicroSeries] = useState<MicroSeries[]>([]);
   const [reviewMinutes, setReviewMinutes] = useState(14);
   const [reviewRounds, setReviewRounds] = useState(3);
   const [reviewRound, setReviewRound] = useState(1);
@@ -75,7 +118,6 @@ export function CardsHome({ dayOverride }: { dayOverride: number | null }) {
   const [reviewInProgress, setReviewInProgress] = useState(false);
   const [masteryLine, setMasteryLine] = useState<string | null>(null);
   const [learnerSort, setLearnerSort] = useState<'popular' | 'new'>('popular');
-  const [learnerQ, setLearnerQ] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -125,18 +167,26 @@ export function CardsHome({ dayOverride }: { dayOverride: number | null }) {
   }, [dayOverride]);
 
   useEffect(() => {
-    if (tab !== 'learners' && tab !== 'themes') return;
+    if (
+      tab !== 'learners' &&
+      tab !== 'themes' &&
+      tab !== 'levels'
+    ) {
+      return;
+    }
     let cancelled = false;
+    const ac = new AbortController();
     (async () => {
       try {
         if (tab === 'learners') {
           const params = new URLSearchParams({ sort: learnerSort });
-          if (learnerQ.trim()) params.set('q', learnerQ.trim());
           const res = await fetch(`/api/v2/custom-decks/public?${params}`);
-          if (!res.ok) return;
-          const data = (await res.json()) as { decks?: PublicTile[] };
-          if (!cancelled) setLearnerDecks(data.decks ?? []);
-        } else {
+          if (res.ok) {
+            const data = (await res.json()) as { decks?: PublicTile[] };
+            if (!cancelled) setLearnerDecks(data.decks ?? []);
+          }
+        }
+        if (tab === 'themes') {
           const [res, microRes] = await Promise.all([
             fetch('/api/v2/custom-decks/official'),
             fetch('/api/v2/micro/series'),
@@ -146,22 +196,77 @@ export function CardsHome({ dayOverride }: { dayOverride: number | null }) {
             if (!cancelled) setThemeDecks(data.decks ?? []);
           }
           if (microRes.ok) {
-            const data = (await microRes.json()) as {
-              continuing?: typeof microSeries;
-              series?: typeof microSeries;
-              all?: typeof microSeries;
-            };
+            const data = (await microRes.json()) as { all?: MicroSeries[] };
             if (!cancelled) setMicroSeries(data.all ?? []);
           }
         }
+        if (tab === 'levels') {
+          setLevelsLoading(true);
+          setLevelsScrolled(false);
+          try {
+            await loadLevelsHomeProgressive({
+              signal: ac.signal,
+              onUpdate: (home) => {
+                if (cancelled) return;
+                setLevelsHome(home);
+                // First paint (meta or A1) ends the full-tab spinner.
+                setLevelsLoading(false);
+              },
+            });
+          } catch (e) {
+            if (cancelled || (e instanceof DOMException && e.name === 'AbortError')) {
+              return;
+            }
+            setLevelsHome(null);
+            setLevelsLoading(false);
+          }
+        }
       } catch {
-        /* quiet */
+        if (!cancelled) setLevelsLoading(false);
       }
     })();
     return () => {
       cancelled = true;
+      ac.abort();
     };
-  }, [tab, learnerSort, learnerQ]);
+  }, [tab, learnerSort]);
+
+  useEffect(() => {
+    if (tab !== 'levels' || levelsLoading || levelsScrolled) return;
+    if (!levelsHome?.path_deck_key || !pathDeckRef.current) return;
+    pathDeckRef.current.scrollIntoView({
+      block: 'center',
+      behavior: 'smooth',
+    });
+    setLevelsScrolled(true);
+  }, [tab, levelsLoading, levelsScrolled, levelsHome]);
+
+  async function pickStartingLevel(level: 'A1' | 'A2' | 'B1') {
+    clearLevelsHomeCache();
+    setLevelsLoading(true);
+    setLevelsScrolled(false);
+    const res = await fetch('/api/v2/levels-deck', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ starting_level: level }),
+    });
+    if (!res.ok) {
+      setLevelsLoading(false);
+      return;
+    }
+    try {
+      await loadLevelsHomeProgressive({
+        force: true,
+        onUpdate: (home) => {
+          setLevelsHome(home);
+          setLevelsLoading(false);
+        },
+      });
+    } catch {
+      setLevelsHome(null);
+      setLevelsLoading(false);
+    }
+  }
 
   if (error) {
     return (
@@ -179,89 +284,292 @@ export function CardsHome({ dayOverride }: { dayOverride: number | null }) {
   const remaining = Math.max(0, total - today.progress.rated);
   const done = today.status === 'done' || (total > 0 && remaining === 0);
   const queueIds = new Set(today.cards.map((c) => c.item_id));
+  const duePillCount = remaining > 0 ? remaining : total;
+
+  const situations = listing.situations.filter((d) =>
+    titleMatches(
+      searchQ,
+      d.situation_tl,
+      d.situation_eg,
+      d.title_tl,
+      d.title_ar,
+    ),
+  );
+  const verbs = listing.verbs.filter((v) =>
+    titleMatches(searchQ, v.lemma, v.meaning_ar),
+  );
+  const themesFiltered = themeDecks.filter((d) =>
+    titleMatches(searchQ, d.title_tl, d.title_ar),
+  );
+  const learnersFiltered = learnerDecks.filter((d) =>
+    titleMatches(searchQ, d.title_tl, d.title_ar),
+  );
+  const levelsDecksFiltered = (levelsHome?.decks ?? []).filter((d) =>
+    titleMatches(
+      searchQ,
+      d.title_tl,
+      d.title_ar,
+      d.level,
+      d.topic_id,
+      d.key,
+    ),
+  );
+  const microFiltered = microSeries.filter((s) =>
+    titleMatches(searchQ, s.title_tl, s.title_ar),
+  );
+
+  const showLevels = tab === 'levels';
+  const showLessons = tab === 'lessons';
+  const showVerbs = tab === 'verbs';
+  const showThemes = tab === 'themes';
+  const showLearners = tab === 'learners';
 
   return (
-    <main className="flex flex-1 flex-col gap-6 pb-4">
-      <header className="flex items-center justify-between gap-3">
-        <h1 className="font-[family-name:var(--font-v2-display-ar)] text-[32px] font-bold leading-10 text-v2-primary">
+    <main className="flex flex-1 flex-col gap-4 pb-4">
+      {/* Title + due pill — Stitch */}
+      <section className="flex items-center justify-between gap-3">
+        <h1 className="font-[family-name:var(--font-v2-display-ar)] text-[24px] font-semibold leading-8 text-v2-ink">
           الكروت
         </h1>
-        <div className="flex items-center gap-2">
-          <span className="rounded-full bg-v2-primary-tint px-3 py-1 font-[family-name:var(--font-v2-arabic)] text-xs font-bold text-v2-primary">
-            بتفهم {toArDigits(listing.understood)}
-          </span>
-          <span className="rounded-full bg-v2-action-tint px-3 py-1 font-[family-name:var(--font-v2-arabic)] text-xs font-bold text-v2-action">
-            بتقول {toArDigits(listing.said)}
-          </span>
-        </div>
-      </header>
-
-      <section className="overflow-hidden rounded-v2-card bg-v2-primary p-4 text-white shadow-[var(--shadow-v2-soft)]">
-        <div className="mb-3 flex items-start justify-between">
-          <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 font-[family-name:var(--font-v2-arabic)] text-xs font-semibold">
-            <span className="h-1.5 w-1.5 rounded-full bg-v2-action" />
-            مراجعة النهارده
-          </span>
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10">
-            <Icon name="layers" size={24} className="text-white" />
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-[#D5DEDA] bg-[#F2F5F4] px-3 py-1.5">
+          <span className="h-2 w-2 shrink-0 rounded-full bg-v2-primary" />
+          <span className="font-[family-name:var(--font-v2-arabic)] text-[12px] font-semibold leading-4 text-[#5F6B67]">
+            {duePillCount > 0
+              ? `${toArDigits(duePillCount)} كارت للمراجعة اليوم`
+              : 'مفيش كروت النهاردة'}
           </span>
         </div>
-        <h2 className="mb-1 font-[family-name:var(--font-v2-display-ar)] text-2xl font-bold leading-8">
-          {reviewDone
-            ? 'خلّصت مراجعة النهارده ✓'
-            : reviewInProgress
-              ? `جولة ${toArDigits(reviewRound)} من ${toArDigits(reviewRounds)}`
-              : `مراجعة النهارده · ${toArDigits(reviewMinutes)} دقيقة · ${toArDigits(reviewRounds)} جولات`}
-        </h2>
-        <p className="mb-4 font-[family-name:var(--font-v2-arabic)] text-sm text-white/80">
-          آخر ٣ دروس · تركيز على القواعد وبناء الجمل
-        </p>
-        {reviewDone ? null : (
-          <PrimaryButton href="/review" className="w-full">
-            {reviewInProgress ? 'كمّل' : 'ابدأ'}
-          </PrimaryButton>
-        )}
       </section>
 
-      <section className="overflow-hidden rounded-v2-card bg-v2-card p-4 shadow-[var(--shadow-v2-soft)]">
-        <div className="mb-2 flex items-start justify-between">
-          <span className="inline-flex items-center gap-2 rounded-full bg-v2-primary-tint px-3 py-1 font-[family-name:var(--font-v2-arabic)] text-xs font-semibold text-v2-primary">
-            كروت النهارده
-          </span>
-          {done ? (
-            <span className="font-[family-name:var(--font-v2-arabic)] text-sm text-v2-primary">
-              ✓
-            </span>
-          ) : null}
+      {/* Compact cards banner — Stitch surface-container-low */}
+      <section
+        className={`flex items-center justify-between gap-3 rounded-2xl border border-[#D5DEDA] bg-[#F0F4F3] px-4 py-3 ${TILE_SHADOW}`}
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#89f5e7]/60 text-[#005049]">
+            <Icon name="bolt" size={20} fill />
+          </div>
+          <div className="min-w-0">
+            <p className="truncate font-[family-name:var(--font-v2-arabic)] text-[14px] font-semibold leading-5 text-v2-ink">
+              {done
+                ? `خلّصت ${toArDigits(total)} · بكرة ${toArDigits(today.tomorrow)}`
+                : total === 0
+                  ? 'مفيش كروت النهارده'
+                  : `كروت النهارده · ${toArDigits(total)} كارت`}
+            </p>
+            <p className="font-[family-name:var(--font-v2-arabic)] text-[14px] leading-5 text-[#5F6B67]">
+              جلسة سريعة لتثبيت النطق
+            </p>
+          </div>
         </div>
-        <h2 className="mb-1 font-[family-name:var(--font-v2-display-ar)] text-xl font-bold leading-7 text-v2-ink">
-          {done
-            ? `خلّصت ${toArDigits(total)} · بكرة ${toArDigits(today.tomorrow)}`
-            : total === 0
-              ? 'مفيش كروت النهارده'
-              : `${toArDigits(total)} كارت · حوالي ٦ دقايق`}
-        </h2>
-        <p className="mb-3 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
-          {toArDigits(
-            (today.mix.recent ?? 0) +
-              (today.mix.window ?? 0) +
-              (today.mix.older ?? 0),
-          )}{' '}
-          من الدروس · {toArDigits(today.mix.weak)} بتغلط فيها ·{' '}
-          {toArDigits(today.mix.maint ?? 0)} تثبيت
-        </p>
         {done || total === 0 ? null : (
-          <PrimaryButton
+          <Link
             href={cardsHref('/cards/review', dayOverride)}
-            className="w-full"
+            className="inline-flex h-9 shrink-0 items-center rounded-lg bg-v2-primary px-4 font-[family-name:var(--font-v2-arabic)] text-[12px] font-semibold text-white active:scale-95"
           >
             ابدأ
-          </PrimaryButton>
+          </Link>
         )}
       </section>
 
+      {/* Compact review banner (product need; same Stitch chrome) */}
+      <section
+        className={`flex items-center justify-between gap-3 rounded-2xl border border-[#D5DEDA] bg-white px-4 py-3 ${TILE_SHADOW}`}
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#89f5e7]/60 text-[#005049]">
+            <Icon name="layers" size={20} />
+          </div>
+          <div className="min-w-0">
+            <p className="truncate font-[family-name:var(--font-v2-arabic)] text-[14px] font-semibold leading-5 text-v2-ink">
+              {reviewDone
+                ? 'خلّصت مراجعة النهارده ✓'
+                : reviewInProgress
+                  ? `جولة ${toArDigits(reviewRound)} من ${toArDigits(reviewRounds)}`
+                  : `مراجعة النهارده · ${toArDigits(reviewMinutes)} دقيقة`}
+            </p>
+            <p className="font-[family-name:var(--font-v2-arabic)] text-[14px] leading-5 text-[#5F6B67]">
+              آخر ٣ دروس · قواعد وجمل
+            </p>
+          </div>
+        </div>
+        {reviewDone ? null : (
+          <Link
+            href="/review"
+            className="inline-flex h-9 shrink-0 items-center rounded-lg bg-v2-primary px-4 font-[family-name:var(--font-v2-arabic)] text-[12px] font-semibold text-white active:scale-95"
+          >
+            {reviewInProgress ? 'كمّل' : 'ابدأ'}
+          </Link>
+        )}
+      </section>
+
+      {/* Search — directly under banners like Stitch */}
+      <section className="flex h-10 items-center gap-2 rounded-xl border border-[#D5DEDA] bg-[#F7F9F8] px-3">
+        <Icon name="search" size={20} className="shrink-0 text-[#5F6B67]" />
+        <input
+          type="search"
+          value={searchQ}
+          onChange={(e) => setSearchQ(e.target.value)}
+          placeholder="ابحث عن مجموعة..."
+          aria-label="ابحث عن مجموعة"
+          className="w-full border-none bg-transparent p-0 font-[family-name:var(--font-v2-arabic)] text-[14px] text-v2-ink outline-none placeholder:text-[#5F6B67] focus:ring-0"
+          dir="rtl"
+        />
+      </section>
+
+      {/* Filter chips */}
+      <section
+        aria-label="تصنيفات الكروت"
+        className="no-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1 py-0.5"
+        role="tablist"
+      >
+        {TABS.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            className={[
+              'shrink-0 rounded-full px-3.5 py-1.5 font-[family-name:var(--font-v2-arabic)] text-[12px] font-semibold leading-4 transition active:scale-95',
+              tab === id
+                ? 'bg-v2-primary text-white'
+                : 'border border-[#D5DEDA] bg-[#F2F5F4] text-[#5F6B67]',
+            ].join(' ')}
+          >
+            {label}
+          </button>
+        ))}
+      </section>
+
+      {tab === 'learners' ? (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setLearnerSort('popular')}
+            className={[
+              'min-h-9 flex-1 rounded-full font-[family-name:var(--font-v2-arabic)] text-xs font-semibold',
+              learnerSort === 'popular'
+                ? 'bg-v2-primary text-white'
+                : 'border border-[#D5DEDA] bg-white text-v2-ink',
+            ].join(' ')}
+          >
+            الأكثر
+          </button>
+          <button
+            type="button"
+            onClick={() => setLearnerSort('new')}
+            className={[
+              'min-h-9 flex-1 rounded-full font-[family-name:var(--font-v2-arabic)] text-xs font-semibold',
+              learnerSort === 'new'
+                ? 'bg-v2-primary text-white'
+                : 'border border-[#D5DEDA] bg-white text-v2-ink',
+            ].join(' ')}
+          >
+            الجديد
+          </button>
+        </div>
+      ) : null}
+
+      {tab === 'work' ? (
+        titleMatches(searchQ, 'Mãos à obra', 'الشغل', 'كلام الشغل') ||
+        !searchQ.trim() ? (
+          <WorkDeckTab dayOverride={dayOverride} />
+        ) : (
+          <EmptyHint text="مفيش نتيجة للبحث." />
+        )
+      ) : null}
+
+      {showLevels ? (
+        <LevelsTabPanel
+          home={levelsHome}
+          loading={levelsLoading}
+          searchQ={searchQ}
+          filteredDecks={levelsDecksFiltered}
+          dayOverride={dayOverride}
+          pathDeckRef={pathDeckRef}
+          onPickLevel={pickStartingLevel}
+        />
+      ) : null}
+
+      {showLessons || showVerbs || showThemes || showLearners ? (
+        <section className="grid grid-cols-2 gap-3 pt-1">
+          {showLessons
+            ? situations.map((deck) => (
+                <SituationTile
+                  key={deck.id}
+                  deck={deck}
+                  dayOverride={dayOverride}
+                  queueIds={queueIds}
+                />
+              ))
+            : null}
+
+          {showVerbs
+            ? verbs.map((v) => (
+                <VerbTile key={v.id} verb={v} dayOverride={dayOverride} />
+              ))
+            : null}
+
+          {showThemes
+            ? microFiltered.map((s) => (
+                <MicroSeriesTile
+                  key={s.id ?? s.slug}
+                  series={s}
+                  dayOverride={dayOverride}
+                />
+              ))
+            : null}
+
+          {showThemes
+            ? themesFiltered
+                .filter(
+                  (d) =>
+                    !microSeries.some((s) => s.official_deck_id === d.id),
+                )
+                .map((d) => (
+                  <PublicDeckTile
+                    key={d.id}
+                    deck={d}
+                    href={cardsHref(
+                      `/cards/deck/official:${d.id}`,
+                      dayOverride,
+                    )}
+                    hideAdded
+                  />
+                ))
+            : null}
+
+          {showLearners
+            ? learnersFiltered.map((d) => (
+                <PublicDeckTile
+                  key={d.id}
+                  deck={d}
+                  href={cardsHref(`/cards/deck/custom:${d.id}`, dayOverride)}
+                />
+              ))
+            : null}
+        </section>
+      ) : null}
+
+      {tab === 'lessons' && situations.length === 0 ? (
+        <EmptyHint text="مفيش دروس مطابقة." />
+      ) : null}
+      {tab === 'verbs' && verbs.length === 0 ? (
+        <EmptyHint text="لسه ما قابلتش أفعال." />
+      ) : null}
+      {tab === 'themes' &&
+      microFiltered.length === 0 &&
+      themesFiltered.length === 0 ? (
+        <EmptyHint text="مفيش مواضيع رسمية لسه." />
+      ) : null}
+      {tab === 'learners' && learnersFiltered.length === 0 ? (
+        <EmptyHint text="لسه مفيش مجموعات من المتعلمين." />
+      ) : null}
+
+      {/* Product extras below the Stitch composition */}
       {masteryLine ? (
-        <p className="rounded-v2-row bg-v2-primary-tint px-4 py-3 font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-primary">
+        <p className="rounded-xl bg-[#D8F2EE] px-4 py-3 text-center font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-primary">
           {masteryLine}
         </p>
       ) : null}
@@ -269,203 +577,106 @@ export function CardsHome({ dayOverride }: { dayOverride: number | null }) {
       {listing.weakCount > 0 ? (
         <Link
           href={cardsHref('/cards/deck/weak', dayOverride)}
-          className="flex min-h-11 items-center justify-between gap-3 rounded-v2-row border-2 border-v2-action bg-v2-action-tint px-4 py-3"
+          className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-v2-action/40 bg-v2-action-tint px-4 py-3"
         >
-          <p className="font-[family-name:var(--font-v2-arabic)] text-base font-semibold text-v2-action">
+          <p className="font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-action">
             اللي بتغلط فيه · {toArDigits(listing.weakCount)} كروت
           </p>
-          <span className="inline-flex items-center gap-1 font-[family-name:var(--font-v2-arabic)] text-sm font-bold text-v2-action">
-            راجعهم
-            <Icon name="arrow_back" size={20} />
-          </span>
+          <Icon name="arrow_back" size={20} className="text-v2-action" />
         </Link>
-      ) : (
-        <p className="flex min-h-11 items-center rounded-v2-row bg-v2-card px-4 py-3 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted shadow-[var(--shadow-v2-soft)]">
-          مفيش حاجة بتغلط فيها ✓
-        </p>
-      )}
+      ) : null}
 
       <Link
         href={cardsHref('/cards/create', dayOverride)}
-        className="flex min-h-11 items-center justify-between gap-3 rounded-v2-row bg-v2-card px-4 py-3 shadow-[var(--shadow-v2-soft)]"
+        className={`flex min-h-11 items-center justify-between gap-3 rounded-xl border border-[#D5DEDA] bg-white px-4 py-3 ${TILE_SHADOW}`}
       >
-        <p className="font-[family-name:var(--font-v2-arabic)] text-base font-semibold text-v2-primary">
+        <p className="font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-primary">
           اعمل مجموعة
         </p>
         <Icon name="arrow_back" size={20} className="text-v2-primary" />
       </Link>
 
-      <div className="flex flex-wrap rounded-v2-chip bg-v2-paper-deep p-1">
-        {(
-          [
-            ['situations', 'المواقف'],
-            ['work', 'الشغل'],
-            ['verbs', 'الأفعال'],
-            ['themes', 'مواضيع'],
-            ['learners', 'من المتعلمين'],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setTab(id)}
-            className={[
-              'min-h-11 flex-1 rounded-v2-chip px-1 font-[family-name:var(--font-v2-arabic)] text-xs font-semibold sm:text-sm',
-              tab === id
-                ? 'bg-v2-card text-v2-primary shadow-[var(--shadow-v2-soft)]'
-                : 'text-v2-ink-muted',
-            ].join(' ')}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {tab === 'learners' ? (
-        <div className="flex flex-col gap-3">
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setLearnerSort('popular')}
-              className={[
-                'min-h-11 flex-1 rounded-v2-chip font-[family-name:var(--font-v2-arabic)] text-sm',
-                learnerSort === 'popular'
-                  ? 'bg-v2-primary text-white'
-                  : 'bg-v2-card text-v2-ink',
-              ].join(' ')}
-            >
-              الأكثر
-            </button>
-            <button
-              type="button"
-              onClick={() => setLearnerSort('new')}
-              className={[
-                'min-h-11 flex-1 rounded-v2-chip font-[family-name:var(--font-v2-arabic)] text-sm',
-                learnerSort === 'new'
-                  ? 'bg-v2-primary text-white'
-                  : 'bg-v2-card text-v2-ink',
-              ].join(' ')}
-            >
-              الجديد
-            </button>
-          </div>
-          <input
-            value={learnerQ}
-            onChange={(e) => setLearnerQ(e.target.value)}
-            placeholder="دور…"
-            className="min-h-11 rounded-v2-row border border-v2-mist bg-v2-card px-4 font-[family-name:var(--font-v2-arabic)] text-sm outline-none"
-            dir="rtl"
-          />
-          <ul className="flex flex-col gap-3">
-            {learnerDecks.map((d) => (
-              <PublicDeckRow
-                key={d.id}
-                deck={d}
-                href={cardsHref(`/cards/deck/custom:${d.id}`, dayOverride)}
-              />
-            ))}
-            {learnerDecks.length === 0 ? (
-              <p className="font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
-                لسه مفيش مجموعات من المتعلمين.
-              </p>
-            ) : null}
-          </ul>
-        </div>
-      ) : null}
-
-      {tab === 'work' ? <WorkDeckTab dayOverride={dayOverride} /> : null}
-
-      {tab === 'themes' ? (
-        <div className="flex flex-col gap-4">
-          {microSeries.some((s) => s.in_progress) ? (
-            <div>
-              <h3 className="mb-2 font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-ink">
-                مكمّل فيها
-              </h3>
-              <ul className="flex flex-col gap-3">
-                {microSeries
-                  .filter((s) => s.in_progress)
-                  .map((s) => (
-                    <MicroSeriesRow
-                      key={s.id}
-                      series={s}
-                      dayOverride={dayOverride}
-                    />
-                  ))}
-              </ul>
-            </div>
-          ) : null}
-          <ul className="flex flex-col gap-3">
-            {microSeries
-              .filter((s) => !s.in_progress)
-              .map((s) => (
-                <MicroSeriesRow
-                  key={s.id}
-                  series={s}
-                  dayOverride={dayOverride}
-                />
-              ))}
-            {themeDecks
-              .filter(
-                (d) =>
-                  !microSeries.some(
-                    (s) => s.official_deck_id === d.id,
-                  ),
-              )
-              .map((d) => (
-                <PublicDeckRow
-                  key={d.id}
-                  deck={d}
-                  href={cardsHref(`/cards/deck/official:${d.id}`, dayOverride)}
-                  hideAdded
-                />
-              ))}
-            {microSeries.length === 0 && themeDecks.length === 0 ? (
-              <p className="font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
-                مفيش مواضيع رسمية لسه.
-              </p>
-            ) : null}
-          </ul>
-        </div>
-      ) : null}
-
-      {tab === 'situations' ? (
-        <ul className="flex flex-col gap-3">
-          {listing.situations.map((deck) => (
-            <SituationRow
-              key={deck.id}
-              deck={deck}
-              dayOverride={dayOverride}
-              queueIds={queueIds}
-            />
-          ))}
-        </ul>
-      ) : null}
-
-      {tab === 'verbs' ? (
-        listing.verbs.length === 0 ? (
-          <p className="font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
-            لسه ما قابلتش أفعال.
-          </p>
-        ) : (
-          <div className="grid grid-cols-2 gap-3">
-            {listing.verbs.map((v) => (
-              <VerbTile key={v.id} verb={v} dayOverride={dayOverride} />
-            ))}
-          </div>
-        )
-      ) : null}
-
-      <details className="rounded-v2-row bg-v2-card px-4 py-3 shadow-[var(--shadow-v2-soft)]">
+      <details
+        className={`rounded-xl border border-[#D5DEDA] bg-white px-4 py-3 ${TILE_SHADOW}`}
+      >
         <summary className="cursor-pointer font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-primary">
           اتخرّجت ✓ {toArDigits(listing.graduatedTotal)} كلمة وجملة
         </summary>
+        <p className="mt-2 font-[family-name:var(--font-v2-arabic)] text-xs text-[#5F6B67]">
+          بتفهم {toArDigits(listing.understood)} · بتقول{' '}
+          {toArDigits(listing.said)}
+        </p>
       </details>
     </main>
   );
 }
 
-function SituationRow({
+function EmptyHint({ text }: { text: string }) {
+  return (
+    <p className="font-[family-name:var(--font-v2-arabic)] text-sm text-[#5F6B67]">
+      {text}
+    </p>
+  );
+}
+
+/** Stitch footer: «N كارت» + mastered % + thin bar. */
+function MasteryFooter({
+  graduated,
+  total,
+}: {
+  graduated: number;
+  total: number;
+}) {
+  const pct = masteredPct(graduated, total);
+  const width = total > 0 ? Math.max(0, Math.min(100, pct)) : 0;
+  return (
+    <div className="space-y-1.5 pt-1">
+      <div className="flex items-center justify-between text-[#5F6B67]">
+        <span className="font-[family-name:var(--font-v2-arabic)] text-[10px] font-bold tracking-wide">
+          {toArDigits(total)} كارت
+        </span>
+        <span
+          className="font-[family-name:var(--font-v2-arabic)] text-[10px] font-bold text-v2-primary"
+          dir="ltr"
+        >
+          {pct}%
+        </span>
+      </div>
+      <div
+        className="h-1.5 w-full overflow-hidden rounded-full bg-[#e5e9e8]"
+        role="progressbar"
+        aria-valuenow={pct}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label={`${toArDigits(graduated)} من ${toArDigits(total)}`}
+      >
+        <div
+          className="h-full rounded-full bg-v2-primary transition-[width]"
+          style={{ width: `${width}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function TileImage({ label }: { label?: string }) {
+  return (
+    <div className="flex h-32 w-full items-center justify-center overflow-hidden rounded-xl bg-[#e5e9e8]">
+      {label ? (
+        <span
+          dir="ltr"
+          className="px-2 text-center font-[family-name:var(--font-v2-target)] text-lg font-bold text-[#5F6B67]/70"
+        >
+          {label}
+        </span>
+      ) : (
+        <Icon name="image" size={24} className="text-[#5F6B67]/50" />
+      )}
+    </div>
+  );
+}
+
+function SituationTile({
   deck,
   dayOverride,
   queueIds,
@@ -475,63 +686,42 @@ function SituationRow({
   queueIds: Set<string>;
 }) {
   const todayCount = deck.item_ids.filter((id) => queueIds.has(id)).length;
-  const generated = deck.generated ?? deck.total > 0;
+  const titleTl = pickShorter(deck.title_tl, deck.situation_tl);
+  const titleAr = pickShorter(deck.title_ar, deck.situation_eg);
   return (
-    <li>
-      <Link
-        href={cardsHref(
-          `/cards/deck/${encodeURIComponent(deck.id)}`,
-          dayOverride,
-        )}
-        className="flex gap-3 rounded-v2-card bg-v2-card p-3 shadow-[var(--shadow-v2-soft)]"
-      >
-        <div className="relative shrink-0">
-          <ImageSlot variant="deckRow" placeholderIcon="image" />
-          <span
-            className={[
-              'absolute -bottom-1 -end-1 flex h-6 w-6 items-center justify-center rounded-full shadow-[var(--shadow-v2-soft)]',
-              generated
-                ? 'bg-v2-primary text-white'
-                : 'bg-v2-paper-deep text-v2-ink-muted',
-            ].join(' ')}
-            title={generated ? 'اتعمل' : 'لسه'}
-            aria-label={generated ? 'اتعمل' : 'لسه'}
-          >
-            <Icon
-              name={generated ? 'auto_awesome' : 'pending'}
-              size={20}
-              fill={generated}
-            />
-          </span>
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-v2-primary">
-            <RichText
-              segments={[
-                { text: deck.situation_tl, lang: 'tl', bold: true },
-                { text: ' · ', lang: 'tl' },
-                { text: deck.situation_eg, lang: 'eg' },
-              ]}
-            />
-          </p>
-          <p className="mt-1 text-xs text-v2-ink-muted">
-            <RichText segments={[{ text: `Dia ${deck.day}`, lang: 'tl' }]} />
-          </p>
-          <p className="mt-2 font-[family-name:var(--font-v2-arabic)] text-xs text-v2-ink-muted">
-            {toArDigits(deck.total)} كارت · {toArDigits(todayCount)} النهارده
-          </p>
-          <div className="mt-2">
-            <ProgressBar
-              value={deck.total ? deck.graduated / deck.total : 0}
-              label={`${toArDigits(deck.graduated)} اتخرّجوا`}
-            />
-            <p className="mt-1 font-[family-name:var(--font-v2-arabic)] text-[11px] text-v2-ink-muted">
-              {toArDigits(deck.graduated)} اتخرّجوا
-            </p>
-          </div>
-        </div>
-      </Link>
-    </li>
+    <Link
+      href={cardsHref(
+        `/cards/deck/${encodeURIComponent(deck.id)}`,
+        dayOverride,
+      )}
+      className={`relative flex flex-col justify-between gap-3 rounded-2xl border border-[#D5DEDA] bg-white p-3.5 ${TILE_SHADOW} transition hover:border-v2-primary active:scale-[0.98]`}
+    >
+      {/* Day number from curriculum order (primary badge). */}
+      <span className="absolute left-2 top-2 z-10 flex size-6 items-center justify-center rounded-full bg-v2-primary text-xs font-bold text-white shadow-sm">
+        {toArDigits(deck.day)}
+      </span>
+      {todayCount > 0 ? (
+        <span className="absolute right-2 top-2 z-10 rounded-full bg-[#F2F5F4] px-1.5 py-0.5 font-[family-name:var(--font-v2-arabic)] text-[10px] font-bold text-v2-primary">
+          {toArDigits(todayCount)}
+        </span>
+      ) : null}
+      <TileImage />
+      <div className="space-y-0.5 text-center">
+        <p className="font-[family-name:var(--font-v2-arabic)] text-[11px] font-semibold text-v2-primary">
+          اليوم {toArDigits(deck.day)}
+        </p>
+        <h2
+          dir="ltr"
+          className="line-clamp-2 font-[family-name:var(--font-v2-target)] text-[14px] font-semibold leading-5 text-v2-ink"
+        >
+          {titleTl}
+        </h2>
+        <p className="line-clamp-1 font-[family-name:var(--font-v2-arabic)] text-[14px] leading-5 text-[#5F6B67]">
+          {titleAr}
+        </p>
+      </div>
+      <MasteryFooter graduated={deck.graduated} total={deck.total} />
+    </Link>
   );
 }
 
@@ -542,39 +732,216 @@ function VerbTile({
   verb: VerbDeckSummary;
   dayOverride: number | null;
 }) {
-  const color = VERB_TILE[verb.verbClass] ?? VERB_TILE.irregular;
+  const done = verb.graduated >= verb.total && verb.total > 0;
   return (
     <Link
       href={cardsHref(`/cards/deck/${encodeURIComponent(verb.id)}`, dayOverride)}
-      className="flex flex-col gap-2 rounded-v2-card bg-v2-card p-4 shadow-[var(--shadow-v2-soft)]"
+      className={`flex flex-col justify-between gap-3 rounded-2xl border border-[#D5DEDA] bg-white p-3.5 ${TILE_SHADOW} transition hover:border-v2-primary active:scale-[0.98]`}
     >
-      <p
-        dir="ltr"
-        className={[
-          'font-[family-name:var(--font-v2-target)] text-2xl font-bold uppercase',
-          color,
-        ].join(' ')}
-      >
-        {verb.lemma}
-      </p>
-      <p className="font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
-        {verb.meaning_ar}
-      </p>
-      {verb.irregular ? (
-        <span className="inline-flex items-center gap-0.5 font-[family-name:var(--font-v2-arabic)] text-xs font-semibold text-v2-verb-irregular">
-          <Icon name="bolt" size={20} />
-          شاذ
+      <div className="flex h-20 w-full items-center justify-center rounded-xl bg-[#0D9488]">
+        <span
+          dir="ltr"
+          className="font-[family-name:var(--font-v2-target)] text-xl font-bold tracking-tight text-white"
+        >
+          {verb.lemma}
         </span>
-      ) : null}
-      <ProgressBar
-        value={verb.total ? verb.graduated / verb.total : 0}
-        label={verb.graduated ? 'اتخرّج' : 'لسه'}
-      />
+      </div>
+      <div className="flex items-center justify-between gap-1">
+        <span className="rounded-md bg-[#ffdbce]/70 px-2 py-0.5 font-[family-name:var(--font-v2-arabic)] text-[10px] font-bold text-[#773215]">
+          أفعال
+        </span>
+        {done ? (
+          <span className="rounded-full bg-[#78f6c7]/50 px-2 py-0.5 font-[family-name:var(--font-v2-arabic)] text-[10px] font-bold text-[#007153]">
+            مكتمل
+          </span>
+        ) : verb.irregular ? (
+          <span className="inline-flex items-center gap-0.5 font-[family-name:var(--font-v2-arabic)] text-[10px] font-bold text-v2-verb-irregular">
+            <Icon name="bolt" size={20} />
+            شاذ
+          </span>
+        ) : null}
+      </div>
+      <div className="space-y-0.5">
+        <h2
+          dir="ltr"
+          className="text-right font-[family-name:var(--font-v2-target)] text-[14px] font-semibold text-v2-ink"
+        >
+          {verb.lemma}
+        </h2>
+        <p className="line-clamp-1 font-[family-name:var(--font-v2-arabic)] text-[14px] text-[#5F6B67]">
+          {verb.meaning_ar}
+        </p>
+      </div>
+      <MasteryFooter graduated={verb.graduated} total={verb.total} />
     </Link>
   );
 }
 
-function PublicDeckRow({
+function LevelsTabPanel({
+  home,
+  loading,
+  searchQ,
+  filteredDecks,
+  dayOverride,
+  pathDeckRef,
+  onPickLevel,
+}: {
+  home: LevelsTabHome | null;
+  loading: boolean;
+  searchQ: string;
+  filteredDecks: LevelsDeckRow[];
+  dayOverride: number | null;
+  pathDeckRef: RefObject<HTMLDivElement | null>;
+  onPickLevel: (level: 'A1' | 'A2' | 'B1') => void;
+}) {
+  if (loading) return <EmptyHint text="بنحمّل المستويات…" />;
+  if (!home || home.empty) {
+    return (
+      <EmptyHint text="مفيش مجموعات مستويات. شغّل npm run v2:import-vocab-levels" />
+    );
+  }
+
+  if (home.needs_starting_level) {
+    return (
+      <section className="space-y-3 rounded-2xl border border-[#D5DEDA] bg-white p-4">
+        <p className="font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-ink">
+          أبدأ من فين؟
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {(['A1', 'A2', 'B1'] as const).map((lv) => (
+            <button
+              key={lv}
+              type="button"
+              onClick={() => onPickLevel(lv)}
+              className="min-h-11 flex-1 rounded-xl bg-v2-primary px-3 font-[family-name:var(--font-v2-target)] text-sm font-bold text-white"
+            >
+              {lv}
+            </button>
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  const decks = searchQ.trim() ? filteredDecks : (home.decks ?? []);
+
+  return (
+    <div className="space-y-3 pt-1">
+      <p className="font-[family-name:var(--font-v2-arabic)] text-xs text-[#5F6B67]">
+        بتقولها {toArDigits(home.say_count)} · بتفهمها{' '}
+        {toArDigits(home.understand_count)}
+      </p>
+      {decks.length === 0 ? (
+        <EmptyHint text="مفيش نتيجة للبحث." />
+      ) : (
+        <section className="grid grid-cols-2 gap-3">
+          {decks.map((deck) => (
+            <LevelsDeckTile
+              key={deck.key}
+              deck={deck}
+              href={cardsHref('/cards/review', dayOverride, {
+                deck: deck.deck_ref,
+              })}
+              tileRef={deck.is_current ? pathDeckRef : undefined}
+            />
+          ))}
+        </section>
+      )}
+    </div>
+  );
+}
+
+function LevelsDeckTile({
+  deck,
+  href,
+  tileRef,
+}: {
+  deck: LevelsDeckRow;
+  href: string;
+  tileRef?: RefObject<HTMLDivElement | null>;
+}) {
+  const studied = deck.learned > 0 || Boolean(deck.image_url);
+  const unstudiedGreen = !deck.image_url && !studied;
+
+  if (unstudiedGreen) {
+    return (
+      <div ref={tileRef}>
+        <Link
+          href={href}
+          className={`relative flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-2xl bg-[#0D9488] p-4 ${TILE_SHADOW} transition active:scale-[0.98]`}
+        >
+          <span className="absolute left-2 top-2 rounded-md bg-white/20 px-1.5 py-0.5 font-[family-name:var(--font-v2-target)] text-[10px] font-bold text-white">
+            {deck.level}
+          </span>
+          {deck.locked ? (
+            <Icon
+              name="lock"
+              size={20}
+              className="absolute right-2 top-2 text-white/80"
+            />
+          ) : null}
+          <h2
+            dir="ltr"
+            className="line-clamp-3 px-1 text-center font-[family-name:var(--font-v2-target)] text-[22px] font-bold leading-7 text-white"
+          >
+            {deck.title_tl}
+          </h2>
+          <p className="line-clamp-1 font-[family-name:var(--font-v2-arabic)] text-[12px] leading-4 text-white/80">
+            {deck.title_ar}
+          </p>
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div ref={tileRef}>
+      <Link
+        href={href}
+        className={`relative flex flex-col justify-between gap-3 rounded-2xl border p-3.5 ${TILE_SHADOW} transition hover:border-v2-primary active:scale-[0.98] ${
+          deck.is_current
+            ? 'border-v2-primary bg-[#D8F2EE]'
+            : 'border-[#D5DEDA] bg-white'
+        }`}
+      >
+        <span className="absolute left-2 top-2 z-10 rounded-md bg-[#F2F5F4] px-1.5 py-0.5 font-[family-name:var(--font-v2-target)] text-[10px] font-bold text-v2-primary">
+          {deck.level}
+        </span>
+        {deck.locked ? (
+          <Icon
+            name="lock"
+            size={20}
+            className="absolute right-2 top-2 z-10 text-[#5F6B67]"
+          />
+        ) : null}
+        {deck.image_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={deck.image_url}
+            alt=""
+            className="h-32 w-full rounded-xl object-cover"
+          />
+        ) : (
+          <TileImage label={deck.level} />
+        )}
+        <div className="space-y-0.5 text-center">
+          <h2
+            dir="ltr"
+            className="line-clamp-2 font-[family-name:var(--font-v2-target)] text-[14px] font-semibold leading-5 text-v2-ink"
+          >
+            {deck.title_tl}
+          </h2>
+          <p className="line-clamp-1 font-[family-name:var(--font-v2-arabic)] text-[12px] leading-4 text-[#5F6B67]">
+            {deck.title_ar}
+          </p>
+        </div>
+        <MasteryFooter graduated={deck.learned} total={deck.total} />
+      </Link>
+    </div>
+  );
+}
+
+function PublicDeckTile({
   deck,
   href,
   hideAdded,
@@ -586,65 +953,67 @@ function PublicDeckRow({
   return (
     <Link
       href={href}
-      className="flex flex-col gap-1 rounded-v2-card bg-v2-card p-4 shadow-[var(--shadow-v2-soft)]"
+      className={`flex flex-col justify-between gap-3 rounded-2xl border border-[#D5DEDA] bg-white p-3.5 ${TILE_SHADOW} transition hover:border-v2-primary active:scale-[0.98]`}
     >
-      <p className="font-[family-name:var(--font-v2-arabic)] text-base font-semibold text-v2-ink">
-        {deck.title_ar}
-      </p>
-      <p
-        dir="ltr"
-        className="font-[family-name:var(--font-v2-target)] text-sm text-v2-ink-muted"
-      >
-        {deck.title_tl}
-      </p>
-      <p className="font-[family-name:var(--font-v2-arabic)] text-xs text-v2-ink-muted">
-        {toArDigits(deck.word_count)} كلمة
-        {hideAdded
-          ? null
-          : ` · ضافوه ${toArDigits(deck.added_count)}`}
+      <div className="flex h-32 w-full items-center justify-center rounded-xl bg-[#0D9488]">
+        <span
+          dir="ltr"
+          className="line-clamp-3 px-2 text-center font-[family-name:var(--font-v2-target)] text-lg font-bold text-white"
+        >
+          {deck.title_tl}
+        </span>
+      </div>
+      <div className="space-y-0.5 text-center">
+        <h2
+          dir="ltr"
+          className="line-clamp-2 font-[family-name:var(--font-v2-target)] text-[14px] font-semibold text-v2-ink"
+        >
+          {deck.title_tl}
+        </h2>
+        <p className="line-clamp-1 font-[family-name:var(--font-v2-arabic)] text-[14px] text-[#5F6B67]">
+          {deck.title_ar}
+        </p>
+      </div>
+      <p className="font-[family-name:var(--font-v2-arabic)] text-[10px] font-bold text-[#5F6B67]">
+        {toArDigits(deck.word_count)} كارت
+        {hideAdded ? null : ` · ضافوه ${toArDigits(deck.added_count)}`}
       </p>
     </Link>
   );
 }
 
-function MicroSeriesRow({
+function MicroSeriesTile({
   series,
   dayOverride,
 }: {
-  series: {
-    slug: string;
-    title_ar: string;
-    title_tl: string;
-    clip_count: number;
-    finished_count: number;
-    official_deck_id: string | null;
-    levels: number[];
-  };
+  series: MicroSeries;
   dayOverride: number | null;
 }) {
-  const LEVEL = ['', 'سهل جداً', 'سهل', 'متوسط', 'أصعب شوية', 'صعب'];
-  const levelLabel = series.levels
-    .map((l) => LEVEL[l] ?? `L${l}`)
-    .join(' · ');
   return (
-    <li className="rounded-v2-card bg-v2-card p-4 shadow-[var(--shadow-v2-soft)]">
-      <p className="font-[family-name:var(--font-v2-arabic)] text-base font-semibold text-v2-ink">
-        {series.title_ar}
-      </p>
-      <p
-        dir="ltr"
-        className="font-[family-name:var(--font-v2-target)] text-sm text-v2-ink-muted"
-      >
-        {series.title_tl}
-      </p>
-      <p className="mt-1 font-[family-name:var(--font-v2-arabic)] text-xs text-v2-ink-muted">
-        {toArDigits(series.finished_count)}/{toArDigits(series.clip_count)} لقطة
-        {levelLabel ? ` · ${levelLabel}` : ''}
-      </p>
-      <div className="mt-3 flex gap-2">
+    <article
+      className={`flex flex-col justify-between gap-3 rounded-2xl border border-[#D5DEDA] bg-white p-3.5 ${TILE_SHADOW}`}
+    >
+      <div className="flex h-32 w-full items-center justify-center rounded-xl bg-[#0D9488]/85">
+        <span
+          dir="ltr"
+          className="line-clamp-3 px-2 text-center font-[family-name:var(--font-v2-target)] text-base font-bold text-white"
+        >
+          {series.title_tl}
+        </span>
+      </div>
+      <div className="space-y-0.5 text-center">
+        <p className="line-clamp-1 font-[family-name:var(--font-v2-arabic)] text-[14px] font-semibold text-v2-ink">
+          {series.title_ar}
+        </p>
+      </div>
+      <MasteryFooter
+        graduated={series.finished_count}
+        total={series.clip_count}
+      />
+      <div className="flex gap-2">
         <Link
           href={`/micro/${series.slug}`}
-          className="flex-1 rounded-xl bg-v2-primary py-2 text-center text-sm text-white"
+          className="flex-1 rounded-lg bg-v2-primary py-2 text-center font-[family-name:var(--font-v2-arabic)] text-xs font-semibold text-white"
         >
           اتفرج
         </Link>
@@ -654,16 +1023,16 @@ function MicroSeriesRow({
               `/cards/deck/official:${series.official_deck_id}`,
               dayOverride,
             )}
-            className="flex-1 rounded-xl bg-v2-paper-deep py-2 text-center text-sm text-v2-ink"
+            className="flex-1 rounded-lg bg-[#e5e9e8] py-2 text-center font-[family-name:var(--font-v2-arabic)] text-xs font-semibold text-v2-ink"
           >
             راجع
           </Link>
         ) : (
-          <span className="flex-1 rounded-xl bg-v2-paper-deep/50 py-2 text-center text-sm text-v2-ink-muted">
+          <span className="flex-1 rounded-lg bg-[#e5e9e8]/50 py-2 text-center font-[family-name:var(--font-v2-arabic)] text-xs text-[#5F6B67]">
             راجع
           </span>
         )}
       </div>
-    </li>
+    </article>
   );
 }

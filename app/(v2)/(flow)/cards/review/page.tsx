@@ -13,6 +13,7 @@ type Props = {
     item?: string;
     items?: string;
     group?: string;
+    mode?: string;
   }>;
 };
 
@@ -37,6 +38,9 @@ export default async function CardsReviewPage({ searchParams }: Props) {
         .filter(Boolean)
     : undefined;
   const group = sp.group ? decodeURIComponent(sp.group).trim() : undefined;
+  const modeRaw = sp.mode ? decodeURIComponent(sp.mode).trim() : undefined;
+  const mode =
+    modeRaw === 'study' || modeRaw === 'browse' ? modeRaw : undefined;
 
   let previewFace = null;
   const userId = await getCurrentV2UserId();
@@ -54,6 +58,7 @@ export default async function CardsReviewPage({ searchParams }: Props) {
       previewFace={previewFace}
       itemIds={itemIds}
       group={group || undefined}
+      mode={mode}
     />
   );
 }

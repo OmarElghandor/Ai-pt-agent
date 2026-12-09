@@ -42,6 +42,9 @@ export {
   shouldBlankRecall,
   acceptBlankAnswer,
   buildVerbLine,
+  buildVerbLineFromCodes,
+  levelsSentenceImageKey,
+  buildTenseTable,
 } from './sentenceCard';
 export {
   WORK_DECK_SENTENCE_QUALITY,
@@ -94,6 +97,32 @@ export {
   type WorkDeckGroupSummary,
 } from './workTab';
 export {
+  getLevelsTabHome,
+  getLevelsTabMeta,
+  setLevelsStartingLevel,
+  type LevelsTabHome,
+  type LevelsTabMeta,
+  type LevelsGroupSummary,
+  type LevelsDeckRow,
+  type LevelsTopicSection,
+  type LevelsLevelSection,
+} from './levelsTab';
+export {
+  currentPathDeckKey,
+  filterPathNewIds,
+  isPathLocked,
+  normalizeStartingLevel,
+  PATH_UNLOCK_RATIO,
+  PATH_UNLOCK_STAGE,
+  pickMeaning as pickLevelsMeaning,
+} from './levelsPath';
+export * from './deckStudy';
+export {
+  planLevelsImages,
+  buildLevelsImageSpec,
+  paletteForIndex,
+} from './levelsImages';
+export {
   WORK_DECK_KEY,
   WORK_DECK_TAB,
   findExactOfficialItemId,
@@ -116,6 +145,37 @@ export type {
   WorkDeckJson,
   DeckListEntry,
 } from './importWorkDeck';
+export {
+  LEVELS_TAB,
+  VOCAB_LEVEL_KEYS,
+  LEGACY_VOCAB_MEGA_KEYS,
+  VOCAB_DECK_META,
+  stripSenseBracket,
+  mapVocabPos,
+  mapVocabGender,
+  pickTitleTl,
+  pickTitleAr,
+  parseVocabGroupsJson,
+  loadVocabGroupsFile,
+  defaultVocabPath,
+  findExactByTlWithoutBracket,
+  validateVocabItem,
+  validateTopicDeckMembership,
+  checkConjugation,
+  importVocabLevel,
+  importAllVocabLevels,
+  formatVocabImportSummary,
+} from './importVocabLevels';
+export type {
+  VocabGroupsJson,
+  VocabJsonItem,
+  VocabJsonDeck,
+  VocabJsonGroup,
+  VocabImportReport,
+  ImportVocabLevelResult,
+  ImportVocabSmallDeckResult,
+  VocabDeckListEntry,
+} from './importVocabLevels';
 export {
   imageKeyForConcept,
   buildCustomDeckImageSpec,

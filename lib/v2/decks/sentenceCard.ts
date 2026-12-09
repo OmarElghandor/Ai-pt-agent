@@ -1,8 +1,11 @@
 /**
- * Work-deck sentence card helpers (20 §2.2b / T3c).
+ * Work-deck + levels sentence card helpers (20 §2.2b / 21 §7).
  */
 
+import type { Person, Tense } from '@/lib/v2/content/items';
+import { resolveForm } from '@/lib/v2/content/conjugations/resolve';
 import type { WorkDeckConj, WorkDeckSentence } from './importWorkDeck';
+import { pickMeaning } from './levelsPath';
 
 export type SentenceOther = {
   tl: string;
@@ -20,30 +23,112 @@ export type SentenceCardFace = {
   /** Image key for this sentence (falls back to .1 when .2 missing). */
   image_key: string;
   image_key_fallback: string | null;
-  person?: WorkDeckSentence['person'];
-  tense?: WorkDeckSentence['tense'];
+  person?: WorkDeckSentence['person'] | string;
+  tense?: WorkDeckSentence['tense'] | string;
   /** «form = person · tense» — infinitive shown separately in UI. */
   verb_line?: string | null;
   conj_table?: {
     presente: { eu?: string; nós?: string; ele?: string };
     perfeito: { eu?: string; nós?: string; ele?: string };
   } | null;
-  /** The item's other sentence («مثال تاني»). */
-  other_sentence: SentenceOther;
+  /** Levels: small table for the used tense (eu·tu·ele·nós·eles). */
+  tense_table?: Array<{ person: string; tl: string; used: boolean }> | null;
+  /** The item's other sentence («مثال تاني»); null when only one sentence. */
+  other_sentence: SentenceOther | null;
   /** Infinitive / headword for the word block. */
   lemma: string;
+};
+
+export type VocabCodes = {
+  tense?: Record<string, Record<string, string>>;
+  person?: Record<string, Record<string, string>>;
 };
 
 const PERSON_AR: Record<string, string> = {
   eu: 'أنا',
   nós: 'إحنا',
+  nos: 'إحنا',
   ele: 'هو/هي',
+  ela: 'هي',
+  tu: 'أنتَ / أنتِ',
 };
 
 const TENSE_AR: Record<string, string> = {
   pres: 'حاضر',
   pret: 'ماضي',
 };
+
+/** Levels image keys: `sentence.<item id>.1` (21 §8). */
+export function levelsSentenceImageKey(itemId: string, n: 1 | 2 = 1): string {
+  return `sentence.${itemId}.${n}`;
+}
+
+/** Map file person codes (ela, nos, …) onto conjugation table persons. */
+export function tablePersonFor(person: string): Person {
+  if (person === 'nós' || person === 'nos') return 'nos';
+  if (person === 'vocês' || person === 'voces' || person === 'eles' || person === 'elas') {
+    return 'eles';
+  }
+  if (person === 'ela' || person === 'voce' || person === 'você' || person === 'ele') {
+    return 'ele';
+  }
+  if (person === 'tu') return 'tu';
+  return 'eu';
+}
+
+export function codeLabel(
+  codes: VocabCodes | null | undefined,
+  kind: 'tense' | 'person',
+  code: string,
+  uiLang: string,
+): string {
+  const map = codes?.[kind]?.[code];
+  if (map) {
+    const fromCodes = pickMeaning(map, uiLang);
+    if (fromCodes) return fromCodes;
+  }
+  if (kind === 'person') return PERSON_AR[code] ?? code;
+  return TENSE_AR[code] ?? code;
+}
+
+/**
+ * Verb line from vocab `codes` (21 §7): «apanhou = هي · ماضٍ».
+ * Uses highlight (conjugated form), not the infinitive.
+ */
+export function buildVerbLineFromCodes(opts: {
+  highlight: string;
+  person: string;
+  tense: string;
+  codes?: VocabCodes | null;
+  uiLang?: string;
+}): string {
+  const ui = opts.uiLang ?? 'ar';
+  const person = codeLabel(opts.codes, 'person', opts.person, ui);
+  const tense = codeLabel(opts.codes, 'tense', opts.tense, ui);
+  return `${opts.highlight} = ${person} · ${tense}`;
+}
+
+const TENSE_TABLE_PERSONS: Person[] = ['eu', 'tu', 'ele', 'nos', 'eles'];
+
+/** Verified-table rows for one tense; marks the used person. */
+export function buildTenseTable(opts: {
+  lemma: string;
+  tense: string;
+  person: string;
+}): Array<{ person: string; tl: string; used: boolean }> | null {
+  const tense = opts.tense as Tense;
+  if (!['pres', 'pret', 'imperf', 'fut', 'cond', 'imp'].includes(tense)) {
+    return null;
+  }
+  const used = tablePersonFor(opts.person);
+  const rows: Array<{ person: string; tl: string; used: boolean }> = [];
+  for (const p of TENSE_TABLE_PERSONS) {
+    const form = resolveForm(`verb.${opts.lemma}:${tense}:${p}`);
+    if (!form) continue;
+    rows.push({ person: p, tl: form.tl, used: p === used });
+  }
+  return rows.length ? rows : null;
+}
 
 /** Same slug rules as sentenceImageKey (trim → lower → spaces to _). */
 export function slugConceptEn(raw: string): string {
@@ -105,13 +190,24 @@ export function buildVerbLine(opts: {
   lemma: string;
   sentence: WorkDeckSentence;
   conj?: WorkDeckConj | null;
+  codes?: VocabCodes | null;
+  uiLang?: string;
 }): string | null {
   const { sentence, conj } = opts;
   if (!sentence.person || !sentence.tense) return null;
+  if (opts.codes) {
+    return buildVerbLineFromCodes({
+      highlight: sentence.highlight,
+      person: sentence.person,
+      tense: sentence.tense,
+      codes: opts.codes,
+      uiLang: opts.uiLang,
+    });
+  }
   const tenseKey = sentence.tense === 'pres' ? 'presente' : 'perfeito';
   const personKey = sentence.person === 'nós' ? 'nós' : sentence.person;
   const form =
-    conj?.[tenseKey]?.[personKey] ?? sentence.highlight;
+    conj?.[tenseKey]?.[personKey as 'eu' | 'nós' | 'ele'] ?? sentence.highlight;
   const personAr = PERSON_AR[sentence.person] ?? sentence.person;
   const tenseAr = TENSE_AR[sentence.tense] ?? sentence.tense;
   return `${form} = ${personAr} · ${tenseAr}`;
@@ -128,20 +224,38 @@ export function buildSentenceCardFace(opts: {
   review_count?: number;
   /** Which image keys are ready (optional). */
   readyImageKeys?: Set<string>;
+  /** Levels: prefer `sentence.<itemId>.n` (21 §8). */
+  item_id?: string;
+  image_key_mode?: 'concept' | 'item';
+  codes?: VocabCodes | null;
+  uiLang?: string;
+  /** Override sentence meaning from lang map. */
+  sentence_meaning?: Record<string, string> | null;
 }): SentenceCardFace | null {
-  if (!opts.sentences || opts.sentences.length < 2) return null;
-  const index = nextSentenceIndex(opts.last_sentence_index);
-  const otherIndex = (1 - index) as 0 | 1;
+  if (!opts.sentences || opts.sentences.length < 1) return null;
+
+  const dual = opts.sentences.length >= 2;
+  const index = dual ? nextSentenceIndex(opts.last_sentence_index) : 0;
   const sentence = opts.sentences[index]!;
-  const other = opts.sentences[otherIndex]!;
+  const other = dual ? opts.sentences[(1 - index) as 0 | 1]! : null;
   const n = (index + 1) as 1 | 2;
-  const primary = sentenceImageKey(opts.concept_en, n);
-  const fallbackKey = sentenceImageKey(opts.concept_en, 1);
+  const useItemKey =
+    opts.image_key_mode === 'item' && Boolean(opts.item_id?.trim());
+  const primary = useItemKey
+    ? levelsSentenceImageKey(opts.item_id!, n)
+    : sentenceImageKey(opts.concept_en, n);
+  const fallbackKey = useItemKey
+    ? levelsSentenceImageKey(opts.item_id!, 1)
+    : sentenceImageKey(opts.concept_en, 1);
   const ready = opts.readyImageKeys;
   const hasPrimary = !ready || ready.has(primary);
   const image_key = hasPrimary ? primary : fallbackKey;
   const image_key_fallback =
-    !hasPrimary && n === 2 ? fallbackKey : n === 2 ? fallbackKey : null;
+    dual && !hasPrimary && n === 2
+      ? fallbackKey
+      : dual && n === 2
+        ? fallbackKey
+        : null;
 
   const blank = shouldBlankRecall({
     target: opts.target,
@@ -149,34 +263,55 @@ export function buildSentenceCardFace(opts: {
     reviewCount: opts.review_count ?? 0,
   });
 
+  const ui = opts.uiLang ?? 'ar';
+  const sentenceAr =
+    pickMeaning(opts.sentence_meaning, ui) ||
+    sentence.ar;
+
+  const verb_line = buildVerbLine({
+    lemma: opts.lemma,
+    sentence,
+    conj: opts.conj,
+    codes: opts.codes,
+    uiLang: ui,
+  });
+
+  const tense_table =
+    sentence.person && sentence.tense && !opts.conj
+      ? buildTenseTable({
+          lemma: opts.lemma,
+          tense: sentence.tense,
+          person: sentence.person,
+        })
+      : null;
+
   return {
     sentence_index: index,
     sentence_tl: blank
       ? blankSentence(sentence.tl, sentence.highlight)
       : sentence.tl,
-    sentence_ar: sentence.ar,
+    sentence_ar: sentenceAr,
     highlight: sentence.highlight,
     blank,
     image_key,
-    image_key_fallback: n === 2 ? image_key_fallback : null,
+    image_key_fallback: dual && n === 2 ? image_key_fallback : null,
     person: sentence.person,
     tense: sentence.tense,
-    verb_line: buildVerbLine({
-      lemma: opts.lemma,
-      sentence,
-      conj: opts.conj,
-    }),
+    verb_line,
     conj_table: opts.conj
       ? {
           presente: opts.conj.presente ?? {},
           perfeito: opts.conj.perfeito ?? {},
         }
       : null,
-    other_sentence: {
-      tl: other.tl,
-      ar: other.ar,
-      highlight: other.highlight,
-    },
+    tense_table,
+    other_sentence: other
+      ? {
+          tl: other.tl,
+          ar: other.ar,
+          highlight: other.highlight,
+        }
+      : null,
     lemma: opts.lemma,
   };
 }

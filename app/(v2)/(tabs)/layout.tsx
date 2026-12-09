@@ -7,7 +7,7 @@ export default async function V2TabsLayout({ children }: { children: ReactNode }
 
   return (
     <>
-      <div data-v2-tab-scroll className="px-4 pb-20 pt-4">
+      <div data-v2-tab-scroll className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-20 pt-4">
         {children}
       </div>
       <TabBar />

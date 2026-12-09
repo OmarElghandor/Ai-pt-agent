@@ -817,7 +817,7 @@ export default function V2AdminPage() {
         <p className="text-sm text-v2-ink-muted">Loading days…</p>
       ) : days.length === 0 && !error ? (
         <p className="rounded-v2-row border border-v2-rule bg-v2-card px-3 py-3 text-sm text-v2-ink-muted">
-          No days in plan. Check content/v2/plan/pt-PT.days.json
+          No day specs found. Check content/v2/spec/pt-PT/
         </p>
       ) : (
         <ul className="flex flex-col gap-3">

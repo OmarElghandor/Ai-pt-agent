@@ -1948,6 +1948,8 @@ const v2CustomItemSchema = new Schema(
       enum: ['m', 'f', 'n'],
     },
     ar: { type: String, required: true },
+    /** Learner meanings by UI language key (21 vocab levels). */
+    meaning: { type: Schema.Types.Mixed, required: false },
     eg_note: { type: String, required: false },
     example_tl: { type: String, required: true },
     example_ar: { type: String, required: true },
@@ -1961,7 +1963,7 @@ const v2CustomItemSchema = new Schema(
       enum: ['custom', 'official'],
       default: 'custom',
     },
-    /** How this pool item was created/promoted (20 work deck, etc.). */
+    /** How this pool item was created/promoted (20 work deck, 21 vocab levels, etc.). */
     source: { type: String, required: false, index: true },
     priority: {
       type: String,
@@ -2065,6 +2067,23 @@ const v2UserDeckSchema = new Schema(
     new_cards_by_day: { type: Schema.Types.Mixed, default: {} },
     /** local_date → ratings in a deck session (for streak ≥10). */
     ratings_by_day: { type: Schema.Types.Mixed, default: {} },
+    /** 21 §6.0: none | browsing | studying | paused */
+    state: {
+      type: String,
+      required: false,
+      enum: ['none', 'browsing', 'studying', 'paused'],
+      default: 'none',
+    },
+    started_at: { type: Date, required: false, default: null },
+    paused_at: { type: Date, required: false, default: null },
+    /** Recent opens for «كمّل من حيث وقفت» (deck id + mode). */
+    last_opened_at: { type: Date, required: false, default: null },
+    last_mode: {
+      type: String,
+      required: false,
+      enum: ['study', 'browse'],
+      default: null,
+    },
   },
   { timestamps: true, collection: 'v2_user_decks' },
 );
@@ -2222,17 +2241,23 @@ const v2OfficialDeckSchema = new Schema(
         {
           item_id: { type: String, required: true },
           group: { type: String, required: true },
+          /** Vocab-levels group order within the deck (21). */
+          group_order: { type: Number, required: false },
           /** JSON concept slug for sentence.<concept_en>.n image keys. */
           concept_en: { type: String, required: false },
-          /** JSON lemma / headword (card + concept fallback). */
+          /** JSON lemma / headword (card + concept fallback). Keep brackets for admin (21). */
           tl: { type: String, required: false },
           pos: { type: String, required: false },
           /** Deck-authored example (kept even when item_id is a core match). */
           example_tl: { type: String, required: false },
           example_ar: { type: String, required: false },
-          /** Work-deck sentence cards (20 §2.2b) — on the deck list only, never on core items. */
+          /** Meanings by UI language key (21). */
+          meaning: { type: Schema.Types.Mixed, required: false },
+          /** Work-deck / vocab-levels sentence cards — on the deck list only. */
           sentences: { type: Schema.Types.Mixed, required: false },
           conj: { type: Schema.Types.Mixed, required: false },
+          /** Source file item id (e.g. pt.apanhar). */
+          file_id: { type: String, required: false },
         },
       ],
       default: [],
@@ -2242,14 +2267,28 @@ const v2OfficialDeckSchema = new Schema(
         {
           id: { type: String, required: true },
           title_ar: { type: String, required: true },
+          /** Full title map by UI language (21). */
+          title: { type: Schema.Types.Mixed, required: false },
+          order: { type: Number, required: false },
+          slug: { type: String, required: false },
         },
       ],
       default: [],
     },
-    /** Optional learner tab id (e.g. work). Decks with a tab never appear in مواضيع. */
+    /** Optional learner tab id (e.g. work, levels). Decks with a tab never appear in مواضيع. */
     tab: { type: String, required: false, default: null, index: true },
-    /** Stable file-import key (e.g. everyday-actions). Unique with target_lang when set. */
+    /** Stable file-import key (e.g. everyday-actions, a1.g01.d1). Unique with target_lang when set. */
     key: { type: String, required: false, index: true },
+    /** Vocab-levels CEFR band (21 rev. 2). */
+    level: { type: String, required: false, default: null, index: true },
+    /** Vocab-levels topic id (e.g. a1.g01); topic is grouping, not a deck. */
+    topic_id: { type: String, required: false, default: null, index: true },
+    topic_order: { type: Number, required: false, default: null },
+    deck_order: { type: Number, required: false, default: null },
+    /** Topic title map by UI language (21). */
+    topic_title: { type: Schema.Types.Mixed, required: false },
+    /** Deck title map by UI language (21). */
+    title: { type: Schema.Types.Mixed, required: false },
     /** Intensive SRS ladder (20 §2.3b). */
     ladder: {
       type: String,
@@ -2258,6 +2297,12 @@ const v2OfficialDeckSchema = new Schema(
       default: null,
     },
     intensive_until: { type: Date, required: false, default: null },
+    /** Vocab-levels tense/person label maps (21). */
+    codes: { type: Schema.Types.Mixed, required: false },
+    /** Vocab-levels image style + palettes (21). */
+    image: { type: Schema.Types.Mixed, required: false },
+    /** Last import report (matches, near matches, conjugation flags). */
+    import_report: { type: Schema.Types.Mixed, required: false },
     status: {
       type: String,
       required: true,
@@ -2265,11 +2310,11 @@ const v2OfficialDeckSchema = new Schema(
       default: 'draft',
     },
     source_deck: { type: String, required: false },
-    /** How this official deck was created: promoted, admin topic, micro, or work-deck import (20). */
+    /** How this official deck was created. */
     source: {
       type: String,
       required: false,
-      enum: ['promoted', 'admin_topic', 'micro', 'work_deck'],
+      enum: ['promoted', 'admin_topic', 'micro', 'work_deck', 'vocab_levels'],
       index: true,
     },
     micro_series_id: { type: String, required: false },

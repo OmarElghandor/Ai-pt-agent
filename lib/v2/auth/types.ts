@@ -1,4 +1,9 @@
 import type { ProfileLangCode } from './languages';
+import type { DailyNewLedger, PracticePace } from '@/lib/v2/practice/newCardBudget';
+import {
+  emptyDailyNewLedger,
+  normalizePracticePace,
+} from '@/lib/v2/practice/newCardBudget';
 import { normalizeNativeLang, normalizeTargetLang } from './languages';
 import type {
   CoachDialect,
@@ -50,9 +55,15 @@ export type V2User = {
   langify_user_id: string | null;
   timezone: string | null;
   streak: V2UserStreak | null;
-  /** Practice engine budget (16 §2.2 / §7). */
+  /** Practice engine budget (16 §2.2 / §7) + shared new-card budget (21 §4). */
   practice?: {
     daily_minutes: number;
+    /** light | normal (default) | intense */
+    pace: PracticePace;
+    /** Today's new-card ledger (all sources). */
+    new_cards_today: DailyNewLedger | null;
+    /** Levels path starting band (21 §5). */
+    levels_starting_level?: 'A1' | 'A2' | 'B1' | null;
     split?: {
       lesson_minutes?: number;
       review_minutes?: number;
@@ -110,8 +121,58 @@ export function normalizeUsername(value: unknown): string | null {
   return trimmed ? trimmed.slice(0, 30) : null;
 }
 
+const AUTOMATIC_NEW_SOURCES = new Set([
+  'lesson',
+  'intensive',
+  'levels_path',
+  'learner_picked',
+]);
+
+export function normalizeDailyNewLedger(
+  value: unknown,
+  fallbackLocalDate: string,
+): DailyNewLedger {
+  if (!value || typeof value !== 'object') {
+    return emptyDailyNewLedger(fallbackLocalDate);
+  }
+  const v = value as Record<string, unknown>;
+  const local_date =
+    typeof v.local_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.local_date)
+      ? v.local_date
+      : fallbackLocalDate;
+  const used_automatic =
+    typeof v.used_automatic === 'number' && Number.isFinite(v.used_automatic)
+      ? Math.max(0, Math.floor(v.used_automatic))
+      : 0;
+  const used_learner_picked =
+    typeof v.used_learner_picked === 'number' &&
+    Number.isFinite(v.used_learner_picked)
+      ? Math.max(0, Math.floor(v.used_learner_picked))
+      : 0;
+  const by_source: DailyNewLedger['by_source'] = {};
+  if (v.by_source && typeof v.by_source === 'object') {
+    const raw = v.by_source as Record<string, unknown>;
+    for (const [key, n] of Object.entries(raw)) {
+      if (!AUTOMATIC_NEW_SOURCES.has(key)) continue;
+      if (typeof n === 'number' && Number.isFinite(n)) {
+        by_source[key as keyof DailyNewLedger['by_source']] = Math.max(
+          0,
+          Math.floor(n),
+        );
+      }
+    }
+  }
+  return {
+    local_date,
+    used_automatic,
+    used_learner_picked,
+    by_source,
+  };
+}
+
 export function normalizePractice(
   value: unknown,
+  opts?: { local_date?: string },
 ): V2User['practice'] | null {
   if (!value || typeof value !== 'object') return null;
   const v = value as Record<string, unknown>;
@@ -120,12 +181,20 @@ export function normalizePractice(
       ? Math.round(v.daily_minutes)
       : null;
   if (daily == null || daily < 5) return null;
+  const fallbackDate = opts?.local_date ?? '1970-01-01';
   const splitRaw =
     v.split && typeof v.split === 'object'
       ? (v.split as Record<string, unknown>)
       : null;
+  const ledgerRaw = v.new_cards_today;
+  const ledger =
+    ledgerRaw === null || ledgerRaw === undefined
+      ? null
+      : normalizeDailyNewLedger(ledgerRaw, fallbackDate);
   return {
     daily_minutes: daily,
+    pace: normalizePracticePace(v.pace),
+    new_cards_today: ledger,
     split: splitRaw
       ? {
           lesson_minutes:

@@ -58,14 +58,14 @@ export type RecomputeItemWeightsResult = {
   top: ItemWeightRow[];
 };
 
-async function loadOfficialWorkPoolItems(
+async function loadOfficialPoolItems(
   lang: string,
 ): Promise<WorkPoolWeightInput[]> {
   const docs = await V2CustomItemModel()
     .find({
       target_lang: lang,
       status: 'official',
-      source: 'work_deck',
+      source: { $in: ['work_deck', 'vocab_levels'] },
     })
     .select({
       id: 1,
@@ -90,13 +90,14 @@ async function loadOfficialWorkPoolItems(
 }
 
 /**
- * Recompute every core item weight (+ official work-deck pool) into v2_item_weights.
+ * Recompute every core item weight (+ official work / vocab-levels pool)
+ * into v2_item_weights.
  */
 export async function recomputeItemWeights(opts?: {
   lang?: string;
   throughDay?: number;
   topN?: number;
-  /** In-memory work pool (tests). */
+  /** In-memory official pool (tests): work_deck and/or vocab_levels. */
   workPoolItems?: WorkPoolWeightInput[];
 }): Promise<RecomputeItemWeightsResult> {
   if (!mongoConfigured() && !opts?.workPoolItems) {
@@ -121,7 +122,7 @@ export async function recomputeItemWeights(opts?: {
 
   const poolItems =
     opts?.workPoolItems ??
-    (mongoConfigured() ? await loadOfficialWorkPoolItems(lang) : []);
+    (mongoConfigured() ? await loadOfficialPoolItems(lang) : []);
   const workRows = buildWorkDeckPoolWeightRows({
     items: poolItems,
     coreIds,

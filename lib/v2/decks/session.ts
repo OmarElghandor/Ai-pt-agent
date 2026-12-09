@@ -22,6 +22,11 @@ import {
   type RankableCardState,
 } from './sessionRank';
 import { weightOrDefault } from '@/lib/v2/weights/lookup';
+import {
+  baseNewPerDay,
+  normalizePracticePace,
+  type PracticePace,
+} from '@/lib/v2/practice/newCardBudget';
 
 export const CUSTOM_DECK_NEW_PER_DAY = 10;
 export {
@@ -34,14 +39,9 @@ export {
   scoreForCard,
 } from './sessionRank';
 
-/** Daily new-card cap for work/official deck sessions (env or custom default). */
-export function deckNewCardsPerDay(): number {
-  const raw = process.env.WORK_DECK_NEW_PER_DAY?.trim();
-  if (raw) {
-    const n = Number(raw);
-    if (Number.isFinite(n) && n > 0) return Math.floor(n);
-  }
-  return CUSTOM_DECK_NEW_PER_DAY;
+/** Daily new-card cap from shared pace (21 §4); optional per-user pace. */
+export function deckNewCardsPerDay(pace?: PracticePace | unknown): number {
+  return baseNewPerDay(normalizePracticePace(pace));
 }
 
 /**
@@ -72,6 +72,9 @@ export type CustomDeckSession = {
   empty_reason?: CustomDeckSessionEmptyReason;
   /** Group filter used for this session, if any. */
   group?: string;
+  /** Resolved group titles when `group` is set (levels / work). */
+  group_title_tl?: string;
+  group_title_ar?: string;
   /** TODO(P11): finishing ≥10 ratings should count for streak when P11 lands. */
   ratings_for_streak_threshold: 10;
 };
@@ -166,6 +169,9 @@ export async function buildCustomDeckSession(opts: {
   itemIds?: string[];
   /** Official/work deck group id (e.g. verbs); narrows the queue without a second SRS. */
   group?: string;
+  /** Shared budget remaining for this source (21 §4); overrides pace default. */
+  newCap?: number;
+  pace?: PracticePace | unknown;
 }): Promise<CustomDeckSession | null> {
   const parsed = parseDeckRef(opts.deckRef);
   if (!parsed) return null;
@@ -181,8 +187,15 @@ export async function buildCustomDeckSession(opts: {
     example_tl?: string;
     example_ar?: string;
   }> = [];
+  let officialGroups: Array<{
+    id: string;
+    title_ar?: string;
+    title?: Record<string, string>;
+  }> = [];
   let officialLadder: string | null = null;
   let officialIntensiveUntil: Date | null = null;
+  let officialCodes: import('./sentenceCard').VocabCodes | null = null;
+  let officialIsLevels = false;
 
   if (parsed.kind === 'custom') {
     const deck = await V2CustomDeckModel().findById(parsed.id).lean();
@@ -199,11 +212,17 @@ export async function buildCustomDeckSession(opts: {
     officialDeckItems = Array.isArray(deck.items)
       ? (deck.items as typeof officialDeckItems)
       : [];
+    officialGroups = Array.isArray(deck.groups)
+      ? (deck.groups as typeof officialGroups)
+      : [];
     officialLadder =
       typeof deck.ladder === 'string' ? deck.ladder : null;
     officialIntensiveUntil = deck.intensive_until
       ? new Date(deck.intensive_until as Date)
       : null;
+    officialCodes = (deck.codes as import('./sentenceCard').VocabCodes) ?? null;
+    officialIsLevels =
+      deck.tab === 'levels' || deck.source === 'vocab_levels';
   }
 
   const group =
@@ -222,6 +241,24 @@ export async function buildCustomDeckSession(opts: {
     item_ids = item_ids.filter((id) => allow.has(id));
   }
 
+  let group_title_tl: string | undefined;
+  let group_title_ar: string | undefined;
+  if (group) {
+    const meta = officialGroups.find((g) => g.id === group);
+    if (meta) {
+      const title = meta.title ?? {};
+      group_title_tl =
+        (title['pt-PT'] ?? '').trim() ||
+        (title.pt ?? '').trim() ||
+        (title.en ?? '').trim() ||
+        undefined;
+      group_title_ar =
+        (meta.title_ar ?? '').trim() ||
+        (title.ar ?? '').trim() ||
+        undefined;
+    }
+  }
+
   const sessionBase = {
     deck_id: `${parsed.kind}:${parsed.id}`,
     deck_kind: parsed.kind as 'custom' | 'official',
@@ -229,6 +266,8 @@ export async function buildCustomDeckSession(opts: {
     title_ar,
     local_date: opts.local_date,
     group,
+    ...(group_title_tl ? { group_title_tl } : {}),
+    ...(group_title_ar ? { group_title_ar } : {}),
     ratings_for_streak_threshold: 10 as const,
   };
 
@@ -252,7 +291,10 @@ export async function buildCustomDeckSession(opts: {
 
   const now = opts.now ?? new Date();
   const newDayKey = newCardsByDayKey(opts.local_date, group);
-  const newCap = deckNewCardsPerDay();
+  const newCap =
+    opts.newCap != null && Number.isFinite(opts.newCap)
+      ? Math.max(0, Math.floor(opts.newCap))
+      : deckNewCardsPerDay(opts.pace);
   const userDeck = await V2UserDeckModel()
     .findOne({ user_id: opts.user_id, deck_id: parsed.id })
     .lean();
@@ -371,9 +413,12 @@ export async function buildCustomDeckSession(opts: {
       example_ar?: string;
       eg_note?: string;
       tl?: string;
+      target?: 'produce' | 'understand';
       sentences?: import('./importWorkDeck').WorkDeckSentence[];
       conj?: import('./importWorkDeck').WorkDeckConj;
       concept_en?: string;
+      meaning?: Record<string, string>;
+      pos?: string;
     }>) {
       const id = String(entry.item_id ?? '');
       if (!id || !faces.has(id)) continue;
@@ -391,7 +436,12 @@ export async function buildCustomDeckSession(opts: {
           face.example_ar = example_ar;
         }
       }
-      if (Array.isArray(entry.sentences) && entry.sentences.length >= 2) {
+      if (entry.meaning) {
+        const { pickMeaning } = await import('./levelsPath');
+        const uiMeaning = pickMeaning(entry.meaning, 'ar');
+        if (uiMeaning) face.ar = uiMeaning;
+      }
+      if (Array.isArray(entry.sentences) && entry.sentences.length >= 1) {
         const st = stateById.get(id);
         const meta = poolMeta.get(id);
         const concept = workDeckConceptFor(
@@ -399,17 +449,30 @@ export async function buildCustomDeckSession(opts: {
           meta,
         );
         if (!concept) continue;
+        const sentenceMeaning = (
+          entry.sentences[0] as { meaning?: Record<string, string> }
+        )?.meaning;
         const built = buildSentenceCardFace({
           lemma: entry.tl || meta?.tl || face.lemma || face.tl,
           concept_en: concept,
           sentences: entry.sentences,
           conj: entry.conj,
           last_sentence_index: st?.last_sentence_index,
-          target: (meta?.target as 'produce' | 'understand') ?? undefined,
+          target:
+            entry.target ??
+            (meta?.target as 'produce' | 'understand' | undefined),
           stage: st?.stage ?? 1,
           review_count: st?.card_review_count ?? 0,
+          item_id: id,
+          image_key_mode: officialIsLevels ? 'item' : 'concept',
+          codes: officialIsLevels ? officialCodes : null,
+          uiLang: 'ar',
+          sentence_meaning: sentenceMeaning ?? null,
         });
         if (built) {
+          if (entry.pos === 'verb' || built.verb_line) {
+            face.kind = 'verb';
+          }
           face.sentence = {
             index: built.sentence_index,
             tl: built.sentence_tl,
@@ -419,18 +482,40 @@ export async function buildCustomDeckSession(opts: {
             image_key: built.image_key,
             verb_line: built.verb_line,
             conj_table: built.conj_table,
+            tense_table: built.tense_table,
             person: built.person,
             tense: built.tense,
-            other_sentence: built.other_sentence,
+            ...(built.other_sentence
+              ? { other_sentence: built.other_sentence }
+              : {}),
           };
           face.lemma = built.lemma;
-          face.tl = built.blank
-            ? built.sentence_tl
-            : built.sentence_tl;
+          face.tl = built.sentence_tl;
           face.hint_tl = entry.sentences[built.sentence_index]?.tl;
+          const meaningAr = (entry.meaning?.ar ?? '').trim();
+          if (meaningAr && !face.ar) face.ar = meaningAr;
           const eg = entry.eg_note || meta?.eg_note || face.context_eg;
           if (eg) face.context_eg = String(eg);
         }
+      }
+    }
+  }
+
+  // Resolve sentence image keys → ready URLs (work + levels).
+  {
+    const { readyMap } = await import('@/lib/v2/images/rehydrate');
+    const keys: string[] = [];
+    for (const face of faces.values()) {
+      const k = face.sentence?.image_key;
+      if (k && !face.image_url) keys.push(k);
+    }
+    if (keys.length) {
+      const map = await readyMap(keys);
+      for (const face of faces.values()) {
+        const k = face.sentence?.image_key;
+        if (!k || face.image_url) continue;
+        const link = map.get(k);
+        if (link?.url) face.image_url = link.url;
       }
     }
   }
@@ -461,6 +546,8 @@ export async function buildSituationDeckSession(opts: {
   local_date: string;
   now?: Date;
   currentDay?: number;
+  newCap?: number;
+  pace?: PracticePace | unknown;
 }): Promise<CustomDeckSession | null> {
   if (!opts.deckId.startsWith('day:')) return null;
   const day = Number(opts.deckId.slice(4));
@@ -520,7 +607,11 @@ export async function buildSituationDeckSession(opts: {
   const byDay =
     (userDeck?.new_cards_by_day as Record<string, number> | undefined) ?? {};
   const alreadyNew = Number(byDay[opts.local_date] ?? 0);
-  const newSlots = Math.max(0, CUSTOM_DECK_NEW_PER_DAY - alreadyNew);
+  const cap =
+    opts.newCap != null && Number.isFinite(opts.newCap)
+      ? Math.max(0, Math.floor(opts.newCap))
+      : deckNewCardsPerDay(opts.pace);
+  const newSlots = Math.max(0, cap - alreadyNew);
   const newIds = unseen.slice(0, newSlots);
   const introducedDay = opts.currentDay ?? day;
 

@@ -20,7 +20,9 @@ export function ScreenLoading({
     <div
       className={[
         'flex flex-col items-center justify-center gap-4 px-4',
-        fullScreen ? 'min-h-dvh w-full' : 'flex-1 min-h-0 w-full',
+        fullScreen
+          ? 'min-h-dvh w-full'
+          : 'flex-1 min-h-[calc(100dvh-5rem)] w-full',
         className,
       ]
         .filter(Boolean)

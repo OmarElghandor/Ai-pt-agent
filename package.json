@@ -27,6 +27,7 @@
     "v2:validate-core-items": "tsx scripts/v2/validate-core-items.ts",
     "v2:import-frequency-list": "tsx scripts/v2/import-frequency-list.ts",
     "v2:import-work-deck": "tsx --env-file=.env scripts/v2/import-work-deck.ts",
+    "v2:import-vocab-levels": "tsx --env-file=.env scripts/v2/import-vocab-levels.ts",
     "v2:recompute-item-weights": "tsx scripts/v2/recompute-item-weights.ts"
   },
   "dependencies": {

@@ -65,7 +65,7 @@ A bare word card ("apertar = يشدّ") didn't stick. Each card is now **a sente
 ### 2.3 The tab's own review
 
 - One entry: **«راجع كلام الشغل»** at the top of the tab, plus the deck tile under it.
-- **Session = due cards first, then new cards.** At most **10 new cards a day** (env `WORK_DECK_NEW_PER_DAY`, default 10). At that pace the 153 items are all introduced in about 16 days, well before 2027-01-18.
+- **Session = due cards first, then new cards.** **(changed 2026-12-09)** The work deck's own **10 new cards a day** (`WORK_DECK_NEW_PER_DAY`) is **replaced by `21` §4**: one shared daily new-card budget for the whole app (this tab takes its share after learner-picked study, lessons, and intensive). The intensive ladder (§2.3b) stays. At the default shared pace the 153 items still introduce over a short stretch before 2027-01-18 when this deck is intensive.
 - **Order: priority score** (`17` §6: weight × learner need), highest first. So essential + survival items (Não percebi, Pode repetir?, Cuidado!, Está bem assim?) come first, situational words last.
 - **No session size cap other than due + new**; if due cards pass 40 in one day, the lowest scores wait for tomorrow (same "drop from the bottom" rule as `17` §7.3).
 - **Group filter (optional chips):** «الكل · أفعال · تعليمات · الفصل · المكان · وصف · حاجات». Default «الكل». A filter narrows the same session; it never changes the SRS.

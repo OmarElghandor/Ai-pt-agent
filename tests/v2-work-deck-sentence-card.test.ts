@@ -73,7 +73,30 @@ describe('T3c · sentence card', () => {
     assert.equal(typeof face.sentence_tl, 'string');
     assert.ok(face.sentence_tl.length > 0);
     // One main sentence string — other is separate for «مثال تاني».
-    assert.notEqual(face.other_sentence.tl, face.sentence_tl);
+    assert.ok(face.other_sentence);
+    assert.notEqual(face.other_sentence!.tl, face.sentence_tl);
+  });
+
+  it('one authored sentence builds a face (vocab levels)', () => {
+    const one: WorkDeckSentence[] = [
+      {
+        tl: 'Olá, tudo bem?',
+        ar: 'أهلاً، إزيك؟',
+        highlight: 'Olá',
+      },
+    ];
+    const face = buildSentenceCardFace({
+      lemma: 'olá',
+      concept_en: 'hello',
+      sentences: one,
+      last_sentence_index: null,
+    });
+    assert.ok(face);
+    assert.equal(face!.sentence_tl, 'Olá, tudo bem?');
+    assert.equal(face!.highlight, 'Olá');
+    assert.equal(face!.other_sentence, null);
+    assert.equal(face!.sentence_index, 0);
+    assert.equal(face!.image_key, sentenceImageKey('hello', 1));
   });
 
   it('the back shows the infinitive for verbs (lemma separate from verb_line)', () => {
@@ -98,9 +121,10 @@ describe('T3c · sentence card', () => {
       last_sentence_index: null,
     })!;
     assert.equal(face.sentence_index, 0);
-    assert.equal(face.other_sentence.tl, sentences[1]!.tl);
-    assert.equal(face.other_sentence.highlight, 'apertámos');
-    assert.equal(face.other_sentence.ar, sentences[1]!.ar);
+    assert.ok(face.other_sentence);
+    assert.equal(face.other_sentence!.tl, sentences[1]!.tl);
+    assert.equal(face.other_sentence!.highlight, 'apertámos');
+    assert.equal(face.other_sentence!.ar, sentences[1]!.ar);
 
     const flipped = buildSentenceCardFace({
       lemma: 'apertar',
@@ -110,7 +134,8 @@ describe('T3c · sentence card', () => {
       last_sentence_index: 0,
     })!;
     assert.equal(flipped.sentence_index, 1);
-    assert.equal(flipped.other_sentence.tl, sentences[0]!.tl);
+    assert.ok(flipped.other_sentence);
+    assert.equal(flipped.other_sentence!.tl, sentences[0]!.tl);
   });
 
   it('an understand item never gets the blank', () => {

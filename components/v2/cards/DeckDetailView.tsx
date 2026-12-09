@@ -163,7 +163,7 @@ export function DeckDetailView({
             />
           </h1>
         </header>
-        <ScreenLoading label="بنجهّز الكروت…" />
+        <ScreenLoading className="!min-h-0 flex-1" label="بنجهّز الكروت…" />
       </main>
     );
   }
