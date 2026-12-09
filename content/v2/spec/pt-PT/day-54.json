@@ -1,0 +1,216 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 54,
+  "week": 7,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "O Que Fizeste Ontem?",
+    "ar": "مقدمة الماضي"
+  },
+  "situation": {
+    "eg": "امبارح عملت إيه",
+    "tl": "O que fizeste ontem?"
+  },
+  "example_tl": "Fui ao supermercado. Comprei pão.",
+  "can_do": [
+    "تسأل حد عمل إيه امبارح",
+    "تقول ٣–٤ حاجات عملتها امبارح",
+    "تقول معملتش حاجة"
+  ],
+  "grammar": {
+    "id": "pattern.past_five",
+    "rule_eg": "الماضي التام لـ 5 أفعال (fui, fiz, estive, comprei, comi)",
+    "layout": "table",
+    "pattern_ids": [
+      "pattern.past_five"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.market",
+      "kind": "word",
+      "tl": "o mercado",
+      "eg": "السوق",
+      "plural_tl": "os mercados",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "An open-air market stall vignette fading into the white paper: crates of fruit and vegetables under a striped awning, a scale and paper bags. No people, no signs."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "verb.comprar",
+      "kind": "verb",
+      "tl": "comprar",
+      "eg": "يشتري",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "nour"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "Nour pays at a market stall, handing over money and receiving a bag of fruit, smiling."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.what_did_you_do",
+      "kind": "phrase",
+      "tl": "O que fizeste ontem?",
+      "eg": "عملت إيه امبارح؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "tiago"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "Monday morning at the office coffee machine, Inês asks Tiago with a curious smile; Tiago, holding his cup, is about to tell a story."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.i_went_to_supermarket",
+      "kind": "phrase",
+      "tl": "Fui ao supermercado.",
+      "eg": "رحت السوبر ماركت",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "graca"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Yassin, carrying full shopping bags up the stairs, tells Dona Graça; she nods approvingly at the groceries."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.i_bought_bread",
+      "kind": "phrase",
+      "tl": "Comprei pão.",
+      "eg": "اشتريت عيش",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "ines"
+        ],
+        "theme": "rain_slate",
+        "prompt": "Nour proudly holds up a fresh loaf of bread to Inês in the kitchen; Inês smells it happily."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.i_ate_out",
+      "kind": "phrase",
+      "tl": "Comi fora.",
+      "eg": "أكلت برة",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "carlos"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Tiago describes a big meal to Carlos with his hands, mimicking a huge plate, Carlos laughing."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.i_was_home",
+      "kind": "phrase",
+      "tl": "Estive em casa.",
+      "eg": "كنت في البيت",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "yassin"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "Inês tells Yassin about her quiet weekend, miming a cosy blanket around her shoulders; Yassin nods."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.i_did_nothing",
+      "kind": "phrase",
+      "tl": "Não fiz nada.",
+      "eg": "معملتش حاجة",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "ines"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "Tiago shrugs with a lazy, guilty grin and empty palms; Inês shakes her head, amused."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.past_five",
+      "kind": "pattern",
+      "tl": "fui · fiz · estive · comprei · comi",
+      "eg": "الماضي لـ 5 أفعال",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "word.today_tomorrow",
+    "word.supermarket",
+    "word.bread",
+    "pattern.contractions",
+    "phrase.not_sure",
+    "phrase.dont_remember"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.what_did_you_do",
+      "phrase.i_went_to_supermarket",
+      "phrase.i_bought_bread",
+      "phrase.i_ate_out",
+      "phrase.i_was_home",
+      "phrase.i_did_nothing",
+      "pattern.past_five"
+    ]
+  },
+  "questions": {
+    "count": 13
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Um Dia Normal",
+    "eg": "قصة ٧"
+  },
+  "source": {
+    "book_pages": [
+      "130–133"
+    ],
+    "extra_units_tl": []
+  }
+}

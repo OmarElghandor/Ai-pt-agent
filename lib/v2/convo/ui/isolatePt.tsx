@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
 
-/** Latin / Portuguese run (letters + common PT punctuation). */
+/**
+ * Latin / Portuguese run, optionally with leading/trailing punctuation
+ * so «Então?» does not flip to «?Então» inside RTL Arabic.
+ */
 const PT_RUN =
   /[A-Za-zÀ-ÖØ-öø-ÿ0-9][A-Za-zÀ-ÖØ-öø-ÿ0-9'’\-?!,.;:…]*(?:\s+[A-Za-zÀ-ÖØ-öø-ÿ0-9'’\-?!,.;:…]+)*/g;
 

@@ -11,7 +11,7 @@ import type { Item } from '@/lib/v2/content/items';
 import { formatCompactDayHeader, verifiedLemmas } from '../buildRequest';
 import { splitPlainToRt } from '../coerceRt';
 import { callTimingFromResult, type CallTiming } from '../cost';
-import { getDayPlan } from '../plan';
+import { getDaySpec } from '../daySpec';
 import { withJsonFooter } from './jsonFooter';
 import { buildCachedSystemBlocks } from './sharedPrefix';
 import {
@@ -701,7 +701,7 @@ export async function runPageStage(opts: {
       : opts.outline.lesson?.day;
   const dayHeader =
     typeof dayNum === 'number'
-      ? formatCompactDayHeader(getDayPlan(dayNum))
+      ? formatCompactDayHeader(getDaySpec('pt-PT', dayNum))
       : undefined;
   const systemBlocks = buildCachedSystemBlocks({
     items: opts.outline.items,

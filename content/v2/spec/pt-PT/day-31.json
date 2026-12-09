@@ -1,0 +1,185 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 31,
+  "week": 5,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Preposições 1",
+    "ar": "حروف الجر والدمج"
+  },
+  "situation": {
+    "eg": "المواصلات: رايح فين وبإيه",
+    "tl": "Como vou?"
+  },
+  "example_tl": "Vou ao centro de metro.",
+  "can_do": [
+    "تقول رايح فين (ao centro, à estação)",
+    "تقول هتروح بإيه (de metro, a pé)",
+    "تدمج حرف الجر مع الأداة (do, na, ao)"
+  ],
+  "grammar": {
+    "id": "pattern.contractions",
+    "rule_eg": "دمج حروف الجر كامل: do/da · no/na · ao/à",
+    "layout": "two_columns",
+    "pattern_ids": [
+      "pattern.contractions"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.centre",
+      "kind": "word",
+      "tl": "o centro",
+      "eg": "وسط البلد",
+      "plural_tl": "os centros",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A busy generic town centre vignette fading into the white paper: a small square with a fountain, shops with blank awnings, café tables and pedestrians shown as tiny loose figures. No landmarks, no signs."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.metro",
+      "kind": "word",
+      "tl": "o metro",
+      "eg": "المترو",
+      "plural_tl": null,
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A metro train stopped at an underground platform with doors open, tiled walls in plain colours, a platform edge line and a bench. No signs, no letters."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.bus",
+      "kind": "word",
+      "tl": "o autocarro",
+      "eg": "الأتوبيس",
+      "plural_tl": "os autocarros",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A city bus seen from the front three-quarter view, doors open at a curb, blank destination panel. No numbers or letters."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.train",
+      "kind": "word",
+      "tl": "o comboio",
+      "eg": "القطر",
+      "plural_tl": "os comboios",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A regional train moving along tracks through green countryside, a little steam of motion lines behind it. No logos."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.ticket",
+      "kind": "word",
+      "tl": "o bilhete",
+      "eg": "التذكرة",
+      "plural_tl": "os bilhetes",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small paper transport ticket and a plastic travel card lying on a wooden bench beside a coin, both with only colour bands and no writing."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.go_to_centre",
+      "kind": "phrase",
+      "tl": "Vou ao centro de metro.",
+      "eg": "رايح وسط البلد بالمترو",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "ines"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "On a metro platform, Yassin points at an arriving train with a happy face; Inês, beside him, checks her phone, ready to board."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.on_foot",
+      "kind": "phrase",
+      "tl": "Vou a pé.",
+      "eg": "رايح مشي",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "nour"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "At a bus stop, Nour waits with a sigh; Tiago, passing by in running shoes, points to his feet with a grin and keeps walking."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.contractions",
+      "kind": "pattern",
+      "tl": "de+o=do · em+a=na · a+o=ao · a+a=à",
+      "eg": "دمج حروف الجر",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "verb.ir",
+    "phrase.shall_we_go",
+    "word.q_where",
+    "word.q_when",
+    "verb.achar",
+    "phrase.its_settled"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.go_to_centre",
+      "phrase.on_foot",
+      "pattern.contractions"
+    ]
+  },
+  "questions": {
+    "count": 12
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Bilhetes e Paragens",
+    "eg": "التذاكر والمحطات"
+  },
+  "source": {
+    "book_pages": [
+      "28",
+      "89–91"
+    ],
+    "extra_units_tl": []
+  }
+}

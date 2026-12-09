@@ -9,7 +9,7 @@ import {
   verifiedLemmas,
 } from '../buildRequest';
 import { callTimingFromResult, type CallTiming } from '../cost';
-import { canGenerate, getDayPlan } from '../plan';
+import { canGenerateSpec, getDaySpec } from '../daySpec';
 import { loadPriorPacks } from '../save';
 import { withJsonFooter } from './jsonFooter';
 import { buildCachedSystemBlocks } from './sharedPrefix';
@@ -199,8 +199,8 @@ export async function runOutlineStage(opts: {
   timing: CallTiming;
   model: string;
 }> {
-  const dayPlan = getDayPlan(opts.day);
-  const ready = canGenerate(dayPlan);
+  const daySpec = getDaySpec('pt-PT', opts.day);
+  const ready = canGenerateSpec(daySpec);
   if (!ready.ok) {
     throw new Error(`Cannot generate day ${opts.day}: ${ready.reason}`);
   }
@@ -208,7 +208,7 @@ export async function runOutlineStage(opts: {
   const prior = await loadPriorPacks(opts.day, opts.targetLang);
   const knownItems = collectKnownItems(prior);
   const dayRequest = buildDayRequest({
-    dayPlan,
+    daySpec,
     knownItems,
     existingImageKeys: loadExistingImageKeys(),
     targetLang: opts.targetLang,

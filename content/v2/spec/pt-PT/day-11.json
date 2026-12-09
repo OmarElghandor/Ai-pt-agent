@@ -1,0 +1,227 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 11,
+  "week": 2,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Os Vizinhos",
+    "ar": "الجيران وtu وvocê"
+  },
+  "situation": {
+    "eg": "الجيران: tu ولا o senhor",
+    "tl": "Os vizinhos"
+  },
+  "example_tl": "Até logo!",
+  "can_do": [
+    "تسلّم على جارك وترحّب بحد جديد",
+    "تختار tu أو o senhor حسب الشخص",
+    "تعتذر وترد على الاعتذار بـ Não faz mal"
+  ],
+  "grammar": {
+    "id": "pattern.infinitive",
+    "rule_eg": "tu / você / o senhor + المصدر",
+    "layout": "two_columns",
+    "pattern_ids": [
+      "pattern.infinitive"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.neighbour_m",
+      "kind": "word",
+      "tl": "o vizinho",
+      "eg": "الجار",
+      "plural_tl": "os vizinhos",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "carlos",
+          "yassin"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "Two front doors side by side on a building landing: Carlos steps out of his door with a bag of rubbish just as Yassin steps out of the next door; they notice each other and nod. Medium shot showing both doors."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.neighbour_f",
+      "kind": "word",
+      "tl": "a vizinha",
+      "eg": "الجارة",
+      "plural_tl": "as vizinhas",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "graca",
+          "yassin"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "On the landing, Dona Graça leans out of her open front door, right next to Yassin's door, and hands him a plate of homemade cookies covered with a cloth; he takes it, touched."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.you_tu",
+      "kind": "word",
+      "tl": "tu",
+      "eg": "إنت (للصحاب والعيلة)",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "tiago",
+          "yassin"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Tiago and Yassin, close friends, bump fists and laugh on a sofa with game controllers in their hands; Tiago points casually at Yassin as he jokes. Relaxed, informal."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "word.you_voce",
+      "kind": "word",
+      "tl": "você",
+      "eg": "إنت (رسمي شوية)",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "ines",
+          "nour"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "At a co-working table, Inês turns to Nour, whom she has just met, with a friendly but slightly reserved open-hand gesture, asking her something; Nour smiles back. Polite, new acquaintance mood."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "word.you_o_senhor",
+      "kind": "word",
+      "tl": "o senhor / a senhora",
+      "eg": "حضرتك",
+      "plural_tl": null,
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "yassin",
+          "graca"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "In the stairwell, Yassin holds the door open for Dona Graça and gestures respectfully with an open hand for her to go first, a small bow of the head; she smiles graciously."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.see_you_later",
+      "kind": "phrase",
+      "tl": "Até logo!",
+      "eg": "أشوفك بعدين",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "yassin"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "At the building's front door, Inês, leaving with her bike helmet in her hand, gives Yassin a quick wave over her shoulder; Yassin waves back from the steps."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.welcome",
+      "kind": "phrase",
+      "tl": "Bem-vindo!",
+      "eg": "أهلاً بيك (Bem-vinda للست)",
+      "tl_f": "Bem-vinda!",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "carlos",
+          "yassin"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Carlos, the landlord, opens the door of a bright empty flat and sweeps his arm toward the inside with a broad welcoming smile; Yassin, holding a suitcase and a box, looks in with excitement."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.no_problem",
+      "kind": "phrase",
+      "tl": "Não faz mal.",
+      "eg": "مش مشكلة",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "graca",
+          "yassin"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "In the stairwell, Yassin has just knocked over Dona Graça's empty plant pot and looks horrified; she waves a hand calmly and smiles kindly, picking up the pot."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "pattern.infinitive",
+      "kind": "pattern",
+      "tl": "falar = الفعل في المصدر",
+      "eg": "يعني إيه فعل ومصدر",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "pattern.nao_verb",
+    "phrase.excuse_me",
+    "phrase.can_you_repeat",
+    "phrase.good_morning",
+    "phrase.how_are_you",
+    "phrase.bye",
+    "verb.dizer",
+    "phrase.say_again",
+    "phrase.got_it"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.see_you_later",
+      "phrase.welcome",
+      "phrase.no_problem",
+      "pattern.infinitive"
+    ]
+  },
+  "questions": {
+    "count": 13
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Verbos -AR 1",
+    "eg": "أفعال -AR"
+  },
+  "source": {
+    "book_pages": [
+      "18",
+      "63",
+      "65",
+      "113"
+    ],
+    "extra_units_tl": []
+  }
+}

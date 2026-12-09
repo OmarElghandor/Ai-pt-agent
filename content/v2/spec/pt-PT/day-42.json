@@ -1,0 +1,299 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 42,
+  "week": 6,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Possessivos",
+    "ar": "الملكية"
+  },
+  "situation": {
+    "eg": "العيلة",
+    "tl": "A família"
+  },
+  "example_tl": "Tenho dois irmãos. A minha mãe mora no Cairo.",
+  "can_do": [
+    "تتكلم عن عيلتك",
+    "تسأل حد عنده ولاد ولا لأ",
+    "تستخدم o meu / a minha"
+  ],
+  "grammar": {
+    "id": "grammar.possessive",
+    "rule_eg": "الملكية (o meu, a minha)",
+    "layout": "two_columns",
+    "pattern_ids": [
+      "pattern.possessive",
+      "pattern.possessive_seu"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.mother",
+      "kind": "word",
+      "tl": "a mãe",
+      "eg": "الأم",
+      "plural_tl": "as mães",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "nour"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "Nour, as a young mother, hugs her small child tightly in a kitchen, both laughing, flour on the table."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.father",
+      "kind": "word",
+      "tl": "o pai",
+      "eg": "الأب",
+      "plural_tl": "os pais",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "carlos"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "Carlos carries his young son on his shoulders in a park, both laughing, the boy holding a balloon."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.brother",
+      "kind": "word",
+      "tl": "o irmão",
+      "eg": "الأخ",
+      "plural_tl": "os irmãos",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "tiago"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "Tiago and his look-alike younger brother wrestle playfully on a sofa, grinning, with a game controller dropped on the floor."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.sister",
+      "kind": "word",
+      "tl": "a irmã",
+      "eg": "الأخت",
+      "plural_tl": "as irmãs",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "ines"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "Inês and her look-alike younger sister brush each other's hair, sitting on a bed, laughing."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.children",
+      "kind": "word",
+      "tl": "os filhos",
+      "eg": "الولاد",
+      "singular_tl": "o filho",
+      "plural_tl": null,
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "carlos"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "Carlos sits on a park bench with his three young children around him eating ice creams, one on his lap."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.husband_wife",
+      "kind": "word",
+      "tl": "o marido · a mulher",
+      "eg": "الجوز · المراة",
+      "plural_tl": null,
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "manuel",
+          "graca"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "Manuel and Dona Graça, as an older married couple, walk arm in arm along a quiet street, wedding rings visible, smiling at each other."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.grandparents",
+      "kind": "word",
+      "tl": "o avô · a avó",
+      "eg": "الجد · الجدة",
+      "plural_tl": null,
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "graca"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Dona Graça and her white-haired husband sit on a sofa with a little grandchild between them, reading a picture book together."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.uncle_aunt",
+      "kind": "word",
+      "tl": "o tio · a tia",
+      "eg": "العم/الخال · العمة/الخالة",
+      "plural_tl": null,
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "carlos",
+          "sofia"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Carlos and Sofia, as uncle and aunt, arrive at a family door with gifts, greeted by a jumping little niece."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.cousin",
+      "kind": "word",
+      "tl": "o primo · a prima",
+      "eg": "ابن العم · بنت العم",
+      "plural_tl": null,
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "tiago",
+          "nour"
+        ],
+        "theme": "olive_lavender",
+        "prompt": "At a big family lunch, Tiago and Nour, as cousins, sit side by side, sharing a plate and a joke."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.i_have_two_brothers",
+      "kind": "phrase",
+      "tl": "Tenho dois irmãos.",
+      "eg": "عندي اتنين إخوات",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "ines"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "Yassin shows Inês a family photo on his phone (blank glow) and holds up two fingers proudly; Inês leans in smiling."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.my_mother_lives",
+      "kind": "phrase",
+      "tl": "A minha mãe mora no Cairo.",
+      "eg": "أمي ساكنة في القاهرة",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "graca"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Nour shows Dona Graça a photo of her mother on her phone (blank glow), her hand on her heart, a little homesick; Graça pats her arm warmly."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.do_you_have_kids",
+      "kind": "phrase",
+      "tl": "Tem filhos?",
+      "eg": "عندك ولاد؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "graca",
+          "carlos"
+        ],
+        "theme": "rain_slate",
+        "prompt": "In the stairwell, Dona Graça asks Carlos with a curious smile; Carlos pulls out his wallet to show a photo."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.possessive",
+      "kind": "pattern",
+      "tl": "o meu · a minha · os meus · as minhas",
+      "eg": "بتاعي",
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.possessive_seu",
+      "kind": "pattern",
+      "tl": "o teu / o seu · a tua / a sua",
+      "eg": "بتاعك",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "verb.ter",
+    "verb.morar",
+    "phrase.im_from_cairo",
+    "numbers.0_10",
+    "verb.chegar",
+    "verb.sair"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.i_have_two_brothers",
+      "phrase.my_mother_lives",
+      "phrase.do_you_have_kids",
+      "pattern.possessive",
+      "pattern.possessive_seu"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Adjetivos 1",
+    "eg": "الصفات والألوان"
+  },
+  "source": {
+    "book_pages": [
+      "64",
+      "72"
+    ],
+    "extra_units_tl": []
+  }
+}

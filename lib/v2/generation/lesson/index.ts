@@ -19,6 +19,17 @@ export {
   type DayGeneration,
 } from './plan';
 export {
+  getDaySpec,
+  getDaySpecPt,
+  listDaySpecs,
+  loadSpecRules,
+  canGenerateSpec,
+  chatCharacterFromSpec,
+  grammarFocusLine,
+  appendPromptNote,
+  type DaySpec,
+} from './daySpec';
+export {
   getCoreItemsDay,
   findCoreItemById,
   loadCoreItemsFile,

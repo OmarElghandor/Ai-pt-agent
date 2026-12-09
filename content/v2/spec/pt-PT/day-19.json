@@ -1,0 +1,214 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 19,
+  "week": 3,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Verbos Ser e Estar 1",
+    "ar": "SER"
+  },
+  "situation": {
+    "eg": "إنت منين",
+    "tl": "De onde é?"
+  },
+  "example_tl": "Sou egípcio. Sou engenheiro.",
+  "can_do": [
+    "تقول إنت منين وجنسيتك",
+    "تسأل حد هو منين",
+    "تستخدم ser للهوية والأصل"
+  ],
+  "grammar": {
+    "id": "pattern.ser_conj",
+    "rule_eg": "SER كامل مع الضماير الخمسة، وo senhor بفعل «هو»",
+    "layout": "table",
+    "pattern_ids": [
+      "pattern.ser_conj"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "verb.ser",
+      "kind": "verb",
+      "tl": "ser",
+      "eg": "يكون (ثابت)",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "nour"
+        ],
+        "theme": "olive_lavender",
+        "prompt": "Nour stands confidently with one hand on her chest and a warm, open smile, introducing who she is, as if at the start of a talk. Waist-up, soft background."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "word.egyptian",
+      "kind": "word",
+      "tl": "egípcio / egípcia",
+      "eg": "مصري / مصرية",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "nour",
+          "yassin"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "At a friend's dinner, Nour and Yassin share a plate of homemade Egyptian-style food (falafel, bread and dips) and laugh together, both relaxed, clearly from the same background."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.portuguese",
+      "kind": "word",
+      "tl": "português / portuguesa",
+      "eg": "برتغالي / برتغالية",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "manuel",
+          "graca"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "At a neighbourhood café, Manuel and Dona Graça chat like old locals, Graça with her coffee and a custard tart, Manuel leaning on the counter, both at home."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.engineer",
+      "kind": "word",
+      "tl": "engenheiro / engenheira",
+      "eg": "مهندس / مهندسة",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "yassin"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "Yassin in a hard hat and safety vest studies a large technical drawing spread on a table at a building site, pencil behind his ear."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.egypt",
+      "kind": "word",
+      "tl": "o Egito",
+      "eg": "مصر",
+      "plural_tl": null,
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A hand-drawn paper map of the eastern Mediterranean and north-east Africa with one country area shaded in warm sand colour, a long blue river running through it to the sea, a pencil and a compass lying beside the map. No names or letters."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.where_are_you_from",
+      "kind": "phrase",
+      "tl": "De onde é?",
+      "eg": "حضرتك منين؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "graca",
+          "nour"
+        ],
+        "theme": "teal_sand",
+        "prompt": "In the building's lift, Dona Graça turns to Nour, the new neighbour, with friendly curiosity and an open hand, asking her something; Nour smiles warmly."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.im_from_cairo",
+      "kind": "phrase",
+      "tl": "Sou do Cairo.",
+      "eg": "أنا من القاهرة",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "ines"
+        ],
+        "theme": "rain_slate",
+        "prompt": "Yassin shows Inês a photo on his phone (blank screen glow) of a big busy city at sunset, smiling with pride; Inês leans in, interested."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.im_egyptian",
+      "kind": "phrase",
+      "tl": "Sou egípcio.",
+      "eg": "أنا مصري",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "manuel"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "At the café counter, Nour places a hand on her chest and tells Manuel something with a proud smile; Manuel raises his eyebrows with interest and leans in."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.ser_conj",
+      "kind": "pattern",
+      "tl": "sou · és · é · somos · são",
+      "eg": "تصريف ser",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "word.you_o_senhor",
+    "phrase.my_name_is",
+    "verb.morar",
+    "verb.pedir",
+    "verb.trazer"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.where_are_you_from",
+      "phrase.im_from_cairo",
+      "phrase.im_egyptian",
+      "pattern.ser_conj"
+    ]
+  },
+  "questions": {
+    "count": 13
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "O Que Faz?",
+    "eg": "بتشتغل إيه"
+  },
+  "source": {
+    "book_pages": [
+      "62",
+      "83–85",
+      "113",
+      "175"
+    ],
+    "extra_units_tl": []
+  }
+}

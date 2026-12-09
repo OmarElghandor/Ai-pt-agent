@@ -1,0 +1,210 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 33,
+  "week": 5,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Primeira Viagem a Portugal",
+    "ar": "الاتجاهات"
+  },
+  "situation": {
+    "eg": "تسأل على الطريق",
+    "tl": "Pedir direções"
+  },
+  "example_tl": "Onde fica a estação? É perto?",
+  "can_do": [
+    "تسأل مكان فين",
+    "تفهم قريب ولا بعيد",
+    "تفهم يمين وشمال"
+  ],
+  "grammar": {
+    "id": "pattern.onde_fica",
+    "rule_eg": "Onde fica? = ficar للأماكن",
+    "layout": "formula",
+    "pattern_ids": [
+      "pattern.onde_fica"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.station",
+      "kind": "word",
+      "tl": "a estação",
+      "eg": "المحطة (قطر/مترو)",
+      "plural_tl": "as estações",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A train station building vignette fading into the white paper: a big arched entrance, a large clock with no numbers, a platform with a waiting train visible. No people, no signs."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.street",
+      "kind": "word",
+      "tl": "a rua",
+      "eg": "الشارع",
+      "plural_tl": "as ruas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A narrow generic street vignette fading into the white paper: cobbled road, small buildings with balconies and plants, a lamp post and a parked scooter. No signs, no landmarks."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.pharmacy",
+      "kind": "word",
+      "tl": "a farmácia",
+      "eg": "الصيدلية",
+      "plural_tl": "as farmácias",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small pharmacy front vignette fading into the white paper: a glass door, shelves of medicine boxes inside, a plain green cross shape on a sign. No letters."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.left",
+      "kind": "word",
+      "tl": "à esquerda",
+      "eg": "شمال",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "yassin"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "Yassin stands at a junction and points firmly to the left with his whole arm, looking that way; a soft arrow-shaped watercolour stroke curves to the left."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.right",
+      "kind": "word",
+      "tl": "à direita",
+      "eg": "يمين",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "ines"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Inês stands at a junction and points firmly to the right with her whole arm, looking that way; a soft arrow-shaped watercolour stroke curves to the right."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.where_is_station",
+      "kind": "phrase",
+      "tl": "Onde fica a estação?",
+      "eg": "المحطة فين؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "graca"
+        ],
+        "theme": "rain_slate",
+        "prompt": "Yassin, pulling a suitcase on a street, asks Dona Graça with an open hand; she is already pointing down the road with her basket on her arm."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.is_it_near",
+      "kind": "phrase",
+      "tl": "É perto?",
+      "eg": "قريب؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "manuel"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "Nour, with a suitcase, asks Manuel outside his café with a hopeful look, holding her fingers close together; Manuel nods and smiles."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.its_far",
+      "kind": "phrase",
+      "tl": "É longe.",
+      "eg": "بعيد",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "carlos",
+          "tiago"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "Carlos stretches his arm out as far as it goes, pointing into the distance, shaking his head; Tiago, with a backpack, groans."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.onde_fica",
+      "kind": "pattern",
+      "tl": "Onde fica + o/a + مكان?",
+      "eg": "فين المكان",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "pattern.contractions",
+    "phrase.excuse_me",
+    "phrase.can_you_help_me",
+    "phrase.slower",
+    "verb.esperar"
+  ],
+  "early_chunks_tl": [
+    "Vire à esquerda",
+    "Siga em frente"
+  ],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.where_is_station",
+      "phrase.is_it_near",
+      "phrase.its_far",
+      "pattern.onde_fica"
+    ]
+  },
+  "questions": {
+    "count": 13
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Vire à Esquerda",
+    "eg": "يمين وشمال"
+  },
+  "source": {
+    "book_pages": [
+      "16",
+      "24",
+      "32"
+    ],
+    "extra_units_tl": []
+  }
+}

@@ -53,7 +53,7 @@ import {
   type StoryHandoff,
 } from './lesson/handoffs';
 import { coreTlById } from './lesson/coreItems';
-import { getDayPlan } from './lesson/plan';
+import { getDaySpec } from './lesson/daySpec';
 import { loadKnownItemMap, loadKnownItems } from './lesson/registry';
 import { progressFromExtras } from './lesson/tiers';
 import {
@@ -555,7 +555,8 @@ async function processLessonJobBody(
   _workerId: string,
 ): Promise<void> {
   const yesterday = await loadYesterdayDigest(job.day, job.target_lang);
-    const brief = buildLessonBrief(getDayPlan(job.day), { yesterday });
+    const spec = getDaySpec(job.target_lang || 'pt-PT', job.day);
+    const brief = buildLessonBrief(spec, { yesterday });
     await setDraftHandoff({
       day: job.day,
       targetLang: job.target_lang,
@@ -565,8 +566,13 @@ async function processLessonJobBody(
     });
 
     const draft = await loadDraftData(job.day, job.version, job.target_lang);
-    const dayPlan = getDayPlan(job.day);
-    const gen = dayPlan.generation ?? {};
+    const gen = {
+      chat_character: brief.chat_character,
+      micro_step: spec.micro_step ?? undefined,
+      story_outline: spec.story.outline,
+      max_new_words: spec.story.max_new_words,
+      situation_tl: spec.situation.tl,
+    };
 
     switch (job.kind) {
       case 'items': {
@@ -636,7 +642,7 @@ async function processLessonJobBody(
           {
             core_items: brief.core_items,
             recycle_ids: brief.recycle_ids,
-            chat_character: dayPlan.generation?.chat_character,
+            chat_character: brief.chat_character,
           },
         );
         await V2JobModel().updateOne(
@@ -755,7 +761,7 @@ async function processLessonJobBody(
           const outlineHash = hashOutlineJob(
             brief,
             itemsAsKnown(items),
-            gen.page_plan ?? [],
+            brief.planned_presets.map((preset) => ({ preset })),
             undefined,
           );
           await V2JobModel().updateOne(
@@ -833,7 +839,7 @@ async function processLessonJobBody(
         const outlineHash = hashOutlineJob(
           brief,
           itemsAsKnown(items),
-          gen.page_plan ?? [],
+          brief.planned_presets.map((preset) => ({ preset })),
           storyHandoff,
         );
         const outlineJob = await V2JobModel().findOne({
@@ -942,7 +948,7 @@ async function processLessonJobBody(
               id: lessonIdFor(job.day, job.target_lang),
               target_lang: job.target_lang,
               day: job.day,
-              kind: dayPlan.is_story ? 'story' : 'lesson',
+              kind: spec.kind === 'story' ? 'story' : 'lesson',
               ...(story_id ? { story_id } : {}),
               pages: outline.pages.map((p) => p.page_id),
               situation: outline.lesson?.situation,
@@ -1869,8 +1875,10 @@ async function processLessonJobBody(
             | null
             | undefined,
           situationEg: brief.situation_eg,
-          situationTl: dayPlan.generation?.situation_tl,
+          situationTl: spec.situation.tl,
           flow: brief.authored_flow,
+          expectedPages: spec.pages,
+          maxQuestions: brief.questions_count ?? spec.questions?.count ?? null,
         });
         // Persist fixed pages from assemble dialogue fix
         if (result.pack.pages?.length) {

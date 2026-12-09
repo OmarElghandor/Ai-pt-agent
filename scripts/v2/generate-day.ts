@@ -9,6 +9,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { randomBytes } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import {
   enqueueGenerateLesson,
   getLatestJobsForDay,
@@ -17,6 +18,27 @@ import {
   summarizeJobGraph,
 } from '@/lib/v2/generation/jobs';
 import { getLessonVersion } from '@/lib/v2/generation/lesson/save';
+
+function assertDaySpecsLint(): void {
+  try {
+    const out = execFileSync(
+      'python3',
+      ['scripts/lint_day_specs_reference.py', '.'],
+      { encoding: 'utf8', cwd: process.cwd() },
+    );
+    const errLine = out.split('\n').find((l) => l.startsWith('ERRORS '));
+    const n = Number(errLine?.replace('ERRORS ', '') ?? '0');
+    if (n > 0) {
+      console.error(out);
+      throw new Error(`lint:days reported ${n} errors — fix day specs first`);
+    }
+    console.info('[v2-gen] lint:days OK');
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('lint:days')) throw err;
+    console.error(err);
+    throw new Error('lint:days failed');
+  }
+}
 
 function loadEnvFile(name: string) {
   const path = resolve(process.cwd(), name);
@@ -49,6 +71,7 @@ async function main() {
     console.error('Usage: npx tsx scripts/v2/generate-day.ts <day>');
     process.exit(1);
   }
+  assertDaySpecsLint();
 
   const enqueued = await enqueueGenerateLesson({ day });
   console.info(

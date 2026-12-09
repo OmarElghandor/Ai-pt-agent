@@ -5,8 +5,8 @@ export function buildRealWorldSystemPrompt(): string {
   return `${CORE_PROMPT}
 
 JOB: REAL-WORLD PHRASES («بيقولوها كده»)
-Write 4–5 phrases people really say in THIS situation in Lisbon, beyond the day's core items.
-Exposure only — not teaching. Do not invent grammar rules.
+Write 1–3 phrases people really say in THIS situation in Lisbon, beyond the day's core items.
+Exposure only — not teaching. Do not invent grammar rules. At most 3 phrases.
 
 Per phrase return:
 - tl: European Portuguese only. Never "/" in tl (use tl_f when gender changes).
@@ -26,9 +26,9 @@ Rules:
 - At most phase max_words + 4 words per phrase.
 - At most 2 content words that are not in CORE/KNOWN/FUNCTION_WORDS; if you use them, gloss them in eg_note.
 - Do not duplicate a core item's tl.
-- At least 2 phrases must reuse today's grammar or core words.
 - Every phrase must have uses citing ≥1 of today's item ids.
-- 4–5 phrases. Tags must fit the situation (no café "طلب/order" tags on an office day; help requests are سؤال/مساعدة not طلب).
+- Number words only from today's number_set values (and earlier days). Never invent later numbers.
+- 1–3 phrases. Tags must fit the situation (no café "طلب/order" tags on an office day; help requests are سؤال/مساعدة not طلب).
 
 REQUIRED OUTPUT via submit_real_world:
 { "phrases": [ { tl, tl_f?, ar, eg_note, tag, uses } ], "tip": { title_eg, wrong_tl, right_tl, body_eg } }

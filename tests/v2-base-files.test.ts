@@ -31,7 +31,7 @@ describe('base plan files (core-items × days × conjugations)', () => {
       lang: 'pt-PT',
       days: [
         {
-          day: 1,
+          day: 999,
           is_story: false,
           recycle_ids: [],
           core_items: [
@@ -42,7 +42,7 @@ describe('base plan files (core-items × days × conjugations)', () => {
         },
       ],
     } as unknown as CoreItemsFile;
-    const plan = { target_lang: 'pt-PT', days: [{ day: 1, generation: {} }] } as unknown as PlanFile;
+    const plan = { target_lang: 'pt-PT', days: [{ day: 999, generation: {} }] } as unknown as PlanFile;
     const rules = validatePlanCrossRefs(core, plan, { verbs: [] }).map((i) => i.rule);
     assert.ok(rules.includes('grammar_focus_missing'));
     assert.ok(rules.includes('verb_not_in_conjugations'));

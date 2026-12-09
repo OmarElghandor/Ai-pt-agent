@@ -1734,8 +1734,9 @@ describe('curriculum grammar coverage audit', () => {
         );
       }
 
-      const dayPlan = planFile.days.find((d) => d.day === dayEntry.day);
-      const grammarFocusId = dayPlan?.generation?.grammar_focus?.id;
+      const grammarFocusId = (
+        await import('../lib/v2/generation/lesson/daySpec')
+      ).getDaySpec('pt-PT', dayEntry.day).grammar?.id;
       const outline = minimalOutlineForAudit(items);
       const { slots, warnings } = planQuestionSlots({
         outline,

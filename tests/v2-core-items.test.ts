@@ -10,7 +10,7 @@ import {
   resetCoreItemsCache,
   validateCoreItemsFile,
 } from '../lib/v2/generation/lesson/coreItems';
-import { getDayPlan } from '../lib/v2/generation/lesson/plan';
+import { getDaySpec } from '../lib/v2/generation/lesson/daySpec';
 
 describe('core-items file', () => {
   it('loads day 1 and day 3 with stable ids', () => {
@@ -28,8 +28,8 @@ describe('core-items file', () => {
     assert.equal(getCoreItemsDay(7).core_items.length, 0);
     assert.equal(getCoreItemsDay(56).core_items.length, 0);
     assert.equal(getCoreItemsDay(56).is_test, true);
-    assert.equal(buildLessonBrief(getDayPlan(7)).no_new_items, true);
-    assert.equal(buildLessonBrief(getDayPlan(56)).no_new_items, true);
+    assert.equal(buildLessonBrief(getDaySpec('pt-PT', 7)).no_new_items, true);
+    assert.equal(buildLessonBrief(getDaySpec('pt-PT', 56)).no_new_items, true);
   });
 
   it('passes validateCoreItemsFile (unique ids, ≤14/day, plural_tl on article nouns)', () => {

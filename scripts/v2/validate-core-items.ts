@@ -1,8 +1,7 @@
 /**
- * Validate content/v2/plan/pt-PT.core-items.json
- * Usage: npx tsx scripts/v2/validate-core-items.ts [path]
+ * Validate day-spec aggregate (shim over content/v2/spec).
+ * Usage: npx tsx scripts/v2/validate-core-items.ts
  */
-import { resolve } from 'node:path';
 import {
   loadCoreItemsFile,
   resetCoreItemsCache,
@@ -12,21 +11,14 @@ import {
 import { loadPlan } from '@/lib/v2/generation/lesson/plan';
 import { validatePlanCrossRefs } from '@/lib/v2/generation/lesson/planChecks';
 import { loadConjugationSeed } from '@/lib/v2/content/conjugations/resolve';
+import { resetDaySpecCache } from '@/lib/v2/generation/lesson/daySpec';
 
 async function main() {
-  const filePath =
-    process.argv[2] ??
-    resolve(process.cwd(), 'content/v2/plan/pt-PT.core-items.json');
+  resetDaySpecCache();
   resetCoreItemsCache();
-  // loadCoreItemsFile throws on fatal structural errors; still run full report
-  const file = JSON.parse(
-    await import('node:fs').then((fs) =>
-      fs.readFileSync(filePath, 'utf8'),
-    ),
-  );
+  const file = loadCoreItemsFile();
   const issues = [
     ...validateCoreItemsFile(file),
-    // core-items × days.json × conjugations (grammar page, verb forms, fills…)
     ...validatePlanCrossRefs(file, loadPlan(), loadConjugationSeed()),
   ];
   const byRule = new Map<string, number>();
@@ -36,12 +28,12 @@ async function main() {
   const days = file.days ?? [];
   const maxLen = Math.max(
     0,
-    ...days.map((d: { core_items?: unknown[] }) => d.core_items?.length ?? 0),
+    ...days.map((d) => d.core_items?.length ?? 0),
   );
   console.log(
     JSON.stringify(
       {
-        path: filePath,
+        path: 'content/v2/spec/pt-PT (aggregated)',
         days: days.length,
         max_core_items: maxLen,
         cap: MAX_CORE_ITEMS_PER_DAY,
@@ -53,12 +45,8 @@ async function main() {
       2,
     ),
   );
-  // Also ensure load path accepts the file (fatals throw)
-  resetCoreItemsCache();
-  loadCoreItemsFile(filePath);
   if (issues.length > 0) {
     process.exitCode = 1;
-    return;
   }
 }
 

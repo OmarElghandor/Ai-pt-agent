@@ -1,0 +1,216 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 22,
+  "week": 4,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Verbos Ser e Estar 2",
+    "ar": "ESTAR والفرق"
+  },
+  "situation": {
+    "eg": "حاسس بإيه",
+    "tl": "Como se sente?"
+  },
+  "example_tl": "Estou cansado. Dói-me a cabeça.",
+  "can_do": [
+    "تقول إنك تعبان أو جعان أو عطشان",
+    "تستخدم estar للحالة اللي إنت فيها دلوقتي",
+    "تسأل حد حاسس بإيه"
+  ],
+  "grammar": {
+    "id": "pattern.estar_conj",
+    "rule_eg": "ESTAR كامل + الفرق عن SER",
+    "layout": "two_columns",
+    "pattern_ids": [
+      "pattern.estar_conj"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "verb.estar",
+      "kind": "verb",
+      "tl": "estar",
+      "eg": "يكون (حالة دلوقتي)",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "tiago"
+        ],
+        "theme": "rain_slate",
+        "prompt": "Tiago sits on a park bench in the sun with his eyes closed and a relaxed smile, jacket off, enjoying the moment — clearly a state, how he is right now."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "word.tired",
+      "kind": "word",
+      "tl": "cansado / cansada",
+      "eg": "تعبان",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "yassin"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "Yassin slumps on the sofa after work, tie loosened, shoes kicked off, head back and eyes half-closed, his bag dropped on the floor."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.sick",
+      "kind": "word",
+      "tl": "doente",
+      "eg": "عيان",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "ines"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Inês sits in bed wrapped in a blanket with a red nose, a thermometer in her mouth, tissues and a mug of tea on the bedside table."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.happy",
+      "kind": "word",
+      "tl": "contente",
+      "eg": "مبسوط",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "nour"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "Nour reads a message on her phone and breaks into a big delighted smile, one hand on her cheek, on a sunny street."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.nervous",
+      "kind": "word",
+      "tl": "nervoso / nervosa",
+      "eg": "متوتر",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "yassin"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "Yassin waits in a corridor outside a closed office door, fiddling with his hands, bouncing one knee, a folder on his lap, a nervous swallow."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.im_tired",
+      "kind": "phrase",
+      "tl": "Estou cansado.",
+      "eg": "أنا تعبان",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "ines"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Late in the office, Yassin rubs his eyes with both hands and leans back in his chair; Inês, putting on her coat, gives him a sympathetic look."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.im_hungry",
+      "kind": "phrase",
+      "tl": "Tenho fome.",
+      "eg": "أنا جعان",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "ines"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "Tiago holds his stomach with a pained, comic face and points at the clock-free wall toward lunch; Inês laughs and grabs her bag to go eat."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.im_thirsty",
+      "kind": "phrase",
+      "tl": "Tenho sede.",
+      "eg": "أنا عطشان",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "tiago"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "After a long walk on a hot day, Nour fans herself and points at a water fountain with a dry, desperate face; Tiago offers her his water bottle."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.estar_conj",
+      "kind": "pattern",
+      "tl": "estou · estás · está · estamos · estão",
+      "eg": "تصريف estar",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "pattern.ser_conj",
+    "phrase.im_egyptian",
+    "phrase.how_are_you"
+  ],
+  "early_chunks_tl": [
+    "Tenho fome",
+    "Dói-me…"
+  ],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.im_tired",
+      "phrase.im_hungry",
+      "phrase.im_thirsty",
+      "pattern.estar_conj"
+    ]
+  },
+  "questions": {
+    "count": 13
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Ser ou Estar?",
+    "eg": "SER ولا ESTAR"
+  },
+  "source": {
+    "book_pages": [
+      "3",
+      "13",
+      "62",
+      "74",
+      "178"
+    ],
+    "extra_units_tl": []
+  }
+}

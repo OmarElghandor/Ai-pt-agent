@@ -1,0 +1,203 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 17,
+  "week": 3,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Verbos -IR",
+    "ar": "أفعال -IR"
+  },
+  "situation": {
+    "eg": "البيت: إنت بتعمل إيه في البيت",
+    "tl": "Em casa"
+  },
+  "example_tl": "Abro a janela. Durmo pouco.",
+  "can_do": [
+    "تقول بتعمل إيه في البيت (تفتح، تنام)",
+    "تقول بتنام قد إيه",
+    "تصرّف فعل -ir"
+  ],
+  "grammar": {
+    "id": "pattern.ir_endings",
+    "rule_eg": "نهايات -ir في المضارع + durmo",
+    "layout": "table",
+    "pattern_ids": [
+      "pattern.ir_endings"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "verb.abrir",
+      "kind": "verb",
+      "tl": "abrir",
+      "eg": "يفتح",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "ines"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "Inês opens a big wooden front door, pulling it toward her with one hand on the handle, light pouring in from outside onto her face."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "verb.dormir",
+      "kind": "verb",
+      "tl": "dormir",
+      "eg": "ينام (eu durmo)",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "tiago"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "Tiago sleeps deeply in bed under a thick duvet, mouth slightly open, one arm hanging off the edge, a book fallen beside the pillow, moonlight through the curtains."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "word.house",
+      "kind": "word",
+      "tl": "a casa",
+      "eg": "البيت",
+      "plural_tl": "as casas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small two-storey house drawn as a vignette fading into the white paper: a front door, four windows with shutters, a little front garden with flowers and a path. No people, no house number."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.bedroom",
+      "kind": "word",
+      "tl": "o quarto",
+      "eg": "أوضة النوم",
+      "plural_tl": "os quartos",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A cosy bedroom drawn as a vignette fading into the white paper: a neatly made bed with pillows, a bedside table with a lamp and a book, a rug and a wardrobe. No people."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.window",
+      "kind": "word",
+      "tl": "a janela",
+      "eg": "الشباك",
+      "plural_tl": "as janelas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A tall old window with wooden frames, one side open, light curtains blowing in the breeze, a small pot of flowers on the sill."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.door",
+      "kind": "word",
+      "tl": "a porta",
+      "eg": "الباب",
+      "plural_tl": "as portas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A wooden front door with panels, a brass handle and a keyhole, slightly open, a doormat in front of it and a small plant on one side."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.i_open_window",
+      "kind": "phrase",
+      "tl": "Abro a janela.",
+      "eg": "بفتح الشباك",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "graca"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "On a warm morning, Yassin pushes open his window wide and leans out happily for fresh air; across the narrow street, Dona Graça at her own window waves good morning."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.i_sleep_little",
+      "kind": "phrase",
+      "tl": "Durmo pouco.",
+      "eg": "بنام قليل",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "ines"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "At the office in the morning, Yassin yawns widely with dark circles under his eyes, holding a huge coffee; Inês looks at him with sympathy and a little laugh."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.ir_endings",
+      "kind": "pattern",
+      "tl": "-o · -es · -e · -imos · -em",
+      "eg": "نهايات -ir",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "pattern.er_endings",
+    "pattern.ar_endings",
+    "verb.trabalhar",
+    "verb.pedir",
+    "verb.trazer"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.i_open_window",
+      "phrase.i_sleep_little",
+      "pattern.ir_endings"
+    ]
+  },
+  "questions": {
+    "count": 13
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "A Casa",
+    "eg": "أوض البيت"
+  },
+  "source": {
+    "book_pages": [
+      "4",
+      "5",
+      "124–127"
+    ],
+    "extra_units_tl": []
+  }
+}

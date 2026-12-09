@@ -1,0 +1,59 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 55,
+  "week": 7,
+  "phase": 1,
+  "kind": "story",
+  "title": {
+    "tl": "Um Dia Normal",
+    "ar": "قصة ٧"
+  },
+  "situation": {
+    "eg": "",
+    "tl": null
+  },
+  "example_tl": "Um Dia Normal",
+  "can_do": [],
+  "grammar": null,
+  "pages": [
+    "story"
+  ],
+  "items": [],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "phrase.can_i_try",
+    "phrase.how_much_this_one",
+    "phrase.i_put_on_jacket",
+    "phrase.i_have_breakfast",
+    "phrase.what_did_you_do",
+    "phrase.i_bought_bread",
+    "pattern.demonstratives",
+    "pattern.reflexive_me"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [],
+    "outline": [
+      "Omar’s morning routine before work.",
+      "He chooses between this and that at a shop.",
+      "He tells a friend what he did yesterday."
+    ],
+    "max_new_words": 3
+  },
+  "questions": null,
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Teste A1",
+    "eg": "اختبار المرحلة ١"
+  },
+  "source": {
+    "book_pages": [],
+    "extra_units_tl": []
+  }
+}

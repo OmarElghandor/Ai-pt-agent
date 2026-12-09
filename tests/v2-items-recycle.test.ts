@@ -24,7 +24,7 @@ function brief(partial: Partial<LessonBrief> & Pick<LessonBrief, 'recycle_ids'>)
     early_chunks_tl: [],
     core_items: [],
     core_items_tl: [],
-    core_items_source: 'core_file',
+    core_items_source: 'day_spec',
     no_new_items: false,
     planned_presets: [],
     yesterday: null,

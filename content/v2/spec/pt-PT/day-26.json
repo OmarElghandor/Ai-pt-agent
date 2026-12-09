@@ -1,0 +1,235 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 26,
+  "week": 4,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Prefiro e o Tempo",
+    "ar": "بفضّل والجو"
+  },
+  "situation": {
+    "eg": "بتفضّل إيه، والجو",
+    "tl": "Preferências e o tempo"
+  },
+  "example_tl": "Adoro a praia!",
+  "can_do": [
+    "تقول بتفضّل إيه",
+    "تتكلم عن الجو بجمل جاهزة",
+    "تقول بتعمل حاجة دايماً أو أحياناً"
+  ],
+  "grammar": null,
+  "pages": [
+    "story",
+    "vocab_flow"
+  ],
+  "items": [
+    {
+      "id": "word.book",
+      "kind": "word",
+      "tl": "o livro",
+      "eg": "الكتاب",
+      "plural_tl": "os livros",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A thick open book lying on its back with pages slightly fanned, a ribbon bookmark, reading glasses resting on it and a cup of tea beside it. No readable text."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.tv",
+      "kind": "word",
+      "tl": "a televisão",
+      "eg": "التليفزيون",
+      "plural_tl": "as televisões",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A flat television on a low wooden stand with a soft glowing blank screen, a remote control and a small plant beside it. No images on the screen."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.i_love",
+      "kind": "phrase",
+      "tl": "Adoro a praia!",
+      "eg": "بموت في البحر",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "ines"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "At the beach, Nour throws her arms up joyfully facing the sea, scarf blowing in the wind; Inês, beside her, laughs at her excitement."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.i_prefer",
+      "kind": "phrase",
+      "tl": "Prefiro chá.",
+      "eg": "أنا بفضّل الشاي",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "manuel"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Manuel offers Yassin a coffee and a tea on two saucers; Yassin points decisively at the tea with a smile."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.its_hot",
+      "kind": "phrase",
+      "tl": "Está calor.",
+      "eg": "الجو حر",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "carlos"
+        ],
+        "theme": "rain_slate",
+        "prompt": "On a sunny street, Tiago fans himself with his hand, sweating, while Carlos wipes his forehead with a handkerchief; both look up at the blazing sun."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.its_cold",
+      "kind": "phrase",
+      "tl": "Está frio.",
+      "eg": "الجو برد",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "graca",
+          "yassin"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "On a windy winter street, Dona Graça pulls her scarf tighter and shivers; Yassin, hands deep in his pockets, nods with a frosty breath."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.its_raining",
+      "kind": "phrase",
+      "tl": "Está a chover.",
+      "eg": "بتمطر",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "tiago"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "Inês and Tiago stand under a small shop awning watching heavy rain pour down, Inês holding out her palm to catch drops, Tiago with a soaked hood."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "word.always_sometimes",
+      "kind": "word",
+      "tl": "sempre · às vezes",
+      "eg": "دايماً · ساعات",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "manuel",
+          "tiago"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "At the café counter, Manuel pours the same espresso for a regular customer like every morning, while Tiago, an occasional visitor, peeks in the door, deciding."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.every_day",
+      "kind": "phrase",
+      "tl": "todos os dias",
+      "eg": "كل يوم",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "manuel"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Morning at the café: Yassin arrives at the counter and Manuel already has his usual coffee ready and slides it to him with a knowing smile."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.sometimes_cold",
+      "kind": "phrase",
+      "tl": "Em Lisboa, às vezes está frio.",
+      "eg": "في لشبونة ساعات الجو بيبقى برد",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "ines"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "On a hilly street of generic old buildings, Nour, in her trench coat, rubs her hands against a chilly wind while Inês, in a light jacket, shrugs; grey clouds over sunshine."
+      },
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "pattern.gostar_de",
+    "phrase.i_like_x",
+    "phrase.i_dont_like_x",
+    "phrase.i_like_coffee",
+    "word.tea",
+    "pattern.nao_verb",
+    "pattern.ar_endings"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.i_love",
+      "phrase.i_prefer",
+      "phrase.its_hot",
+      "phrase.its_cold",
+      "phrase.its_raining",
+      "phrase.every_day",
+      "phrase.sometimes_cold"
+    ]
+  },
+  "questions": {
+    "count": 13
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Verbos Comuns e Irregulares",
+    "eg": "الأفعال الشاذة الأساسية"
+  },
+  "source": {
+    "book_pages": [
+      "224",
+      "348"
+    ],
+    "extra_units_tl": []
+  }
+}

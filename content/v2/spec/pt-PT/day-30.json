@@ -1,0 +1,292 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 30,
+  "week": 5,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Perguntas",
+    "ar": "الأسئلة"
+  },
+  "situation": {
+    "eg": "تسأل في الشارع",
+    "tl": "Fazer perguntas"
+  },
+  "example_tl": "Onde? Quando? Porquê? Qual?",
+  "can_do": [
+    "تكوّن سؤال بـ Onde / Quando / Quem / Qual",
+    "تطلب مساعدة بأدب",
+    "تفرّق Porquê? (ليه؟) عن porque (علشان)",
+    "تقول رقم تليفونك رقم رقم"
+  ],
+  "grammar": {
+    "id": "pattern.question_word",
+    "rule_eg": "أدوات الاستفهام + Qual?",
+    "layout": "formula",
+    "pattern_ids": [
+      "pattern.question_word"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.q_where",
+      "kind": "word",
+      "tl": "Onde?",
+      "eg": "فين؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "yassin"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Yassin stands at a crossroads holding a paper map, turning around and looking in every direction, lost."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "word.q_when",
+      "kind": "word",
+      "tl": "Quando?",
+      "eg": "إمتى؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "nour"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "Nour stands in front of a wall calendar with blank squares, pen in hand, looking at it with a questioning frown, not sure which day to choose."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "word.q_why",
+      "kind": "word",
+      "tl": "Porquê?",
+      "eg": "ليه؟ (في السؤال) — والإجابة بـ porque = علشان: Porquê? — Porque estou cansado.",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "tiago",
+          "carlos"
+        ],
+        "theme": "olive_lavender",
+        "prompt": "Carlos points at a broken printer jam with papers sticking out; Tiago spreads both hands wide with a baffled 'but why?' face."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "word.q_who",
+      "kind": "word",
+      "tl": "Quem?",
+      "eg": "مين؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "ines"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "Inês opens her front door and peers out with a curious face, but there is only a mysterious parcel on the doormat."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "word.q_which",
+      "kind": "word",
+      "tl": "Qual?",
+      "eg": "أنهي؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "graca"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "Dona Graça at a bakery counter points between three different cakes, undecided, her finger hovering."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "word.q_how",
+      "kind": "word",
+      "tl": "Como?",
+      "eg": "إزاي؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "yassin"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Yassin stares at a flat-pack furniture box and a pile of screws and panels on his floor, holding a paper instruction sheet (no text) upside down, confused."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "word.q_how_much",
+      "kind": "word",
+      "tl": "Quanto? / Quantos?",
+      "eg": "كام؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "nour",
+          "manuel"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "Nour holds up a basket of strawberries at Manuel's stall with a questioning look, purse in hand."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.can_you_help_me",
+      "kind": "phrase",
+      "tl": "Pode ajudar-me?",
+      "eg": "ممكن تساعدني؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "graca",
+          "yassin"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "At the bottom of the building stairs, Dona Graça looks up at Yassin and gestures toward her heavy shopping bags; Yassin is already reaching to carry them."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.whats_your_number",
+      "kind": "phrase",
+      "tl": "Qual é o seu número?",
+      "eg": "رقمك كام؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "nour"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "At the end of a class, Tiago holds his phone out to Nour with a friendly smile, ready to type; Nour reaches for it."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.my_number_is",
+      "kind": "phrase",
+      "tl": "O meu número é nove, um, dois…",
+      "eg": "رقمي هو… (قول الأرقام واحد واحد)",
+      "priority": "useful",
+      "uses": [
+        "numbers.0_10"
+      ],
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "sofia"
+        ],
+        "theme": "rain_slate",
+        "prompt": "At a reception desk Sofia writes on a small notepad while Yassin, leaning in, reads his number off his phone screen held toward himself, mouth mid-word. Over-the-shoulder shot from behind Sofia, soft indoor light. Phone screen and notepad blank, no numbers."
+      }
+    },
+    {
+      "id": "phrase.how_do_you_say",
+      "kind": "phrase",
+      "tl": "Como se diz … em português?",
+      "eg": "تتقال إزاي بالبرتغالي؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "manuel"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Yassin points at a lemon on the café counter and asks Manuel with an open-hand questioning gesture; Manuel picks up the lemon, about to say the word."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.question_word",
+      "kind": "pattern",
+      "tl": "أداة + فعل + ?",
+      "eg": "السؤال",
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.do_you_know_where",
+      "kind": "phrase",
+      "tl": "Sabe onde fica o supermercado?",
+      "eg": "تعرف السوبر ماركت فين؟ (جملة جاهزة)",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "carlos"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "On a busy street, Nour, holding an empty shopping bag, asks Carlos something with a hopeful look; Carlos turns, about to point."
+      },
+      "priority": "essential"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "phrase.excuse_me",
+    "phrase.where_is_x",
+    "phrase.whats_your_name",
+    "phrase.can_you_repeat",
+    "verb.achar",
+    "phrase.its_settled",
+    "numbers.0_10"
+  ],
+  "early_chunks_tl": [
+    "Sabe onde fica o supermercado?"
+  ],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.can_you_help_me",
+      "phrase.whats_your_number",
+      "phrase.my_number_is",
+      "phrase.how_do_you_say",
+      "phrase.do_you_know_where",
+      "pattern.question_word"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {
+    "story": "The learner gives a phone number digit by digit."
+  },
+  "tomorrow": {
+    "tl": "Preposições 1",
+    "eg": "حروف الجر والدمج"
+  },
+  "source": {
+    "book_pages": [
+      "19",
+      "78"
+    ],
+    "extra_units_tl": []
+  }
+}

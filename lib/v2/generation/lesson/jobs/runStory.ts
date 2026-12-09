@@ -15,7 +15,7 @@ import {
 import type { LessonBrief } from '../brief';
 import type { KnownIdTl } from '../hash';
 import { coreItemsForWeek } from '../coreItems';
-import { getDayPlan } from '../plan';
+import { getDaySpec, appendPromptNote } from '../daySpec';
 import { resolveGrammarFocusPatternIds } from '../grammarFocus';
 import {
   buildMustCover,
@@ -194,11 +194,10 @@ export async function runStoryJob(opts: {
   systemModules: { name: string; version: string }[];
 }> {
   const target_lang = opts.targetLang ?? 'pt-PT';
-  const dayPlan = getDayPlan(opts.brief.day);
-  const gen = dayPlan.generation ?? {};
-  const weekly = Boolean(dayPlan.is_story);
-  const chatCharacter = gen.chat_character ?? 'ines';
-  const grammarFocusId = gen.grammar_focus?.id;
+  const spec = getDaySpec(target_lang, opts.brief.day);
+  const weekly = spec.kind === 'story';
+  const chatCharacter = opts.brief.chat_character || 'ines';
+  const grammarFocusId = opts.brief.grammar_id ?? undefined;
   const coreItems = opts.brief.core_items;
   const itemsById = new Map(opts.items.map((i) => [i.id, i]));
   const knownById = opts.knownById ?? new Map<string, Item>();
@@ -255,11 +254,11 @@ Extras OK up to 15% (list in extra[] with ar gloss). Allowed freely: MUST_COVER 
 ${focusHint}
 
 CHAT_CHARACTER: ${chatCharacter} (prefer when their home fits; otherwise any CHARACTERS id whose home matches the setting)
-SETTING_HINT: ${dayPlan.situation_eg}
-PLACE_CAST: ${charactersForPlace(`${dayPlan.situation_eg ?? ''} ${opts.brief.title_tl ?? ''}`)
+SETTING_HINT: ${opts.brief.situation_eg}
+PLACE_CAST: ${charactersForPlace(`${opts.brief.situation_eg ?? ''} ${opts.brief.title_tl ?? ''}`)
   .map((c) => c.id)
   .join(', ') || chatCharacter}
-GRAMMAR_FOCUS: ${grammarFocusId ? `${grammarFocusId} — ${gen.grammar_focus?.description ?? ''}` : dayPlan.rule_eg}${focusPatternIds.length ? ` → patterns: ${focusPatternIds.join(', ')}` : ''}
+GRAMMAR_FOCUS: ${grammarFocusId ? opts.brief.grammar_focus : opts.brief.rule_eg}${focusPatternIds.length ? ` → patterns: ${focusPatternIds.join(', ')}` : ''}
 
 MUST_COVER
 ${mustCoverBlock}
@@ -302,7 +301,7 @@ ${weekLines || '(none)'}
     const fixes: TierIssue[] = [];
     const cast = ensureLearnerCast(data.cast, {
       chatCharacter,
-      place: `${data.setting ?? ''} ${dayPlan.situation_eg ?? ''}`,
+      place: `${data.setting ?? ''} ${opts.brief.situation_eg ?? ''}`,
     });
     const rawLines = data.lines.map((line) => ({
       speaker: line.speaker,

@@ -276,3 +276,29 @@ export function forcePatternFormula(page: Page, patternId: string): Page {
     ) as Page['blocks'],
   };
 }
+
+/**
+ * Force the examples block to the pattern's authored/derived .ex.N ids
+ * (same order as pattern.examples).
+ */
+export function forcePatternExamples(
+  page: Page,
+  exampleIds: string[],
+): Page {
+  if (page.preset !== 'pattern' || !exampleIds.length) return page;
+  const refs = exampleIds.map((ref) => ({ ref }));
+  let found = false;
+  const blocks = page.blocks.map((block) => {
+    if (block.type !== 'examples') return block;
+    found = true;
+    return { ...block, items: refs };
+  });
+  if (!found) {
+    blocks.push({
+      id: nextBlockId(page.blocks),
+      type: 'examples',
+      items: refs,
+    } as Page['blocks'][number]);
+  }
+  return { ...page, blocks: blocks as Page['blocks'] };
+}

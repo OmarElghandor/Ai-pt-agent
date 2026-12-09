@@ -138,6 +138,8 @@ export function injectPatternFillWords(
   const byId = new Map(items.map((i) => [i.id, i] as const));
   for (const c of coreItems) {
     if (c.kind !== 'pattern' || !c.fills?.length) continue;
+    // Authored examples_tl — model/fill never invents examples; skip fill inject.
+    if (Array.isArray(c.examples_tl) && c.examples_tl.length) continue;
     for (const fillId of c.fills) {
       addWordFill(byId, fillId, knownFull);
     }

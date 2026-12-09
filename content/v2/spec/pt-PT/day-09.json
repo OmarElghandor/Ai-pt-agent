@@ -1,0 +1,357 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 9,
+  "week": 2,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Pagar e a Idade",
+    "ar": "الدفع والسن"
+  },
+  "situation": {
+    "eg": "تدفع، والسن",
+    "tl": "Pagar e dizer a idade"
+  },
+  "example_tl": "Tenho trinta e dois anos.",
+  "can_do": [
+    "تقول أي رقم لحد 100 (vinte e um، trinta e dois)",
+    "تسأل ينفع كارت ولا كاش",
+    "ترد على سؤال الرقم الضريبي (Quer contribuinte?)",
+    "تقول سنك وتسأل عن السن"
+  ],
+  "grammar": {
+    "id": "pattern.tenho_x_anos",
+    "rule_eg": "العشرات لحد 100 + تركيب الرقم (vinte e um)، وTenho + رقم + anos (السن بـ ter)",
+    "layout": "formula",
+    "pattern_ids": [
+      "pattern.number_compose",
+      "pattern.tenho_x_anos"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.card",
+      "kind": "word",
+      "tl": "o cartão",
+      "eg": "الكارت",
+      "plural_tl": "os cartões",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A plain bank card with a small gold chip and blank surface, half-tucked into a slim brown leather wallet, the card catching a soft highlight. No numbers, logos or writing."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.money",
+      "kind": "word",
+      "tl": "o dinheiro",
+      "eg": "الفلوس",
+      "plural_tl": null,
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A soft stack of folded paper banknotes held with a simple clip beside a little heap of coins, a few coins rolling away. Banknotes in blank colour bands with abstract patterns only, no numbers or symbols."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.change",
+      "kind": "word",
+      "tl": "o troco",
+      "eg": "الباقي",
+      "plural_tl": null,
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [],
+        "theme": "rain_slate",
+        "prompt": "Close-up across a shop counter: a hand drops a few coins and a folded note into another open palm held out flat, one coin mid-air. Only hands and forearms, a blank receipt on the counter."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.card_ok",
+      "kind": "phrase",
+      "tl": "Aceita cartão?",
+      "eg": "بتاخدوا كارت؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "rita"
+        ],
+        "theme": "teal_sand",
+        "prompt": "At a small shop till, Yassin holds up his bank card between two fingers with a questioning look; Rita, behind the counter, nods and turns the card machine toward him."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.cash",
+      "kind": "phrase",
+      "tl": "Em dinheiro.",
+      "eg": "كاش",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "graca",
+          "rita"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Dona Graça, at the shop counter, pulls folded notes out of her little coin purse with a determined smile, waving away the card machine Rita offers; Rita laughs and holds out her hand for the cash."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.receipt_nif",
+      "kind": "phrase",
+      "tl": "Quer contribuinte?",
+      "eg": "عايز رقم الضرايب (NIF) على الفاتورة؟ — هتسمعها عند الدفع، ترد Sim, por favor أو Não, obrigado",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "rita",
+          "nour"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "Rita, at the till, holds a blank receipt half-printed and leans toward Nour with a quick questioning look; Nour pauses with her bag in her hand, thinking about the answer. Over-the-shoulder from behind Nour."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "numbers.tens",
+      "kind": "number_set",
+      "tl": "30–100",
+      "eg": "العشرات لحد 100",
+      "priority": "useful",
+      "values": [
+        {
+          "n": 30,
+          "tl": "trinta"
+        },
+        {
+          "n": 40,
+          "tl": "quarenta"
+        },
+        {
+          "n": 50,
+          "tl": "cinquenta"
+        },
+        {
+          "n": 60,
+          "tl": "sessenta"
+        },
+        {
+          "n": 70,
+          "tl": "setenta"
+        },
+        {
+          "n": 80,
+          "tl": "oitenta"
+        },
+        {
+          "n": 90,
+          "tl": "noventa"
+        },
+        {
+          "n": 100,
+          "tl": "cem"
+        }
+      ],
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "Many plain round wooden counters arranged in neat little towers of ten, the towers lined up side by side from short groups to a long row, a few loose counters beside them. No numbers or markings on them."
+      }
+    },
+    {
+      "id": "pattern.number_compose",
+      "kind": "pattern",
+      "tl": "vinte e um · trinta e dois",
+      "eg": "العشرات + e + الآحاد",
+      "priority": "useful",
+      "slots": [
+        {
+          "kind": "number",
+          "from": [
+            "numbers.tens",
+            "numbers.11_20"
+          ],
+          "only": [
+            20,
+            30,
+            40,
+            50,
+            60,
+            70,
+            80,
+            90
+          ]
+        },
+        {
+          "tl": "e"
+        },
+        {
+          "kind": "number",
+          "from": [
+            "numbers.0_10"
+          ],
+          "min": 1,
+          "max": 9
+        }
+      ],
+      "examples_tl": [
+        "vinte e um",
+        "trinta e dois",
+        "quarenta e cinco",
+        "noventa e nove"
+      ]
+    },
+    {
+      "id": "phrase.how_old",
+      "kind": "phrase",
+      "tl": "Quantos anos tem?",
+      "eg": "عندك كام سنة؟ (بأدب)",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "graca",
+          "tiago"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "In the building's stairwell, Dona Graça holds Tiago's arm and peers up at him through her round glasses with friendly curiosity, asking him something; Tiago grins, a little shy. Close two-shot."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.i_am_x_years",
+      "kind": "phrase",
+      "tl": "Tenho trinta e dois anos.",
+      "eg": "عندي ٣٢ سنة",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "ines"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "At a small office birthday, Yassin stands in front of a cake with a few lit candles, holding up both hands to show his age with a proud grin; Inês claps, laughing."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.tenho_x_anos",
+      "kind": "pattern",
+      "tl": "Tenho + رقم + anos",
+      "eg": "السن بـ ter مش بـ ser",
+      "priority": "useful"
+    },
+    {
+      "id": "word.expensive_cheap",
+      "kind": "word",
+      "tl": "caro · barato",
+      "eg": "غالي · رخيص",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "nour",
+          "tiago"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "In a shop, Nour holds up one small elegant handbag at arm's length with a shocked face, while Tiago, beside her, happily shows a simple cloth bag from a bargain bin with a thumbs up. Two clearly different reactions."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.too_expensive",
+      "kind": "phrase",
+      "tl": "É muito caro!",
+      "eg": "غالي أوي!",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "carlos",
+          "manuel"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "At a market stall, Carlos looks at a small blank price tag on a box of cherries and throws his hands up in mock shock; Manuel shrugs and laughs behind the crates."
+      },
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": [
+    "word.card",
+    "phrase.card_ok",
+    "word.money",
+    "phrase.cash",
+    "word.change",
+    "phrase.receipt_nif",
+    "word.expensive_cheap",
+    "phrase.too_expensive",
+    "numbers.tens",
+    "phrase.how_old",
+    "phrase.i_am_x_years"
+  ],
+  "recycle_ids": [
+    "pattern.sao_x_euros",
+    "phrase.its_x_euros",
+    "phrase.no_thanks",
+    "phrase.how_much_does_it_cost",
+    "phrase.how_much_is_it",
+    "phrase.thats_all",
+    "verb.dar",
+    "numbers.0_10",
+    "numbers.11_20"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.card_ok",
+      "phrase.cash",
+      "phrase.receipt_nif",
+      "phrase.how_old",
+      "phrase.i_am_x_years",
+      "phrase.too_expensive",
+      "pattern.number_compose",
+      "pattern.tenho_x_anos"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {
+    "items": "Compose numbers with e: vinte e um, trinta e dois. Age uses ter: Tenho … anos (never Sou … anos).",
+    "real_world": "At most 3 phrases. Numbers only up to 100 (from numbers.0_10, numbers.11_20, numbers.tens)."
+  },
+  "tomorrow": {
+    "tl": "Introdução aos Verbos",
+    "eg": "مقدمة الأفعال"
+  },
+  "source": {
+    "book_pages": [
+      "25"
+    ],
+    "extra_units_tl": []
+  }
+}

@@ -3,7 +3,7 @@ import { callClaudeJson, zodToolSchema } from '@/lib/generation/claudeClient';
 import type { LessonPack } from '@/lib/v2/content/lesson';
 import { formatCompactDayHeader } from '../buildRequest';
 import { callTimingFromResult, type CallTiming } from '../cost';
-import { getDayPlan } from '../plan';
+import { getDaySpec } from '../daySpec';
 import { withJsonFooter } from './jsonFooter';
 import { buildCachedSystemBlocks } from './sharedPrefix';
 import { MAX_TOKENS_CONTINUITY } from './types';
@@ -85,7 +85,7 @@ ${summarizePack(opts.pack)}
     `[v2-gen:stage] continuity starting day=${opts.pack.lesson.day} pages=${opts.pack.pages.length}`,
   );
 
-  const dayHeader = formatCompactDayHeader(getDayPlan(opts.pack.lesson.day));
+  const dayHeader = formatCompactDayHeader(getDaySpec('pt-PT', opts.pack.lesson.day));
 
   const result = await callClaudeJson('', user, {
     label: 'continuity',

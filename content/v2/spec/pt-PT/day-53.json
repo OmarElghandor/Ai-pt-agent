@@ -1,0 +1,264 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 53,
+  "week": 7,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Todos e Ninguém",
+    "ar": "الكل ومفيش حد"
+  },
+  "situation": {
+    "eg": "المكتب فاضي",
+    "tl": "Não está ninguém"
+  },
+  "example_tl": "Não está ninguém. Estão todos a almoçar.",
+  "can_do": [
+    "تقول مفيش حد / مفيش حاجة",
+    "تسأل فيه حد؟",
+    "تقول الكل بيعمل حاجة"
+  ],
+  "grammar": {
+    "id": "pattern.double_negative",
+    "rule_eg": "todos / tudo / cada، alguém / ninguém، alguma coisa / nada، algum / nenhum، والنفي المزدوج: Não está ninguém",
+    "layout": "two_columns",
+    "pattern_ids": [
+      "pattern.double_negative"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.all_everything",
+      "kind": "word",
+      "tl": "todos · tudo",
+      "eg": "كلهم · كل حاجة",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A tray where every single cupcake has been eaten, only empty paper cases left, next to a fork."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.every",
+      "kind": "word",
+      "tl": "cada",
+      "eg": "كل (واحد لوحده)",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A row of identical small gift bags, each with a single red ribbon tied on top."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.someone_noone",
+      "kind": "word",
+      "tl": "alguém · ninguém",
+      "eg": "حد · مفيش حد",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "Two chairs side by side: one with a coat and a bag on it as if someone is there, the other completely empty."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.something_nothing",
+      "kind": "word",
+      "tl": "alguma coisa · nada",
+      "eg": "حاجة · ولا حاجة",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "Two open cardboard boxes side by side: one with a small wrapped gift inside, the other completely empty."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.some_none",
+      "kind": "word",
+      "tl": "algum · nenhum",
+      "eg": "أي · ولا واحد",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "Two fruit bowls: one with a few apples in it, the other completely empty."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.people",
+      "kind": "word",
+      "tl": "as pessoas",
+      "eg": "الناس",
+      "singular_tl": "a pessoa",
+      "plural_tl": null,
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A crowd of many small loose figures of different ages walking across a square, drawn quickly in ink and watercolour. No faces in detail, no signs."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.nobody_here",
+      "kind": "phrase",
+      "tl": "Não está ninguém.",
+      "eg": "مفيش حد هنا",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "rita"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Yassin peeks into an empty office with turned-off screens; Rita, behind him with keys, shakes her head."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.anyone_there",
+      "kind": "phrase",
+      "tl": "Está alguém?",
+      "eg": "فيه حد؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "graca",
+          "carlos"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "Dona Graça knocks on an apartment door and leans her ear toward it; Carlos, from the stairs, watches."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.i_have_nothing",
+      "kind": "phrase",
+      "tl": "Não tenho nada.",
+      "eg": "معنديش حاجة",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "manuel"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "Tiago turns his pockets inside out with a sheepish smile at the café counter; Manuel laughs and waves a hand."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.all_good",
+      "kind": "phrase",
+      "tl": "Está tudo bem?",
+      "eg": "كله تمام؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "carlos",
+          "ines"
+        ],
+        "theme": "rain_slate",
+        "prompt": "Carlos stops by Inês's desk and asks with a friendly thumbs up; Inês smiles back."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.all_at_lunch",
+      "kind": "phrase",
+      "tl": "Estão todos a almoçar.",
+      "eg": "كلهم بيتغدوا",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "rita",
+          "yassin"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Rita points to an empty office with all chairs pushed in, telling Yassin; he looks around, surprised."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.each_pays",
+      "kind": "phrase",
+      "tl": "Cada um paga o seu.",
+      "eg": "كل واحد يدفع بتاعه",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "tiago"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "At a restaurant table, Nour and Tiago each hold out their own card toward the bill, laughing."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.double_negative",
+      "kind": "pattern",
+      "tl": "Não + فعل + ninguém / nada / nenhum",
+      "eg": "النفي المزدوج",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "pattern.nao_verb",
+    "pattern.estar_a_inf",
+    "word.office",
+    "phrase.anything_else",
+    "phrase.not_sure",
+    "phrase.dont_remember"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.nobody_here",
+      "phrase.anyone_there",
+      "phrase.i_have_nothing",
+      "phrase.all_good",
+      "phrase.all_at_lunch",
+      "phrase.each_pays",
+      "pattern.double_negative"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "O Que Fizeste Ontem?",
+    "eg": "مقدمة الماضي"
+  },
+  "source": {
+    "book_pages": [],
+    "extra_units_tl": []
+  }
+}

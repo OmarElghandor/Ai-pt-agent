@@ -1,0 +1,239 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 37,
+  "week": 5,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Documentos e Marcações",
+    "ar": "الورق والمعاملات"
+  },
+  "situation": {
+    "eg": "في مكتب خدمة: ميعاد وورق",
+    "tl": "No atendimento"
+  },
+  "example_tl": "Que documentos são necessários?",
+  "can_do": [
+    "تقول إن عندك ميعاد وتوري ورقك",
+    "تسأل محتاج أنهي ورق",
+    "تسأل الموضوع هياخد وقت قد إيه"
+  ],
+  "grammar": {
+    "id": "questions.que_noun",
+    "rule_eg": "Que + اسم? للسؤال عن أنهي حاجة · Preciso de + حاجة",
+    "layout": "formula",
+    "pattern_ids": [
+      "pattern.que_noun"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.document",
+      "kind": "word",
+      "tl": "o documento",
+      "eg": "المستند / الورقة",
+      "plural_tl": "os documentos",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A neat stack of official papers held with a paper clip, a stamp and an ink pad beside them, a pen resting on top. The pages show only grey lines, no readable text."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "word.passport",
+      "kind": "word",
+      "tl": "o passaporte",
+      "eg": "الباسبور",
+      "plural_tl": "os passaportes",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A closed passport booklet with a plain dark cover and no emblem or writing, beside a boarding pass with no text."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.nif",
+      "kind": "word",
+      "tl": "o NIF (número de contribuinte)",
+      "eg": "الرقم الضريبي",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small plain card with a blank photo square and rows of grey lines, lying on top of a tax-form envelope. No readable numbers or letters."
+      },
+      "priority": "situational",
+      "plural_tl": null
+    },
+    {
+      "id": "word.form",
+      "kind": "word",
+      "tl": "o formulário",
+      "eg": "الاستمارة",
+      "plural_tl": "os formulários",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A printed form on a clipboard with empty boxes and lines to fill in, a pen clipped on, a few boxes ticked. No readable text."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.proof",
+      "kind": "word",
+      "tl": "o comprovativo",
+      "eg": "الإيصال / الإثبات",
+      "plural_tl": "os comprovativos",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A thin paper receipt curling out of a small printer, with a round official stamp mark on it and a paper clip. No readable text."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.which_documents",
+      "kind": "phrase",
+      "tl": "Que documentos são necessários?",
+      "eg": "محتاج أنهي ورق؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "rita"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "At a government office desk, Yassin holds a plastic folder and asks Rita with a worried face; Rita counts off on her fingers."
+      },
+      "priority": "useful",
+      "uses": [
+        "word.document"
+      ]
+    },
+    {
+      "id": "phrase.help_fill_form",
+      "kind": "phrase",
+      "tl": "Pode ajudar-me a preencher o formulário?",
+      "eg": "ممكن تساعدني أملا الاستمارة؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "carlos"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "Nour holds out a long form and a pen to Carlos with a pleading smile; Carlos puts on his glasses to read it."
+      },
+      "priority": "useful",
+      "uses": [
+        "word.form"
+      ]
+    },
+    {
+      "id": "phrase.how_long",
+      "kind": "phrase",
+      "tl": "Quanto tempo demora?",
+      "eg": "هياخد وقت قد إيه؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "rita"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "Tiago, sitting with a numbered ticket (blank) in a waiting room, asks Rita at the desk with a tired look; she spreads her hands, unsure."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.no_answer_yet",
+      "kind": "phrase",
+      "tl": "Ainda não recebi resposta.",
+      "eg": "لسه مجاليش رد",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "ines"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Yassin refreshes his blank email screen on his laptop with a frustrated face; Inês looks over his shoulder."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.need_proof",
+      "kind": "phrase",
+      "tl": "Preciso de um comprovativo.",
+      "eg": "محتاج إيصال",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "rita",
+          "nour"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "Rita, at an office desk, taps a form and asks Nour for one more paper; Nour digs in her bag."
+      },
+      "priority": "useful",
+      "uses": [
+        "word.proof"
+      ]
+    },
+    {
+      "id": "pattern.que_noun",
+      "kind": "pattern",
+      "tl": "Que + اسم + …? (Que documentos…?)",
+      "eg": "تسأل أنهي حاجة",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner",
+      "rita"
+    ],
+    "must_cover": [
+      "phrase.which_documents",
+      "phrase.help_fill_form",
+      "phrase.how_long",
+      "phrase.no_answer_yet",
+      "phrase.need_proof",
+      "pattern.que_noun"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "O Fim de Semana",
+    "eg": "قصة ٥"
+  },
+  "source": {
+    "book_pages": [],
+    "extra_units_tl": []
+  }
+}

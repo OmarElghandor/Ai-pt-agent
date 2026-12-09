@@ -23,11 +23,15 @@ const ACCENTS = [
   'ú',
 ];
 
+export type ChatVoiceBarSendMeta = {
+  via: 'voice' | 'text';
+};
+
 type Props = {
   busy: boolean;
   /** True while Nour is thinking (disable mic; barge-in still allowed while speaking). */
   thinking?: boolean;
-  onSend: (text: string) => void;
+  onSend: (text: string, meta?: ChatVoiceBarSendMeta) => void;
   /** C6: hint button */
   onHint?: () => void;
   hintBusy?: boolean;
@@ -117,7 +121,7 @@ export function ChatVoiceBar({
     const t = text.trim();
     if (!t || busy) return;
     setText('');
-    onSend(t);
+    onSend(t, { via: 'text' });
   }
 
   const hintButton =
@@ -150,7 +154,7 @@ export function ChatVoiceBar({
       expectLang={sttLanguage?.toLowerCase().startsWith('pt') ? 'pt' : 'any'}
       sttPrompt={sttPrompt}
       disabled={micDisabled}
-      onTranscript={(t) => onSend(t.trim())}
+      onTranscript={(t) => onSend(t.trim(), { via: 'voice' })}
       onCantSpeak={() => {
         onRevealFlush?.();
         setMode('text');

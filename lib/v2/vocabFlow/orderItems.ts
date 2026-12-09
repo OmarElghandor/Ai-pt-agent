@@ -98,8 +98,9 @@ export function resolveSentenceUses(
   candSet: Set<string>,
 ): string[] {
   const authored = (item.uses ?? []).filter((id) => candSet.has(id));
-  if ((item.uses?.length ?? 0) > 0) return authored;
+  if (authored.length > 0) return authored;
   if (!item.tl) return [];
+  // Always detect contained item tls so a sentence never precedes them.
   return contentUsesForPhrase(item.tl, candidates, item.id).filter((id) =>
     candSet.has(id),
   );
@@ -185,6 +186,11 @@ export function computeFlowOrder(opts: {
 
   for (const id of candidates) {
     const item = byId.get(id)!;
+    // number_set is an atom (grid step), never a sentence.
+    if (item.type === 'number_set') {
+      atoms.push(id);
+      continue;
+    }
     const isSentence =
       Boolean(item.real_world) ||
       item.type === 'phrase' ||
@@ -193,11 +199,13 @@ export function computeFlowOrder(opts: {
       atoms.push(id);
       continue;
     }
+    // Always resolve uses from authored list or contained item tls — a
+    // sentence must never sit before an item whose tl it contains.
     const uses = resolveSentenceUses(item, opts.items, candSet).filter(
       (u) => u !== id,
     );
     if (uses.length === 0 && !item.real_world) {
-      // Short chunk / atomic phrase — treat as an item, not a sentence.
+      // Short chunk with no contained items — treat as an atom.
       atoms.push(id);
     } else {
       sentences.push({
@@ -312,15 +320,35 @@ export function orderFlowContent(opts: {
       rwIds: opts.rwIds,
       knownIds: known,
     });
+    // Generated RW phrases (not via rw:N): insert right after the last uses item.
+    const withRw = [...resolved];
+    for (const rwId of opts.rwIds ?? []) {
+      if (withRw.includes(rwId)) continue;
+      const item = byId.get(rwId);
+      if (!item) continue;
+      const uses = resolveSentenceUses(item, opts.items, known).filter(
+        (u) => u !== rwId && withRw.includes(u),
+      );
+      let insertAt = withRw.length;
+      if (uses.length) {
+        let last = -1;
+        for (const u of uses) {
+          const i = withRw.indexOf(u);
+          if (i > last) last = i;
+        }
+        insertAt = last >= 0 ? last + 1 : withRw.length;
+      }
+      withRw.splice(insertAt, 0, rwId);
+    }
     // Append any candidate (non-pattern) missing from authored flow, story order
     const missing = opts.candidateIds.filter(
       (id) =>
-        !resolved.includes(id) &&
+        !withRw.includes(id) &&
         !isPatternId(id) &&
         byId.has(id) &&
         !(byId.get(id) as { real_world?: boolean } | undefined)?.real_world,
     );
-    if (!missing.length) return resolved;
+    if (!missing.length) return withRw;
     const firstLine = new Map(
       (opts.itemFirstIndex ?? []).map((e) => [e.id, e.line]),
     );
@@ -330,7 +358,7 @@ export function orderFlowContent(opts: {
       if (ka.line !== kb.line) return ka.line - kb.line;
       return ka.idx - kb.idx;
     });
-    return [...resolved, ...missing.filter((id) => !resolved.includes(id))];
+    return [...withRw, ...missing.filter((id) => !withRw.includes(id))];
   }
 
   return computeFlowOrder({

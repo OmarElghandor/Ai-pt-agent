@@ -895,6 +895,10 @@ const v2ConvoReviewSessionSchema = new Schema(
       default: 'open',
     },
     resume_beat_id: { type: String, required: false },
+    /** Scene that already showed a courtesy tip this session (22 §4.2). */
+    courtesy_tip_scene_id: { type: String, required: false },
+    /** Successful passes — used for periodic ack cadence. */
+    pass_count: { type: Number, required: false, default: 0 },
   },
   { timestamps: true, collection: 'v2_convo_review_sessions' },
 );

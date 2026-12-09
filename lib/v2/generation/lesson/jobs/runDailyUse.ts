@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { SpeakPromptSchema, type SpeakPrompt } from '@/lib/v2/content/lesson';
 import type { Item } from '@/lib/v2/content/items';
 import type { LessonBrief } from '../brief';
-import { getDayPlan } from '../plan';
+
 import { buildDailyUseSystemPrompt } from '../prompts';
 import { callJobTool } from './call';
 
@@ -34,9 +34,7 @@ export async function runDailyUseJob(opts: {
   userBody: string;
   systemModules: { name: string; version: string }[];
 }> {
-  const dayPlan = getDayPlan(opts.brief.day);
-  const gen = dayPlan.generation ?? {};
-  const recycle = new Set(gen.recycle ?? []);
+  const recycle = new Set(opts.brief.recycle_ids ?? []);
   const digest =
     opts.itemDigest ??
     opts.items.map((i) => ({

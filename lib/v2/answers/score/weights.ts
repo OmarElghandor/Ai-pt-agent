@@ -19,6 +19,7 @@ export const DEFAULT_SCORE_WEIGHTS: ScoreWeightConfig = {
     brazilian: 10,
     word_order: 10,
     small_word: 5,
+    courtesy_missing: 0,
     extra_wrong_word: 5,
     harmless_extra: 0,
   },
@@ -96,6 +97,11 @@ export function computeScoreFromErrors(
       continue;
     }
     if (err.type === 'harmless_extra') {
+      kept.push(err);
+      continue;
+    }
+    if (err.type === 'courtesy_missing') {
+      // 0 points — tip only; keep for UI tip (22 §4.2)
       kept.push(err);
       continue;
     }

@@ -1,0 +1,211 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 50,
+  "week": 7,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Problemas em Casa",
+    "ar": "مشاكل في البيت"
+  },
+  "situation": {
+    "eg": "بتكلم صاحب الشقة على عطل",
+    "tl": "Um problema em casa"
+  },
+  "example_tl": "Não há água quente.",
+  "can_do": [
+    "تشرح مشكلة في الشقة",
+    "تقول حاجة مش شغالة أو مفيش حاجة",
+    "تسأل الإيجار شامل إيه"
+  ],
+  "grammar": {
+    "id": "existence.ha",
+    "rule_eg": "Há / Não há + اسم (فيه / مفيش) · … não funciona",
+    "layout": "formula",
+    "pattern_ids": [
+      "pattern.ha_nao_ha"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.landlord",
+      "kind": "word",
+      "tl": "o senhorio · a senhoria",
+      "eg": "صاحب الشقة",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "carlos",
+          "yassin"
+        ],
+        "theme": "olive_lavender",
+        "prompt": "Carlos stands in a flat doorway holding a ring of keys and a folder, the owner, explaining something to Yassin, the tenant."
+      },
+      "priority": "situational",
+      "plural_tl": "os senhorios · as senhorias"
+    },
+    {
+      "id": "word.bill",
+      "kind": "word",
+      "tl": "a fatura",
+      "eg": "الفاتورة",
+      "plural_tl": "as faturas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "An open envelope with a utility bill sliding out, showing only lines and a small bar chart shape, next to a lightbulb and a water drop drawn in watercolour. No readable text."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "word.breakdown",
+      "kind": "word",
+      "tl": "a avaria",
+      "eg": "العطل",
+      "plural_tl": "as avarias",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A washing machine with its door open, water pooling on the floor, a spanner and a few tools beside it."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.hot_water",
+      "kind": "word",
+      "tl": "a água quente",
+      "eg": "المية السخنة",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A tap running with steaming hot water into a sink, steam curling up, a red dot on the tap handle."
+      },
+      "priority": "situational",
+      "plural_tl": null
+    },
+    {
+      "id": "phrase.no_hot_water",
+      "kind": "phrase",
+      "tl": "Não há água quente.",
+      "eg": "مفيش مية سخنة",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "carlos"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "Yassin, wrapped in a towel and shivering, holds his phone to his ear; Carlos, on the other end in his office, frowns. Split composition."
+      },
+      "priority": "useful",
+      "uses": [
+        "word.hot_water"
+      ]
+    },
+    {
+      "id": "phrase.machine_broken",
+      "kind": "phrase",
+      "tl": "A máquina não funciona.",
+      "eg": "الغسالة مش شغالة",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "carlos"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "Nour points at her washing machine with water on the floor; Carlos crouches to look inside with a torch."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.talk_to_landlord",
+      "kind": "phrase",
+      "tl": "Preciso de falar com o senhorio.",
+      "eg": "محتاج أكلم صاحب الشقة",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "yassin"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "Tiago, with a bucket under a dripping ceiling, tells Yassin something urgent; Yassin pulls out his phone to call."
+      },
+      "priority": "useful",
+      "uses": [
+        "word.landlord"
+      ]
+    },
+    {
+      "id": "phrase.rent_includes",
+      "kind": "phrase",
+      "tl": "A renda inclui as despesas?",
+      "eg": "الإيجار شامل المصاريف؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "carlos"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "In an empty flat, Yassin points at the light switch and the tap with a questioning face; Carlos, holding a contract, nods."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.ha_nao_ha",
+      "kind": "pattern",
+      "tl": "Há / Não há + اسم",
+      "eg": "فيه / مفيش",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "verb.levar",
+    "verb.encontrar"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner",
+      "carlos"
+    ],
+    "must_cover": [
+      "phrase.no_hot_water",
+      "phrase.machine_broken",
+      "phrase.talk_to_landlord",
+      "phrase.rent_includes",
+      "pattern.ha_nao_ha"
+    ]
+  },
+  "questions": {
+    "count": 13
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Saber e Conhecer",
+    "eg": "saber ولا conhecer"
+  },
+  "source": {
+    "book_pages": [],
+    "extra_units_tl": []
+  }
+}

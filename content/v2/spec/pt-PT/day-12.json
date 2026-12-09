@@ -1,0 +1,303 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 12,
+  "week": 2,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Verbos -AR 1",
+    "ar": "أفعال -AR"
+  },
+  "situation": {
+    "eg": "بتشتغل فين",
+    "tl": "Onde trabalha?"
+  },
+  "example_tl": "Trabalho num café. Moro em Lisboa.",
+  "can_do": [
+    "تقول بتشتغل فين",
+    "تسأل حد بيشتغل فين",
+    "تصرّف فعل -ar مع eu / ele / nós"
+  ],
+  "grammar": {
+    "id": "pattern.ar_endings",
+    "rule_eg": "نهايات -ar في المضارع مع الضماير الخمسة (Verbos Comuns 1)",
+    "layout": "table",
+    "pattern_ids": [
+      "pattern.ar_endings"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.pron_eu",
+      "kind": "word",
+      "tl": "eu",
+      "eg": "أنا",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "yassin"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "Yassin points at his own chest with his index finger and a proud, smiling face, looking at the viewer as if saying 'me'. Waist-up, office background softly blurred."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "word.pron_ele_ela",
+      "kind": "word",
+      "tl": "ele / ela",
+      "eg": "هو / هي",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "ines",
+          "tiago"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Inês stands beside the viewer and points across the room to Tiago, who is busy at his desk and looks up surprised; her pointing arm leads straight to him."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "word.pron_nos",
+      "kind": "word",
+      "tl": "nós",
+      "eg": "إحنا",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "yassin",
+          "ines"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "Yassin and Inês stand shoulder to shoulder, each with an arm around the other's back, both pointing at themselves together with big team smiles."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "word.pron_eles_elas",
+      "kind": "word",
+      "tl": "eles / elas / vocês",
+      "eg": "هم / إنتو",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "carlos",
+          "tiago"
+        ],
+        "theme": "rain_slate",
+        "prompt": "Carlos, in the foreground, points with an open hand toward a small group of colleagues chatting by the window at the back, Tiago among them, as if talking about 'them'."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "verb.falar",
+      "kind": "verb",
+      "tl": "falar",
+      "eg": "يتكلم",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "ines"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "Inês talks animatedly into a phone call, one hand gesturing in the air, mouth open mid-sentence, laughing. Waist-up at her desk."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "verb.trabalhar",
+      "kind": "verb",
+      "tl": "trabalhar",
+      "eg": "يشتغل",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "yassin"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "Yassin works focused at a laptop with papers spread around, one hand on the keyboard and a pen in his mouth, a cold coffee beside him."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "word.office",
+      "kind": "word",
+      "tl": "o escritório",
+      "eg": "المكتب",
+      "plural_tl": "os escritórios",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small open-plan office corner drawn as a vignette fading into the white paper: a desk with a laptop, a desk lamp, a potted plant, a swivel chair and a shelf with folders. No people, no writing on anything."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.i_work_in_a_cafe",
+      "kind": "phrase",
+      "tl": "Trabalho num café.",
+      "eg": "بشتغل في كافيه",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "manuel"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "Nour, wearing a dark apron over her clothes, wipes the café counter and chats cheerfully with Manuel, who is stacking cups beside her; both clearly working."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.where_do_you_work",
+      "kind": "phrase",
+      "tl": "Onde trabalha?",
+      "eg": "بتشتغل فين؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "nour"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "At a friend's small party, Tiago, holding a glass of juice, asks Nour something with curious eyebrows; Nour is about to answer, a plate of snacks in her hand."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "word.colleague",
+      "kind": "word",
+      "tl": "o colega · a colega",
+      "eg": "الزميل · الزميلة",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "ines",
+          "tiago"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "Inês and Tiago sit side by side at neighbouring desks and lean together over one laptop, Inês pointing at the screen while Tiago nods. Same lanyards around their necks."
+      },
+      "priority": "useful",
+      "plural_tl": "os colegas · as colegas"
+    },
+    {
+      "id": "word.boss",
+      "kind": "word",
+      "tl": "o chefe · a chefe",
+      "eg": "المدير · المديرة",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "carlos",
+          "yassin"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Carlos stands at the head of a small office, arms folded, reviewing a document Yassin hands him; Yassin waits respectfully. Carlos clearly in charge."
+      },
+      "priority": "useful",
+      "plural_tl": "os chefes · as chefes"
+    },
+    {
+      "id": "word.meeting",
+      "kind": "word",
+      "tl": "a reunião",
+      "eg": "الاجتماع",
+      "plural_tl": "as reuniões",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small meeting table seen from slightly above: several chairs pulled in, notebooks, pens, glasses of water, a closed laptop and a small jug in the middle. Empty room, no people, no writing."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.i_have_a_meeting",
+      "kind": "phrase",
+      "tl": "Tenho uma reunião.",
+      "eg": "عندي اجتماع",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "tiago"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "Inês hurries past Tiago's desk with a laptop and notebook under her arm, tapping her wristwatch and making an apologetic face; Tiago, who wanted to chat, raises his hands in understanding."
+      },
+      "priority": "useful",
+      "uses": [
+        "word.meeting"
+      ]
+    },
+    {
+      "id": "pattern.ar_endings",
+      "kind": "pattern",
+      "tl": "-o · -as · -a · -amos · -am",
+      "eg": "نهايات -ar",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "word.you_tu",
+    "word.you_voce",
+    "word.coffee",
+    "pattern.nao_verb",
+    "verb.dizer",
+    "phrase.say_again",
+    "phrase.got_it"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.i_work_in_a_cafe",
+      "phrase.where_do_you_work",
+      "phrase.i_have_a_meeting",
+      "pattern.ar_endings"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Onde Mora?",
+    "eg": "ساكن فين وبتدرس إيه"
+  },
+  "source": {
+    "book_pages": [
+      "67",
+      "95–98",
+      "114–119"
+    ],
+    "extra_units_tl": [
+      "Verbos Comuns 1"
+    ]
+  }
+}

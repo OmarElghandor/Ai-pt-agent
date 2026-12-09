@@ -9,7 +9,8 @@ import {
   getAuthoredStoryImage,
   getCoreItemsDay,
 } from '@/lib/v2/generation/lesson/coreItems';
-import { getDayPlan, loadPlan } from '@/lib/v2/generation/lesson/plan';
+import { getDaySpec } from '@/lib/v2/generation/lesson/daySpec';
+import { loadPlan } from '@/lib/v2/generation/lesson/plan';
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
 import { V2ImageModel } from '@/lib/v2/mongo/models';
 import { storySceneKey } from './keys';
@@ -277,10 +278,10 @@ export function assignRotatedPairs(opts: {
   return { byKey, lessonCast: pool };
 }
 
-/** Convenience: place string from day plan + story setting. */
+/** Convenience: place string from day spec + story setting. */
 export function placeTextForDay(day: number, storySetting?: string | null): string {
-  const plan = getDayPlan(day);
-  return [storySetting, plan?.situation_eg, plan?.title_tl]
+  const spec = getDaySpec('pt-PT', day);
+  return [storySetting, spec.situation.eg, spec.title.tl]
     .filter(Boolean)
     .join(' ');
 }

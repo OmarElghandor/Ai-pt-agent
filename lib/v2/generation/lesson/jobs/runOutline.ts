@@ -3,7 +3,7 @@ import { modeForPreset, PresetSchema } from '@/lib/v2/content/page';
 import type { LessonBrief } from '../brief';
 import type { KnownIdTl } from '../hash';
 import type { StoryHandoff } from '../handoffs';
-import { getDayPlan } from '../plan';
+import { getDaySpec, appendPromptNote } from '../daySpec';
 import { buildOutlineSystemPrompt } from '../prompts';
 import type { OutlineResult } from '../stages/types';
 import { validateOutline } from '../stages/outline';
@@ -62,7 +62,10 @@ function normTl(s: string): string {
     .trim();
 }
 
-/** Order detail pages by first appearance of their introduces in the story. */
+/**
+ * @deprecated Prefer day-spec `pages` order. Kept only when no pageOrder is set
+ * (legacy packs without a day spec).
+ */
 function orderPagesByStory(
   pages: OutlineResult['pages'],
   story: StoryHandoff | undefined,
@@ -82,6 +85,60 @@ function orderPagesByStory(
   return [...pages].sort((a, b) => score(a) - score(b));
 }
 
+/** Force page list to match day-spec `pages` exactly (same presets, same order). */
+function orderPagesBySpec(
+  pages: OutlineResult['pages'],
+  pageOrder: string[],
+  fixes: TierIssue[],
+): OutlineResult['pages'] {
+  const byPreset = new Map<string, OutlineResult['pages'][number]>();
+  for (const p of pages) {
+    if (!byPreset.has(p.preset)) byPreset.set(p.preset, p);
+  }
+  const out: OutlineResult['pages'] = [];
+  for (const raw of pageOrder) {
+    const parsed = PresetSchema.safeParse(raw);
+    if (!parsed.success) {
+      fixes.push(
+        fix('pages', 'spec_page_dropped', `dropped unknown preset ${raw}`),
+      );
+      continue;
+    }
+    const preset = parsed.data;
+    const existing = byPreset.get(preset);
+    if (existing) {
+      out.push(existing);
+      byPreset.delete(preset);
+      continue;
+    }
+    fixes.push(
+      fix('pages', 'spec_page_stub', `inserted missing preset ${preset} from day spec`),
+    );
+    out.push({
+      index: out.length,
+      page_id: `p_${preset}`,
+      preset,
+      mode: modeForPreset(preset),
+      title: preset,
+      purpose: '',
+      introduces: [],
+      assumes: [],
+      handoff: '',
+      ...(preset === 'story' ? { role: 'intro' as const } : {}),
+    });
+  }
+  for (const leftover of byPreset.values()) {
+    fixes.push(
+      fix(
+        `pages[${leftover.index}]`,
+        'spec_page_dropped',
+        `dropped ${leftover.preset} (not in day-spec pages)`,
+      ),
+    );
+  }
+  return out;
+}
+
 const GRAMMAR_PRESETS = new Set(['pattern', 'compare']);
 
 /** Code-owned outline fixes: recycle strip, unique presets, story pointer, early_chunks. */
@@ -99,6 +156,11 @@ function postProcessOutline(
     todayCoreIds?: string[];
     /** Emit pattern/compare only when true. */
     emitGrammar?: boolean;
+    /**
+     * Day-spec `pages` — authoritative order. When set, skip story-based
+     * reordering and force the final page list to match exactly.
+     */
+    pageOrder?: string[];
   },
 ): { outline: OutlineResult; fixes: TierIssue[] } {
   const fixes: TierIssue[] = [];
@@ -271,41 +333,97 @@ function postProcessOutline(
   }
   pages = deduped;
 
-  // Order detail pages by story item appearance when story exists.
-  // Weekly story days: story pointer only (no detail pages from model story preset).
-  // Soft story: if story is missing, skip page 0 / replay and order by core items.
-  if (!opts.isStory) {
+  // Day-spec pages win: never reorder by story first-appearance.
+  // Weekly story / test days without a pageOrder: story pointer only.
+  if (opts.pageOrder?.length) {
+    if (opts.story?.story_id && opts.pageOrder.includes('story')) {
+      const hasStory = pages.some((p) => p.preset === 'story');
+      if (!hasStory) {
+        pages = [
+          {
+            index: 0,
+            page_id: 'p0_story',
+            preset: 'story',
+            mode: modeForPreset('story'),
+            role: 'intro' as const,
+            title: 'القصة',
+            purpose: opts.isStory
+              ? 'قصة الأسبوع'
+              : 'شوف الموقف قبل التفصيل',
+            introduces: [],
+            assumes: [...opts.recycleIds],
+            handoff: `story_id:${opts.story.story_id}`,
+          },
+          ...pages,
+        ];
+        fixes.push(
+          fix('pages', 'story_pointer', 'prepended intro story pointer page'),
+        );
+      } else {
+        pages = pages.map((p) =>
+          p.preset === 'story'
+            ? {
+                ...p,
+                role: 'intro' as const,
+                handoff: `story_id:${opts.story!.story_id}`,
+                assumes: [...opts.recycleIds],
+              }
+            : p,
+        );
+      }
+    }
+    pages = orderPagesBySpec(pages, opts.pageOrder, fixes);
+  } else if (!opts.isStory) {
     pages = orderPagesByStory(pages, opts.story);
+    if (opts.story?.story_id) {
+      pages = [
+        {
+          index: 0,
+          page_id: 'p0_story',
+          preset: 'story',
+          mode: modeForPreset('story'),
+          role: 'intro' as const,
+          title: 'القصة',
+          purpose: 'شوف الموقف قبل التفصيل',
+          introduces: [],
+          assumes: [...opts.recycleIds],
+          handoff: `story_id:${opts.story.story_id}`,
+        },
+        ...pages,
+      ];
+      fixes.push(
+        fix('pages', 'story_pointer', 'prepended intro story pointer page'),
+      );
+    } else {
+      fixes.push(
+        fix(
+          'pages',
+          'story_missing',
+          'no story handoff — skipped page 0 / replay; pages ordered by core items',
+        ),
+      );
+    }
   } else {
     pages = [];
-  }
-  if (opts.story?.story_id) {
-    pages = [
-      {
-        index: 0,
-        page_id: 'p0_story',
-        preset: 'story',
-        mode: modeForPreset('story'),
-        role: 'intro' as const,
-        title: 'القصة',
-        purpose: opts.isStory
-          ? 'قصة الأسبوع'
-          : 'شوف الموقف قبل التفصيل',
-        introduces: [],
-        assumes: [...opts.recycleIds],
-        handoff: `story_id:${opts.story.story_id}`,
-      },
-      ...pages,
-    ];
-    fixes.push(fix('pages', 'story_pointer', 'prepended intro story pointer page'));
-  } else {
-    fixes.push(
-      fix(
-        'pages',
-        'story_missing',
-        'no story handoff — skipped page 0 / replay; pages ordered by core items',
-      ),
-    );
+    if (opts.story?.story_id) {
+      pages = [
+        {
+          index: 0,
+          page_id: 'p0_story',
+          preset: 'story',
+          mode: modeForPreset('story'),
+          role: 'intro' as const,
+          title: 'القصة',
+          purpose: 'قصة الأسبوع',
+          introduces: [],
+          assumes: [...opts.recycleIds],
+          handoff: `story_id:${opts.story.story_id}`,
+        },
+      ];
+      fixes.push(
+        fix('pages', 'story_pointer', 'prepended intro story pointer page'),
+      );
+    }
   }
 
   pages = pages.map((p, i) => ({
@@ -354,17 +472,21 @@ function postProcessOutline(
       const isTodayCard = (id: string) => {
         if (recycle.has(id) || id.startsWith('pattern.')) return false;
         if (todayCore.size > 0) return todayCore.has(id);
-        // Fallback: non-recycle word/phrase/verb from bank
+        // Fallback: non-recycle word/phrase/verb/number_set from bank
         return (
           id.startsWith('word.') ||
           id.startsWith('phrase.') ||
+          id.startsWith('numbers.') ||
           (/^verb\.[a-z_]+$/i.test(id) && !id.includes(':'))
         );
       };
       const wordIds = opts.items
         .filter(
           (it) =>
-            (it.type === 'word' || it.type === 'verb') && isTodayCard(it.id),
+            (it.type === 'word' ||
+              it.type === 'verb' ||
+              it.type === 'number_set') &&
+            isTodayCard(it.id),
         )
         .map((it) => it.id);
       const phraseIds = opts.items
@@ -488,9 +610,11 @@ function postProcessOutline(
   // «بيقولوها كده»: woven into vocab_flow for new lessons (00 2026-11-13).
   // Legacy packs without vocab_flow still get a separate real_world page after
   // dictionary/phrases. Skip on weekly story days (pages already emptied above).
+  // When day-spec pageOrder is set, never insert/drop presets outside that list.
   if (!opts.isStory) {
+    const allowRwPage = opts.pageOrder?.includes('real_world') ?? false;
     pages = pages.filter((p) => {
-      if (p.preset === 'real_world') {
+      if (p.preset === 'real_world' && !allowRwPage) {
         fixes.push(
           fix(
             `pages[${p.index}]`,
@@ -503,14 +627,16 @@ function postProcessOutline(
       return true;
     });
     const hasVocabFlow = pages.some((p) => p.preset === 'vocab_flow');
-    if (hasVocabFlow) {
-      fixes.push(
-        fix(
-          'pages',
-          'real_world_in_vocab_flow',
-          'real_world phrases weave into vocab_flow (no separate page)',
-        ),
-      );
+    if (hasVocabFlow || opts.pageOrder?.length) {
+      if (hasVocabFlow) {
+        fixes.push(
+          fix(
+            'pages',
+            'real_world_in_vocab_flow',
+            'real_world phrases weave into vocab_flow (no separate page)',
+          ),
+        );
+      }
     } else {
       const rwEntry = {
         index: 0,
@@ -555,6 +681,18 @@ function postProcessOutline(
     }));
   }
 
+  // Final assert: day-spec pages stay exact after later inserts/filters.
+  if (opts.pageOrder?.length) {
+    pages = orderPagesBySpec(pages, opts.pageOrder, fixes);
+    pages = pages.map((p, i) => ({
+      ...p,
+      index: i,
+      page_id: `p${i}_${p.preset}`,
+      ...(i === 0 && p.preset === 'story'
+        ? { role: 'intro' as const, introduces: [] as string[] }
+        : {}),
+    }));
+  }
   const assumed = fillEmptyDetailAssumes(pages);
   for (const row of assumed.filled) {
     fixes.push(
@@ -591,20 +729,12 @@ export async function runOutlineJob(opts: {
   userBody: string;
   systemModules: { name: string; version: string }[];
 }> {
-  const dayPlan = getDayPlan(opts.brief.day);
-  const gen = dayPlan.generation ?? {};
   const presets =
     opts.brief.planned_presets.length > 0
       ? opts.brief.planned_presets
-      : (gen.page_plan ?? []).map((p) => p.preset);
-  // Prefer filtered planned_presets (drops pattern/compare when grammar_focus is none).
-  const allowed = new Set(presets);
-  const pagePlanFromGen = (gen.page_plan ?? [])
-    .filter((p) => allowed.has(p.preset))
-    .map((p, i) => `${i + 1}. ${p.preset}${p.focus ? ` — ${p.focus}` : ''}`)
-    .join('\n');
+      : [...getDaySpec('pt-PT', opts.brief.day).pages];
+  // Spec pages are authoritative — outline may not add or remove.
   const pagePlan =
-    pagePlanFromGen ||
     presets.map((p, i) => `${i + 1}. ${p}`).join('\n') ||
     '(choose presets that fit)';
 
@@ -690,7 +820,9 @@ ${itemLines || '(none)'}
     const processed = postProcessOutline(rawOutline, {
       recycleIds: opts.brief.recycle_ids,
       earlyChunks: opts.brief.early_chunks_tl,
-      isStory: Boolean(dayPlan.is_story),
+      isStory: opts.brief.planned_presets.every(
+        (p) => p === 'story' || p === 'test',
+      ) && opts.brief.no_new_items,
       items: opts.items,
       story: opts.story,
       authoredFlow: opts.brief.authored_flow,
@@ -698,6 +830,10 @@ ${itemLines || '(none)'}
         .filter((c) => c.kind !== 'pattern')
         .map((c) => c.id),
       emitGrammar,
+      pageOrder:
+        opts.brief.planned_presets.length > 0
+          ? opts.brief.planned_presets
+          : undefined,
     });
     fixes.push(...processed.fixes);
     const outline = processed.outline;

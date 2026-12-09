@@ -1,4 +1,4 @@
-import coreItems from '@/content/v2/plan/pt-PT.core-items.json';
+import { loadCoreItemsFile } from '@/lib/v2/generation/lesson/coreItems';
 import { functionWordSets } from '@/lib/v2/generation/lesson/functionWords';
 
 const CAST_NAMES = [
@@ -160,7 +160,7 @@ export function knownTokensForWindow(windowDays: number[]): Set<string> {
     ...EXTRA_KNOWN,
     ...[...functionWordSets('pt-PT').tokens],
   ]);
-  const days = (coreItems as { days: CoreDay[] }).days ?? [];
+  const days = loadCoreItemsFile().days as CoreDay[];
   for (const d of days) {
     if (d.day > maxDay) continue;
     for (const it of d.core_items ?? []) {
@@ -178,7 +178,7 @@ export function knownTokensForWindow(windowDays: number[]): Set<string> {
 }
 
 export function coreItemsByDay(maxDay: number): NonNullable<CoreDay['core_items']> {
-  const days = (coreItems as { days: CoreDay[] }).days ?? [];
+  const days = loadCoreItemsFile().days as CoreDay[];
   const out: NonNullable<CoreDay['core_items']> = [];
   for (const d of days) {
     if (d.day > maxDay) continue;
@@ -212,7 +212,7 @@ export function windowItemsForPackBuild(
 ): WindowPackItem[] {
   const windowSet = new Set(windowDays);
   const maxDay = Math.max(0, ...windowDays);
-  const days = (coreItems as { days: CoreDay[] }).days ?? [];
+  const days = loadCoreItemsFile().days as CoreDay[];
   const out: WindowPackItem[] = [];
 
   for (const d of days) {

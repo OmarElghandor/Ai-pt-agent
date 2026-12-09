@@ -74,10 +74,18 @@ Start at 100, subtract each error, then apply caps.
 | `register`: politeness | «Quero» for «Queria»; «Como estás?» to an elder | −10 |
 | `brazilian`: a Brazilian form | «Me chamo Omar» | −10 |
 | `word_order` | «Omar chamo-me» | −10 |
-| `small_word`: a wrong or missing small word | «isso» for «isto», missing «já», missing «por favor» | −5 |
+| `small_word`: a wrong or missing small word | «isso» for «isto», missing «já» | −5 |
+| `courtesy_missing` | missing «por favor», «obrigado» (not the tested item), a greeting | **0**, tip only |
 | `extra_wrong_word` | an extra word that is wrong | −5 |
 | `accent_spelling` | «agua», «galao» | **0 when spoken**, −3 when typed (at most −6) |
 | harmless extras | an extra «eu», «olá», a name, «muito» | 0 |
+
+**Lighter grading (changed 2026-12-07, Omar):**
+
+- **Courtesy words are a tip, never an error.** A missing «por favor», «se faz favor», «obrigado/obrigada» (when it isn't the tested item), or a missing greeting before the answer costs **0 points**. The answer passes as `correct`, and one short tip line is shown under it («ممكن تزوّد <pt>por favor</pt> عشان تبقى أشيك»), with no fix card and no «قولها تاني». At most one courtesy tip per scene.
+- **An answer that fits the moment passes (`fits_context`).** If the learner says something that is a natural, understandable reply in that moment but doesn't use the target («Obrigado» when Manuel hands him the coffee, «Posso pagar com cartão?» when it's time to pay), it passes: the scene goes on, no fix card, no attempt counted as wrong. Its own small mistakes are scored as usual (a 90 still shows the fix of that sentence). The target isn't covered: it stays open in the coverage plan and can come back later as a comeback, and Nour adds one line «وكمان ممكن تقول: <pt>Gosto de café.</pt>» with play. It is never logged as a miss.
+  - The scorer decides `fits_context` (it gets the character line, the narration and the next line). It also says whether the **next scripted line still fits** after this answer; if not, the character says one short live bridge line (235B, known words only) before the next beat.
+- **Typos in typed answers** stay `accent_spelling` (−3 each, at most −6), so «queruia» or «poso» never fail an answer on their own.
 
 - **≥ 95** → `correct`.
 - **80–94** → `correct_fixed`: a pass with a light correction.
@@ -177,9 +185,9 @@ Learner: male unless noted. Spoken mode. "Band" is what the scorer must return.
 | 11 | Já volto! | já volta | verb_form | 85 | correct_fixed |
 | 12 | Já volto! | volto | small_word | 95 | correct |
 | 13 | Queria um café, por favor. | queria uma café por favor | agreement | 90 | correct_fixed |
-| 14 | Queria um café, por favor. | quero um café | register, small_word | 85 | correct_fixed |
+| 14 | Queria um café, por favor. | quero um café | register; courtesy tip | 90 | correct_fixed |
 | 15 | Queria um café, por favor. | um chá por favor | wrong_item | ≤ 70 | wrong |
-| 16 | Queria um galão, por favor. | queria um galao | small_word (por favor); accent 0 | 95 | correct |
+| 16 | Queria um galão, por favor. | queria um galao | courtesy tip; accent 0 | 100 | correct |
 | 17 | Só isto, obrigado. | só isso obrigado | small_word | 95 | correct |
 | 18 | Só isto, obrigado. | obrigado | missing_target | ≤ 60 | wrong |
 | 19 | Até amanhã! | até logo | wrong_item | ≤ 70 | wrong |
@@ -190,3 +198,6 @@ Learner: male unless noted. Spoken mode. "Band" is what the scorer must return.
 | 24 | Boa tarde! | صباح الخير | — | — | unclear (ask in Portuguese) |
 | 25 | Tudo bem, obrigada. (female learner) | tudo bem obrigado | agreement | 90 | correct_fixed |
 | 26 | Queria um galão, por favor. (typed) | Queria um galao, por favor. | accent_spelling | 97 | correct |
+| 27 | Gosto de café. (Manuel: «Pronto, aqui tem o café!») | obrigado | — | 100 | fits_context (+ «وكمان ممكن تقول») |
+| 28 | Pronto, obrigado. (paying moment) | posso pagar com cartão? | — | 100 | fits_context |
+| 29 | Queria um bolo, por favor. (typed) | Bom dia, queruia um bolo | accent_spelling; courtesy tip | 97 | correct |

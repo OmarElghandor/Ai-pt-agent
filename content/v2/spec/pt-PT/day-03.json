@@ -1,0 +1,323 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 3,
+  "week": 1,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Conversação Básica",
+    "ar": "كلام أساسي"
+  },
+  "situation": {
+    "eg": "في الكافيه: تطلب",
+    "tl": "Pedir no café"
+  },
+  "example_tl": "Queria um café, por favor.",
+  "can_do": [
+    "تطلب مشروب أو أكلة بـ Queria + um/uma",
+    "تفهم سؤال الجرسون Com leite? / Mais alguma coisa?",
+    "تقول بس كده"
+  ],
+  "grammar": {
+    "id": "polite.queria",
+    "rule_eg": "Queria للطلب بأدب + um/uma",
+    "layout": "formula",
+    "pattern_ids": [
+      "pattern.queria_um_uma"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.coffee",
+      "kind": "word",
+      "tl": "o café",
+      "eg": "القهوة (إسبريسو صغير)",
+      "plural_tl": "os cafés",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small thick-walled white espresso cup on its saucer, filled with dark espresso under a thin hazelnut-coloured crema, a tiny silver spoon resting on the saucer and a plain paper sugar sachet with no print beside it. A delicate curl of steam rises. Slight three-quarter view from above."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.galao",
+      "kind": "word",
+      "tl": "o galão",
+      "eg": "قهوة بلبن في كوباية",
+      "plural_tl": "os galões",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A tall clear glass of milky coffee showing soft layers — pale steamed milk, a band of light coffee and a cap of foam — standing on a small white saucer with a long thin spoon. A wisp of steam, a few drops of foam on the rim. Slight three-quarter view."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.water",
+      "kind": "word",
+      "tl": "a água",
+      "eg": "المية",
+      "plural_tl": null,
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A clear glass carafe full of cold water with ice cubes and beads of condensation on the outside, a thin slice of lemon floating near the top, a small wet ring on the paper beneath it and a few scattered droplets. Cool blue-white tones in the water."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.milk",
+      "kind": "word",
+      "tl": "o leite",
+      "eg": "اللبن",
+      "plural_tl": null,
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "An old-fashioned glass bottle of fresh white milk with a plain cardboard cap, beside a small white ceramic jug with a little milk splash at its lip and a couple of white drops on the paper. Creamy whites with soft blue-grey shadows."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.tea",
+      "kind": "word",
+      "tl": "o chá",
+      "eg": "الشاي",
+      "plural_tl": "os chás",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A round white teapot and a glass cup of amber tea with a tea bag string hanging over the rim (blank tag), a lemon wedge on the saucer and a few loose dark tea leaves scattered nearby. Gentle steam rises from the cup."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.pastel_de_nata",
+      "kind": "word",
+      "tl": "o pastel de nata",
+      "eg": "تارت الكريمة البرتغالي",
+      "plural_tl": "os pastéis de nata",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "Two small custard tarts with blistered, caramelised dark-spotted tops and flaky golden pastry shells on a small white plate, a little glass shaker of cinnamon beside them and a light dusting of cinnamon on one tart. A few pastry flakes on the paper."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.order_coffee",
+      "kind": "phrase",
+      "tl": "Queria um café, por favor.",
+      "eg": "عايز قهوة لو سمحت",
+      "role": "said",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "manuel"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "At a small neighbourhood café counter, Yassin leans in politely with one finger raised to order a single coffee; Manuel, behind the counter with a cloth over his shoulder, leans toward him and listens with a friendly nod, one hand already on the espresso machine. Close two-shot, waist-up, faces large."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.with_milk",
+      "kind": "phrase",
+      "tl": "Com leite?",
+      "eg": "بلبن؟",
+      "role": "heard",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "manuel"
+        ],
+        "theme": "ochre_sky",
+        "prompt": "Manuel holds a small steel milk jug tilted just above a coffee cup and looks at Nour with raised eyebrows, waiting for her answer; Nour, at the counter with her bag on her shoulder, is about to reply with a smile. Over-the-shoulder shot from behind Nour, Manuel's questioning face clear."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.anything_else",
+      "kind": "phrase",
+      "tl": "Mais alguma coisa?",
+      "eg": "حاجة تانية؟",
+      "role": "heard",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "manuel"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "Manuel sets a coffee on the counter and opens his other palm toward a glass display of pastries, inviting more; Tiago, earbuds around his neck, studies the pastries with a finger on his chin, tempted. Medium shot, the pastry display in the foreground."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.thats_all",
+      "kind": "phrase",
+      "tl": "Só isto, obrigado.",
+      "eg": "بس كده، شكراً",
+      "role": "said",
+      "replies_to": "phrase.anything_else",
+      "tl_f": "Só isto, obrigada.",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "manuel"
+        ],
+        "theme": "rain_slate",
+        "prompt": "Nour, wallet already in one hand, gives Manuel a small polite palm-down gesture — that's enough — with a content smile, her coffee in front of her; Manuel nods and turns toward the till. Rain streaks the café window behind them. Waist-up two-shot."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "pattern.queria_um_uma",
+      "kind": "pattern",
+      "pattern_kind": "polite_request",
+      "tl": "Queria + um/uma + حاجة, por favor.",
+      "eg": "الطلب بأدب",
+      "fills": [
+        "word.coffee",
+        "word.galao",
+        "word.water",
+        "word.tea",
+        "word.pastel_de_nata",
+        "word.milk"
+      ],
+      "priority": "useful"
+    }
+  ],
+  "real_world": [
+    {
+      "tl": "Queria um galão, por favor.",
+      "ar": "أريد غالاو، من فضلك.",
+      "eg_note": "جالون = قهوة بلبن في كوباية إزاز",
+      "tag": "الطلب",
+      "uses": [
+        "word.galao"
+      ]
+    },
+    {
+      "tl": "Tem leite sem lactose?",
+      "ar": "هل يوجد حليب بدون لاكتوز؟",
+      "eg_note": "لو اللبن العادي بيتعبك",
+      "tag": "سؤال",
+      "uses": [
+        "word.milk"
+      ]
+    },
+    {
+      "tl": "Uma água, se faz favor.",
+      "ar": "ماء، من فضلك.",
+      "eg_note": "se faz favor هي اللي هتسمعها كتير في لشبونة",
+      "tag": "أسلوب مهذب",
+      "uses": [
+        "word.water"
+      ]
+    },
+    {
+      "tl": "Uma bica e um pastel de nata.",
+      "ar": "إسبريسو وفطيرة كريمة.",
+      "eg_note": "الطلب الكلاسيكي؛ bica = إسبريسو صغير",
+      "tag": "نصيحة لشبونية",
+      "uses": [
+        "word.pastel_de_nata"
+      ]
+    },
+    {
+      "tl": "A conta, se faz favor.",
+      "ar": "الحساب، من فضلك.",
+      "eg_note": "لما تخلّص وعايز تدفع",
+      "tag": "الحساب",
+      "uses": [
+        "phrase.thats_all"
+      ]
+    }
+  ],
+  "flow": [
+    "word.coffee",
+    "phrase.order_coffee",
+    "word.galao",
+    "rw:0",
+    "word.milk",
+    "phrase.with_milk",
+    "rw:1",
+    "word.water",
+    "rw:2",
+    "word.tea",
+    "word.pastel_de_nata",
+    "rw:3",
+    "phrase.anything_else",
+    "phrase.thats_all",
+    "rw:4"
+  ],
+  "recycle_ids": [
+    "phrase.hello",
+    "phrase.good_morning",
+    "phrase.fine_thanks",
+    "verb.voltar",
+    "phrase.ill_be_back"
+  ],
+  "early_chunks_tl": [
+    "Gosto de café"
+  ],
+  "micro_step": {
+    "series": "order_anything",
+    "step": 1,
+    "of": 5,
+    "previous": null,
+    "today": "Queria + thing"
+  },
+  "story": {
+    "cast": [
+      "learner",
+      "manuel"
+    ],
+    "must_cover": [
+      "phrase.order_coffee",
+      "phrase.with_milk",
+      "phrase.anything_else",
+      "phrase.thats_all",
+      "pattern.queria_um_uma"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {
+    "items": "Queria + um/uma: café, galão, pastel de nata are masculine; água is feminine."
+  },
+  "tomorrow": {
+    "tl": "Mais Alguma Coisa?",
+    "eg": "حاجة تانية في الكافيه"
+  },
+  "source": {
+    "book_pages": [
+      "17",
+      "20",
+      "110"
+    ],
+    "extra_units_tl": []
+  }
+}

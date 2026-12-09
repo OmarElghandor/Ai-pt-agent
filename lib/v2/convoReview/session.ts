@@ -52,6 +52,11 @@ function docToState(
     status: (doc.status as ConvoReviewSessionState['status']) ?? 'open',
     pending_comebacks: [],
     comebacks_used: [],
+    courtesy_tip_scene_id:
+      typeof doc.courtesy_tip_scene_id === 'string'
+        ? doc.courtesy_tip_scene_id
+        : undefined,
+    pass_count: Number(doc.pass_count ?? 0) || 0,
   };
 }
 
@@ -73,6 +78,8 @@ export async function persistConvoReviewSession(
         previous_answer: state.previous_answer,
         status: state.status,
         resume_beat_id: state.beat_order[state.current_beat_index],
+        courtesy_tip_scene_id: state.courtesy_tip_scene_id,
+        pass_count: state.pass_count ?? 0,
       },
     },
   );

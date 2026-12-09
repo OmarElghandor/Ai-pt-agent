@@ -13,8 +13,10 @@ import {
   buildDayRequest,
   buildSystemPrompt,
   canGenerate,
+  canGenerateSpec,
   formatCompactDayHeader,
   getDayPlan,
+  getDaySpec,
   loadPlan,
   mergePhrasesWithEarlyChunks,
   systemPromptContainsPages,
@@ -24,7 +26,7 @@ import { runGenerationChecks } from '../lib/v2/generation/lesson/generationCheck
 import { MicroSchema, SpeakPromptSchema } from '../lib/v2/content/lesson';
 
 describe('v2 generation · plan', () => {
-  it('loads days 1–56 from pt-PT.days.json', () => {
+  it('loads days 1–56 from day specs (shim loadPlan)', () => {
     const plan = loadPlan();
     assert.equal(plan.target_lang, 'pt-PT');
     assert.equal(plan.days.length, 56);
@@ -52,43 +54,48 @@ describe('v2 generation · plan', () => {
 
   it('days 1–3 are ready to generate', () => {
     for (const day of [1, 2, 3]) {
-      const plan = getDayPlan(day);
-      const ready = canGenerate(plan);
+      const spec = getDaySpec('pt-PT', day);
+      const ready = canGenerateSpec(spec);
       assert.equal(ready.ok, true, `day ${day}: ${JSON.stringify(ready)}`);
-      assert.ok((plan.generation?.new_items?.phrases?.length ?? 0) > 0);
-      // vocab_flow replaces separate dictionary + phrases, so a day can be 3 pages.
-      assert.ok((plan.generation?.page_plan?.length ?? 0) >= 3);
+      assert.ok(spec.items.some((i) => i.kind === 'phrase'));
+      assert.ok(spec.pages.length >= 2);
     }
   });
 
-  it('day 8 (numbers) is ready (core items from pt-PT.core-items.json)', () => {
-    const plan = getDayPlan(8);
-    assert.equal(plan.title_tl, 'Números 1');
-    const ready = canGenerate(plan);
+  it('day 8 (numbers) is ready (from day spec)', () => {
+    const spec = getDaySpec('pt-PT', 8);
+    assert.equal(spec.title.tl, 'Números 1');
+    const ready = canGenerateSpec(spec);
     assert.equal(ready.ok, true, JSON.stringify(ready));
   });
 
-  it('refuses generate when a day has no page_plan (synthetic empty day)', () => {
-    // No core items + empty new_items is not enough alone — canGenerate
-    // requires a page_plan. Synthetic row with neither content nor pages.
+  it('refuses generate when a day has no pages (synthetic empty day)', () => {
     const synthetic = {
+      spec_version: 1,
+      lang: 'pt-PT',
       day: 99,
       week: 1,
-      title_tl: 'Empty',
-      title_ar: 'فارغ',
-      situation_eg: 'مفيش',
+      phase: 1,
+      kind: 'lesson' as const,
+      title: { tl: 'Empty', ar: 'فارغ' },
+      situation: { eg: 'مفيش', tl: '—' },
       example_tl: '—',
-      rule_eg: '—',
-      extra_units_tl: [] as string[],
-      early_chunks_tl: [] as string[],
-      book_pages: [] as string[],
-      is_story: false,
-      generation: {
-        new_items: { words: [] as string[], phrases: [] as string[] },
-        page_plan: [] as { preset: string }[],
-      },
+      can_do: [],
+      grammar: null,
+      pages: [] as string[],
+      items: [],
+      real_world: null,
+      flow: null,
+      recycle_ids: [],
+      early_chunks_tl: [],
+      micro_step: null,
+      story: { cast: [], must_cover: [] },
+      questions: null,
+      prompt_notes: {},
+      tomorrow: null,
+      source: {},
     };
-    const ready = canGenerate(synthetic);
+    const ready = canGenerateSpec(synthetic);
     assert.equal(ready.ok, false);
   });
 });
@@ -120,13 +127,13 @@ describe('v2 generation · lists', () => {
 
 describe('v2 generation · buildRequest', () => {
   it('day 5 (Gramática Básica) request includes VERB_TABLE, PAGE_PLAN, early chunks', () => {
-    const dayPlan = getDayPlan(5);
+    const daySpec = getDaySpec('pt-PT', 5);
     const verified = verifiedLemmas();
     assert.ok(verified.includes('ser'));
     assert.ok(verified.includes('ficar'));
     assert.ok(!verified.includes('gostar'), 'gostar is unverified');
 
-    const req = buildDayRequest({ dayPlan, knownItems: [], existingImageKeys: [] });
+    const req = buildDayRequest({ daySpec, knownItems: [], existingImageKeys: [] });
     assert.ok(req.includes('VERB_TABLE'));
     assert.ok(req.includes('PAGE_PLAN'));
     assert.ok(req.includes('Write day 5 of 116'));
@@ -134,8 +141,7 @@ describe('v2 generation · buildRequest', () => {
     assert.ok(req.includes('early_chunks_tl:'));
     assert.ok(req.includes('O que é isto?'));
     assert.ok(req.includes('articles.definite'));
-    assert.ok(req.includes('dictionary'));
-    assert.ok(req.includes('compare'));
+    assert.ok(req.includes('vocab_flow') || req.includes('pattern'));
     assert.ok(!req.includes('GOLD EXAMPLE'), 'gold example must not be in day request');
 
     // early chunks merged into NEW_ITEMS.phrases
@@ -161,7 +167,7 @@ describe('v2 generation · buildRequest', () => {
   });
 
   it('compact DAY header has the required fields', () => {
-    const header = formatCompactDayHeader(getDayPlan(3));
+    const header = formatCompactDayHeader(getDaySpec('pt-PT', 3));
     assert.ok(header.startsWith('DAY\n'));
     assert.ok(header.includes('day: 3'));
     assert.ok(header.includes('title_tl: Conversação Básica'));

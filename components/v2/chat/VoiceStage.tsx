@@ -125,6 +125,7 @@ export function VoiceStage({
     reveal.showCard &&
     (Boolean(repeat) ||
       Boolean(task) ||
+      Boolean(fix?.corrected_tl) ||
       Boolean(leaveChips?.length) ||
       Boolean(correction));
 

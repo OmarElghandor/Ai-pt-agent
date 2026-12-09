@@ -1,0 +1,283 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 1,
+  "week": 1,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Apresentar-se",
+    "ar": "تقديم نفسك"
+  },
+  "situation": {
+    "eg": "أول يوم في الشغل: التعارف",
+    "tl": "O primeiro dia no trabalho"
+  },
+  "example_tl": "Chamo-me Omar. Muito prazer!",
+  "can_do": [
+    "تسلّم على الناس حسب وقت اليوم",
+    "تقول اسمك وتسأل عن اسم اللي قدامك",
+    "ترد على Muito prazer"
+  ],
+  "grammar": {
+    "id": "pronouns.clitic_after",
+    "rule_eg": "الضمير بعد الفعل (Chamo-me)",
+    "layout": "formula",
+    "pattern_ids": [
+      "pattern.chamo_me"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "phrase.hello",
+      "kind": "phrase",
+      "tl": "Olá!",
+      "eg": "أهلاً",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "ines"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "Midday on a sunny café terrace. Inês, sitting at a small round table with a galão, looks up with happy surprise as Tiago arrives with his earbuds around his neck; both raise a hand in a quick, casual 'hi'. Medium shot, eye-level, bright warm daylight, relaxed young-friends mood."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.good_morning",
+      "kind": "phrase",
+      "tl": "Bom dia!",
+      "eg": "صباح الخير",
+      "variant_group": "greeting.time_of_day",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "ines"
+        ],
+        "theme": "ochre_sky",
+        "prompt": "Early morning, 8:30, at the office coffee machine. Inês holds two paper cups and offers one to Yassin, who has just arrived with his backpack still on his shoulder, a bit sleepy but grateful. Soft low golden sunlight through the window, long shadows. Close two-shot, waist-up, faces large, warm start of the day."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.good_afternoon",
+      "kind": "phrase",
+      "tl": "Boa tarde!",
+      "eg": "مساء الخير (بعد الضهر)",
+      "variant_group": "greeting.time_of_day",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "carlos"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "About 3 pm, lift doors opening: Carlos, the manager, steps out holding a folder and a coffee; Yassin waits inside, holding the door with one hand and greeting him with a respectful nod and smile. Bright neutral afternoon light. Over-the-shoulder shot from behind Yassin toward Carlos, polite workplace mood."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.good_night",
+      "kind": "phrase",
+      "tl": "Boa noite!",
+      "eg": "تصبح على خير",
+      "context_eg": "بتحية بالليل وبرضو لما تودّع بالليل",
+      "variant_group": "greeting.time_of_day",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "graca"
+        ],
+        "theme": "indigo_lampgold",
+        "prompt": "Night, about 9 pm, at the entrance of Yassin's old apartment building and a warm lamp over the door. Yassin arrives home with a grocery bag; Dona Graça, his elderly neighbour, stands in the doorway in her cardigan and greets him with a gentle smile and a small wave. Medium shot, cool blue night with warm lamp light, cosy neighbourly mood. Nobody is sleeping."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.my_name_is",
+      "kind": "phrase",
+      "tl": "Chamo-me Omar.",
+      "eg": "اسمي عمر",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "ines"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "At a desk on Yassin's first day: Yassin, slightly shy, places one hand on his chest as he introduces himself; Inês sits at the desk opposite, turned toward him, listening with a welcoming smile. A blank visitor badge clipped to his jacket. Close two-shot, waist-up, eye contact, warm morning office light."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.whats_your_name",
+      "kind": "phrase",
+      "tl": "Como se chama?",
+      "eg": "اسم حضرتك إيه؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "carlos"
+        ],
+        "theme": "teal_sand",
+        "prompt": "In Carlos's small glass-walled office, Carlos leans back in his chair with an open-palm questioning gesture and a curious, kind expression, asking the new employee something; Yassin stands holding his laptop bag, about to answer. Over-the-shoulder shot from behind Yassin, Carlos's face clearly visible, morning light."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.nice_to_meet",
+      "kind": "phrase",
+      "tl": "Muito prazer!",
+      "eg": "اتشرفنا",
+      "role": "heard",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "tiago"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Yassin and Tiago shake hands firmly next to the office plants, both smiling broadly at their first introduction; Tiago's other hand pats Yassin's arm warmly. Close-up on the handshake in the foreground with both faces visible above it, warm light, happy first-meeting mood."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.likewise",
+      "kind": "phrase",
+      "tl": "Igualmente.",
+      "eg": "وأنا كمان",
+      "role": "said",
+      "replies_to": "phrase.nice_to_meet",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "ines"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "Right after a handshake, Inês laughs warmly and gives a small nod to Tiago, who grins back, both still turned toward each other by a window with soft city rooftops blurred behind them. Close two-shot, faces large, cheerful daytime light."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "pattern.chamo_me",
+      "kind": "pattern",
+      "tl": "Chamo-me + اسم",
+      "eg": "الضمير بعد الفعل بشرطة",
+      "priority": "useful"
+    }
+  ],
+  "real_world": [
+    {
+      "tl": "Bom dia a todos!",
+      "ar": "صباح الخير للجميع!",
+      "eg_note": "وانت داخل مكان فيه ناس كتير، زي المكتب الصبح",
+      "tag": "أول يوم",
+      "uses": [
+        "phrase.good_morning"
+      ]
+    },
+    {
+      "tl": "Sou novo aqui.",
+      "tl_f": "Sou nova aqui.",
+      "ar": "أنا جديد هنا.",
+      "eg_note": "بعد ما تقول اسمك، علشان يعرفوا إنك لسه جديد",
+      "tag": "أول يوم",
+      "uses": [
+        "phrase.my_name_is"
+      ]
+    },
+    {
+      "tl": "É o meu primeiro dia.",
+      "ar": "هذا أول يوم لي.",
+      "eg_note": "بعد التعارف، والناس بتبقى ألطف لما تعرف",
+      "tag": "أول يوم",
+      "uses": [
+        "phrase.likewise"
+      ]
+    }
+  ],
+  "flow": [
+    "phrase.hello",
+    "phrase.good_morning",
+    "rw:0",
+    "phrase.good_afternoon",
+    "phrase.good_night",
+    "phrase.whats_your_name",
+    "phrase.my_name_is",
+    "rw:1",
+    "phrase.nice_to_meet",
+    "phrase.likewise",
+    "rw:2"
+  ],
+  "recycle_ids": [],
+  "early_chunks_tl": [
+    "Muito prazer"
+  ],
+  "micro_step": {
+    "series": "introduce_yourself",
+    "step": 1,
+    "of": 4,
+    "previous": null,
+    "today": "Chamo-me + name"
+  },
+  "story": {
+    "cast": [
+      "learner",
+      "ines"
+    ],
+    "must_cover": [
+      "phrase.hello",
+      "phrase.good_morning",
+      "phrase.my_name_is",
+      "phrase.whats_your_name",
+      "phrase.nice_to_meet",
+      "phrase.likewise",
+      "pattern.chamo_me"
+    ],
+    "image": {
+      "ratio": "16:9",
+      "characters": [
+        "yassin",
+        "ines"
+      ],
+      "prompt": "Wide but intimate scene inside the entrance hall of a modern office on Yassin's first day: Yassin, on the left, just arrived with his backpack and a visitor badge, offers his hand; Inês, on the right, steps toward him from the reception area with a big welcoming smile, mid-introduction. Morning sun through tall windows, a few colleagues of different ages blurred in the background, warm hopeful first-day mood."
+    }
+  },
+  "questions": {
+    "count": 13
+  },
+  "prompt_notes": {
+    "story": "Use one time-of-day greeting as the hello; Boa noite only as a goodbye at the end.",
+    "questions": "Bom dia / Boa tarde / Boa noite as distractors only when the prompt states the time."
+  },
+  "tomorrow": {
+    "tl": "Tudo Bem?",
+    "eg": "إزيك؟ والوداع"
+  },
+  "source": {
+    "book_pages": [
+      "21",
+      "30",
+      "69"
+    ],
+    "extra_units_tl": []
+  }
+}

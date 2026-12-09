@@ -26,6 +26,7 @@ export { tryLocalNearMiss } from './localNearMiss';
 export {
   SCORE_ERROR_TYPES,
   UNSURE_EG,
+  courtesyTipEg,
   type ScoreBand,
   type ScoreError,
   type ScoreErrorType,

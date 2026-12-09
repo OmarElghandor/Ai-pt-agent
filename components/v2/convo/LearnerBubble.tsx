@@ -37,10 +37,10 @@ export function LearnerBubble({
     ) : null;
 
   return (
-    <div className="flex max-w-[85%] flex-col items-end self-end">
+    <div className="flex w-fit min-w-[9rem] max-w-[85%] shrink-0 flex-col items-end self-end">
       <div
         className={[
-          'rounded-[20px] rounded-se-md px-3.5 py-2.5 shadow-[var(--ft-shadow-soft)]',
+          'w-max min-w-[9rem] max-w-full rounded-[20px] rounded-se-md px-3.5 py-2.5 shadow-[var(--ft-shadow-soft)]',
           draft
             ? 'bg-[var(--ft-success-soft)] text-[var(--ft-ink)] ring-1 ring-[var(--ft-border)]'
             : failed
@@ -56,7 +56,11 @@ export function LearnerBubble({
         <p
           dir="ltr"
           lang="pt"
-          className="text-start font-[family-name:var(--font-ft-pt)] text-[15px] font-semibold leading-snug"
+          className={[
+            'text-start font-[family-name:var(--font-ft-pt)] text-[15px] font-semibold leading-snug',
+            // Short answers: keep one line (avoid «é» / «conta» / «?» stacked)
+            tl.trim().length <= 28 ? 'whitespace-nowrap' : 'whitespace-normal',
+          ].join(' ')}
         >
           {tl}
         </p>

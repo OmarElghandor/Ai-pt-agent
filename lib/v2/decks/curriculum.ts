@@ -354,7 +354,10 @@ function verbSummary(
     id: `verb:${v.lemma}`,
     kind: 'verb',
     lemma: v.lemma,
-    meaning_ar: item && 'ar' in item ? item.ar : v.meaning_ar,
+    meaning_ar:
+      item && 'ar' in item && typeof item.ar === 'string'
+        ? item.ar
+        : v.meaning_ar,
     verbClass: endingClass ?? 'irregular',
     irregular,
     graduated: state?.card.masteryLevel === 'mastered' ? 1 : 0,
@@ -716,7 +719,7 @@ export function cardFaceFromItem(
       item_id: item.id,
       kind: 'verb',
       tl: itemTargetText(item) ?? lemma,
-      ar: 'ar' in item ? item.ar : '',
+      ar: 'ar' in item && typeof item.ar === 'string' ? item.ar : '',
       say: 'say' in item ? item.say : undefined,
       example: exampleTl,
       example_ar: exampleAr,

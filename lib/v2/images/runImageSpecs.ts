@@ -6,7 +6,7 @@ import { descriptionForPrompt } from '@/lib/v2/characters/registry';
 import { type ImageSpec } from '@/lib/v2/generation/images/templates';
 import { buildLessonBrief } from '@/lib/v2/generation/lesson/brief';
 import { callJobTool } from '@/lib/v2/generation/lesson/jobs/call';
-import { getDayPlan } from '@/lib/v2/generation/lesson/plan';
+import { getDaySpec } from '@/lib/v2/generation/lesson/daySpec';
 import {
   buildImageSpecsSystemPrompt,
   buildShotPlanRepairPrompt,
@@ -596,11 +596,13 @@ export async function runImageSpecs(opts: {
 
   const wanted = wantedAll.filter((e) => !authoredByKey.has(e.key));
 
-  const dayPlan = getDayPlan(opts.day);
+  const daySpec = getDaySpec('pt-PT', opts.day);
+  const lessonBriefEarly =
+    opts.brief ?? buildLessonBrief(daySpec);
   const place = placeTextForDay(opts.day, story?.setting);
   const lessonCast = pickLessonCast({
     place,
-    chatCharacter: dayPlan?.generation?.chat_character,
+    chatCharacter: lessonBriefEarly.chat_character,
     max: 4,
   });
   // Merge story cast partners so existing dialogue speakers stay allowed.
@@ -694,35 +696,7 @@ export async function runImageSpecs(opts: {
   }
 
   try {
-    const lessonBrief =
-      opts.brief ??
-      (dayPlan
-        ? buildLessonBrief(dayPlan)
-        : ({
-            day: opts.day,
-            phase: 1,
-            week: 1,
-            title_tl: '',
-            title_ar: '',
-            situation_eg: fallbackBrief.theme_line,
-            rule_eg: '',
-            grammar_focus: '',
-            max_words: 7,
-            chat_character: cast.find((c) => c !== 'yassin') || 'ines',
-            early_chunks_tl: [],
-            core_items: [],
-            core_items_tl: [],
-            core_items_source: 'core_file',
-            recycle_ids: [],
-            no_new_items: false,
-            planned_presets: [],
-            yesterday: null,
-            yesterday_missing: false,
-            micro_step: '',
-            authored_real_world: null,
-            authored_flow: null,
-            warnings: [],
-          } as ReturnType<typeof buildLessonBrief>));
+    const lessonBrief = lessonBriefEarly;
 
     const callOnce = async (repairNote?: string) =>
       callJobTool({

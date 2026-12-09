@@ -4,7 +4,8 @@ import {
   resolveForm,
 } from '@/lib/v2/content/conjugations/resolve';
 import type { CoreItem } from './coreItems';
-import { coreItemsThroughDay, loadCoreItemsFile } from './coreItems';
+import { coreItemsThroughDay } from './coreItems';
+import { listDaySpecs } from './daySpec';
 import { normToken, tokenizeRaw } from './storyTokens';
 
 const TENSES: Tense[] = ['inf', 'pres', 'pret', 'imperf', 'fut', 'cond', 'imp'];
@@ -86,8 +87,10 @@ export function buildStoryAllowedVocab(opts: {
   // Any-day curriculum words may appear as plain text (highlights = today only).
   // Include the full core file so future/other-day TL is not flagged as extras.
   {
-    const file = loadCoreItemsFile();
-    const maxDay = Math.max(opts.day, ...file.days.map((d) => d.day));
+    const maxDay = Math.max(
+      opts.day,
+      ...listDaySpecs('pt-PT').map((d) => d.day),
+    );
     for (const c of coreItemsThroughDay(maxDay)) {
       if (!byId.has(c.id)) byId.set(c.id, c);
     }

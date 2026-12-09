@@ -19,6 +19,11 @@ export type ChatLine = {
   spans: ChatSpan[];
   /** Plain display text (no tags). */
   text: string;
+  /**
+   * Optional Azure pt-PT voice for this line's Portuguese spans
+   * (cast characters in convo review). Defaults to Nour's PT voice.
+   */
+  ptVoiceId?: string;
 };
 
 /** @deprecated Prefer ChatLine — kept for TTS lang args. */

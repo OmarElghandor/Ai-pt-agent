@@ -75,6 +75,7 @@ export type AnswerVerdict = {
     | GradeResponse['verdict']
     | 'correct'
     | 'correct_fixed'
+    | 'fits_context'
     | 'wrong'
     | 'arabic_only';
   correct: boolean;
@@ -388,9 +389,7 @@ async function evaluateOpenAnswer(
       });
     }
 
-    const pass =
-      scored.band === 'correct' || scored.band === 'correct_fixed';
-    if (pass) {
+    if (scored.band === 'correct' || scored.band === 'correct_fixed') {
       let state = updateStateCorrect({
         ctx,
         itemId: payload.item_id,

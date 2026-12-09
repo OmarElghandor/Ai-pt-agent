@@ -1,0 +1,279 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 52,
+  "week": 7,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Verbo Pôr",
+    "ar": "فعل pôr"
+  },
+  "situation": {
+    "eg": "الصبح قبل الشغل",
+    "tl": "De manhã"
+  },
+  "example_tl": "Ponho o casaco. Visto-me às sete.",
+  "can_do": [
+    "توصف روتين الصبح",
+    "تقول بتلبس إمتى (visto-me)",
+    "تسأل حاجتك راحت فين (Onde pus…?)"
+  ],
+  "grammar": {
+    "id": "grammar.por_conj",
+    "rule_eg": "pôr في المضارع + vestir-se (أول فعل انعكاسي)",
+    "layout": "formula",
+    "pattern_ids": [
+      "pattern.por_conj",
+      "pattern.reflexive_me"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "verb.por",
+      "kind": "verb",
+      "tl": "pôr",
+      "eg": "يحط / يلبس",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "ines"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "Inês places a vase of flowers in the centre of a table, both hands setting it down carefully."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "verb.vestir_se",
+      "kind": "verb",
+      "tl": "vestir-se",
+      "eg": "يلبس (نفسه)",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "yassin"
+        ],
+        "theme": "olive_lavender",
+        "prompt": "Yassin puts on his shirt in front of a mirror, one arm in a sleeve, half-dressed, in his bedroom."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "word.breakfast",
+      "kind": "word",
+      "tl": "o pequeno-almoço",
+      "eg": "الفطار",
+      "plural_tl": null,
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A breakfast tray: a cup of coffee, a glass of orange juice, a croissant, a slice of toast with jam and a small bowl of fruit and yogurt."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.key",
+      "kind": "word",
+      "tl": "a chave",
+      "eg": "المفتاح",
+      "plural_tl": "as chaves",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A single old brass key on a ring with a small leather tag, lying on a doormat."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.shower",
+      "kind": "word",
+      "tl": "o duche",
+      "eg": "الدُش",
+      "plural_tl": "os duches",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A shower head spraying water drops, a shower curtain pulled aside, a bottle of shampoo with no label and a towel hanging nearby."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.toothbrush",
+      "kind": "word",
+      "tl": "a escova de dentes",
+      "eg": "فرشة السنان",
+      "plural_tl": "as escovas de dentes",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A toothbrush with a line of toothpaste on it, resting on a glass cup beside a tube of toothpaste."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.watch",
+      "kind": "word",
+      "tl": "o relógio",
+      "eg": "الساعة (اللي في الإيد)",
+      "plural_tl": "os relógios",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A classic wristwatch with a leather strap and a plain face with only tick marks, no numbers."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.i_put_on_jacket",
+      "kind": "phrase",
+      "tl": "Ponho o casaco.",
+      "eg": "بلبس الجاكت",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "nour"
+        ],
+        "theme": "teal_sand",
+        "prompt": "At the door, Tiago pulls on his jacket while Nour holds his scarf out to him, both ready to go out into the cold."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.i_get_dressed",
+      "kind": "phrase",
+      "tl": "Visto-me às sete.",
+      "eg": "بلبس الساعة سبعة",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "tiago"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "In the shared flat, Yassin is already dressed and tying his shoes while Tiago, still in pyjamas, stumbles past with a yawn."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.i_have_breakfast",
+      "kind": "phrase",
+      "tl": "Tomo o pequeno-almoço.",
+      "eg": "بفطر",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "ines"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Nour and Inês sit at a sunny kitchen table eating breakfast together, toast and coffee, chatting."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.where_did_i_put",
+      "kind": "phrase",
+      "tl": "Onde pus a chave?",
+      "eg": "حطيت المفتاح فين؟ (جملة جاهزة)",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "carlos",
+          "graca"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "Carlos pats all his pockets in the hallway with a confused face; Dona Graça watches from the stairs, holding up his keys with a smile."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.dont_remember",
+      "kind": "phrase",
+      "tl": "Não me lembro.",
+      "eg": "مش فاكر",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "ines"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "Tiago scratches his head with a blank, guilty face; Inês, arms crossed, waits for his answer."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "pattern.por_conj",
+      "kind": "pattern",
+      "tl": "ponho · pões · põe · pomos · põem",
+      "eg": "تصريف pôr",
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.reflexive_me",
+      "kind": "pattern",
+      "tl": "فعل + -me (visto-me)",
+      "eg": "الفعل الانعكاسي",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "phrase.i_wake_early",
+    "phrase.at_nine",
+    "word.jacket",
+    "pattern.chamo_me",
+    "phrase.not_sure"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.i_put_on_jacket",
+      "phrase.i_get_dressed",
+      "phrase.i_have_breakfast",
+      "phrase.where_did_i_put",
+      "phrase.dont_remember",
+      "pattern.por_conj",
+      "pattern.reflexive_me"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Todos e Ninguém",
+    "eg": "الكل ومفيش حد"
+  },
+  "source": {
+    "book_pages": [
+      "4",
+      "5"
+    ],
+    "extra_units_tl": []
+  }
+}

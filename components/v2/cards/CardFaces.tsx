@@ -150,7 +150,6 @@ export function FrontFace({
     return (
       <div className="flex min-h-[60dvh] flex-1 flex-col">
         <div className="flex flex-col items-center gap-4 pt-2">
-          <ImageSlot variant="flashcard" src={face.image_url ?? null} />
           <p className="max-w-full px-2 text-center font-[family-name:var(--font-v2-target)] text-2xl font-semibold leading-snug text-v2-ink">
             <HighlightedTl
               tl={sentence.tl}
@@ -302,7 +301,7 @@ export function BackFace({
 
     return (
       <div className="flex h-auto flex-col gap-4">
-        {/* Front stays: picture + main sentence (once) + speaker. */}
+        {/* Answer reveal: picture + main sentence (once) + speaker. */}
         <div className="flex flex-col items-center gap-3">
           <div className="relative w-full">
             <ImageSlot variant="flashcard" src={imgSrc} />

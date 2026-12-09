@@ -1,0 +1,215 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 44,
+  "week": 6,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Noutro Tamanho",
+    "ar": "مقاس ولون تاني"
+  },
+  "situation": {
+    "eg": "محل الهدوم: تطلب مقاس أو لون تاني",
+    "tl": "Trocar tamanho ou cor"
+  },
+  "example_tl": "Tem noutro tamanho?",
+  "can_do": [
+    "تطلب مقاس أو لون تاني",
+    "تطلب حاجة أرخص أو أكبر",
+    "تفهم الجمع في -ões و-is"
+  ],
+  "grammar": {
+    "id": "pattern.plural_ao_l",
+    "rule_eg": "-ão→-ões · -l→-is",
+    "layout": "formula",
+    "pattern_ids": [
+      "pattern.plural_ao_l"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.skirt",
+      "kind": "word",
+      "tl": "a saia",
+      "eg": "الجيبة",
+      "plural_tl": "as saias",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A pleated midi skirt hanging on a hanger, gently swaying."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.dress",
+      "kind": "word",
+      "tl": "o vestido",
+      "eg": "الفستان",
+      "plural_tl": "os vestidos",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A flowing summer dress with a small floral pattern on a hanger."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.hat",
+      "kind": "word",
+      "tl": "o chapéu",
+      "eg": "البرنيطة",
+      "plural_tl": "os chapéus",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A wide-brimmed straw hat with a ribbon band, resting on a small round table."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.other_size",
+      "kind": "phrase",
+      "tl": "Tem noutro tamanho?",
+      "eg": "فيه مقاس تاني؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "rita"
+        ],
+        "theme": "olive_lavender",
+        "prompt": "In a clothing shop, Nour holds up a jacket that is clearly too small and asks Rita, the shop assistant, who checks the rack."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.other_colour",
+      "kind": "phrase",
+      "tl": "Tem noutra cor?",
+      "eg": "فيه لون تاني؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "rita"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Inês holds up a bright orange sweater with a hesitant face and points at the blue ones on display; Rita smiles and pulls one out."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.plural_ao_l",
+      "kind": "pattern",
+      "tl": "-ão→-ões · -l→-is",
+      "eg": "جمع -ão و-l",
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.smaller",
+      "kind": "phrase",
+      "tl": "Tem mais pequeno?",
+      "eg": "فيه أصغر؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "rita"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Tiago stands at the fitting room curtain in a shirt that drowns him; Rita offers him a smaller one, laughing."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.bigger",
+      "kind": "phrase",
+      "tl": "Tem maior?",
+      "eg": "فيه أكبر؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "carlos",
+          "rita"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "Carlos struggles to button a tight jacket, holding his breath; Rita hands him a bigger size with a kind smile."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.cheaper",
+      "kind": "phrase",
+      "tl": "Tem mais barato?",
+      "eg": "فيه أرخص؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "rita"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Yassin looks at a blank price tag on a jacket and grimaces, asking Rita with a hopeful look; Rita points to a sale rack."
+      },
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "pattern.adj_agreement",
+    "phrase.blue_sweater_big",
+    "pattern.plural_s",
+    "pattern.article_gender",
+    "phrase.how_much_does_it_cost"
+  ],
+  "early_chunks_tl": [
+    "Tem mais pequeno?",
+    "Tem maior?",
+    "Tem mais barato?"
+  ],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.other_size",
+      "phrase.other_colour",
+      "phrase.smaller",
+      "phrase.bigger",
+      "phrase.cheaper",
+      "pattern.plural_ao_l"
+    ]
+  },
+  "questions": {
+    "count": 13
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Adjetivos 2",
+    "eg": "توصف حاجة"
+  },
+  "source": {
+    "book_pages": [
+      "68",
+      "76",
+      "80–82"
+    ],
+    "extra_units_tl": []
+  }
+}

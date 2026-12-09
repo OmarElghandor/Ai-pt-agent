@@ -1,0 +1,44 @@
+{
+  "spec_version": 1,
+  "lesson": {
+    "max_core_items": 14,
+    "cards": "today core items + today real_world only; recycled items never get a card or an introduces entry",
+    "pages": "decided in the day file (pages); the outline job may not add or remove pages",
+    "grammar_page": "only when the day has grammar (a pattern item) and grammar.id is not used by any other day"
+  },
+  "questions": {
+    "min": 8,
+    "max": 15,
+    "formula": "core items (patterns excluded) + real_world phrases + 2 per pattern, clamped to [min,max]",
+    "max_recycle_questions": 3,
+    "max_per_item": 2,
+    "real_world_each_at_most": 1
+  },
+  "story": {
+    "lines": [
+      6,
+      10
+    ],
+    "learner_lines": [
+      2,
+      4
+    ],
+    "extras_max_ratio": 0.15,
+    "extras": "words from any day are allowed when the scene needs them; only today's ids go in line.ids; every line has a real Arabic translation"
+  },
+  "real_world": {
+    "authored": "trusted: dropped only if tl or ar is empty; uses kept as written",
+    "min_to_show": 1,
+    "generated": "per-phrase checks only; no set-level coverage rule"
+  },
+  "numbers": {
+    "kind": "number_set",
+    "owner": "code",
+    "intro_day": 8,
+    "rule": "values are authored; the model never writes number examples or number questions"
+  },
+  "micro": {
+    "tool": "only when micro_step is set; split days never copy the first half's step"
+  },
+  "prompt_notes": "appended verbatim to the named job's prompt for that day only; global prompts stay in code"
+}

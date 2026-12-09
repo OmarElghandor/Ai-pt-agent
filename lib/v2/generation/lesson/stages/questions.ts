@@ -14,7 +14,7 @@ import {
   formatQuestionsDaySlice,
 } from '../buildRequest';
 import { callTimingFromResult, type CallTiming } from '../cost';
-import { getDayPlan } from '../plan';
+import { getDaySpec } from '../daySpec';
 import { withJsonFooter } from './jsonFooter';
 import { buildCachedSystemBlocks } from './sharedPrefix';
 import { MAX_TOKENS_QUESTIONS, type OutlineResult } from './types';
@@ -306,9 +306,9 @@ export async function runQuestionsStage(opts: {
     (() => {
       throw new Error('runQuestionsStage requires day');
     })();
-  const dayPlan = getDayPlan(day);
-  const dayHeader = formatCompactDayHeader(dayPlan);
-  const daySlice = formatQuestionsDaySlice(dayPlan);
+  const daySpec = getDaySpec('pt-PT', day);
+  const dayHeader = formatCompactDayHeader(daySpec);
+  const daySlice = formatQuestionsDaySlice(daySpec);
 
   const outlineSummary = opts.outline.pages
     .slice()

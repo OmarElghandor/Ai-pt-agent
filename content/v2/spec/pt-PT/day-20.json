@@ -1,0 +1,166 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 20,
+  "week": 3,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "O Que Faz?",
+    "ar": "بتشتغل إيه"
+  },
+  "situation": {
+    "eg": "بتشتغل إيه",
+    "tl": "O que faz?"
+  },
+  "example_tl": "O que faz?",
+  "can_do": [
+    "تقول شغلتك",
+    "تسأل حد بيشتغل إيه بأدب (O senhor é…?)",
+    "تفرّق المذكر والمؤنث في الشغلانة"
+  ],
+  "grammar": {
+    "id": "pattern.o_senhor_e",
+    "rule_eg": "O senhor é… (الفعل بتاع هو)",
+    "layout": "table",
+    "pattern_ids": [
+      "pattern.o_senhor_e"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.teacher",
+      "kind": "word",
+      "tl": "professor / professora",
+      "eg": "مدرس / مدرسة",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "ines"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "Inês stands at a whiteboard with a marker, explaining to a small class of adult students seen from behind, pointing at simple drawings on the board. No letters on the board."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.doctor",
+      "kind": "word",
+      "tl": "médico / médica",
+      "eg": "دكتور / دكتورة",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "sofia",
+          "carlos"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "Sofia, in her white coat with a stethoscope, listens to Carlos's breathing in a small clinic room; Carlos sits on the examination bed."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.student",
+      "kind": "word",
+      "tl": "estudante",
+      "eg": "طالب / طالبة",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "tiago"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Tiago walks across a university courtyard with a heavy backpack, a stack of books under his arm and a coffee in his hand, smiling."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.what_do_you_do",
+      "kind": "phrase",
+      "tl": "O que faz?",
+      "eg": "بتشتغل إيه؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "carlos",
+          "nour"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "At a neighbourhood party, Carlos, holding a small plate, asks Nour something with interest; Nour is about to answer, glass of juice in her hand."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.im_engineer",
+      "kind": "phrase",
+      "tl": "Sou engenheiro.",
+      "eg": "أنا مهندس",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "graca"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "Yassin, laptop bag over his shoulder, explains his job to Dona Graça in the stairwell, sketching a little building shape in the air with his hands; she nods, impressed."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.o_senhor_e",
+      "kind": "pattern",
+      "tl": "O senhor é… (فعل هو)",
+      "eg": "حضرتك = فعل الغايب",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "pattern.ser_conj",
+    "phrase.where_are_you_from",
+    "phrase.im_from_cairo",
+    "word.you_o_senhor",
+    "phrase.my_name_is",
+    "verb.morar"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.what_do_you_do",
+      "phrase.im_engineer",
+      "pattern.o_senhor_e"
+    ]
+  },
+  "questions": {
+    "count": 10
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "A Aula de Português",
+    "eg": "قصة ٣"
+  },
+  "source": {
+    "book_pages": [
+      "62",
+      "83–85",
+      "113",
+      "175"
+    ],
+    "extra_units_tl": []
+  }
+}

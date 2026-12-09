@@ -20,7 +20,7 @@ Exported 2026-10-25. Language: Egyptian Arabic.
 
 1. **القواعد هي العمود الفقري.** كل يوم مبني على وحدة قواعد واحدة، بترتيب وحدات Practice Portuguese للمستوى A1 وبنفس أساميها بالبرتغالي، ومترجمة للعربي. الترتيب ده بيبني التصريف خطوة خطوة: المضارع المنتظم (-ar ثم -er ثم -ir)، بعده الشاذ، بعده الماضي.
 2. **الموقف جوه الدرس.** كل قاعدة بتتعلّم من خلال موقف في الشارع بيحتاجها: -ar مع «بتشتغل فين وساكن فين»، والدمج مع المواصلات، والملكية مع العيلة. الموقف بيدّي الجمل والكلمات والمحادثة مع الشخصية.
-3. **المستعجل بييجي كجملة جاهزة.** اللي المقيم محتاجه من أول أسبوع (Queria، O que é isto?، Fui ao…، Dói-me…) بينزل بدري كجملة محفوظة، وقاعدته تيجي في مكانها في الترتيب. الأرقام بس استثناء وليها يوم 8.
+3. **المستعجل بييجي كجملة جاهزة.** اللي المقيم محتاجه من أول أسبوع (Queria، O que é isto?، Fui ao…، Dói-me…) بينزل بدري كجملة محفوظة، وقاعدته تيجي في مكانها في الترتيب. الأرقام بس استثناء: بتبدأ يوم 8 ومتوزعة على كذا يوم (شوف «الأرقام» تحت).
 4. **الأكثر استخدامًا الأول.** الكلمات بتيجي من قايمة الـ 1000 كلمة بالترتيب، والأفعال بتيجي بترتيب تكرارها: ser، estar، ter، ir، querer، poder، fazer الأول.
 5. **المرجع مش درس.** جداول التصريف والقاموس المصوّر وملخصات الأزمنة بتروح «المكتبة»، وبتتفتح صفحة صفحة لما المتعلم يوصل للدرس اللي استخدمها.
 6. **كل حاجة بترجع 3 مرات.** المرة الأولى في يومها، والتانية جوه موقف جديد بعد 2–3 أيام، والتالتة في قصة آخر الأسبوع. الكلمات كمان بتدخل المراجعة اليومية.
@@ -95,8 +95,8 @@ Exported 2026-10-25. Language: Egyptian Arabic.
 | 6 | Plurais | الجمع | في السوبر ماركت (الجزء ٢) | Quanto custa isso? | os / as + اسم + s | — | — |
 | 7 | قصة ١ | O Primeiro Dia |  |  | مراجعة الأسبوع |  | 390–392 |
 | **الأسبوع 2** |  |  |  |  |  |  |  |
-| 8 | Números 1 | الأرقام 1 | بكام؟ والدفع | São doze euros. Tenho 32 anos. | الأرقام 0–100 (استثناء مستعجل) + السن: Tenho … anos (بـ ter مش ser) | Aceita cartão? | 25 |
-| 9 | Pagar e a Idade | الدفع والسن | بكام؟ والدفع (الجزء ٢) | Aceita cartão? É muito caro! | Tenho + رقم + anos (السن بـ ter)، وcaro · barato | — | — |
+| 8 | Números 1 | الأرقام 1 | بكام؟ تفهم الأسعار | É um euro. São doze euros. | الأرقام 0–20 (um/uma · dois/duas) + السعر: É um euro · São + رقم + euros | Aceita cartão? | 25 |
+| 9 | Pagar e a Idade | الدفع والسن | بكام؟ والدفع (الجزء ٢) | Aceita cartão? Tenho trinta e dois anos. | العشرات لحد 100 + تركيب الرقم (vinte e um)، وTenho + رقم + anos (السن بـ ter)، وcaro · barato | — | — |
 | 10 | Introdução aos Verbos | مقدمة الأفعال | الجيران والسلام | Não percebo. Fala português? | يعني إيه فعل ومصدر، وtu / você / o senhor (Tu e Você)، والنفي não / nunca (Advérbios 1) | Desculpe · Pode repetir? · Não sei | 18، 63، 65، 113 |
 | 11 | Os Vizinhos | الجيران وtu وvocê | الجيران والسلام (الجزء ٢) | Até logo! | tu / você / o senhor + المصدر | — | — |
 | 12 | Verbos -AR 1 | أفعال -AR | بتشتغل فين وساكن فين | Trabalho num café. Moro em Lisboa. | نهايات -ar في المضارع مع الضماير الخمسة (Verbos Comuns 1) | — | 67، 95–98، 114–119 |
@@ -120,17 +120,17 @@ Exported 2026-10-25. Language: Egyptian Arabic.
 | 28 | Queres Vir? | عايز تيجي؟ | ترتيب خروجة (الجزء ٢) | Queres vir? Acho que sim. | querer / poder في المضارع | Acho que sim / não · Talvez · Se calhar · Depende | — |
 | 29 | قصة ٤ | Uma Noite de Tempestade |  |  | مراجعة الأسبوع |  | 402–404 |
 | **الأسبوع 5** |  |  |  |  |  |  |  |
-| 30 | Perguntas | الأسئلة | تسأل في الشارع | Onde? Quando? Porquê? Qual? | أدوات الاستفهام + Qual? | Sabe onde fica…? | 19، 78 |
+| 30 | Perguntas | الأسئلة | تسأل في الشارع | Onde? Quando? Porquê? Qual? | أدوات الاستفهام + Qual?، ورقم التليفون (O meu número é…) | Sabe onde fica…? | 19، 78 |
 | 31 | Preposições 1 | حروف الجر والدمج | المواصلات | Vou ao centro de metro. | دمج حروف الجر كامل: do/da · no/na · ao/à | — | 28، 89–91 |
 | 32 | Bilhetes e Paragens | التذاكر والمحطات | المواصلات (الجزء ٢) | Estou na paragem. | de + وسيلة (de metro) · a pé | — | — |
 | 33 | Primeira Viagem a Portugal | الاتجاهات | في الطريق | Onde fica a estação? É perto? | Onde fica? = ficar للأماكن | Vire à esquerda · Siga em frente | 16، 24، 32 |
-| 34 | Vire à Esquerda | يمين وشمال | في الطريق (الجزء ٢) | É longe daqui? É logo ali. | تمرين على Onde fica + الاتجاهات | É logo ali | — |
+| 34 | Vire à Esquerda | يمين وشمال | في الطريق (الجزء ٢) | É longe daqui? É a primeira à direita. | تمرين على Onde fica + الاتجاهات، والترتيب (primeira · segunda · terceira) | É logo ali | — |
 | 35 | Que Dia É Hoje? | الأيام وفترات اليوم | حجز ميعاد | Hoje é segunda. De manhã trabalho. | أيام الأسبوع + de manhã / à tarde / à noite (Períodos de Tempo) + الشهور والتاريخ (É dia 5 de março) | — | — |
 | 36 | Datas e Consultas | التاريخ والمواعيد | حجز ميعاد (الجزء ٢) | Pode ser daqui a dois dias? | dia + رقم + de + شهر، وantes · depois · ainda não · já · daqui a | Já está! | — |
 | 37 | Documentos e Marcações | الورق والمعاملات | في مكتب خدمة: ميعاد وورق | Que documentos são necessários? | Que + اسم؟ · Preciso de + حاجة | — | — |
 | 38 | قصة ٥ | O Fim de Semana |  |  | مراجعة الأسبوع |  | — |
 | **الأسبوع 6** |  |  |  |  |  |  |  |
-| 39 | Que Horas São? | الساعة | مواعيد الفتح | A que horas abre? Às nove e meia. | الساعة + الأرقام فوق 100 (Números 2) | — | 70 |
+| 39 | Que Horas São? | الساعة | مواعيد الفتح | A que horas abre? São duas horas. | الساعة (مؤنث: uma · duas horas) + الأرقام فوق 100 (Números 2) | — | 70 |
 | 40 | Futuro Informal | المستقبل القريب | خطة الويك إند | Amanhã vou trabalhar. | ir + فعل = المستقبل القريب | — | 152، 185 |
 | 41 | Verbos no Infinitivo 1 | فعل + مصدر | في الصيدلية | Queria algo para a tosse. Preciso de descansar. | poder / querer / precisar de + مصدر، وpara (عشان) | — | 2 (نص para) |
 | 42 | Possessivos | الملكية | العيلة | Tenho dois irmãos. A minha mãe mora no Cairo. | الملكية (o meu, a minha) | — | 64، 72 |
@@ -165,8 +165,23 @@ Exported 2026-10-25. Language: Egyptian Arabic.
 | الجمع، ومعاه -ão و-l | ملحوظة واحدة في صفحة 72 | يوم 5، وقاعدة الصفات يوم 42 |
 | أفعال eu الشاذة | آه (38–58، 124) | durmo يوم 17، وfaço يوم 27، والباقي في الأسبوع 5 |
 | ضمير المفعول ومكانه | آه بقواعد إسباني (7–9) | جمل جاهزة في المرحلة 1، وقاعدة في الأسبوع 7 |
-| الأرقام فوق 100 | لأ | يوم 38 |
+| الأرقام فوق 100 | لأ | يوم 39 |
 | النطق البرتغالي | لأ (صفحة 79 إسباني) | ميكرو أول أسبوعين، صوت كل صبح |
+
+### الأرقام (2026-12-09)
+
+الأرقام مجموعة مقفولة، فبتتكتب بإيدينا كـ `number_set` (الرقم + الكلمة + المؤنث لو فيه)، والكود هو اللي بيعرضها ويعمل أسئلتها. الموديل ميكتبش أمثلة أرقام.
+
+| اليوم | الأرقام | في موقف |
+|---|---|---|
+| 8 | 0–20، وum/uma · dois/duas | السعر: É um euro · São doze euros · São três euros e vinte |
+| 9 | العشرات لحد 100، وvinte e um | السن: Tenho trinta e dois anos، والدفع |
+| 30 | الأرقام واحد واحد | رقم التليفون: O meu número é… |
+| 34 | primeira · segunda · terceira | الاتجاهات: É a primeira à direita |
+| 36 | الأرقام في التاريخ | dia + رقم + de + شهر |
+| 39 | فوق 100 (duzentos/duzentas · mil) | الساعة: É uma · São duas horas (الساعة مؤنث) |
+
+وبترجع كجمل عادية في أيام 15 (mesa para dois)، و41 (três vezes por dia)، و42 (dois irmãos).
 
 ### سلاسل الميكرو الجديدة
 

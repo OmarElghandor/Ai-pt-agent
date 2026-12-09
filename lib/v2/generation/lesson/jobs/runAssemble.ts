@@ -15,6 +15,7 @@ import { checkItemCoverage } from '../coverageChecks';
 import type { CoreItem } from '../coreItems';
 import { forceDictionaryWordCards, coreWordIds } from '../dictionaryWords';
 import {
+  forcePatternExamples,
   forcePatternFormula,
   forcePhraseCards,
   forceVocabFlowCards,
@@ -469,6 +470,10 @@ export function runAssembleJob(opts: {
   situationTl?: string;
   /** Authored core-items `flow` (ids + rw:N). */
   flow?: string[] | null;
+  /** Day-spec `pages` — shipped presets must match exactly. */
+  expectedPages?: string[] | null;
+  /** Day-spec `questions.count` — shipped length must be ≤ this. */
+  maxQuestions?: number | null;
 }): {
   pack: LessonPack;
   issues: Issue[];
@@ -526,6 +531,7 @@ export function runAssembleJob(opts: {
         return (
           id.startsWith('word.') ||
           id.startsWith('phrase.') ||
+          id.startsWith('numbers.') ||
           (/^verb\.[a-z_]+$/i.test(id) && !id.includes(':'))
         );
       };
@@ -584,7 +590,18 @@ export function runAssembleJob(opts: {
     }
     if (page.preset === 'pattern') {
       const patternId = patternIdForFormula(entry?.introduces ?? []);
-      if (patternId) page = forcePatternFormula(page, patternId);
+      if (patternId) {
+        page = forcePatternFormula(page, patternId);
+        const patternItem = rwApplied.items.find(
+          (i) => i.type === 'pattern' && i.id === patternId,
+        ) as { examples?: string[] } | undefined;
+        const exIds = Array.isArray(patternItem?.examples)
+          ? patternItem!.examples!.filter(
+              (id): id is string => typeof id === 'string' && id.length > 0,
+            )
+          : [];
+        if (exIds.length) page = forcePatternExamples(page, exIds);
+      }
       page = orderPatternBlocks(page);
     }
     return page;
@@ -827,6 +844,35 @@ export function runAssembleJob(opts: {
       }
       norms.set(n, oi);
     }
+  }
+
+  // Day-spec page order / question cap (fatal when violated).
+  if (opts.expectedPages?.length) {
+    const shipped = pack.pages.map((p) => p.preset);
+    const expected = opts.expectedPages;
+    const same =
+      shipped.length === expected.length &&
+      shipped.every((p, i) => p === expected[i]);
+    if (!same) {
+      issues.push({
+        path: 'pages',
+        rule: 'spec_pages_order',
+        message: `shipped [${shipped.join(', ')}] !== spec.pages [${expected.join(', ')}]`,
+        severity: 'error',
+      });
+    }
+  }
+  if (
+    opts.maxQuestions != null &&
+    Number.isFinite(opts.maxQuestions) &&
+    pack.questions.length > opts.maxQuestions
+  ) {
+    issues.push({
+      path: 'questions',
+      rule: 'spec_questions_count',
+      message: `questions.length ${pack.questions.length} > spec.questions.count ${opts.maxQuestions}`,
+      severity: 'error',
+    });
   }
 
   const warnings: Issue[] = [

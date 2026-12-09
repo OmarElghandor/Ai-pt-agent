@@ -189,11 +189,42 @@ function coreKindMap(coreItems?: CoreItem[]): Map<string, PatternKind> {
 }
 
 /**
+ * Authored examples_tl → exact pattern.<id>.ex.N phrases (same order).
+ * Returns null when the pattern has no authored list.
+ */
+function authoredExampleRows(
+  patternId: string,
+  examplesTl: string[] | undefined,
+  arHint?: string,
+): { exampleIds: string[]; derived: Item[] } | null {
+  if (!examplesTl?.length) return null;
+  const exampleIds: string[] = [];
+  const derived: Item[] = [];
+  for (const [i, raw] of examplesTl.entries()) {
+    const tl = typeof raw === 'string' ? raw.trim() : '';
+    if (!tl) continue;
+    const n = i + 1;
+    const id = exampleId(patternId, n);
+    exampleIds.push(id);
+    const cloze = tl.replace(/[…!.?,]+$/g, '').trim().split(/\s+/)[0] ?? tl;
+    derived.push({
+      type: 'phrase',
+      id,
+      tl,
+      ar: arHint?.trim() || '…',
+      context_eg: 'مثال على التركيبة',
+      cloze,
+      derived: true,
+    } as Item);
+  }
+  if (!exampleIds.length) return null;
+  return { exampleIds, derived };
+}
+
+/**
  * Code-owned pattern completion:
- * - applies template slots when kind is set/inferred
- * - fills word holes from core.fills when present, else today's word items
- * - plural_def only uses words that have plural_tl
- * - builds 3–4 derived phrase examples pattern.<x>.ex.<n> with derived=true
+ * - when core.examples_tl is set, those strings become the only .ex.N rows
+ * - else applies template slots / fills and builds 3–4 derived examples
  */
 export function fillPatternsInBank(
   bank: Item[],
@@ -206,11 +237,21 @@ export function fillPatternsInBank(
   );
   const wordById = new Map(words.map((w) => [w.id, w]));
   const coreFills = new Map<string, string[]>();
+  const coreExamplesTl = new Map<string, string[]>();
+  const coreEg = new Map<string, string>();
   const kinds = coreKindMap(opts?.coreItems);
   for (const c of opts?.coreItems ?? []) {
-    if (c.kind === 'pattern' && Array.isArray(c.fills) && c.fills.length) {
+    if (c.kind !== 'pattern') continue;
+    if (Array.isArray(c.fills) && c.fills.length) {
       coreFills.set(c.id, c.fills);
     }
+    if (Array.isArray(c.examples_tl) && c.examples_tl.length) {
+      coreExamplesTl.set(
+        c.id,
+        c.examples_tl.filter((t) => typeof t === 'string' && t.trim()),
+      );
+    }
+    if (typeof c.eg === 'string' && c.eg.trim()) coreEg.set(c.id, c.eg);
   }
   const hasChamoMe = bank.some(
     (i) =>
@@ -256,7 +297,12 @@ export function fillPatternsInBank(
     return { ...pattern, slots, examples } as Item;
   };
 
-  if (!words.length && !coreFills.size && !hasChamoMe) {
+  if (
+    !words.length &&
+    !coreFills.size &&
+    !hasChamoMe &&
+    !coreExamplesTl.size
+  ) {
     return bank.map(withFreeformSkeleton);
   }
 
@@ -275,6 +321,25 @@ export function fillPatternsInBank(
 
     if (!slots.length) {
       slots = freeformSlots(pattern);
+    }
+
+    // Authored examples_tl wins — never invent fills/examples for this pattern.
+    const authored = authoredExampleRows(
+      pattern.id,
+      coreExamplesTl.get(pattern.id),
+      coreEg.get(pattern.id),
+    );
+    if (authored) {
+      derived.push(...authored.derived);
+      const { tl: _dropTl, ...restPattern } = pattern as PatternItem & {
+        tl?: string;
+      };
+      return {
+        ...restPattern,
+        ...(kind != null ? { kind } : {}),
+        slots,
+        examples: authored.exampleIds,
+      } as Item;
     }
 
     // Name-slot patterns (Chamo-me + name) — no article, names not words

@@ -1,0 +1,260 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 2,
+  "week": 1,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Tudo Bem?",
+    "ar": "إزيك؟ والوداع"
+  },
+  "situation": {
+    "eg": "أول يوم في الشغل: السؤال عن الحال والوداع",
+    "tl": "No fim do primeiro dia"
+  },
+  "example_tl": "Tudo bem?",
+  "can_do": [
+    "تسأل حد عامل إيه، بأدب أو كاجوال",
+    "ترد إنك كويس وتشكر (obrigado لو راجل، obrigada لو ست)",
+    "تودّع وتقول أشوفك بكرة"
+  ],
+  "grammar": null,
+  "pages": [
+    "story",
+    "vocab_flow"
+  ],
+  "items": [
+    {
+      "id": "phrase.how_are_you",
+      "kind": "phrase",
+      "tl": "Tudo bem?",
+      "eg": "عامل إيه؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "tiago"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "Morning at the office kitchenette: Tiago, leaning on the counter with a banana in his hand, casually asks Yassin something with raised eyebrows and a friendly grin while Yassin pours water into a glass. Medium shot, relaxed colleague-to-colleague mood, soft daylight."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.fine_thanks",
+      "kind": "phrase",
+      "tl": "Tudo bem, obrigado.",
+      "eg": "تمام، شكراً (اللي بيتكلم راجل: obrigado · ست: obrigada)",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "tiago"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Yassin gives a thumbs-up with a relaxed smile in answer to Tiago, who nods back happily; both holding coffee cups by the office window. Close two-shot, waist-up, bright daylight, easy-going mood."
+      },
+      "tl_f": "Tudo bem, obrigada.",
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.see_you_tomorrow",
+      "kind": "phrase",
+      "tl": "Até amanhã!",
+      "eg": "أشوفك بكرة",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "ines"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "End of the workday, about 6 pm: Inês, putting on her jacket with her bag on her shoulder, points cheerfully forward with one finger raised as she says goodbye to Yassin, who is still at his desk closing his laptop. Medium shot, warm orange sunset light through the windows, cosy end-of-day mood."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.bye",
+      "kind": "phrase",
+      "tl": "Adeus!",
+      "eg": "مع السلامة",
+      "variant_tl": [
+        "Tchau!"
+      ],
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "manuel"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "Early evening at a small neighbourhood café: Manuel, in his apron, stands at the door flipping the sign to closed and waves goodbye with a big smile; Yassin walks away down the quiet street, turning back to wave. Wide street shot with plain shopfronts, golden hour light, friendly parting mood."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.how_are_you_formal",
+      "kind": "phrase",
+      "tl": "Como está?",
+      "eg": "إزي حضرتك؟ (بأدب)",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "graca"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "On the worn stone stairs of an old apartment building, Yassin meets Dona Graça coming down with her woven shopping basket; he stops, steps aside respectfully and greets her politely with a slight bow of the head. Medium shot on the stairs, soft morning light from a small window, respectful neighbourly mood."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.im_fine",
+      "kind": "phrase",
+      "tl": "Estou bem, obrigado.",
+      "eg": "أنا كويس، شكراً (اللي بيتكلم راجل: obrigado · ست: obrigada)",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "graca"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Dona Graça answers Yassin with a warm, composed smile, one hand resting on her chest and the other holding the stair rail; Yassin listens attentively a step below her. Close shot on Dona Graça's face with Yassin in soft focus in the foreground, kind and polite mood."
+      },
+      "tl_f": "Estou bem, obrigada.",
+      "priority": "essential"
+    },
+    {
+      "id": "verb.voltar",
+      "kind": "verb",
+      "tl": "voltar",
+      "eg": "يرجع",
+      "forms_tl": [
+        "volto",
+        "volta"
+      ],
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "yassin"
+        ],
+        "theme": "rain_slate",
+        "prompt": "Yassin steps back in through the open glass door of a small café, shaking raindrops off a folded umbrella with one hand and holding his keys in the other, half-smiling as if to say he's back. His body is turned inward, one foot still on the doormat, a few wet footprints behind him. Medium shot, the doorway framing him."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.ill_be_back",
+      "kind": "phrase",
+      "tl": "Já volto!",
+      "eg": "راجع على طول",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "yassin"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "Inês has just stood up from her desk with her phone pressed to her ear; she raises one finger toward Yassin with an apologetic smile — one moment, back soon — while her chair still rolls back behind her. Yassin, at the next desk, nods understandingly with a pen in hand. Medium shot, both faces readable."
+      },
+      "priority": "essential",
+      "uses": [
+        "verb.voltar"
+      ]
+    }
+  ],
+  "real_world": [
+    {
+      "tl": "E tu?",
+      "ar": "وأنت؟",
+      "eg_note": "بعد ما ترد على Tudo bem، ترجع تسأله (لحد قد سنك)",
+      "tag": "بين الأصحاب",
+      "uses": [
+        "phrase.fine_thanks"
+      ]
+    },
+    {
+      "tl": "E o senhor?",
+      "tl_f": "E a senhora?",
+      "ar": "وحضرتك؟",
+      "eg_note": "نفس السؤال بس بأدب لحد أكبر منك",
+      "tag": "أسلوب مهذب",
+      "uses": [
+        "phrase.im_fine"
+      ]
+    },
+    {
+      "tl": "Até já!",
+      "ar": "أراك بعد قليل!",
+      "eg_note": "لما هتشوفه تاني بعد شوية، نفس اليوم",
+      "tag": "وداع",
+      "uses": [
+        "phrase.see_you_tomorrow"
+      ]
+    }
+  ],
+  "flow": [
+    "phrase.how_are_you",
+    "phrase.fine_thanks",
+    "rw:0",
+    "phrase.how_are_you_formal",
+    "phrase.im_fine",
+    "rw:1",
+    "phrase.see_you_tomorrow",
+    "verb.voltar",
+    "phrase.ill_be_back",
+    "rw:2",
+    "phrase.bye"
+  ],
+  "recycle_ids": [
+    "pattern.chamo_me",
+    "phrase.hello",
+    "phrase.good_morning"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner",
+      "ines"
+    ],
+    "must_cover": [
+      "phrase.how_are_you",
+      "phrase.fine_thanks",
+      "phrase.see_you_tomorrow",
+      "phrase.bye",
+      "phrase.how_are_you_formal",
+      "phrase.im_fine",
+      "phrase.ill_be_back"
+    ]
+  },
+  "questions": {
+    "count": 11
+  },
+  "prompt_notes": {
+    "pages": "No grammar page today. Do not reuse Chamo-me as a rule.",
+    "story": "Inês is a colleague: Tudo bem? with her; Como está? only to an older person or the boss."
+  },
+  "tomorrow": {
+    "tl": "Conversação Básica",
+    "eg": "كلام أساسي"
+  },
+  "source": {
+    "book_pages": [
+      "21",
+      "30",
+      "69"
+    ],
+    "extra_units_tl": []
+  }
+}

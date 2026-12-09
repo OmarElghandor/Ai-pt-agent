@@ -1,0 +1,59 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 29,
+  "week": 4,
+  "phase": 1,
+  "kind": "story",
+  "title": {
+    "tl": "Uma Noite de Tempestade",
+    "ar": "قصة ٤"
+  },
+  "situation": {
+    "eg": "",
+    "tl": null
+  },
+  "example_tl": "Uma Noite de Tempestade",
+  "can_do": [],
+  "grammar": null,
+  "pages": [
+    "story"
+  ],
+  "items": [],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "phrase.im_tired",
+    "phrase.are_you_ok",
+    "phrase.im_working",
+    "phrase.how_is_it_written",
+    "phrase.me_too",
+    "phrase.its_hot",
+    "pattern.estar_conj",
+    "pattern.estar_a_inf"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [],
+    "outline": [
+      "Rain all evening; Omar is tired and hungry.",
+      "A friend calls; he is busy working.",
+      "They talk about what they like."
+    ],
+    "max_new_words": 3
+  },
+  "questions": null,
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Perguntas",
+    "eg": "الأسئلة"
+  },
+  "source": {
+    "book_pages": [],
+    "extra_units_tl": []
+  }
+}

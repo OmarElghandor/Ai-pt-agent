@@ -12,7 +12,7 @@ import { modeForPreset, type Page } from '@/lib/v2/content/page';
 import { buildLessonBrief, type LessonBrief } from './brief';
 import { inputHash, itemIdTypeTl, type KnownIdTl } from './hash';
 import type { StoryHandoff } from './handoffs';
-import { getDayPlan } from './plan';
+import { getDaySpec } from './daySpec';
 import {
   getLessonVersion,
   resetDraftForRegen,
@@ -210,9 +210,8 @@ export async function enqueueLessonDag(opts: {
   await connectMongo();
   const target_lang = opts.targetLang ?? 'pt-PT';
   const lesson_id = lessonIdFor(opts.day, target_lang);
-  const dayPlan = getDayPlan(opts.day);
-  const brief = buildLessonBrief(dayPlan);
-  const gen = dayPlan.generation ?? {};
+  const spec = getDaySpec(target_lang, opts.day);
+  const brief = buildLessonBrief(spec);
 
   const draft = await resetDraftForRegen({
     day: opts.day,
@@ -264,7 +263,7 @@ export async function enqueueLessonDag(opts: {
     })),
     recycle_ids: brief.recycle_ids,
     no_new_items: brief.no_new_items,
-    early: dayPlan.early_chunks_tl ?? [],
+    early: brief.early_chunks_tl ?? [],
   });
 
   const itemsJob = await Job.create({
@@ -435,7 +434,9 @@ export async function expandPageJobs(opts: {
   await connectMongo();
   const lesson_id = lessonIdFor(opts.day, opts.targetLang);
   const Job = V2JobModel();
-  const brief = buildLessonBrief(getDayPlan(opts.day));
+  const brief = buildLessonBrief(
+    getDaySpec(opts.targetLang ?? 'pt-PT', opts.day),
+  );
 
   const outlineJob = await Job.findOne({
     lesson_id,
@@ -868,7 +869,7 @@ export async function enqueueQuestionsRegen(opts: {
     throw new Error('outline job missing for this version');
   }
 
-  const brief = buildLessonBrief(getDayPlan(day));
+  const brief = buildLessonBrief(getDaySpec(target_lang, day));
   const realWorldJob = await Job.findOne({
     lesson_id,
     version,
@@ -1016,12 +1017,19 @@ export async function enqueueStoryRegen(opts: {
     throw new Error('item bank is empty — finish items before regenerating story');
   }
 
-  const brief = buildLessonBrief(getDayPlan(day));
+  const spec = getDaySpec(target_lang, day);
+  const brief = buildLessonBrief(spec);
   let storyJob = await Job.findOne({ lesson_id, version, kind: 'story' });
   const storyHash = hashStoryJob(brief, itemsAsKnown(items), {
-    chat_character: getDayPlan(day).generation?.chat_character,
-    grammar_focus: getDayPlan(day).generation?.grammar_focus,
-    is_story: getDayPlan(day).is_story,
+    chat_character: brief.chat_character,
+    grammar_focus: spec.grammar
+      ? {
+          id: spec.grammar.id,
+          description: spec.grammar.rule_eg,
+          layout: spec.grammar.layout,
+        }
+      : undefined,
+    is_story: spec.kind === 'story',
   });
 
   if (!storyJob) {
@@ -1221,8 +1229,8 @@ export async function rehashAfterItemEdit(opts: {
 }): Promise<string[]> {
   await connectMongo();
   const target_lang = opts.targetLang ?? 'pt-PT';
-  const brief = buildLessonBrief(getDayPlan(opts.day));
-  const dayPlan = getDayPlan(opts.day);
+  const spec = getDaySpec(target_lang, opts.day);
+  const brief = buildLessonBrief(spec);
   const known = itemsAsKnown(opts.items);
   const lesson = await getLessonVersion(opts.day, opts.version, target_lang);
   if (!lesson) throw new Error('No lesson version');
@@ -1251,7 +1259,7 @@ export async function rehashAfterItemEdit(opts: {
         return hashOutlineJob(
           brief,
           known,
-          dayPlan.generation?.page_plan ?? [],
+          brief.planned_presets.map((preset) => ({ preset })),
           (lesson.meta as { handoffs?: { story?: unknown } } | undefined)
             ?.handoffs?.story,
         );
@@ -1274,7 +1282,7 @@ export async function rehashAfterItemEdit(opts: {
         return hashQuestionsJob(brief, known, outline?.pages ?? [], rwIds);
       }
       case 'micro':
-        return hashMicroJob(brief, known, dayPlan.generation?.micro_step);
+        return hashMicroJob(brief, known, spec.micro_step ?? undefined);
       case 'daily_use':
         return hashDailyUseJob(brief, known, brief.recycle_ids);
       case 'real_world':

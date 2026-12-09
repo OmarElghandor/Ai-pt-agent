@@ -43,16 +43,18 @@ A bare word card ("apertar = يشدّ") didn't stick. Each card is now **a sente
 - Sentences prefer high-frequency words and recurring frames (eu, nós, não, já, aqui, isto, tudo, hoje, está, preciso, tenho de…), so each card also reviews other common words for free.
 - Each sentence has `image`: `true` for the first sentence, `"after_stage_2"` for the second (see images below).
 
-**The card (layout revised 2026-12-07: the sentence appears once only):**
-- **Front, top to bottom:** the picture; the sentence **once**, highlight in the primary colour; the audio buttons (اسمع · بطيء). No Arabic, no second copy of the sentence.
-- **Back, top to bottom** (the front stays, nothing is repeated):
-  1. the sentence's Arabic, once, right under the sentence;
-  2. **the word block:** for verbs the **infinitive** large (apertar) with its meaning, then the form line «aperto = أنا · حاضر», then the eu/nós table (presente, perfeito) with the form used in the sentence marked; for other items the item `tl` (with article) and meaning;
-  3. the `eg_note` line, if any, once;
-  4. **«مثال تاني»:** the item's other sentence, small, with its own highlight, audio button and Arabic. For verbs it usually shows the other person/tense (eu ↔ nós, presente ↔ perfeito), so the learner sees the verb in a second conjugation.
+**The card (layout revised 2026-12-07: the sentence appears once only; front image dropped 2026-12-08 for retrieval-first / `00` §5):**
+- **Front, top to bottom:** the sentence **once**, highlight in the primary colour; the audio buttons (اسمع · بطيء). No picture, no Arabic, no second copy of the sentence.
+- **Back, top to bottom** (answer reveal; picture first):
+  1. the situation picture;
+  2. the sentence **once** with highlight, then audio;
+  3. the sentence's Arabic, once, right under the sentence;
+  4. **the word block:** for verbs the **infinitive** large (apertar) with its meaning, then the form line «aperto = أنا · حاضر», then the eu/nós table (presente, perfeito) with the form used in the sentence marked; for other items the item `tl` (with article) and meaning;
+  5. the `eg_note` line, if any, once;
+  6. **«مثال تاني»:** the item's other sentence, small, with its own highlight, audio button and Arabic. For verbs it usually shows the other person/tense (eu ↔ nós, presente ↔ perfeito), so the learner sees the verb in a second conjugation.
 - Then the rating buttons.
 - **Rotation:** the SRS state stays **on the item**. Each review shows the item's other sentence than last time, so the learner doesn't memorise one sentence.
-- **Recall check (produce items only):** from stage 2 on, every second review shows the same sentence and picture with the highlighted part blanked and the Arabic sentence under it; the learner types or says the missing part. Accepted: the exact form, ignoring case and accents for the first two weeks, then accents count. understand items never get the blank.
+- **Recall check (produce items only):** from stage 2 on, every second review shows the same sentence with the highlighted part blanked and the Arabic sentence under it (still no front picture); the learner types or says the missing part. Accepted: the exact form, ignoring case and accents for the first two weeks, then accents count. understand items never get the blank.
 
 **Images:**
 - One image per sentence, **of the situation** (people doing the action in a generic place), not an isolated object. The image job writes the spec from `tl` + `ar` with a cheap model at generation time and stores it on `v2_images`, editable in admin. No text in the image, no recurring cast, generic places.
@@ -150,7 +152,7 @@ One task per session, in order, tests included, stop at "Done when". Prompt:
 - Done when: the import loads 153 items with 306 sentences.
 
 **T3c · Sentence card**
-- §2.2b card (2026-12-07): front picture → sentence once → audio; back keeps front, adds Arabic once, infinitive + form line + marked eu/nós table (or tl + meaning), eg_note, «مثال تاني» as the other sentence; rotation + blank recall.
+- §2.2b card (2026-12-07; front image removed 2026-12-08): front sentence once → audio (no picture); back picture → sentence → Arabic once, infinitive + form line + marked eu/nós table (or tl + meaning), eg_note, «مثال تاني» as the other sentence; rotation + blank recall.
 - Tests: the sentence text appears once on the front; the back shows the infinitive for verbs; «مثال تاني» is the other sentence; two reviews rotate; understand never blanks; verb line is «form = person · tense»; missing `.2` image falls back to `.1`.
 - Done when: Omar reviews «apertar» twice and sees «Eu aperto bem o parafuso» then «Nós apertámos tudo», each with its own highlight and the other as «مثال تاني».
 

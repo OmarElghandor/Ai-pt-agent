@@ -1,0 +1,234 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 34,
+  "week": 5,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Vire à Esquerda",
+    "ar": "يمين وشمال"
+  },
+  "situation": {
+    "eg": "تفهم الاتجاهات",
+    "tl": "Seguir direções"
+  },
+  "example_tl": "Vire à esquerda.",
+  "can_do": [
+    "تفهم Vire / Siga em frente",
+    "توصف مكان جنب إيه",
+    "تكرر الاتجاه علشان تتأكد",
+    "تفهم الأول / التاني / التالت شارع (a primeira à direita)"
+  ],
+  "grammar": null,
+  "pages": [
+    "story",
+    "vocab_flow"
+  ],
+  "items": [
+    {
+      "id": "word.bank",
+      "kind": "word",
+      "tl": "o banco",
+      "eg": "البنك",
+      "plural_tl": "os bancos",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A bank branch front vignette fading into the white paper: glass doors, a cash machine with a blank screen in the wall, steps. No letters, no logos."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.hospital",
+      "kind": "word",
+      "tl": "o hospital",
+      "eg": "المستشفى",
+      "plural_tl": "os hospitais",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A hospital building vignette fading into the white paper: a wide entrance with automatic doors, an ambulance parked outside, a plain cross shape on the building. No letters."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.corner",
+      "kind": "word",
+      "tl": "a esquina",
+      "eg": "الناصية",
+      "plural_tl": "as esquinas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A street corner seen from above at an angle: two pavements meeting, a lamp post on the corner, a small café table and a cat sitting right on the corner. No signs."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.square",
+      "kind": "word",
+      "tl": "a praça",
+      "eg": "الميدان",
+      "plural_tl": "as praças",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A wide open town square vignette fading into the white paper: paved ground, a fountain in the middle, trees and benches around the sides, pigeons. No landmarks."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.turn_left",
+      "kind": "phrase",
+      "tl": "Vire à esquerda.",
+      "eg": "لف شمال",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "carlos",
+          "yassin"
+        ],
+        "theme": "rain_slate",
+        "prompt": "On a street, Carlos points left with his arm while Yassin, holding a paper map, turns his head that way, nodding."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.go_straight",
+      "kind": "phrase",
+      "tl": "Siga em frente.",
+      "eg": "امشي على طول",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "graca",
+          "nour"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Dona Graça points straight ahead along a long street with her whole hand flat; Nour follows her gaze, holding her phone."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.next_to",
+      "kind": "phrase",
+      "tl": "Fica ao lado do banco.",
+      "eg": "جنب البنك",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "manuel",
+          "tiago"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "Manuel, at his café door, points to the building right next to the café (a bank front with blank sign); Tiago looks where he points."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.far_from_here",
+      "kind": "phrase",
+      "tl": "É longe daqui?",
+      "eg": "بعيد من هنا؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "ines"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Nour, tired with shopping bags, asks Inês with a weary face; Inês looks at her phone map (blank screen), thinking."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.right_there",
+      "kind": "phrase",
+      "tl": "É logo ali.",
+      "eg": "هناك أهو، قريب",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "graca"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "Dona Graça, a little lost, asks Tiago; he laughs and points just a few steps away to a door very close by."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.first_right",
+      "kind": "phrase",
+      "tl": "É a primeira à direita.",
+      "eg": "أول شارع يمين",
+      "priority": "useful",
+      "note_eg": "primeira / segunda / terceira = الأول / التاني / التالت (مؤنث عشان a rua)",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "graca",
+          "yassin"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "On a quiet residential street Dona Graça points ahead and to the right toward the first side street, her other hand holding a shopping basket; Yassin follows her finger with his eyes, nodding. Medium shot, late-afternoon light, helpful neighbourly mood. No signs or writing."
+      }
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "pattern.onde_fica",
+    "phrase.where_is_station",
+    "phrase.is_it_near",
+    "pattern.contractions",
+    "phrase.excuse_me",
+    "phrase.can_you_help_me",
+    "phrase.slower",
+    "verb.esperar"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.turn_left",
+      "phrase.go_straight",
+      "phrase.next_to",
+      "phrase.far_from_here",
+      "phrase.right_there",
+      "phrase.first_right"
+    ]
+  },
+  "questions": {
+    "count": 13
+  },
+  "prompt_notes": {
+    "story": "Use one ordinal direction: É a primeira / segunda à direita (feminine, a rua)."
+  },
+  "tomorrow": {
+    "tl": "Que Dia É Hoje?",
+    "eg": "الأيام وفترات اليوم"
+  },
+  "source": {
+    "book_pages": [
+      "16",
+      "24",
+      "32"
+    ],
+    "extra_units_tl": []
+  }
+}

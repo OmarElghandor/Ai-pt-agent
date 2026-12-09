@@ -1,0 +1,59 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 38,
+  "week": 5,
+  "phase": 1,
+  "kind": "story",
+  "title": {
+    "tl": "O Fim de Semana",
+    "ar": "قصة ٥"
+  },
+  "situation": {
+    "eg": "",
+    "tl": null
+  },
+  "example_tl": "O Fim de Semana",
+  "can_do": [],
+  "grammar": null,
+  "pages": [
+    "story"
+  ],
+  "items": [],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "phrase.can_you_help_me",
+    "phrase.go_to_centre",
+    "phrase.ticket_to",
+    "phrase.its_far",
+    "phrase.next_to",
+    "phrase.can_it_be_tuesday",
+    "pattern.question_word",
+    "pattern.onde_fica"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [],
+    "outline": [
+      "Friends plan a Saturday outing and ask each other questions.",
+      "They take the metro to the centre and ask for directions.",
+      "They fix a date for the next trip."
+    ],
+    "max_new_words": 3
+  },
+  "questions": null,
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Que Horas São?",
+    "eg": "الساعة"
+  },
+  "source": {
+    "book_pages": [],
+    "extra_units_tl": []
+  }
+}

@@ -1,0 +1,227 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 13,
+  "week": 2,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Onde Mora?",
+    "ar": "ساكن فين وبتدرس إيه"
+  },
+  "situation": {
+    "eg": "ساكن فين وبتدرس إيه",
+    "tl": "Onde mora?"
+  },
+  "example_tl": "Moro em Lisboa.",
+  "can_do": [
+    "تقول ساكن فين وقريب من إيه",
+    "تسأل حد ساكن فين",
+    "تقول بتشتغل في شركة أو بتدرس"
+  ],
+  "grammar": null,
+  "pages": [
+    "story",
+    "vocab_flow"
+  ],
+  "items": [
+    {
+      "id": "verb.morar",
+      "kind": "verb",
+      "tl": "morar",
+      "eg": "يسكن",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "yassin"
+        ],
+        "theme": "olive_lavender",
+        "prompt": "Yassin, in comfortable clothes, sits on the sofa of his small flat with a cup of tea, books and plants around him, at home and at ease, smiling."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "verb.estudar",
+      "kind": "verb",
+      "tl": "estudar",
+      "eg": "يذاكر / يدرس",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "nour"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Nour studies at a kitchen table late, surrounded by open books, highlighted notes and a laptop, chewing on her pen in concentration."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "word.work",
+      "kind": "word",
+      "tl": "o trabalho",
+      "eg": "الشغل",
+      "plural_tl": "os trabalhos",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "yassin"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Yassin, at his desk, is buried in work: a tall pile of folders on one side, a laptop open, a phone ringing, and him typing fast. Busy but in control."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.school",
+      "kind": "word",
+      "tl": "a escola",
+      "eg": "المدرسة",
+      "plural_tl": "as escolas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small school building drawn as a vignette fading into the white paper: a low building with big windows, a playground with a slide, a few small backpacks on a bench by the gate. No people, no writing."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.city",
+      "kind": "word",
+      "tl": "a cidade",
+      "eg": "المدينة",
+      "plural_tl": "as cidades",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A generic city drawn as a vignette fading into the white paper: a dense cluster of apartment buildings of different heights, little balconies, a few trees and a street with tiny cars. No landmarks, no signs, no people."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.country",
+      "kind": "word",
+      "tl": "o país",
+      "eg": "البلد",
+      "plural_tl": "os países",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A hand-drawn paper map of land and sea with soft painted borders, one country area shaded in a warm colour, with rivers and mountains drawn lightly, a compass and a pencil lying on the corner. No names or letters."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.company",
+      "kind": "word",
+      "tl": "a empresa",
+      "eg": "الشركة",
+      "plural_tl": "as empresas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A modern office building entrance drawn as a vignette fading into the white paper: glass doors, a reception desk visible inside, potted plants at the door, a blank sign shape above. No people, no letters."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.i_live_in_lisbon",
+      "kind": "phrase",
+      "tl": "Moro em Lisboa.",
+      "eg": "ساكن في لشبونة",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "manuel"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "On his small balcony overlooking a hilly street of generic old buildings, Yassin opens his arms toward the view with a proud smile; Manuel, his visitor, holds a coffee and admires it. No landmarks."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.where_do_you_live",
+      "kind": "phrase",
+      "tl": "Onde mora?",
+      "eg": "ساكن فين؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "nour"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Waiting together at a bus stop, Inês turns to Nour and asks something with a friendly curious look; Nour, holding her bag, is about to point down the street."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.near_here",
+      "kind": "phrase",
+      "tl": "Moro perto daqui.",
+      "eg": "ساكن قريب من هنا",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "ines"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "Nour points to a building just across the street, very close, with a happy smile; Inês follows her finger and looks pleasantly surprised."
+      },
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "pattern.ar_endings",
+    "phrase.i_work_in_a_cafe",
+    "phrase.where_do_you_work",
+    "word.you_tu",
+    "word.you_voce",
+    "word.coffee",
+    "pattern.nao_verb",
+    "verb.dizer",
+    "phrase.say_again",
+    "phrase.got_it"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.i_live_in_lisbon",
+      "phrase.where_do_you_live",
+      "phrase.near_here"
+    ]
+  },
+  "questions": {
+    "count": 13
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Uma Tarde no Mercado",
+    "eg": "قصة ٢"
+  },
+  "source": {
+    "book_pages": [
+      "67",
+      "95–98",
+      "114–119"
+    ],
+    "extra_units_tl": []
+  }
+}

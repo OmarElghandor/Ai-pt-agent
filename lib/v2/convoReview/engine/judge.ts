@@ -64,6 +64,8 @@ export type JudgeBeatResult = {
   highlight?: Array<{ word: string; kind: 'fix' | 'ok' }>;
   matched_accepted?: string;
   slot_value?: string;
+  courtesy_tip_eg?: string;
+  next_line_fits?: boolean;
 };
 
 export async function judgeConvoBeat(opts: {
@@ -186,6 +188,9 @@ export async function judgeConvoBeat(opts: {
           .map((t) => t.item_id)
           .filter((x): x is string => Boolean(x)),
         open: opts.beat.kind === 'act_open',
+        narration_eg: opts.beat.narration_eg,
+        character_line_tl: opts.beat.line_tl,
+        next_line_tl: opts.beat.next_line,
       },
       input_mode: opts.input_mode,
       gender: opts.gender,
@@ -213,10 +218,44 @@ export async function judgeConvoBeat(opts: {
 
   const model_calls: ModelCallKind = scored.called_model ? 'scorer' : 'none';
 
+  if (scored.band === 'fits_context') {
+    const replyFix =
+      scored.corrected_tl &&
+      scored.score != null &&
+      scored.score < 95 &&
+      scored.score >= 80;
+    const highlight =
+      replyFix && scored.corrected_tl
+        ? diffWordsForHighlight(text, scored.corrected_tl).map((d) => ({
+            word: d.to,
+            kind: 'fix' as const,
+          }))
+        : undefined;
+    return {
+      verdict: 'fits_context',
+      score: scored.score,
+      errors: scored.errors,
+      is_attempt: true,
+      model_calls,
+      score_path: scored.path,
+      corrected_tl: replyFix ? scored.corrected_tl : undefined,
+      feedback_eg: scored.feedback_eg,
+      highlight,
+      courtesy_tip_eg: scored.courtesy_tip_eg,
+      next_line_fits: scored.next_line_fits ?? true,
+    };
+  }
+
   if (scored.band === 'correct' || scored.band === 'correct_fixed') {
     // 22 §4.2: map ONLY scored.band — ≥95 correct (no fix); 80–94 correct_fixed
+    const scoringErrors = scored.errors.filter(
+      (e) => e.type !== 'courtesy_missing' && e.type !== 'accent_spelling',
+    );
+    // Courtesy-only → correct (tip), never correct_fixed fix card
     const verdict: ConvoReviewVerdict =
-      scored.band === 'correct_fixed' ? 'correct_fixed' : 'correct';
+      scored.band === 'correct_fixed' && scoringErrors.length > 0
+        ? 'correct_fixed'
+        : 'correct';
     const highlight =
       scored.corrected_tl && verdict === 'correct_fixed'
         ? diffWordsForHighlight(text, scored.corrected_tl).map((d) => ({
@@ -241,11 +280,15 @@ export async function judgeConvoBeat(opts: {
       is_attempt: true,
       model_calls,
       score_path: scored.path,
-      corrected_tl: scored.corrected_tl ?? matched,
+      corrected_tl:
+        verdict === 'correct_fixed'
+          ? scored.corrected_tl ?? matched
+          : matched ?? scored.corrected_tl,
       feedback_eg: scored.feedback_eg,
       highlight,
       matched_accepted: matched,
       slot_value: acc?.slot_value,
+      courtesy_tip_eg: scored.courtesy_tip_eg,
     };
   }
 

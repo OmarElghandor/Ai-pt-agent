@@ -88,6 +88,8 @@ A pack = one window (e.g. days [3, 2, 1]) → 2–5 **scenes** (a place and a ti
 
 **Updated 2026-12-05 by `22-speech-answers.md`:** every answer (spoken through STT, or typed) is scored out of 100 by the shared scorer. **≥ 80 passes** (a light correction is shown when under 95, and «قولها تاني» is optional, not forced). **< 80 is wrong** and runs the wrong path below. Where this section says `correct_form` → repeat card, read: ≥ 80 → pass with the fix shown.
 
+**Updated 2026-12-07 (`22` §4.2, lighter grading):** a missing «por favor» / «obrigado» / greeting is only a tip under a passing answer. An answer that fits the moment but doesn't use the target (`fits_context`) passes; the scene goes on, Nour adds «وكمان ممكن تقول: …», and the target stays open for a later comeback.
+
 ### 4.1 Checking (same order as v6 §3.2c)
 
 1. **Exact** match with an accepted answer (case and punctuation ignored, accents count) → `correct`.

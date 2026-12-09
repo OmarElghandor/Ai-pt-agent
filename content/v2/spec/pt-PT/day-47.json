@@ -1,0 +1,292 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 47,
+  "week": 7,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Isto e Aquilo",
+    "ar": "ده وده"
+  },
+  "situation": {
+    "eg": "تختار حاجة في المحل",
+    "tl": "Escolher numa loja"
+  },
+  "example_tl": "Posso experimentar este? O que é aquilo?",
+  "can_do": [
+    "تشاور على حاجة قريبة أو بعيدة",
+    "تطلب تقيس حاجة",
+    "تقول هاخد دي"
+  ],
+  "grammar": {
+    "id": "pattern.demonstratives",
+    "rule_eg": "isto / isso / aquilo + este / esse / aquele (Qual?)",
+    "layout": "two_columns",
+    "pattern_ids": [
+      "pattern.demonstratives"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.this_that_neutral",
+      "kind": "word",
+      "tl": "isto · isso · aquilo",
+      "eg": "ده · ده (جنبك) · ده (بعيد)",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "ines"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "In a shop, Inês holds one small object in her hand, points to a second on the counter near the viewer, and points with her other arm to a third far away on a high shelf. Three distances clearly shown."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.this_m_f",
+      "kind": "word",
+      "tl": "este · esta",
+      "eg": "ده / دي (جنبي)",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "nour"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "Nour holds a scarf right against her chest, tapping it with her other hand, close to her — 'this one here'."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.that_m_f",
+      "kind": "word",
+      "tl": "esse · essa",
+      "eg": "ده / دي (جنبك)",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "tiago",
+          "nour"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "Tiago points at a hat that Nour is holding, close to her, not to him."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.that_far_m_f",
+      "kind": "word",
+      "tl": "aquele · aquela",
+      "eg": "ده / دي (بعيد)",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "yassin"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "Yassin points far across a shop to a jacket on a mannequin at the very back, squinting."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.fitting_room",
+      "kind": "word",
+      "tl": "o provador",
+      "eg": "البروفة",
+      "plural_tl": "os provadores",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A shop fitting room with a half-open curtain, a mirror inside, a stool and a hook with a hanger. No people."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.can_i_try",
+      "kind": "phrase",
+      "tl": "Posso experimentar este?",
+      "eg": "ممكن أقيس ده؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "rita"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Yassin holds up a jacket toward the fitting rooms with a questioning face; Rita, the shop assistant, gestures toward a free cubicle."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.what_is_that",
+      "kind": "phrase",
+      "tl": "O que é aquilo?",
+      "eg": "إيه ده اللي هناك؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "manuel"
+        ],
+        "theme": "rain_slate",
+        "prompt": "At a market, Tiago points far across to a strange spiky fruit on a distant stall with a curious face; Manuel looks where he points."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.how_much_this_one",
+      "kind": "phrase",
+      "tl": "Quanto custa esta?",
+      "eg": "دي بكام؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "rita"
+        ],
+        "theme": "olive_lavender",
+        "prompt": "Inês holds up a bag and asks Rita with a hopeful look; Rita checks a blank tag."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.ill_take_it",
+      "kind": "phrase",
+      "tl": "Levo este.",
+      "eg": "هاخد ده",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "rita"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Nour hands a dress across the counter to Rita with a decisive smile, card ready."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "verb.levar",
+      "kind": "verb",
+      "tl": "levar",
+      "eg": "ياخد معاه",
+      "forms_tl": [
+        "levo",
+        "leva"
+      ],
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "yassin"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "Yassin walks out of a shop carrying two large shopping bags, one in each hand, pleased."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "verb.encontrar",
+      "kind": "verb",
+      "tl": "encontrar",
+      "eg": "يلاقي",
+      "forms_tl": [
+        "encontro",
+        "não encontro"
+      ],
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "graca"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "Dona Graça lifts a sofa cushion and finds her glasses underneath, delighted."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.cant_find_size",
+      "kind": "phrase",
+      "tl": "Não encontro o meu tamanho.",
+      "eg": "مش لاقي مقاسي",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "carlos",
+          "rita"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "Carlos digs through a rack of trousers with frustration, holding up one after another; Rita comes over to help."
+      },
+      "priority": "useful",
+      "uses": [
+        "verb.encontrar"
+      ]
+    },
+    {
+      "id": "pattern.demonstratives",
+      "kind": "pattern",
+      "tl": "este (هنا) · esse (عندك) · aquele (هناك)",
+      "eg": "الإشارة",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "phrase.what_is_this",
+    "word.q_which",
+    "word.sweater",
+    "pattern.adj_agreement"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.can_i_try",
+      "phrase.what_is_that",
+      "phrase.how_much_this_one",
+      "phrase.ill_take_it",
+      "phrase.cant_find_size",
+      "pattern.demonstratives"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Aqui e Ali",
+    "eg": "هنا وهناك"
+  },
+  "source": {
+    "book_pages": [
+      "23",
+      "33",
+      "92–94"
+    ],
+    "extra_units_tl": [
+      "Qual?"
+    ]
+  }
+}

@@ -17,12 +17,19 @@ import type {
   ScoreRequest,
   ScoreResult,
 } from './types';
-import { UNSURE_EG } from './types';
+import { courtesyTipEg, UNSURE_EG } from './types';
 import {
   computeScoreFromErrors,
   loadScoreWeights,
   type ScoreWeightConfig,
 } from './weights';
+
+function tipFromCourtesyErrors(errors: ScoreError[]): string | undefined {
+  const cour = errors.filter((e) => e.type === 'courtesy_missing');
+  if (!cour.length) return undefined;
+  const words = cour.flatMap((e) => e.words ?? []);
+  return courtesyTipEg(words);
+}
 
 export type ScoreAnswerOpts = {
   /** Inject LLM (tests). */
@@ -210,6 +217,7 @@ export async function scoreAnswer(
         errors: computed.errors,
         corrected_tl: local.corrected_tl,
         feedback_eg: hintForWrong(computed.errors, req),
+        courtesy_tip_eg: tipFromCourtesyErrors(computed.errors),
         called_model: false,
         not_attempt: false,
       },
@@ -264,6 +272,26 @@ export async function scoreAnswer(
     weights,
   );
 
+  // fits_context: natural reply in the moment; pass if reply errors still ≥ 80
+  if (llmOut.fits_context && computed.band !== 'wrong') {
+    const result = withPath(
+      {
+        band: 'fits_context',
+        score: computed.score,
+        errors: computed.errors,
+        corrected_tl: llmOut.corrected_tl,
+        feedback_eg: llmOut.feedback_eg,
+        courtesy_tip_eg: tipFromCourtesyErrors(computed.errors),
+        next_line_fits: llmOut.next_line_fits ?? true,
+        called_model: true,
+        not_attempt: false,
+      },
+      'llm',
+    );
+    if (fullCacheKey) await writeScoreCache(fullCacheKey, result, 'llm');
+    return result;
+  }
+
   let corrected = llmOut.corrected_tl;
   if (!req.target.open && corrected) {
     const ok = accepted.some(
@@ -279,6 +307,7 @@ export async function scoreAnswer(
       errors: computed.errors,
       corrected_tl: corrected || accepted[0],
       feedback_eg: hintForWrong(computed.errors, req, llmOut.feedback_eg),
+      courtesy_tip_eg: tipFromCourtesyErrors(computed.errors),
       called_model: true,
       not_attempt: false,
     },

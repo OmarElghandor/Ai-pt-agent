@@ -1,8 +1,11 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { loadPlan } from './plan';
+import {
+  DEFAULT_DAY_SPEC_LANG,
+  getDaySpec,
+  listDaySpecs,
+  type DaySpec,
+} from './daySpec';
 
-export type CoreItemKind = 'word' | 'phrase' | 'pattern' | 'verb';
+export type CoreItemKind = 'word' | 'phrase' | 'pattern' | 'verb' | 'number_set';
 
 /** Frequency / reuse tier (00 §4, 2026-11-19). */
 export type CoreItemPriority = 'essential' | 'useful' | 'situational';
@@ -92,6 +95,12 @@ export type CoreItem = {
   uses?: string[];
   /** Verb: surface forms the day needs (volto, volta…). */
   forms_tl?: string[];
+  /** number_set: authored digit→word rows (code-owned). */
+  values?: Array<{ n: number; tl: string; tl_f?: string }>;
+  /** number_set: optional Egyptian note. */
+  note_eg?: string;
+  /** Pattern: authored example TLs (model writes none). */
+  examples_tl?: string[];
   /** @deprecated Prefer variant_tl — accepted on load then normalized. */
   variants?: string[];
 };
@@ -143,11 +152,6 @@ export type CoreItemsValidationIssue = {
   rule: string;
   message: string;
 };
-
-const DEFAULT_CORE_PATH = path.join(
-  process.cwd(),
-  'content/v2/plan/pt-PT.core-items.json',
-);
 
 const ARTICLE_PREFIX_RE = /^(o|a|os|as|um|uma|uns|umas)\s+/i;
 
@@ -316,28 +320,38 @@ function normalizeCoreItem(item: CoreItem): CoreItem {
   return next;
 }
 
-function normalizeCoreItemsFile(file: CoreItemsFile): CoreItemsFile {
+function coreDayFromSpec(spec: DaySpec): CoreItemsDay {
   return {
-    ...file,
-    days: file.days.map((d) => ({
-      ...d,
-      core_items: (d.core_items ?? []).map(normalizeCoreItem),
-    })),
+    day: spec.day,
+    title_tl: spec.title.tl,
+    is_story: spec.kind === 'story',
+    is_test: spec.kind === 'test',
+    core_items: spec.items.map((item) => {
+      const { slots: _s, singular_tl: _sg, ...rest } = item;
+      return normalizeCoreItem(rest as CoreItem);
+    }),
+    recycle_ids: [...spec.recycle_ids],
+    story_image: spec.story.image,
+    ...(spec.real_world?.length ? { real_world: [...spec.real_world] } : {}),
+    ...(spec.flow?.length ? { flow: [...spec.flow] } : {}),
   };
 }
 
 let cached: CoreItemsFile | null = null;
 
-export function loadCoreItemsFile(
-  filePath = DEFAULT_CORE_PATH,
-): CoreItemsFile {
-  if (cached && filePath === DEFAULT_CORE_PATH) return cached;
-  const raw = normalizeCoreItemsFile(
-    JSON.parse(readFileSync(/*turbopackIgnore: true*/ filePath, 'utf8')) as CoreItemsFile,
-  );
-  if (!raw?.days?.length) {
-    throw new Error(`Empty core-items at ${filePath}`);
-  }
+/**
+ * @deprecated Use listDaySpecs / getDaySpec for generation.
+ * Aggregates day files for non-generation readers (weights, convo level maps).
+ */
+export function loadCoreItemsFile(_filePath?: string): CoreItemsFile {
+  if (cached) return cached;
+  const specs = listDaySpecs(DEFAULT_DAY_SPEC_LANG);
+  const raw: CoreItemsFile = {
+    version: 1,
+    lang: DEFAULT_DAY_SPEC_LANG,
+    note: 'Aggregated from content/v2/spec (shim)',
+    days: specs.map(coreDayFromSpec),
+  };
   const issues = validateCoreItemsFile(raw);
   const fatals = issues.filter((i) =>
     [
@@ -349,12 +363,12 @@ export function loadCoreItemsFile(
   );
   if (fatals.length) {
     throw new Error(
-      `Invalid core-items at ${filePath}: ${fatals
+      `Invalid day-spec aggregate: ${fatals
         .map((i) => `${i.rule}: ${i.message}`)
         .join('; ')}`,
     );
   }
-  if (filePath === DEFAULT_CORE_PATH) cached = raw;
+  cached = raw;
   return raw;
 }
 
@@ -363,29 +377,14 @@ export function resetCoreItemsCache(): void {
   cached = null;
 }
 
+/**
+ * @deprecated Use getDaySpec(lang, day) for generation.
+ */
 export function getCoreItemsDay(
   day: number,
-  filePath?: string,
+  _filePath?: string,
 ): CoreItemsDay {
-  const file = loadCoreItemsFile(filePath);
-  const entry = file.days.find((d) => d.day === day);
-  if (!entry) {
-    throw new Error(`Day ${day} not found in core-items`);
-  }
-  return {
-    day: entry.day,
-    title_tl: entry.title_tl,
-    is_story: Boolean(entry.is_story),
-    is_test: Boolean(entry.is_test),
-    core_items: [...(entry.core_items ?? [])],
-    recycle_ids: [...(entry.recycle_ids ?? [])],
-    note: entry.note,
-    story_image: entry.story_image,
-    ...(entry.real_world?.length
-      ? { real_world: [...entry.real_world] }
-      : {}),
-    ...(entry.flow?.length ? { flow: [...entry.flow] } : {}),
-  };
+  return coreDayFromSpec(getDaySpec(DEFAULT_DAY_SPEC_LANG, day));
 }
 
 /**
@@ -394,9 +393,9 @@ export function getCoreItemsDay(
  */
 export function findCoreItemById(
   id: string,
-  filePath?: string,
+  _filePath?: string,
 ): CoreItem | null {
-  const file = loadCoreItemsFile(filePath);
+  const file = loadCoreItemsFile();
   for (const day of file.days) {
     const hit = day.core_items?.find((c) => c.id === id);
     if (hit) return { ...hit };
@@ -490,22 +489,17 @@ export function coreItemsThroughDay(
 }
 
 /**
- * Core items for one curriculum week (uses `week` from pt-PT.days.json,
+ * Core items for one curriculum week (uses `week` from day specs,
  * not fixed 7-day arithmetic — weeks 4/5 have 8 days, week 7 has 5).
  */
 export function coreItemsForWeek(
   week: number,
-  filePath?: string,
+  _filePath?: string,
 ): CoreItem[] {
-  const plan = loadPlan();
-  const dayNums = new Set(
-    plan.days.filter((d) => d.week === week).map((d) => d.day),
-  );
-  const file = loadCoreItemsFile(filePath);
   const byId = new Map<string, CoreItem>();
-  for (const d of file.days) {
-    if (!dayNums.has(d.day)) continue;
-    for (const c of d.core_items ?? []) {
+  for (const spec of listDaySpecs(DEFAULT_DAY_SPEC_LANG)) {
+    if (spec.week !== week) continue;
+    for (const c of coreDayFromSpec(spec).core_items) {
       if (!byId.has(c.id)) byId.set(c.id, c);
     }
   }
@@ -537,7 +531,9 @@ export function coreItemAsKnownStub(c: CoreItem): {
         ? 'pattern'
         : c.kind === 'word'
           ? 'word'
-          : 'phrase';
+          : c.kind === 'number_set'
+            ? 'number_set'
+            : 'phrase';
   const stub: {
     id: string;
     type: string;

@@ -1,0 +1,291 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 28,
+  "week": 4,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Queres Vir?",
+    "ar": "عايز تيجي؟"
+  },
+  "situation": {
+    "eg": "ترتيب خروجة: تقبل أو تعتذر",
+    "tl": "Aceitar ou recusar"
+  },
+  "example_tl": "Queres vir?",
+  "can_do": [
+    "تعزم حد (Queres vir?)",
+    "تعتذر بأدب (Não posso, desculpa)",
+    "ترد من غير ما تكون متأكد (Talvez, Depende)"
+  ],
+  "grammar": null,
+  "pages": [
+    "story",
+    "vocab_flow"
+  ],
+  "items": [
+    {
+      "id": "verb.querer",
+      "kind": "verb",
+      "tl": "querer",
+      "eg": "عايز",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "tiago"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Tiago presses his nose to a bakery window, staring longingly at a tray of cakes, clearly wanting one."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "verb.poder",
+      "kind": "verb",
+      "tl": "poder",
+      "eg": "يقدر",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "yassin"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Yassin lifts a heavy box onto a high shelf with ease, showing he can, a confident smile."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "word.museum",
+      "kind": "word",
+      "tl": "o museu",
+      "eg": "المتحف",
+      "plural_tl": "os museus",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A grand generic museum hall drawn as a vignette fading into the white paper: tall columns, framed paintings shown only as soft colour blocks, a statue on a plinth and a bench. No recognisable art, no people."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.film",
+      "kind": "word",
+      "tl": "o filme",
+      "eg": "الفيلم",
+      "plural_tl": "os filmes",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "An old film reel with a strip of film unspooling across the paper, a clapperboard with no writing and a little bucket of popcorn."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.do_you_want_to_come",
+      "kind": "phrase",
+      "tl": "Queres vir?",
+      "eg": "تيجي؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "yassin"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "Inês, holding a picnic basket at the office door, turns to Yassin with an inviting tilt of the head and a hand gesturing 'come'; Yassin looks up from his desk."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.i_cant",
+      "kind": "phrase",
+      "tl": "Não posso, desculpa.",
+      "eg": "مش هقدر، معلش",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "ines"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "Yassin shows Inês the big pile of work on his desk with an apologetic face and a hand on his chest; Inês, holding the picnic basket, makes a sad pout."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.i_think_so",
+      "kind": "phrase",
+      "tl": "Acho que sim.",
+      "eg": "أعتقد آه",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "carlos",
+          "tiago"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "Carlos asks Tiago something while looking at the sky from the office window; Tiago nods slowly, hand on chin, fairly confident."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.i_think_not",
+      "kind": "phrase",
+      "tl": "Acho que não.",
+      "eg": "أعتقد لأ",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "graca"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "Dona Graça holds up a heavy winter coat to Nour; Nour looks at the sunny window and gently shakes her head with a doubtful smile."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.maybe",
+      "kind": "phrase",
+      "tl": "Talvez.",
+      "eg": "يمكن",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "ines"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "Tiago asks Inês something hopefully; Inês tilts her flat hand side to side with a playful 'we'll see' face."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.perhaps",
+      "kind": "phrase",
+      "tl": "Se calhar.",
+      "eg": "يمكن / جايز (لشبونة)",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "manuel",
+          "carlos"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "At the café, Manuel and Carlos look at grey clouds through the window; Manuel shrugs with one hand open, uncertain."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.it_depends",
+      "kind": "phrase",
+      "tl": "Depende.",
+      "eg": "على حسب",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "yassin"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "Yassin shows Nour two travel brochures with no writing; Nour weighs them in her hands like a balance, eyebrows raised."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "verb.achar",
+      "kind": "verb",
+      "tl": "achar",
+      "eg": "يظن / يشوف إن",
+      "forms_tl": [
+        "acho",
+        "acha"
+      ],
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "ines"
+        ],
+        "theme": "rain_slate",
+        "prompt": "Inês looks at a painting in a gallery with her head tilted and a finger on her chin, forming her opinion."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.its_settled",
+      "kind": "phrase",
+      "tl": "Está combinado!",
+      "eg": "اتفقنا!",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "yassin"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Tiago and Yassin shake hands firmly with big satisfied grins, a phone with a calendar (blank) between them on the table."
+      },
+      "priority": "essential"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "pattern.irregular_core",
+    "phrase.i_have_time",
+    "phrase.shall_we_go",
+    "word.cinema",
+    "phrase.do_you_like",
+    "pattern.ar_endings"
+  ],
+  "early_chunks_tl": [
+    "Acho que sim.",
+    "Acho que não."
+  ],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.do_you_want_to_come",
+      "phrase.i_cant",
+      "phrase.i_think_so",
+      "phrase.i_think_not",
+      "phrase.maybe",
+      "phrase.perhaps",
+      "phrase.it_depends",
+      "phrase.its_settled"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Uma Noite de Tempestade",
+    "eg": "قصة ٤"
+  },
+  "source": {
+    "book_pages": [
+      "14",
+      "183",
+      "185"
+    ],
+    "extra_units_tl": []
+  }
+}

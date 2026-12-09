@@ -1,0 +1,268 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 48,
+  "week": 7,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Aqui e Ali",
+    "ar": "هنا وهناك"
+  },
+  "situation": {
+    "eg": "بتدوّر على حاجاتك",
+    "tl": "Onde está?"
+  },
+  "example_tl": "Onde está o telemóvel? Está em cima da mesa.",
+  "can_do": [
+    "تسأل حاجة فين في البيت",
+    "تقول الحاجة فوق / تحت / جوه / ورا حاجة",
+    "تفرّق aqui / aí / ali"
+  ],
+  "grammar": {
+    "id": "grammar.distance_map",
+    "rule_eg": "aqui · aí · ali · lá بنفس مسافة este · esse · aquele، وحروف المكان + de (em cima da mesa)، وestá للحاجة اللي بتتحرك وfica للمكان الثابت",
+    "layout": "two_columns",
+    "pattern_ids": [
+      "pattern.distance_map",
+      "pattern.place_de"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.here_there",
+      "kind": "word",
+      "tl": "aqui · aí · ali · lá",
+      "eg": "هنا · عندك · هناك · هناك بعيد",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "yassin",
+          "ines"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Yassin points to the floor right at his feet, Inês, near him, points to her own spot, and both look toward a far door across a big room. Clear near and far."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.on_under",
+      "kind": "word",
+      "tl": "em cima de · debaixo de",
+      "eg": "فوق · تحت",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small wooden table with a cat sitting on top of it and a dog curled up asleep underneath it."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.in_out",
+      "kind": "word",
+      "tl": "dentro de · fora de",
+      "eg": "جوه · برا",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A woven basket with one apple inside it and one apple sitting outside it on the paper beside the basket."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.behind_front",
+      "kind": "word",
+      "tl": "atrás de · à frente de",
+      "eg": "ورا · قدام",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A big cardboard box with a teddy bear peeking from behind it and a ball sitting in front of it."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.between",
+      "kind": "word",
+      "tl": "entre",
+      "eg": "بين",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "Two tall books standing upright with a small red apple squeezed between them."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.where_is_phone",
+      "kind": "phrase",
+      "tl": "Onde está o telemóvel?",
+      "eg": "الموبايل فين؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "ines"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "Tiago searches frantically through sofa cushions with a panicked face; Inês, holding a coffee, watches him."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.on_the_table",
+      "kind": "phrase",
+      "tl": "Está em cima da mesa.",
+      "eg": "على الترابيزة",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "tiago"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "Inês points calmly at the coffee table where the phone is lying in plain sight; Tiago facepalms."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.right_by_you",
+      "kind": "phrase",
+      "tl": "Está aí, ao teu lado.",
+      "eg": "عندك أهو، جنبك",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "yassin"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Yassin pats his pockets, lost; Nour laughs and points at his keys lying on the chair right beside him."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.behind_door",
+      "kind": "phrase",
+      "tl": "Está atrás da porta.",
+      "eg": "ورا الباب",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "graca",
+          "carlos"
+        ],
+        "theme": "rain_slate",
+        "prompt": "Dona Graça points behind her front door where an umbrella hangs on a hook; Carlos, looking for it, smiles."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.in_the_bag",
+      "kind": "phrase",
+      "tl": "Está dentro do saco.",
+      "eg": "جوه الكيس",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "yassin"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "Inês opens her shopping bag and shows Yassin the bread inside; he grins in relief."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.come_here",
+      "kind": "phrase",
+      "tl": "Anda cá!",
+      "eg": "تعالى هنا!",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "manuel",
+          "tiago"
+        ],
+        "theme": "olive_lavender",
+        "prompt": "Manuel waves Tiago over eagerly from behind his café counter with a big 'come here' gesture, holding up a fresh pastry."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.distance_map",
+      "kind": "pattern",
+      "tl": "aqui = este · aí = esse · ali / lá = aquele",
+      "eg": "المكان والإشارة بنفس المسافة",
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.place_de",
+      "kind": "pattern",
+      "tl": "em cima / debaixo / dentro / atrás + de + o/a = do/da",
+      "eg": "حروف المكان + de",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "pattern.demonstratives",
+    "word.this_m_f",
+    "word.that_m_f",
+    "word.that_far_m_f",
+    "pattern.contractions",
+    "word.table",
+    "word.door",
+    "word.bag",
+    "word.mobile",
+    "phrase.next_to",
+    "verb.levar",
+    "verb.encontrar"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.where_is_phone",
+      "phrase.on_the_table",
+      "phrase.right_by_you",
+      "phrase.behind_door",
+      "phrase.in_the_bag",
+      "phrase.come_here",
+      "pattern.distance_map",
+      "pattern.place_de"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Comparativos",
+    "eg": "المقارنة"
+  },
+  "source": {
+    "book_pages": [],
+    "extra_units_tl": []
+  }
+}

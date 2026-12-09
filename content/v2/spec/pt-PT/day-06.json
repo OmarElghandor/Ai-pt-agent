@@ -1,0 +1,288 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 6,
+  "week": 1,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Plurais",
+    "ar": "الجمع"
+  },
+  "situation": {
+    "eg": "في السوبر ماركت: الكمية والكاشير",
+    "tl": "Na caixa do supermercado"
+  },
+  "example_tl": "Quanto custa isso?",
+  "can_do": [
+    "تطلب حاجة بالجمع (laranjas, tomates)",
+    "تسأل ده بكام",
+    "ترد على Precisa de saco? عند الكاشير"
+  ],
+  "grammar": {
+    "id": "articles.definite.2",
+    "rule_eg": "os / as + اسم + s",
+    "layout": "two_columns",
+    "pattern_ids": [
+      "pattern.plural_s"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.banana",
+      "kind": "word",
+      "tl": "a banana",
+      "eg": "الموز",
+      "plural_tl": "as bananas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A bunch of ripe yellow bananas with a few small brown freckles, and one banana lying in front, half-peeled with its peel curling open. Sunny yellow tones."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.orange",
+      "kind": "word",
+      "tl": "a laranja",
+      "eg": "البرتقانة",
+      "plural_tl": "as laranjas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "Three whole oranges with glossy dimpled skin and two green leaves on one stem, and one orange cut in half showing the juicy segments, a drop of juice beside it. No glass, no juice."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.tomato",
+      "kind": "word",
+      "tl": "o tomate",
+      "eg": "الطماطم",
+      "plural_tl": "os tomates",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A cluster of ripe red tomatoes still on their green vine, and one tomato sliced into rounds showing seeds and juice, a small knife beside them."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.potato",
+      "kind": "word",
+      "tl": "a batata",
+      "eg": "البطاطس",
+      "plural_tl": "as batatas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small heap of earthy brown potatoes with a little soil on them, one potato half-peeled with a vegetable peeler and a long peel curling off it."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.fruit",
+      "kind": "word",
+      "tl": "a fruta",
+      "eg": "الفاكهة",
+      "plural_tl": "as frutas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A wide woven basket overflowing with mixed fruit — green grapes, a pear, purple plums, a couple of figs, a bunch of cherries — with a few pieces tumbling out onto the paper."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.how_much_does_it_cost",
+      "kind": "phrase",
+      "tl": "Quanto custa isso?",
+      "eg": "ده بكام؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "carlos",
+          "manuel"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "At an outdoor market stall, Carlos holds up a big melon toward Manuel with raised eyebrows and a questioning tilt of the head; Manuel, behind crates of fruit, is about to answer with a grin. Close two-shot over the crates."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.need_a_bag",
+      "kind": "phrase",
+      "tl": "Precisa de saco?",
+      "eg": "محتاج كيس؟ (هتسمعها عند الكاشير)",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "manuel",
+          "sofia"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "At the market stall, Manuel holds up an empty paper bag with a questioning look toward Sofia, whose arms are full of fruit and vegetables balanced against her chest. Waist-up two-shot."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "verb.dar",
+      "kind": "verb",
+      "tl": "dar",
+      "eg": "يدّي",
+      "forms_tl": [
+        "dá",
+        "dê-me"
+      ],
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [],
+        "theme": "ochre_sky",
+        "prompt": "Close-up of two hands across a shop counter: one hand gives a paper bag of fruit, the other open hand reaches out to receive it, the moment just before the bag changes hands. Only the hands and forearms, no faces."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.give_me_bag",
+      "kind": "phrase",
+      "tl": "Pode dar-me um saco?",
+      "eg": "ممكن تديني كيس؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "rita"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "At a supermarket checkout, groceries pile up at the end of the belt; Yassin, with apples and bread rolling toward him, gestures toward the bags and asks Rita with a slightly helpless smile; Rita, the cashier, is already reaching under the counter. Over-the-shoulder from behind Yassin."
+      },
+      "priority": "useful",
+      "uses": [
+        "verb.dar"
+      ]
+    },
+    {
+      "id": "pattern.plural_s",
+      "kind": "pattern",
+      "pattern_kind": "plural_def",
+      "tl": "os/as + اسم + s",
+      "eg": "الجمع",
+      "fills": [
+        "word.apple",
+        "word.egg",
+        "word.bag",
+        "word.bread"
+      ],
+      "priority": "useful"
+    }
+  ],
+  "real_world": [
+    {
+      "tl": "Um quilo de laranjas, por favor.",
+      "ar": "كيلو برتقال، من فضلك.",
+      "eg_note": "الفاكهة بتتباع بالكيلو — لاحظ laranja ← laranjas",
+      "tag": "الطلب",
+      "uses": [
+        "word.orange"
+      ]
+    },
+    {
+      "tl": "Tem tomates?",
+      "ar": "هل عندكم طماطم؟",
+      "eg_note": "لما مش لاقي حاجة على الرف",
+      "tag": "سؤال",
+      "uses": [
+        "word.tomato"
+      ]
+    },
+    {
+      "tl": "As bananas estão maduras?",
+      "ar": "هل الموز ناضج؟",
+      "eg_note": "وانت بتختار فاكهة",
+      "tag": "سؤال",
+      "uses": [
+        "word.banana",
+        "word.fruit"
+      ]
+    },
+    {
+      "tl": "Não, obrigado. Tenho saco.",
+      "ar": "لا شكرًا، معي كيس.",
+      "eg_note": "رد على Precisa de saco? عند الكاشير",
+      "tag": "عند الكاشير",
+      "uses": [
+        "phrase.need_a_bag"
+      ]
+    }
+  ],
+  "flow": [
+    "word.orange",
+    "rw:0",
+    "word.tomato",
+    "word.potato",
+    "rw:1",
+    "word.banana",
+    "word.fruit",
+    "rw:2",
+    "phrase.how_much_does_it_cost",
+    "phrase.need_a_bag",
+    "verb.dar",
+    "phrase.give_me_bag",
+    "rw:3"
+  ],
+  "recycle_ids": [
+    "pattern.article_gender",
+    "phrase.where_is_x",
+    "phrase.what_is_this",
+    "word.milk",
+    "word.water",
+    "phrase.order_coffee",
+    "word.entao",
+    "phrase.ok_thanks"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner",
+      "rita"
+    ],
+    "must_cover": [
+      "phrase.how_much_does_it_cost",
+      "phrase.need_a_bag",
+      "phrase.give_me_bag",
+      "pattern.plural_s"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "O Primeiro Dia",
+    "eg": "قصة ١"
+  },
+  "source": {
+    "book_pages": [
+      "15",
+      "66",
+      "72",
+      "108–112"
+    ],
+    "extra_units_tl": []
+  }
+}

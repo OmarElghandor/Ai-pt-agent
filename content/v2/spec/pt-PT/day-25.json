@@ -1,0 +1,253 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 25,
+  "week": 4,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Gostos e Desgostos",
+    "ar": "بحب ومبحبش"
+  },
+  "situation": {
+    "eg": "بتحب إيه",
+    "tl": "Gostos"
+  },
+  "example_tl": "Gosto de café, mas não gosto de chá.",
+  "can_do": [
+    "تقول بتحب وبتكره إيه",
+    "تسأل صاحبك بيحب إيه",
+    "ترد بـ Eu também / Eu também não"
+  ],
+  "grammar": {
+    "id": "pattern.gostar_de",
+    "rule_eg": "gostar de",
+    "layout": "formula",
+    "pattern_ids": [
+      "pattern.gostar_de"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "verb.gostar",
+      "kind": "verb",
+      "tl": "gostar de",
+      "eg": "يحب",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "graca"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "Dona Graça smells a big pot of basil on her windowsill with her eyes closed and a blissful smile, clearly loving it."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "word.cinema",
+      "kind": "word",
+      "tl": "o cinema",
+      "eg": "السينما",
+      "plural_tl": "os cinemas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A cinema hall drawn as a vignette fading into the white paper: rows of red velvet seats, a big glowing blank screen, a bucket of popcorn on an armrest. No people, no letters."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.beach",
+      "kind": "word",
+      "tl": "a praia",
+      "eg": "البحر / الشط",
+      "plural_tl": "as praias",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A beach vignette fading into the white paper: soft sand, a striped umbrella, a towel, flip-flops and small waves on the shore. No people."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.football",
+      "kind": "word",
+      "tl": "o futebol",
+      "eg": "الكورة",
+      "plural_tl": null,
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A classic black-and-white football resting on green grass beside a pair of football boots with laces tied together. No logos."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.music",
+      "kind": "word",
+      "tl": "a música",
+      "eg": "المزيكا",
+      "plural_tl": "as músicas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A pair of over-ear headphones resting on an acoustic guitar, a few loose musical notes drawn in soft watercolour floating above them."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.park",
+      "kind": "word",
+      "tl": "o parque",
+      "eg": "الجنينة",
+      "plural_tl": "os parques",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small park vignette fading into the white paper: green trees, a winding path, a wooden bench and a little pond with ducks. No people."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.i_like_x",
+      "kind": "phrase",
+      "tl": "Gosto de música.",
+      "eg": "بحب المزيكا",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "ines"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "Nour plays a song from her phone and closes her eyes with a dreamy smile, swaying; Inês, beside her on the sofa, enjoys it too."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.i_dont_like_x",
+      "kind": "phrase",
+      "tl": "Não gosto de chá.",
+      "eg": "مبحبش الشاي",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "graca"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Dona Graça offers Tiago a cup of herbal tea; he makes a polite but clearly unhappy face, pushing it gently back with one hand."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.do_you_like",
+      "kind": "phrase",
+      "tl": "Gostas de futebol?",
+      "eg": "بتحب الكورة؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "yassin"
+        ],
+        "theme": "rain_slate",
+        "prompt": "Tiago holds up a football in the park and raises his eyebrows at Yassin, inviting; Yassin hesitates, smiling."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.me_too",
+      "kind": "phrase",
+      "tl": "Eu também.",
+      "eg": "وأنا كمان",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "yassin"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "Nour and Yassin both raise their hands at the same time with excited faces, agreeing, at a café table, pointing at each other."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.me_neither",
+      "kind": "phrase",
+      "tl": "Eu também não.",
+      "eg": "ولا أنا",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "tiago"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "Inês and Tiago both look at a plate of olives with the same disgusted face and push it away together, then burst out laughing."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.gostar_de",
+      "kind": "pattern",
+      "tl": "gostar + de/do/da + حاجة",
+      "eg": "بحب ومبحبش",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "phrase.i_like_coffee",
+    "word.tea",
+    "pattern.nao_verb",
+    "pattern.ar_endings"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.i_like_x",
+      "phrase.i_dont_like_x",
+      "phrase.do_you_like",
+      "phrase.me_too",
+      "phrase.me_neither",
+      "pattern.gostar_de"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Prefiro e o Tempo",
+    "eg": "بفضّل والجو"
+  },
+  "source": {
+    "book_pages": [
+      "224",
+      "348"
+    ],
+    "extra_units_tl": []
+  }
+}

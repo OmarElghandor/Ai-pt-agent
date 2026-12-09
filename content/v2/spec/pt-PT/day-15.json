@@ -1,0 +1,235 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 15,
+  "week": 3,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Verbos -ER",
+    "ar": "أفعال -ER"
+  },
+  "situation": {
+    "eg": "في المطعم: تاخد ترابيزة وتطلب",
+    "tl": "Pedir no restaurante"
+  },
+  "example_tl": "Como sopa e bebo água.",
+  "can_do": [
+    "تطلب ترابيزة لعدد الناس",
+    "تطلب طبق اليوم أو حاجة من المنيو",
+    "تقول بتاكل وبتشرب إيه بأفعال -er"
+  ],
+  "grammar": {
+    "id": "pattern.er_endings",
+    "rule_eg": "نهايات -er في المضارع (Comidas e Bebidas)",
+    "layout": "table",
+    "pattern_ids": [
+      "pattern.er_endings"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "verb.comer",
+      "kind": "verb",
+      "tl": "comer",
+      "eg": "ياكل",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "tiago"
+        ],
+        "theme": "rain_slate",
+        "prompt": "Tiago happily takes a big forkful of food from a plate of rice and vegetables, mouth open, eyes delighted. Waist-up at a restaurant table."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "verb.beber",
+      "kind": "verb",
+      "tl": "beber",
+      "eg": "يشرب",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "ines"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "Inês drinks a big glass of cold water after a run, head tilted back slightly, eyes closed, sports bag on her shoulder."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "word.restaurant",
+      "kind": "word",
+      "tl": "o restaurante",
+      "eg": "المطعم",
+      "plural_tl": "os restaurantes",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small cosy restaurant drawn as a vignette fading into the white paper: a few tables with checked cloths, chairs, a hanging lamp, a little bar at the back and a potted plant by the door. No people, no writing."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.menu",
+      "kind": "word",
+      "tl": "a ementa",
+      "eg": "المنيو",
+      "plural_tl": "as ementas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "An open restaurant menu in a simple dark cover, the pages showing only soft blank lines and tiny food drawings instead of text, resting on a table beside a folded napkin and cutlery."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.soup",
+      "kind": "word",
+      "tl": "a sopa",
+      "eg": "الشوربة",
+      "plural_tl": "as sopas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A deep white bowl of thick green vegetable soup with a swirl of olive oil, a soup spoon beside it, steam rising, a slice of bread on the side."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.fish",
+      "kind": "word",
+      "tl": "o peixe",
+      "eg": "السمك",
+      "plural_tl": "os peixes",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A whole grilled fish with crispy silver skin and grill marks on a long plate, lemon halves, a sprig of herbs and a few boiled potatoes beside it."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.meat",
+      "kind": "word",
+      "tl": "a carne",
+      "eg": "اللحمة",
+      "plural_tl": "as carnes",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A juicy grilled steak with grill marks on a wooden board, a few slices cut to show the inside, a sprig of rosemary, a sharp knife and a fork beside it."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.dish_of_day",
+      "kind": "word",
+      "tl": "o prato do dia",
+      "eg": "طبق اليوم",
+      "plural_tl": "os pratos do dia",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small chalkboard easel standing next to a steaming full plate of a homestyle meal (stew with rice and vegetables), the chalkboard showing only a drawn plate shape and squiggles, no letters."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.table_for_two",
+      "kind": "phrase",
+      "tl": "Uma mesa para dois, por favor.",
+      "eg": "ترابيزة لاتنين لو سمحت",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "manuel"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "At a restaurant entrance, Yassin holds up two fingers to Manuel, now a waiter with menus under his arm; Manuel gestures toward an empty table for two by the window. A friend waits just behind him."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.for_me",
+      "kind": "phrase",
+      "tl": "Para mim, o prato do dia.",
+      "eg": "ليا أنا، طبق اليوم",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "manuel"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "At the restaurant table, Nour taps her own chest and points at the small chalkboard nearby while ordering; Manuel writes on his pad, nodding."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.er_endings",
+      "kind": "pattern",
+      "tl": "-o · -es · -e · -emos · -em",
+      "eg": "نهايات -er",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "word.water",
+    "pattern.queria_um_uma",
+    "pattern.ar_endings",
+    "phrase.card_ok"
+  ],
+  "early_chunks_tl": [
+    "A conta, por favor"
+  ],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.table_for_two",
+      "phrase.for_me",
+      "pattern.er_endings"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "A Conta, por Favor",
+    "eg": "الحلو والحساب"
+  },
+  "source": {
+    "book_pages": [
+      "17",
+      "27",
+      "37",
+      "121–123"
+    ],
+    "extra_units_tl": [
+      "Comidas e Bebidas"
+    ]
+  }
+}

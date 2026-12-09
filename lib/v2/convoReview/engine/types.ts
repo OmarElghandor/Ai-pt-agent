@@ -4,6 +4,7 @@ import type { ConvoBeat, ConvoScene } from '../types';
 export type ConvoReviewVerdict =
   | 'correct'
   | 'correct_fixed'
+  | 'fits_context'
   | 'wrong_meaning'
   | 'gave_answer'
   | 'nudge'
@@ -27,7 +28,13 @@ export type ConvoReviewTurnInput = {
 };
 
 export type ConvoReviewShown = {
+  /**
+   * Spoken ack folded into next Nour narration every few turns.
+   * Not a standalone bubble — UI marks ✓ on the learner bubble always.
+   */
   ack_eg?: string;
+  /** When true, prepend ack_eg into narration_eg (every 3rd pass). */
+  fold_ack?: boolean;
   fix_line?: string;
   hint_eg?: string;
   repeat_prompt?: boolean;
@@ -37,6 +44,12 @@ export type ConvoReviewShown = {
   character_line?: string;
   chips?: Array<'continue' | 'done'>;
   highlight?: Array<{ word: string; kind: 'fix' | 'ok' }>;
+  /** Courtesy tip (0 pts) — max one per scene. */
+  courtesy_tip_eg?: string;
+  /** fits_context: «وكمان ممكن تقول» target. */
+  also_say_tl?: string;
+  /** Live bridge when next_line_fits is false. */
+  bridge_tl?: string;
 };
 
 export type ConvoReviewTurnResult = {
@@ -83,4 +96,8 @@ export type ConvoReviewSessionState = {
   /** Queued comeback beat ids (after misses), injected later. */
   pending_comebacks: string[];
   comebacks_used: string[];
+  /** Scene id that already showed a courtesy tip (max one per scene). */
+  courtesy_tip_scene_id?: string;
+  /** Successful advances — spoken ack every 3rd. */
+  pass_count?: number;
 };

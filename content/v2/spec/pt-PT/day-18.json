@@ -1,0 +1,242 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 18,
+  "week": 3,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "A Casa",
+    "ar": "أوض البيت"
+  },
+  "situation": {
+    "eg": "البيت: أوضه وروتين الصبح",
+    "tl": "A minha casa"
+  },
+  "example_tl": "Acordo cedo.",
+  "can_do": [
+    "توصف أوض بيتك",
+    "تقول بتصحى بدري ولا متأخر",
+    "تحكي الحاجة اللي بتعملها الصبح"
+  ],
+  "grammar": null,
+  "pages": [
+    "story",
+    "vocab_flow"
+  ],
+  "items": [
+    {
+      "id": "verb.decidir",
+      "kind": "verb",
+      "tl": "decidir",
+      "eg": "يقرر",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "nour"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "Nour holds up two dresses on hangers, one in each hand, looking from one to the other and biting her lip as she decides, in front of an open wardrobe."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "verb.acordar",
+      "kind": "verb",
+      "tl": "acordar",
+      "eg": "يصحى (-ar للمقارنة)",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "yassin"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "Yassin wakes up in bed, stretching both arms high with a big yawn, hair messy, the alarm clock (no numbers) ringing on the bedside table, soft early light."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "word.kitchen",
+      "kind": "word",
+      "tl": "a cozinha",
+      "eg": "المطبخ",
+      "plural_tl": "as cozinhas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small home kitchen drawn as a vignette fading into the white paper: a stove with a pot, a sink, a few cabinets, a kettle, hanging utensils and a bowl of fruit on the counter. No people."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.bathroom",
+      "kind": "word",
+      "tl": "a casa de banho",
+      "eg": "الحمام",
+      "plural_tl": "as casas de banho",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small bathroom drawn as a vignette fading into the white paper: a sink with a mirror, a toilet, a shower with a curtain, towels on a rail and a toothbrush cup. No people."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.living_room",
+      "kind": "word",
+      "tl": "a sala",
+      "eg": "الصالة",
+      "plural_tl": "as salas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A cosy living room drawn as a vignette fading into the white paper: a sofa with cushions, a coffee table, a rug, a floor lamp, a bookshelf and a big plant. No people."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.bed",
+      "kind": "word",
+      "tl": "a cama",
+      "eg": "السرير",
+      "plural_tl": "as camas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A double bed with a wooden headboard, fluffy pillows and a soft duvet folded back at one corner, a small blanket at the foot."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.sofa",
+      "kind": "word",
+      "tl": "o sofá",
+      "eg": "الكنبة",
+      "plural_tl": "os sofás",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A comfortable three-seater sofa in soft fabric with a few cushions and a folded throw blanket on one arm."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.i_wake_early",
+      "kind": "phrase",
+      "tl": "Acordo cedo.",
+      "eg": "بصحى بدري",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "tiago"
+        ],
+        "theme": "rain_slate",
+        "prompt": "In the flat they share, Yassin, already dressed and drinking coffee in the kitchen at dawn, greets Tiago, who stumbles in half-asleep in his pyjamas; pale sky through the window."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "word.internet",
+      "kind": "word",
+      "tl": "a internet",
+      "eg": "الإنترنت",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small home wi-fi router with little glowing lights on a shelf, soft curved signal waves drawn in watercolour around it, a cable curling away. No writing."
+      },
+      "priority": "useful",
+      "plural_tl": null
+    },
+    {
+      "id": "phrase.no_internet",
+      "kind": "phrase",
+      "tl": "Não tenho internet.",
+      "eg": "معنديش نت",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "yassin"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "Tiago holds his laptop up toward the ceiling in frustration, looking for signal; Yassin, behind him, unplugs and replugs the router with a sigh."
+      },
+      "priority": "useful",
+      "uses": [
+        "word.internet"
+      ]
+    },
+    {
+      "id": "phrase.wifi_password",
+      "kind": "phrase",
+      "tl": "Qual é a palavra-passe do wi-fi?",
+      "eg": "باسورد الواي فاي إيه؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "manuel"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "At the café counter, Nour holds up her phone and asks Manuel with a hopeful smile; Manuel points to a small blank card stuck by the till."
+      },
+      "priority": "useful",
+      "uses": [
+        "word.internet"
+      ]
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "pattern.ir_endings",
+    "phrase.i_open_window",
+    "phrase.i_sleep_little",
+    "pattern.er_endings",
+    "pattern.ar_endings",
+    "verb.trabalhar",
+    "verb.pedir",
+    "verb.trazer"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.i_wake_early",
+      "phrase.no_internet",
+      "phrase.wifi_password"
+    ]
+  },
+  "questions": {
+    "count": 14
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Verbos Ser e Estar 1",
+    "eg": "SER"
+  },
+  "source": {
+    "book_pages": [
+      "4",
+      "5",
+      "124–127"
+    ],
+    "extra_units_tl": []
+  }
+}

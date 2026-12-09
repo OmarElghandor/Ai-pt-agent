@@ -48,7 +48,7 @@ Full detail: `15-admin-dashboard.md`. Tasks D0–D8. Where that doc disagrees wi
   - Fillers, occasions and polite requests are micro chains, not lesson items. Full list: `04` ("كلام كل يوم").
   - These words are taught as items. They are **not** added to `function-words.json`, so the generator won't use them before they're taught.
 - **(changed 2026-10-25)** 90 days, ordered **grammar-first**. Each day is one grammar unit, following the unit order of Practice Portuguese A1: regular present -ar → -er → -ir, then ser/estar, then the irregulars, then the past. The unit is taught **inside a street situation** that needs it, and the situation supplies the phrases, the words and the character conversation.
-  - Anything urgent for a resident (Queria…, O que é isto?, Fui ao…, Dói-me…) comes early as a **ready-made chunk**, and its rule comes later in its place in the order. Numbers are the one exception, with their own day (day 8).
+  - Anything urgent for a resident (Queria…, O que é isto?, Fui ao…, Dói-me…) comes early as a **ready-made chunk**, and its rule comes later in its place in the order. Numbers are the one exception, with their own day (day 8). **(changed 2026-12-09: numbers are spread over days 8, 9, 30, 34 and 39 and are code-owned; see §4 "Numbers are code-owned".)**
   - Each week ends with a story day (days **7, 14, 21, 29, 38, 46, 55** in phase 1). Full plan: `04-curriculum.md`.
 - **(new)** Lesson titles are the Portuguese unit titles (e.g. "Verbos -AR 1", "Possessivos"), shown with an Arabic translation and the situation under them.
   - When a day covers more than one of their units, the extra unit titles are listed on it.
@@ -267,8 +267,8 @@ Full detail: `14-library.md`, content `14b-library-content.md`, design `14c-libr
     - at most 2 words that aren't known, each glossed;
     - no duplicate of a core item;
     - at least 2 of the phrases use today's grammar or core words.
-    - A failing phrase is dropped. If fewer than 3 are left, the page is hidden for that day, and the day still ships.
-  - **Authored override:** core-items may carry `real_world: [...]` for a day. It's used verbatim and the job is skipped, like authored image prompts.
+    - A failing phrase is dropped. If fewer than 3 are left, the page is hidden for that day, and the day still ships. **(changed 2026-12-09: no minimum of 3, authored phrases skip these checks, and the "at least 2 use today's grammar" rule is removed; see §4 "Authored real-world phrases are trusted".)**
+  - **Authored override:** the day spec may carry `real_world: [...]` for a day. It's used verbatim and the job is skipped, like authored image prompts.
   - **Look:** `design/reference/17-real-world-phrases.png`. Don't copy from the Stitch file:
     - "Lesson Active" and the streak flame in the header;
     - 8 phrases (we show 4–5);
@@ -301,7 +301,7 @@ Full detail: `14-library.md`, content `14b-library-content.md`, design `14c-libr
       - every sentence (core phrase or real-world) has `uses` (the core item ids it builds on); for core phrases, code computes it from shared words and the authored value overrides;
       - each sentence goes right after the last item it uses;
       - items with no sentence are grouped by story order.
-    - **Every real-world phrase must have `uses`** (at least one of today's items). The `real_world` job must return it. A phrase without a valid `uses` is dropped, so no sentence ever sits in the flow without context.
+    - **Every real-world phrase must have `uses`** (at least one of today's items). The `real_world` job must return it. A phrase without a valid `uses` is dropped, so no sentence ever sits in the flow without context. **(changed 2026-12-09: authored phrases keep their `uses` as written and are never dropped for it.)**
     - Real-world phrases are never grouped at the end of the flow.
   - **"من القصة" on item cards (2026-11-13):** an item card shows the story line only when it adds something, meaning the normalized line is longer than the item itself (for example "Muito prazer, Omar!" for Muito prazer). If the line is just the item ("Boa noite!" on the Boa noite card), the "من القصة" block is hidden. The same item never appears twice in the flow.
   - Micro checks don't count toward the day's questions, and the day question planner may still test the same items in other types.
@@ -328,6 +328,26 @@ Full detail: `14-library.md`, content `14b-library-content.md`, design `14c-libr
   - **Spread:** essential items are introduced across many days (1–2 per lesson), each in a situation where it's natural, and then they're **recycled on purpose**: they're added to `recycle_ids` of the next 3 lessons where they fit, and the story MUST_COVER takes 1–2 due essential items when the situation allows.
   - Essential items count toward the 14-item limit like any other item.
 - **(new 2026-11-23) Item weights** (full detail: `17-item-weights.md`). Every core item also has authored `target` (`produce` · `understand`) and `survival` (bool, default false), plus a **computed** `weight` (0–100) from priority, frequency rank, reuse across later lessons, survival, and whether it is a phrase/chunk. Code owns `freq_rank`, `reuse_count`, `weight`, and `weight_why`; the model never writes them. Custom-only items (`12`) get a fixed weight of 30. The weight is per item (same for every learner); learner need stays on the learner's progress and multiplies into a shared **priority score** for both cards and review.
+
+- **(new 2026-12-09) Lesson consistency: no repeats, short is fine.** Where older lines in this file disagree, this bullet wins.
+  - **Cards are for new items only.** The vocab flow and `outline.introduces` contain only today's core items and today's real-world phrases. Recycled items never get a card or an `introduces` entry. They appear only in the story, in at most 3 questions, and in micro. The recycle strip runs after the vocab_flow merge and again in assemble.
+  - **A grammar page only for a new rule.** The pattern page exists only when today's core items include a `pattern` item and `grammar` is set on the day spec. A recycled pattern never makes a page. When `grammar` is null, the prompt says "none" and never falls back to `rule_eg`.
+  - **Short lessons are fine.** A day with few new items stays short, with no padding and no repeated rule. The question count is the number of core items plus real-world phrases, kept between 8 and 15. This replaces "exactly 12 slots" in §7.
+  - **Micro tool only when the day has its own step.** If `micro_step` is empty, the tool part is skipped (morning and evening stay). Split days never copy the first half's step or grammar.
+  - **Story extras from other days are fine.** The story may use words from any day when the scene needs them. Only today's items go in `line.ids` and get highlighted; the rest are plain text with a translation. Every line has a real Arabic translation, never a cut-off piece of the Portuguese.
+- **(new 2026-12-09) Authored real-world phrases are trusted.** Where §4 "بيقولوها كده" disagrees, this wins.
+  - Phrases written in the day spec skip all content checks. They are dropped only when `tl` or `ar` is empty, and their `uses` stay as written.
+  - There is no minimum of 3. Real-world shows whenever there is at least 1 phrase, and is skipped only on story days or with 0 phrases.
+  - Model-written phrases keep the per-phrase checks, but the set rule "at least 2 must reuse today's core or grammar" is removed.
+  - The authored `flow` (with `rw:N`) is always honored.
+- **(new 2026-12-09) Numbers are code-owned.**
+  - New core kind `number_set`: `values: [{n, tl, tl_f?}]` plus an optional `note_eg`, all written by hand. The model never rewrites it or invents examples for it.
+  - In the vocab flow a set is one step: a grid of digit and word, tap to hear, with `tl_f` (uma, duas, duzentas) shown under the word.
+  - Number questions are built by code: hear and type the digits, see the digit and pick the word, hear and pick the digit. Distractors are neighbours and teen/ty pairs (treze/trinta, catorze/quarenta). There are 2–3 per set, inside the day's question count.
+  - Pattern slots of kind `number` take only numbers. When a pattern has `examples_tl`, those are its examples and the model writes none.
+  - Spread: day 8 is 0–20 and prices (É um euro · São + number + euros); day 9 is tens to 100 and vinte e um, with age; day 30 is saying your phone number; day 34 is ordinals in directions (a primeira à direita); day 39 is 100+ and the time (São duas horas, because hours are feminine).
+  - Ids: `numbers.0_10`, `numbers.11_20`, `numbers.tens`, `numbers.100_plus` (the old `word.numbers_*` ids are renamed everywhere).
+- **(new 2026-12-09) One spec file per day.** `content/v2/spec/<lang>/day-NN.json` is the only input generation reads about a day, with global rules in `content/v2/spec/rules.json`. It replaces `plan/<lang>.days.json` and `plan/<lang>.core-items.json`, which are deleted after the migration. Pages, grammar, items, flow, recycle, micro step, story must-cover, question count and per-job `prompt_notes` are decided in the day file; jobs may not add or remove pages or rewrite items. `npm run lint:days` must pass before generation. Problems are fixed in the spec, then the lesson is regenerated. Full detail: `20-day-spec.md`.
 
 ## 5. Flashcards
 
@@ -371,6 +391,7 @@ Full detail: `16-practice-engine.md`. Where that doc disagrees with older §5 da
 ## 5d. Speech answers and conversation review (new, 2026-12-05)
 
 - **(new 2026-12-05) Speech answers.** Every mic answer (lesson questions, vocab flow, review chat, custom lessons, role-play, conversation review, chat) goes through STT; the transcript is the answer. An LLM returns an error list; **code** computes the score from env-tunable weights. **≥ 80 passes** (`correct` / `correct_fixed` with an optional light correction); under 80 is wrong. Learners never see the percentage. Typed answers use the same scorer. Free chat (كلام حر) has no score. This wins over every "self-rated until STT is live" line. Detail: `22-speech-answers.md`.
+- **(changed 2026-12-07) Lighter grading.** Missing courtesy (`por favor` / `se faz favor` / `obrigado` when not the tested item / a greeting) is `courtesy_missing`: **0 points**, tip only, no fix card. A natural reply that fits the moment but skips the target is `fits_context`: the scene continues, no miss logged, target stays open for a later comeback, Nour tips «وكمان ممكن تقول…». Detail: `22` §4.2, `21` §4.
 - **(new 2026-12-05) Conversation review «راجع بالكلام».** A second way to review the window (last 3 completed lessons): one live Lisbon-day conversation with lesson characters, not a question bank. Packs are shared per window and built in the background; on tap, code personalises (weak items first, gender, name). Every answer is scored by `22` (≥ 80 pass). Misses go to weak spots and come back later in a different moment. Entry is the first card in the مراجعة tab; MCQ rounds still run after and skip what the conversation covered. Detail: `21-convo-review.md`.
 
 ## 5b. Custom decks (new, 2026-11-12; images 2026-11-13)
@@ -434,7 +455,7 @@ Full detail: `19-micro-clips.md`. Where that doc and this section disagree with 
   - **Size and coverage (changed 2026-11-26): today's lesson first, for every lesson.**
     - **Every core item of today is tested at least once as the answer**: phrases, patterns **and words** (o sumo, o copo…). Being a distractor doesn't count. An untested core item is a **fatal** coverage issue.
     - **Recycle items never get a question of their own** on a lesson day. They appear only inside today's questions (a pattern frame such as "Queria um ___", or the situation line). Only days with no core items (weekly story / test days) test the recycle bank.
-    - **Seats:** core seats = clamp(core items, 8, 16), raised to fit today's pattern pairs. Real-world extras (2–3) come on top. Hard cap 18.
+    - **Seats:** core seats = clamp(core items, 8, 16), raised to fit today's pattern pairs. Real-world extras (2–3) come on top. Hard cap 18. **(changed 2026-12-09: the count is core items + real-world phrases, kept between 8 and 15; see §4 "Lesson consistency".)**
     - **Order of filling:** (1) grammar pairs for today's patterns, (2) one question per core item, the type chosen to keep listening / writing / speaking balanced (reading ≤ 2), (3) only if seats are left: a second question for today's items, essential items first, then the least-tested. No item gets a second question before every item has its first.
     - **Distractors** come from today's items first (same type), and only then from earlier days.
     - `reply_*` is planned only when the item has a real line to answer (`replies_to` as an id or the TL of a bank item). The stimulus is never the answer itself; without one, the item gets `say_it` / `translate_write` instead.

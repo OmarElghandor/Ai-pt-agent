@@ -37,14 +37,16 @@ export type SlotPlanResult = {
 export type ImageReadyFn = (itemId: string) => boolean;
 
 /**
- * Floor / ceiling for the CORE day plan (2026-11-26): one seat per core item
- * at least, so every item of today's lesson is tested. Real-world extras
- * (2–3) come on top, never instead of core coverage.
+ * Day-spec `questions.count` is the TOTAL seat budget (2026-12-09 cutover):
+ * number_set (2–3/set) + real_world (1/phrase) + 2/pattern + rest core.
+ * Never exceed count; use fewer if a seat cannot be filled.
  */
 const MIN_SLOTS = 8;
-const MAX_SLOTS = 16;
-/** Hard cap: core plan + real-world extras. */
-const MAX_WITH_RW = 18;
+const MAX_SLOTS = 15;
+/** @deprecated Alias of MAX_SLOTS — count already includes RW. */
+const MAX_WITH_RW = 15;
+const NUMBER_SET_PER = { min: 2, max: 3 } as const;
+/** Real-world seats are last inside the day total — never more than 3. */
 const RW_SLOT_MAX = 3;
 
 /** Relative weight per skill when picking a coverage type (balance). */
@@ -241,16 +243,15 @@ function buildOrderedIds(opts: {
 }
 
 /**
- * clamp(core_items, 8, 16) + min(real_world, 3), capped at 18.
- * Core coverage never shares its seats with real-world extras.
+ * Legacy formula when no day-spec count: clamp(core + real_world, 8, 15).
+ * RW is inside the total, not stacked on top.
  */
 export function slotTargetFor(
   coreItemCount: number,
   realWorldCount = 0,
 ): number {
-  const core = Math.min(MAX_SLOTS, Math.max(MIN_SLOTS, Math.max(0, coreItemCount)));
-  const rw = Math.min(RW_SLOT_MAX, Math.max(0, realWorldCount));
-  return Math.min(MAX_WITH_RW, core + rw);
+  const total = Math.max(0, coreItemCount) + Math.max(0, realWorldCount);
+  return Math.min(MAX_SLOTS, Math.max(MIN_SLOTS, total));
 }
 
 /** Core-only seat target (no real-world extras). */
@@ -355,7 +356,7 @@ function hasTypeTests(slots: PlannedSlot[], type: string, tests: string): boolea
 }
 
 /** How many slots already cover this id (root + same-tl aliases). */
-function coveredCountFor(
+export function coveredCountFor(
   slots: PlannedSlot[],
   id: string,
   bank: Item[],
@@ -418,29 +419,20 @@ function pushSlot(
   });
 }
 
-/** Core phrase ids on phrases or vocab_flow pages (avoid for grammar .ex pick). */
-function phrasesPageCoreIds(outlinePages: OutlinePagePlan[]): Set<string> {
-  const out = new Set<string>();
-  for (const p of outlinePages) {
-    if (p.preset !== 'phrases' && p.preset !== 'vocab_flow') continue;
-    for (const id of p.introduces ?? []) {
-      if (id.startsWith('phrase.') || /^pattern\..+\.ex\.\d+$/.test(id)) {
-        out.add(id);
-      }
-    }
-  }
-  return out;
-}
-
 /**
- * Prefer a pattern.ex.N that is not the phrases-page copied item
- * (e.g. Chamo-me Rita, not phrase.my_name_is / Omar).
+ * Pick a pattern.ex.N for a grammar seat.
+ * Prefers examples whose tl matches a today's core item (same-tl cover),
+ * then unused examples, then pool order. Never reuses usedExIds when others exist.
  */
 function grammarExampleId(
   patternId: string,
   bank: Item[],
-  phrasesPageIds: Set<string>,
-  preferLater = false,
+  opts?: {
+    /** Today's core / priority ids — same-tl overlap preferred. */
+    priorityIds?: Set<string>;
+    /** .ex ids already planned for this pattern — skip when alternatives exist. */
+    usedExIds?: Set<string>;
+  },
 ): string {
   const derived = bank
     .filter(
@@ -456,26 +448,32 @@ function grammarExampleId(
       ? pattern.examples.filter((id): id is string => typeof id === 'string')
       : derived.map((d) => d.id);
 
-  const notOnPhrases = (id: string) => {
-    if (phrasesPageIds.has(id)) return false;
-    // Same TL as a phrases-page core phrase → skip for build_sentence preferLater
-    const item = bank.find((i) => i.id === id);
-    if (!item) return true;
-    const tl = normalizeTl(itemTl(item));
-    if (!tl) return true;
-    for (const pid of phrasesPageIds) {
-      const p = bank.find((i) => i.id === pid);
-      if (p && normalizeTl(itemTl(p)) === tl) return false;
-    }
-    return true;
-  };
-
   const pool = exampleIds.filter((id) => bank.some((i) => i.id === id));
-  if (preferLater) {
-    const alt = pool.find(notOnPhrases);
-    if (alt) return alt;
+  const used = opts?.usedExIds ?? new Set<string>();
+  const unused = pool.filter((id) => !used.has(id));
+  const candidates = unused.length ? unused : pool;
+
+  const priority = opts?.priorityIds;
+  if (priority?.size) {
+    const coreTls = new Set<string>();
+    for (const id of priority) {
+      if (id.startsWith('pattern.') || id.startsWith('numbers.')) continue;
+      const item = bank.find((i) => i.id === id);
+      if (!item) continue;
+      const tl = normalizeTl(itemTl(item));
+      if (tl) coreTls.add(tl);
+    }
+    const overlap = candidates.find((id) => {
+      const item = bank.find((i) => i.id === id);
+      if (!item) return false;
+      const tl = normalizeTl(itemTl(item));
+      return Boolean(tl && coreTls.has(tl));
+    });
+    if (overlap) return overlap;
   }
+
   return (
+    candidates[0] ||
     pool[0] ||
     derived[0]?.id ||
     testableIdForSlot(patternId, 'fill_blank_choice', bank) ||
@@ -492,17 +490,21 @@ function grammarExampleId(
  * Extra 2–3 real-world slots atop the core plan (max 15 total).
  * Mix: listen_meaning, situation_choice, ≤1 say_it. Each phrase id once.
  */
+/**
+ * One question per real-world phrase, inside the day total (never on top).
+ * Types rotate listen_meaning → situation_choice → say_it.
+ */
 export function planRealWorldSlots(opts: {
   phrases: Array<{ id: string }>;
   outlinePages: OutlinePagePlan[];
-  coreSlotCount: number;
+  /** Remaining seats in the day total. */
+  maxSlots: number;
   hide?: boolean;
+  /** @deprecated Ignored — RW is inside the total, not on top of core. */
+  coreSlotCount?: number;
 }): PlannedSlot[] {
-  if (opts.hide || opts.phrases.length < 1) return [];
-  const room = Math.max(0, MAX_WITH_RW - opts.coreSlotCount);
-  if (room < 1) return [];
-  // Prefer 2–3; still allow a single seat when core is large (room=1).
-  const count = Math.min(RW_SLOT_MAX, room, opts.phrases.length);
+  if (opts.hide || opts.phrases.length < 1 || opts.maxSlots < 1) return [];
+  const count = Math.min(RW_SLOT_MAX, opts.maxSlots, opts.phrases.length);
   if (count < 1) return [];
 
   // Real-world phrases live inside the vocab_flow in new lessons (00 §4);
@@ -516,24 +518,76 @@ export function planRealWorldSlots(opts: {
   const page_index = rwPage?.index ?? 0;
   const page_id = rwPage?.page_id ?? 'p0_story';
 
-  const types: QuestionType[] = [];
-  if (count >= 1) types.push('listen_meaning');
-  if (count >= 2) types.push('situation_choice');
-  if (count >= 3) types.push('say_it');
-
+  const rotate: QuestionType[] = [
+    'listen_meaning',
+    'situation_choice',
+    'say_it',
+  ];
   const slots: PlannedSlot[] = [];
-  const used = new Set<string>();
-  for (let i = 0; i < types.length; i++) {
-    const phrase = opts.phrases.find((p) => !used.has(p.id));
+  for (let i = 0; i < count; i++) {
+    const phrase = opts.phrases[i];
     if (!phrase) break;
-    used.add(phrase.id);
     pushSlot(slots, {
-      type: types[i]!,
+      type: rotate[i % rotate.length]!,
       tests: phrase.id,
       page_index,
       page_id,
       use: 'both',
     });
+  }
+  return slots;
+}
+
+/**
+ * Code-owned number_set seats: 2–3 per set (hear/type, see/pick word, say it).
+ * When the set has any `tl_f`, at least one seat uses say_it (feminine form).
+ */
+export function planNumberSetSlots(opts: {
+  sets: Array<{ id: string; has_tl_f?: boolean }>;
+  outlinePages: OutlinePagePlan[];
+  maxSlots: number;
+  /** Prefer 3 when room allows, else 2, else fewer. */
+  perSet?: number;
+}): PlannedSlot[] {
+  if (!opts.sets.length || opts.maxSlots < 1) return [];
+  const per =
+    opts.perSet ??
+    Math.min(
+      NUMBER_SET_PER.max,
+      Math.max(
+        1,
+        Math.floor(opts.maxSlots / opts.sets.length),
+      ),
+    );
+  // Spread skills: listening / reading / speaking (00 §4 numbers).
+  const baseTypes: QuestionType[] = [
+    'dictation',
+    'read_meaning',
+    'say_it',
+  ];
+  const page =
+    opts.outlinePages.find((p) => p.preset === 'vocab_flow') ??
+    opts.outlinePages.filter((p) => p.role !== 'intro' && p.role !== 'test').at(-1) ??
+    opts.outlinePages.at(-1);
+  const page_index = page?.index ?? 0;
+  const page_id = page?.page_id ?? 'p0_story';
+  const slots: PlannedSlot[] = [];
+  for (const set of opts.sets) {
+    const n = Math.min(per, baseTypes.length, opts.maxSlots - slots.length);
+    // Prefer say_it early when tl_f exists so feminine is exercised.
+    const types: QuestionType[] = set.has_tl_f
+      ? ['say_it', 'dictation', 'read_meaning']
+      : baseTypes;
+    for (let i = 0; i < n; i++) {
+      pushSlot(slots, {
+        type: types[i]!,
+        tests: set.id,
+        page_index,
+        page_id,
+        use: 'both',
+      });
+    }
+    if (slots.length >= opts.maxSlots) break;
   }
   return slots;
 }
@@ -557,29 +611,32 @@ export function planQuestionSlots(opts: {
   /** Prefer build_sentence for this pattern id (e.g. pattern.chamo_me). */
   preferBuildSentenceFor?: string[];
   /**
-   * Soft real_world handoff phrases. When ≥3 and page not hidden, append
-   * 2–3 extra slots (max total 15). Source of truth from handoffs.real_world.
+   * Soft real_world handoff phrases. One seat each inside `targetCount`.
+   * Source of truth from handoffs.real_world.
    */
   rwPhrases?: Array<{ id: string }>;
-  /** When true, skip rw extras (job skipped / hide). */
+  /** When true, skip rw seats (job skipped / hide). */
   rwHide?: boolean;
+  /**
+   * Day-spec `questions.count` — hard TOTAL for number_set + RW + pattern + core.
+   * Never exceed; use fewer if a seat cannot be filled.
+   */
+  targetCount?: number | null;
 }): SlotPlanResult {
   const warnings: string[] = [];
   const bank = opts.items;
   const outlinePages = [...opts.outline.pages].sort((a, b) => a.index - b.index);
   const priorityIds = opts.priorityIds ?? [];
   const prioritySet = new Set(priorityIds);
-  const phrasesPageIds = phrasesPageCoreIds(outlinePages);
   const coreCount =
     priorityIds.length ||
     bank.filter((i) => isCoreTestable(i) && !isDerivedEx(i.id)).length;
-  const rwCount =
-    opts.rwHide || !(opts.rwPhrases?.length)
-      ? 0
-      : Math.min(RW_SLOT_MAX, opts.rwPhrases.length);
-  // Core plan seats only; real-world extras are appended after (never shared).
-  let maxTotal = coreSlotTarget(coreCount);
-  void rwCount;
+  // Hard total — never inflate past the day-spec count.
+  const authoredCap =
+    opts.targetCount != null && Number.isFinite(opts.targetCount)
+      ? Math.min(MAX_SLOTS, Math.max(1, Math.round(opts.targetCount)))
+      : null;
+  let maxTotal = authoredCap ?? coreSlotTarget(coreCount);
   const orderedIds = buildOrderedIds({
     bank,
     storyItemOrder: opts.storyItemOrder,
@@ -601,12 +658,28 @@ export function planQuestionSlots(opts: {
     const item = bank.find((i) => i.id === id);
     return item?.type === 'word' || item?.type === 'verb';
   });
-  /** Every non-pattern core item, phrases and words alike, in day order. */
-  const coverIds = orderedIds.filter(
+  /** Every non-pattern core item — essential first, then phrases, verbs, words. */
+  const coverIdsRaw = orderedIds.filter(
     (id) => mustCoverIds.includes(id) || wordIds.includes(id),
   );
-  // Seats for coverage: never fewer than today's testable items.
-  if (todayOnly) {
+  const essentialIdsEarly = new Set(
+    (opts.coreItems ?? [])
+      .filter((c) => (c as { priority?: string }).priority === 'essential')
+      .map((c) => c.id),
+  );
+  const coverRank = (id: string): number => {
+    if (essentialIdsEarly.has(id)) return 0;
+    const t = bank.find((i) => i.id === id)?.type;
+    if (t === 'phrase' || t === 'sentence') return 1;
+    if (t === 'verb') return 2;
+    if (t === 'word') return 3;
+    return 4;
+  };
+  const coverIds = [...coverIdsRaw].sort(
+    (a, b) => coverRank(a) - coverRank(b) || coverIdsRaw.indexOf(a) - coverIdsRaw.indexOf(b),
+  );
+  // Without an authored cap, raise seats to fit coverage; with a cap, never exceed.
+  if (todayOnly && authoredCap == null) {
     maxTotal = Math.min(MAX_SLOTS, Math.max(maxTotal, coverIds.length));
   }
   const essentialIds = new Set(
@@ -652,9 +725,8 @@ export function planQuestionSlots(opts: {
           : Math.max(1, Math.floor((QUOTA[k].min * total) / 12))),
       0,
     );
-  // Room for today's pattern pairs + the other skill mins (else the quota
-  // check fails, e.g. 2 patterns × 2 + 9 = 13 > 12).
-  if (!recyclePatternsOnly && todayPatterns.length > 0) {
+  // Without an authored cap, raise for pattern pairs; with a cap, stay put.
+  if (!recyclePatternsOnly && todayPatterns.length > 0 && authoredCap == null) {
     const need = Math.max(
       2 * todayPatterns.length + otherSkillMins(12),
       2 * todayPatterns.length + coverIds.length,
@@ -670,7 +742,65 @@ export function planQuestionSlots(opts: {
 
   const slots: PlannedSlot[] = [];
   const findImageIds = new Set(findImageTargetIds(bank));
-  // Full clamp budget — skill mins + coverage fill first; RW takes remaining seats.
+  const numberSets = bank.filter(
+    (i) =>
+      i.type === 'number_set' &&
+      (!todayOnly || prioritySet.has(i.id)),
+  );
+  // Fill order: number_set → 2/pattern → core (essential first) → RW last ≤3.
+  // Prefer 2/set; bump to 3 only when pattern + every core still fit.
+  const patternSeatNeed = todayPatterns.length * perPatternTarget;
+  const coreOnceNeed = coverIds.length;
+  const essentialOnceNeed = coverIds.filter((id) =>
+    essentialIdsEarly.has(id),
+  ).length;
+  const reservedAfterMinNs =
+    patternSeatNeed + Math.max(essentialOnceNeed, Math.min(coreOnceNeed, essentialOnceNeed || coreOnceNeed));
+  const afterMinNumbers = maxTotal - numberSets.length * NUMBER_SET_PER.min;
+  const canAffordMin =
+    numberSets.length === 0 ||
+    afterMinNumbers >= patternSeatNeed + essentialOnceNeed;
+  const roomForMax =
+    maxTotal - (patternSeatNeed + coreOnceNeed) >=
+    numberSets.length * NUMBER_SET_PER.max;
+  const perSetCap =
+    numberSets.length === 0
+      ? 0
+      : Math.min(
+          NUMBER_SET_PER.max,
+          Math.max(
+            canAffordMin ? NUMBER_SET_PER.min : 1,
+            roomForMax ? NUMBER_SET_PER.max : NUMBER_SET_PER.min,
+          ),
+        );
+  void reservedAfterMinNs;
+
+  // 1) number_set seats (code-owned, 2–3 per set when room)
+  const numberSlots = planNumberSetSlots({
+    sets: numberSets.map((s) => {
+      const values = (s as { values?: Array<{ tl_f?: string }> }).values ?? [];
+      const has_tl_f = values.some(
+        (v) => typeof v.tl_f === 'string' && v.tl_f.trim().length > 0,
+      );
+      return { id: s.id, has_tl_f };
+    }),
+    outlinePages,
+    maxSlots: maxTotal,
+    perSet: perSetCap > 0 ? perSetCap : undefined,
+  });
+  for (const s of numberSlots) {
+    pushSlot(slots, {
+      type: s.type,
+      tests: s.tests,
+      page_index: s.page_index,
+      page_id: s.page_id,
+      use: s.use,
+    });
+  }
+  if (numberSlots.length) {
+    warnings.push(`number_set_slots +${numberSlots.length}`);
+  }
+
   const addOpts = { maxTotal, bank, findImageIds };
   const requireGrammar = todayPatterns.length > 0;
   /** Scale skill mins down for short lessons (still spread skills). */
@@ -711,23 +841,21 @@ export function planQuestionSlots(opts: {
     };
   };
 
-  // 1) Grammar: ≥2 per today's pattern (fatal coverage later).
-  // Always test pattern via .ex items — never remap to phrase.my_name_is.
-  // Required pair ignores QUOTA.grammar.max so recycle cannot starve coverage.
+  // 2) Grammar: ≥2 per today's pattern on distinct .ex ids (fatal coverage later).
+  // Prefer .ex whose tl matches a core item so one seat covers both.
   for (const pattern of todayPatterns) {
     const page = introducedPage(pattern.id, outlinePages);
     const types: QuestionType[] = preferBuild.has(pattern.id)
       ? ['build_sentence', 'fill_blank_choice']
       : ['fill_blank_choice', 'build_sentence'];
+    const usedExIds = new Set<string>();
     for (const type of types) {
       if (grammarCountForPattern(pattern.id) >= perPatternTarget) break;
       if (countSkill(slots, 'grammar') >= grammarBudget) break;
-      const tests = grammarExampleId(
-        pattern.id,
-        bank,
-        phrasesPageIds,
-        type === 'build_sentence',
-      );
+      const tests = grammarExampleId(pattern.id, bank, {
+        priorityIds: prioritySet,
+        usedExIds,
+      });
       if (!canAdd(slots, type, tests, { ...addOpts, forCoverage: true })) continue;
       pushSlot(slots, {
         type,
@@ -736,6 +864,7 @@ export function planQuestionSlots(opts: {
         page_id: page.page_id,
         use: 'lesson',
       });
+      if (isDerivedEx(tests)) usedExIds.add(tests);
     }
   }
 
@@ -745,20 +874,34 @@ export function planQuestionSlots(opts: {
     countSkill(slots, 'grammar') < skillMin('grammar') &&
     slots.length < maxTotal
   ) {
+    const usedByPattern = (pid: string) =>
+      new Set(
+        slots
+          .filter(
+            (s) =>
+              s.skill === 'grammar' &&
+              (s.tests === pid ||
+                s.tests.startsWith(`${pid}.`) ||
+                s.tests.replace(/\.ex\.\d+$/, '') === pid),
+          )
+          .map((s) => s.tests)
+          .filter(isDerivedEx),
+      );
     const candidate = todayPatterns.find((p) => {
-      const t = grammarExampleId(p.id, bank, phrasesPageIds, false);
+      const t = grammarExampleId(p.id, bank, {
+        priorityIds: prioritySet,
+        usedExIds: usedByPattern(p.id),
+      });
       return canAdd(slots, 'fill_blank_choice', t, { ...addOpts, forCoverage: true });
     });
     if (!candidate) break;
     const type: QuestionType = preferBuild.has(candidate.id)
       ? 'build_sentence'
       : 'fill_blank_choice';
-    const tests = grammarExampleId(
-      candidate.id,
-      bank,
-      phrasesPageIds,
-      type === 'build_sentence',
-    );
+    const tests = grammarExampleId(candidate.id, bank, {
+      priorityIds: prioritySet,
+      usedExIds: usedByPattern(candidate.id),
+    });
     const page = introducedPage(candidate.id, outlinePages);
     if (!canAdd(slots, type, tests, { ...addOpts, forCoverage: true })) break;
     pushSlot(slots, {
@@ -770,9 +913,8 @@ export function planQuestionSlots(opts: {
     });
   }
 
-  // 2) Coverage first (2026-11-26): every one of today's items — phrases AND
-  // words — gets one question where it is the answer. Coverage seats ignore
-  // skill max; the type is chosen to keep the skills balanced.
+  // 3) Core coverage: essential first, then phrases / verbs / words.
+  // Every essential must be seated before RW; seconds fill leftover seats.
   const skillScore = (skill: PlannedSlot['skill']): number =>
     countSkill(slots, skill) / SKILL_WEIGHT[skill];
   const typeUse = (type: QuestionType): number =>
@@ -815,23 +957,35 @@ export function planQuestionSlots(opts: {
   for (const id of coverIds) {
     if (coveredCountFor(slots, id, bank) >= 1) continue;
     if (slots.length >= maxTotal) {
-      if (todayOnly) warnings.push(`uncovered_core ${id}: no seat left`);
+      if (todayOnly) {
+        const msg = essentialIds.has(id)
+          ? `uncovered_essential ${id}: no seat left`
+          : `uncovered_core ${id}: no seat left`;
+        warnings.push(msg);
+      }
       continue;
     }
     if (!placeFor(id, true) && todayOnly) {
-      warnings.push(`uncovered_core ${id}: no fitting type`);
+      warnings.push(
+        essentialIds.has(id)
+          ? `uncovered_essential ${id}: no fitting type`
+          : `uncovered_core ${id}: no fitting type`,
+      );
     }
   }
 
-  // 3) Second questions for today's items only, until the seat target:
-  // essential items first, then the least-tested, in day order. Never a
-  // recycle item standalone on a lesson day.
+  // Second questions for today's items only, until seats remain for RW.
+  // Leave up to RW_SLOT_MAX for real_world when phrases exist.
+  const rwWanted =
+    opts.rwHide || !(opts.rwPhrases?.length)
+      ? 0
+      : Math.min(RW_SLOT_MAX, opts.rwPhrases.length);
   const secondPool = todayOnly
     ? coverIds
     : coverIds.length > 0
       ? coverIds
       : bank.filter((i) => isDerivedEx(i.id) && Boolean(itemTl(i))).map((i) => i.id);
-  while (slots.length < maxTotal) {
+  while (slots.length < maxTotal - rwWanted) {
     const ranked = [...secondPool]
       .map((id, order) => ({
         id,
@@ -851,28 +1005,14 @@ export function planQuestionSlots(opts: {
     if (!added) break;
   }
 
-  if (slots.length < MIN_SLOTS) {
-    warnings.push(`slot_count ${slots.length} < min ${MIN_SLOTS}`);
-  }
-  for (const skill of ['listening', 'writing', 'speaking', 'grammar'] as const) {
-    const min = skillMin(skill);
-    if (min < 1) continue;
-    if (countSkill(slots, skill) < min) {
-      warnings.push(
-        `skill_quota ${skill} ${countSkill(slots, skill)} < ${min}`,
-      );
-    }
-  }
-
-  // 6) Real-world extras into remaining seats (within clamp total)
+  // 4) Real-world last — max 3, only leftover seats (never steals from core).
   const rwExtra = planRealWorldSlots({
     phrases: opts.rwPhrases ?? [],
     outlinePages,
-    coreSlotCount: slots.length,
+    maxSlots: Math.max(0, maxTotal - slots.length),
     hide: opts.rwHide,
   });
   for (const s of rwExtra) {
-    // Re-number slot_ids after core plan
     pushSlot(slots, {
       type: s.type,
       tests: s.tests,
@@ -882,7 +1022,24 @@ export function planQuestionSlots(opts: {
     });
   }
   if (rwExtra.length) {
-    warnings.push(`rw_slots +${rwExtra.length} (total ${slots.length})`);
+    warnings.push(`rw_slots +${rwExtra.length}`);
+  }
+
+  if (authoredCap == null && slots.length < MIN_SLOTS) {
+    warnings.push(`slot_count ${slots.length} < min ${MIN_SLOTS}`);
+  }
+  if (slots.length > maxTotal) {
+    warnings.push(`slot_count ${slots.length} > max ${maxTotal}`);
+    slots.length = maxTotal;
+  }
+  for (const skill of ['listening', 'writing', 'speaking', 'grammar'] as const) {
+    const min = skillMin(skill);
+    if (min < 1) continue;
+    if (countSkill(slots, skill) < min) {
+      warnings.push(
+        `skill_quota ${skill} ${countSkill(slots, skill)} < ${min}`,
+      );
+    }
   }
 
   return { slots, warnings };
@@ -923,9 +1080,11 @@ export function countQuestionSkills(
 export function validatePlannedGrammarCoverage(
   slots: PlannedSlot[],
   todayPatternIds: string[],
+  opts?: { items?: Item[] },
 ): string[] {
   const fatals: string[] = [];
   if (!todayPatternIds.length) return fatals;
+  const bank = opts?.items ?? [];
   const grammar = slots.filter((s) => s.skill === 'grammar');
   for (const s of grammar) {
     if (!isDerivedEx(s.tests)) {
@@ -933,14 +1092,35 @@ export function validatePlannedGrammarCoverage(
     }
   }
   for (const pid of todayPatternIds) {
-    const n = grammar.filter(
+    const forPattern = grammar.filter(
       (s) =>
         s.tests === pid ||
         s.tests.startsWith(`${pid}.`) ||
         s.tests.replace(/\.ex\.\d+$/, '') === pid,
+    );
+    if (forPattern.length < 2) {
+      fatals.push(
+        `pattern ${pid} has ${forPattern.length} grammar questions (<2)`,
+      );
+    }
+    const availableEx = bank.filter(
+      (i) =>
+        i.type === 'phrase' &&
+        i.id.startsWith(`${pid}.ex.`) &&
+        isDerivedEx(i.id),
     ).length;
-    if (n < 2) {
-      fatals.push(`pattern ${pid} has ${n} grammar questions (<2)`);
+    const distinctEx = new Set(
+      forPattern.map((s) => s.tests).filter(isDerivedEx),
+    );
+    // Only require distinct .ex when the bank has ≥2 examples to choose from.
+    if (
+      forPattern.length >= 2 &&
+      availableEx >= 2 &&
+      distinctEx.size < 2
+    ) {
+      fatals.push(
+        `pattern ${pid} grammar seats reuse the same example (${[...distinctEx].join(', ') || 'none'})`,
+      );
     }
   }
   if (grammar.length < 2) {
@@ -959,7 +1139,13 @@ export function validatePlannedGrammarCoverage(
 export function validateDayQuestionQuotas(
   questions: Question[],
   coreItemIds: string[],
-  opts?: { items?: Item[]; maxTotal?: number; plannedCount?: number },
+  opts?: {
+    items?: Item[];
+    maxTotal?: number;
+    plannedCount?: number;
+    /** Essential core ids — always fatal if untested. */
+    essentialIds?: string[];
+  },
 ): { ok: boolean; fatals: string[]; warnings: string[] } {
   const fatals: string[] = [];
   const warnings: string[] = [];
@@ -982,14 +1168,21 @@ export function validateDayQuestionQuotas(
   const total = counts.total;
   const scaledMin = (base: number) =>
     total >= 12 ? base : Math.max(1, Math.floor((base * total) / 12));
+  // Day-spec count is a hard seat budget (number_set + RW + pattern + core).
+  // Skill mins stay planner targets — warn when under, don't fail the day.
+  const skillMiss = (skill: string, n: number, min: number) => {
+    const msg = `${skill} ${n} < ${min}`;
+    if (opts?.plannedCount != null) warnings.push(msg);
+    else fatals.push(msg);
+  };
   if (counts.listening < scaledMin(QUOTA.listening.min)) {
-    fatals.push(`listening ${counts.listening} < ${scaledMin(QUOTA.listening.min)}`);
+    skillMiss('listening', counts.listening, scaledMin(QUOTA.listening.min));
   }
   if (counts.writing < scaledMin(QUOTA.writing.min)) {
-    fatals.push(`writing ${counts.writing} < ${scaledMin(QUOTA.writing.min)}`);
+    skillMiss('writing', counts.writing, scaledMin(QUOTA.writing.min));
   }
   if (counts.speaking < scaledMin(QUOTA.speaking.min)) {
-    fatals.push(`speaking ${counts.speaking} < ${scaledMin(QUOTA.speaking.min)}`);
+    skillMiss('speaking', counts.speaking, scaledMin(QUOTA.speaking.min));
   }
   const hasCorePattern = coreItemIds.some(
     (id) => id.startsWith('pattern.') && !/\.ex\.\d+$/.test(id),
@@ -1019,21 +1212,48 @@ export function validateDayQuestionQuotas(
     typeTests.add(key);
   }
   for (const [id, n] of perItem) {
-    if (id.startsWith('phrase.rw.') || bank.find((i) => i.id === id && (i as { real_world?: boolean }).real_world)) {
+    const bankItem = bank.find((i) => i.id === id);
+    if (
+      id.startsWith('phrase.rw.') ||
+      Boolean(bankItem && (bankItem as { real_world?: boolean }).real_world)
+    ) {
       if (n > 1) fatals.push(`rw item ${id} tested ${n} times (>1)`);
+    } else if (
+      bankItem?.type === 'number_set' ||
+      id.startsWith('numbers.')
+    ) {
+      // Code-owned number_set may take 2–3 seats (00 §4).
+      if (n > NUMBER_SET_PER.max) {
+        fatals.push(`number_set ${id} tested ${n} times (>${NUMBER_SET_PER.max})`);
+      }
     } else if (n > 2) {
       fatals.push(`item ${id} tested ${n} times (>2)`);
     }
   }
 
+  // When the day-spec count is a hard cap and every seat is filled, leftover
+  // untested core items are warnings (fewer seats, never more) — except
+  // today's patterns, which still need their grammar pair.
+  const atAuthoredCap =
+    opts?.plannedCount != null &&
+    counts.total === opts.plannedCount &&
+    counts.total <= MAX_SLOTS;
   for (const id of coreItemIds) {
     if (tested.has(id)) continue;
     const item = bank.find((i) => i.id === id);
-    // 2026-11-26: every core item must be tested — words included.
-    if (isMustTestItem(item) || item?.type === 'pattern') {
-      fatals.push(`untested ${item?.type ?? 'item'} ${id}`);
-    } else if (item?.type === 'word' || item?.type === 'verb') {
-      fatals.push(`untested word ${id}`);
+    // number_set is covered by its dedicated seats (may be 0 if no room).
+    if (item?.type === 'number_set' || id.startsWith('numbers.')) continue;
+    const msg =
+      item?.type === 'word' || item?.type === 'verb'
+        ? `untested word ${id}`
+        : `untested ${item?.type ?? 'item'} ${id}`;
+    const essential = Boolean(opts?.essentialIds?.includes(id));
+    if (item?.type === 'pattern' || essential) {
+      fatals.push(essential ? `untested essential ${id}` : msg);
+    } else if (atAuthoredCap) {
+      warnings.push(msg);
+    } else if (isMustTestItem(item) || item?.type === 'word' || item?.type === 'verb') {
+      fatals.push(msg);
     }
   }
 

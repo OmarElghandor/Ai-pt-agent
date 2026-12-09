@@ -1,0 +1,56 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 56,
+  "week": 8,
+  "phase": 1,
+  "kind": "test",
+  "title": {
+    "tl": "Teste A1",
+    "ar": "اختبار المرحلة ١"
+  },
+  "situation": {
+    "eg": "",
+    "tl": null
+  },
+  "example_tl": "",
+  "can_do": [],
+  "grammar": null,
+  "pages": [
+    "test"
+  ],
+  "items": [],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "pattern.ar_endings",
+    "pattern.er_endings",
+    "pattern.ir_endings",
+    "pattern.ser_vs_estar",
+    "pattern.estar_a_inf",
+    "pattern.gostar_de",
+    "pattern.contractions",
+    "pattern.ir_inf",
+    "pattern.possessive",
+    "pattern.adj_agreement",
+    "pattern.demonstratives",
+    "pattern.past_five"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": []
+  },
+  "questions": null,
+  "prompt_notes": {},
+  "tomorrow": null,
+  "source": {
+    "book_pages": [
+      "128–129"
+    ],
+    "extra_units_tl": []
+  }
+}

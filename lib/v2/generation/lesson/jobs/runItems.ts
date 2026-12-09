@@ -11,7 +11,7 @@ import {
 import { runGenerationChecks } from '../generationChecks';
 import type { KnownIdTl } from '../hash';
 import { checkTlCollisions } from '../registry';
-import { getDayPlan } from '../plan';
+import { getDaySpec } from '../daySpec';
 import { buildItemsSystemPrompt } from '../prompts';
 import {
   ItemsJobSchema,
@@ -172,13 +172,13 @@ function coerceBank(items: Item[]): Item[] {
 }
 
 function plannedPresets(day: number): string[] {
-  const plan = getDayPlan(day).generation?.page_plan ?? [];
-  return plan.map((p) => p.preset);
+  return [...getDaySpec('pt-PT', day).pages];
 }
 
 function formatCoreItemsBlock(core: CoreItem[]): string {
   if (!core.length) return '(none — no_new_items day; return empty items or recycle only)';
   return core
+    .filter((c) => c.kind !== 'number_set')
     .map((c) => {
       const role = c.role ? ` | role=${c.role}` : '';
       const fills =
@@ -259,6 +259,11 @@ function coreItemStub(core: CoreItem, _bank: Item[]): Item | null {
     };
   }
   if (core.kind === 'pattern') {
+    const authoredEx =
+      Array.isArray(core.examples_tl) && core.examples_tl.length
+        ? core.examples_tl
+            .map((_, i) => `${core.id}.ex.${i + 1}`)
+        : [`${core.id}.ex.1`];
     const kind = resolvePatternKind(core.id, core.pattern_kind);
     if (kind) {
       return {
@@ -266,7 +271,7 @@ function coreItemStub(core: CoreItem, _bank: Item[]): Item | null {
         id: core.id,
         kind,
         slots: slotsForKind(kind),
-        examples: [`${core.id}.ex.1`],
+        examples: authoredEx,
       } as Item;
     }
     // Unknown pattern — head + word hole only (never invent article_um_uma)
@@ -278,7 +283,25 @@ function coreItemStub(core: CoreItem, _bank: Item[]): Item | null {
         { tl: head },
         { name_eg: 'كلمة', kind: 'word' },
       ],
-      examples: [`${core.id}.ex.1`],
+      examples: authoredEx,
+    } as Item;
+  }
+  if (core.kind === 'number_set') {
+    const values = core.values ?? [];
+    if (!values.length) return null;
+    return {
+      type: 'number_set',
+      id: core.id,
+      tl: core.tl,
+      ar: core.eg || core.tl,
+      eg: core.eg,
+      ...(core.note_eg ? { note_eg: core.note_eg } : {}),
+      values: values.map((v) => ({
+        n: v.n,
+        tl: v.tl,
+        ...(v.tl_f ? { tl_f: v.tl_f } : {}),
+      })),
+      has_card: false,
     } as Item;
   }
   return null;
@@ -432,6 +455,12 @@ export function mergeRecycleAndVerbs(
   }
   for (const v of verbCoreItems(brief.core_items)) {
     byId.set(v.id, verbLemmaStub(v));
+  }
+  // number_set rows are code-owned (authored values) — never from the model.
+  for (const core of brief.core_items) {
+    if (core.kind !== 'number_set') continue;
+    const stub = coreItemStub(core, [...byId.values()]);
+    if (stub) byId.set(core.id, stub);
   }
   // Guarantee recycle ids (patterns/verbs/words/phrases) — never depend on the model.
   for (const id of brief.recycle_ids) {
@@ -720,7 +749,6 @@ export async function runItemsJob(opts: {
   userBody: string;
   systemModules: { name: string; version: string }[];
 }> {
-  const dayPlan = getDayPlan(opts.brief.day);
   const presets =
     opts.brief.planned_presets.length > 0
       ? opts.brief.planned_presets
@@ -734,13 +762,14 @@ export async function runItemsJob(opts: {
   const user = `STAGE: ITEMS ONLY
 Return { "items": [...] } via submit_items.
 Do not write say (retired).
+Do not emit numbers.* / number_set items — code owns them from the day spec.
 no_new_items: ${opts.brief.no_new_items ? 'yes — return [] or only items you must not invent; code merges recycle' : 'no'}
 At most 2 extras with "extra": true (0 when no_new_items).
 
 PAGE_PLAN PRESETS: ${presets.join(', ') || '(none)'}
 ${presets.includes('pattern') && !opts.brief.no_new_items ? 'REQUIRED: include ≥1 pattern item (use a CORE pattern id when listed).' : ''}
 
-CORE_ITEMS (create exactly these non-verb ids; eg = hint only)
+CORE_ITEMS (create exactly these non-verb ids; eg = hint only; number_set omitted — code-owned)
 ${formatCoreItemsBlock(opts.brief.core_items)}
 
 RECYCLE_IDS (prefer KNOWN payloads; if an id is listed under MISSING_RECYCLE below, CREATE it with MSA ar — never Egyptian eg as ar. pattern.* and verb.* are code-filled — do not invent ar for them)
@@ -820,6 +849,25 @@ ${knownLines}
     );
   }
 
+  /** Drop code-owned number_set rows the model must not emit. */
+  const sanitizeItemsPayload = (data: unknown): unknown => {
+    if (!data || typeof data !== 'object') return data;
+    const items = (data as { items?: unknown }).items;
+    if (!Array.isArray(items)) return data;
+    return {
+      ...(data as object),
+      items: items.filter((raw) => {
+        if (!raw || typeof raw !== 'object') return false;
+        const row = raw as { id?: string; type?: string };
+        if (row.type === 'number_set') return false;
+        if (typeof row.id === 'string' && row.id.startsWith('numbers.')) {
+          return false;
+        }
+        return true;
+      }),
+    };
+  };
+
   let call = await callJobTool({
     kind: 'items',
     label: 'items',
@@ -831,6 +879,7 @@ ${knownLines}
     schema: ItemsJobSchema,
     systemModules,
   });
+  call = { ...call, data: sanitizeItemsPayload(call.data) };
 
   let retries = 0;
   let parsed = ItemsJobSchema.safeParse(call.data);
@@ -850,11 +899,12 @@ ${knownLines}
       label: 'items:retry',
       systemPrompt: buildItemsSystemPrompt(),
       brief: opts.brief,
-      userBody: `${user}\n\n${hints}\nUse exact CORE_ITEMS ids. No say. Phrases need context_eg+cloze.`,
+      userBody: `${user}\n\n${hints}\nUse exact CORE_ITEMS ids. No say. Phrases need context_eg+cloze. Do not emit numbers.* / number_set (code-owned).`,
       toolName: 'submit_items',
       toolDescription: 'Submit the day item bank.',
       schema: ItemsJobSchema,
     });
+    call = { ...call, data: sanitizeItemsPayload(call.data) };
     parsed = ItemsJobSchema.safeParse(call.data);
     if (!parsed.success || !Array.isArray((call.data as { items?: unknown })?.items)) {
       return finish(

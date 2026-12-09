@@ -252,6 +252,33 @@ const PatternItemSchema = z.object({
   introduced_on_page: IntroducedOnPage,
 });
 
+/** Code-owned number grid — values authored in the day spec. */
+const NumberSetItemSchema = z.object({
+  type: z.literal('number_set'),
+  id: z
+    .string()
+    .min(1)
+    .refine((id) => id.startsWith('numbers.'), {
+      message: 'number_set id must start with numbers.',
+    }),
+  tl: z.string().min(1),
+  ar: z.string().min(1).optional(),
+  eg: z.string().optional(),
+  note_eg: z.string().optional(),
+  values: z
+    .array(
+      z.object({
+        n: z.number(),
+        tl: z.string().min(1),
+        tl_f: z.string().optional(),
+      }),
+    )
+    .min(1),
+  extra: ExtraFlag,
+  has_card: HasCardFlag,
+  introduced_on_page: IntroducedOnPage,
+});
+
 export type PatternKind = z.infer<typeof PatternKindSchema>;
 
 export const ItemSchema = z.discriminatedUnion('type', [
@@ -261,6 +288,7 @@ export const ItemSchema = z.discriminatedUnion('type', [
   FormItemSchema,
   PatternItemSchema,
   VerbItemSchema,
+  NumberSetItemSchema,
 ]);
 
 export type Item = z.infer<typeof ItemSchema>;

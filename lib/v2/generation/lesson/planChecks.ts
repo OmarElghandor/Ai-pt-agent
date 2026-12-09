@@ -1,9 +1,10 @@
 /**
- * Cross-file checks for the base plan files (core-items × days × conjugations).
+ * Cross-file checks for day specs × conjugations.
  * Each rule here matches a generation-time rule that would otherwise fire on
  * every run of that day. Run by `npm run v2:validate-core-items`.
  */
 import type { CoreItemsFile, CoreItemsValidationIssue } from './coreItems';
+import { getDaySpec, listDaySpecs } from './daySpec';
 import type { PlanFile } from './plan';
 
 type SeedLike = { verbs: { lemma: string }[] };
@@ -20,32 +21,34 @@ function sentenceCount(tl: string): number {
 
 export function validatePlanCrossRefs(
   core: CoreItemsFile,
-  plan: PlanFile,
+  _plan: PlanFile,
   seed: SeedLike,
 ): CoreItemsValidationIssue[] {
   const issues: CoreItemsValidationIssue[] = [];
   const lemmas = new Set(seed.verbs.map((v) => v.lemma));
-  const planByDay = new Map(plan.days.map((d) => [d.day, d] as const));
   const known = new Set<string>();
 
   for (const day of [...core.days].sort((a, b) => a.day - b.day)) {
     const p = (path: string) => `days[day=${day.day}].${path}`;
     const today = new Set(day.core_items.map((c) => c.id));
-    const dayPlan = planByDay.get(day.day);
-    const gen = dayPlan?.generation ?? {};
+    let grammar: { id: string } | null = null;
+    try {
+      grammar = getDaySpec(core.lang || 'pt-PT', day.day).grammar;
+    } catch {
+      grammar = null;
+    }
 
-    // brief.dayEmitsGrammarPage: no grammar_focus → pattern/compare page dropped.
+    // Pattern items require grammar on the day spec.
     const patterns = day.core_items.filter((c) => c.kind === 'pattern');
-    if (patterns.length > 0 && !gen.grammar_focus) {
+    if (patterns.length > 0 && !grammar && !day.is_story && !day.is_test) {
       issues.push({
-        path: p('generation.grammar_focus'),
+        path: p('grammar'),
         rule: 'grammar_focus_missing',
-        message: `day has pattern(s) ${patterns.map((c) => c.id).join(', ')} but days.json grammar_focus is empty → no grammar page`,
+        message: `day has pattern(s) ${patterns.map((c) => c.id).join(', ')} but day-spec grammar is null → no grammar page`,
       });
     }
 
     for (const [i, c] of day.core_items.entries()) {
-      // bad_form_id (error) for every form of a verb missing from the table.
       if (c.kind === 'verb') {
         const lemma = c.id.slice('verb.'.length);
         if (!lemmas.has(lemma)) {
@@ -56,7 +59,6 @@ export function validatePlanCrossRefs(
           });
         }
       }
-      // splitSlashTl splits on "/" only: "a / b · c / d" becomes garbage variants.
       if (c.kind !== 'pattern' && c.tl.includes('/') && c.tl.includes('·')) {
         issues.push({
           path: p(`core_items[${i}].tl`),
@@ -71,7 +73,6 @@ export function validatePlanCrossRefs(
           message: `${c.id}: "${c.tl}" is more than one sentence`,
         });
       }
-      // unknown_item_ref (error at validate) when a fill isn't in the day bank.
       for (const f of c.fills ?? []) {
         if (!today.has(f) && !known.has(f)) {
           issues.push({
@@ -83,17 +84,33 @@ export function validatePlanCrossRefs(
       }
     }
 
-    for (const r of (gen as { recycle?: string[] }).recycle ?? []) {
+    for (const r of day.recycle_ids ?? []) {
       if (!today.has(r) && !known.has(r)) {
         issues.push({
-          path: p('generation.recycle'),
+          path: p('recycle_ids'),
           rule: 'plan_recycle_unknown',
-          message: `days.json recycle ${r} isn't a core item taught before`,
+          message: `recycle ${r} isn't a core item taught before`,
         });
       }
     }
 
     for (const c of day.core_items) known.add(c.id);
   }
+
+  // Ensure every day-spec pattern page aligns with grammar (extra safety).
+  for (const spec of listDaySpecs(core.lang || 'pt-PT')) {
+    if (
+      spec.pages.includes('pattern') &&
+      !spec.grammar &&
+      spec.kind === 'lesson'
+    ) {
+      issues.push({
+        path: `days[day=${spec.day}].pages`,
+        rule: 'pattern_page_without_grammar',
+        message: `day ${spec.day} has pattern page but no grammar`,
+      });
+    }
+  }
+
   return issues;
 }

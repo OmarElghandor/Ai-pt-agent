@@ -1,0 +1,369 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 39,
+  "week": 6,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Que Horas São?",
+    "ar": "الساعة"
+  },
+  "situation": {
+    "eg": "مواعيد الفتح",
+    "tl": "Horários"
+  },
+  "example_tl": "A que horas abre? São duas horas.",
+  "can_do": [
+    "تسأل الساعة كام وتفهم الرد (É uma · São duas)",
+    "تسأل المحل بيفتح إمتى",
+    "تفهم إن المكان مقفول",
+    "تفهم الأرقام فوق 100"
+  ],
+  "grammar": {
+    "id": "pattern.horas",
+    "rule_eg": "الساعة (مؤنث: uma · duas horas) + الأرقام فوق 100 (Números 2)",
+    "layout": "formula",
+    "pattern_ids": [
+      "pattern.horas"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "numbers.100_plus",
+      "kind": "number_set",
+      "tl": "100+",
+      "eg": "الأرقام فوق 100",
+      "priority": "useful",
+      "values": [
+        {
+          "n": 100,
+          "tl": "cem"
+        },
+        {
+          "n": 101,
+          "tl": "cento e um",
+          "tl_f": "cento e uma"
+        },
+        {
+          "n": 200,
+          "tl": "duzentos",
+          "tl_f": "duzentas"
+        },
+        {
+          "n": 300,
+          "tl": "trezentos",
+          "tl_f": "trezentas"
+        },
+        {
+          "n": 500,
+          "tl": "quinhentos",
+          "tl_f": "quinhentas"
+        },
+        {
+          "n": 1000,
+          "tl": "mil"
+        },
+        {
+          "n": 2000,
+          "tl": "dois mil",
+          "tl_f": "duas mil"
+        }
+      ],
+      "note_eg": "100 لوحدها cem، وبعدها cento e…: cento e vinte.",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A big glass jar packed full of hundreds of small colourful buttons, with a few handfuls spilling out in front, suggesting a very large count. No numbers."
+      }
+    },
+    {
+      "id": "word.half_quarter",
+      "kind": "word",
+      "tl": "e meia · e um quarto · menos um quarto",
+      "eg": "ونص · وربع · إلا ربع",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A round pie seen from above, cut into four equal slices: one quarter slice pulled slightly away, and half of the pie washed in a warmer colour than the other half. A cake server beside it."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.noon_midnight",
+      "kind": "word",
+      "tl": "meio-dia · meia-noite",
+      "eg": "الضهر · نص الليل",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A single round clock face split down the middle: the left half painted as a bright blue sky with a high sun, the right half as deep indigo with a moon and stars, both clock hands pointing straight up. No numbers."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.what_time",
+      "kind": "phrase",
+      "tl": "Que horas são?",
+      "eg": "الساعة كام؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "graca"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "At a bus stop, Tiago taps his bare wrist and asks Dona Graça with a questioning look; she lifts her sleeve to check her small wristwatch."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.its_one",
+      "kind": "phrase",
+      "tl": "É uma hora.",
+      "eg": "الساعة واحدة",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "yassin"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "Inês points at the office wall clock, both hands pointing at the one o'clock position, and mimes eating; Yassin grabs his lunch bag, smiling. Clock without numbers."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.its_nine_thirty",
+      "kind": "phrase",
+      "tl": "São nove e meia.",
+      "eg": "الساعة تسعة ونص",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "carlos",
+          "yassin"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Carlos taps his watch with a stern but kind look as Yassin rushes into the office with his backpack, a wall clock behind showing half past nine with the hands only."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.what_time_open",
+      "kind": "phrase",
+      "tl": "A que horas abre?",
+      "eg": "بيفتح الساعة كام؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "manuel"
+        ],
+        "theme": "ochre_sky",
+        "prompt": "Early morning, Nour stands outside a shop with the shutter half-down, asking Manuel, who is sweeping the pavement in front of his café next door."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.at_nine",
+      "kind": "phrase",
+      "tl": "Às nove.",
+      "eg": "الساعة تسعة",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "manuel",
+          "nour"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "Manuel holds up nine fingers with a friendly smile, broom in his other hand; Nour nods and looks at her watch."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.closed",
+      "kind": "phrase",
+      "tl": "Está fechado.",
+      "eg": "مقفول",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "tiago"
+        ],
+        "theme": "rain_slate",
+        "prompt": "Yassin and Tiago stand in front of a shop with its metal shutter fully down and the lights off, both with disappointed faces, Tiago rattling the door handle."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "verb.chegar",
+      "kind": "verb",
+      "tl": "chegar",
+      "eg": "يوصل",
+      "forms_tl": [
+        "chega",
+        "chego"
+      ],
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "nour"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "Nour arrives through airport arrival doors pulling a suitcase, waving happily toward someone waiting off-frame."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.when_arrive",
+      "kind": "phrase",
+      "tl": "A que horas chega?",
+      "eg": "بيوصل الساعة كام؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "ines"
+        ],
+        "theme": "olive_lavender",
+        "prompt": "At an airport arrivals hall, Yassin holds flowers and asks Inês, who is checking a big blank arrivals board, with an eager look."
+      },
+      "priority": "useful",
+      "uses": [
+        "verb.chegar"
+      ]
+    },
+    {
+      "id": "verb.sair",
+      "kind": "verb",
+      "tl": "sair",
+      "eg": "يطلع / يمشي",
+      "forms_tl": [
+        "sai",
+        "saio"
+      ],
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "carlos"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "Carlos steps out of his building's front door into the street, putting on his hat, the door closing behind him."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.when_leave",
+      "kind": "phrase",
+      "tl": "A que horas sai o comboio?",
+      "eg": "القطر بيطلع الساعة كام؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "graca",
+          "rita"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "At a train station ticket window, Dona Graça leans toward the glass asking Rita, who points at a big clock behind her (no numbers)."
+      },
+      "priority": "useful",
+      "uses": [
+        "verb.sair"
+      ]
+    },
+    {
+      "id": "pattern.horas",
+      "kind": "pattern",
+      "tl": "É uma · São duas / três… + horas (+ e meia)",
+      "eg": "الساعة (مؤنث: uma, duas)",
+      "priority": "useful",
+      "examples_tl": [
+        "É uma hora.",
+        "São duas horas.",
+        "São nove e meia.",
+        "É meio-dia."
+      ]
+    }
+  ],
+  "real_world": null,
+  "flow": [
+    "phrase.what_time",
+    "phrase.its_one",
+    "word.half_quarter",
+    "phrase.its_nine_thirty",
+    "word.noon_midnight",
+    "phrase.what_time_open",
+    "phrase.at_nine",
+    "phrase.closed",
+    "verb.chegar",
+    "phrase.when_arrive",
+    "verb.sair",
+    "phrase.when_leave",
+    "numbers.100_plus"
+  ],
+  "recycle_ids": [
+    "numbers.tens",
+    "word.day_periods",
+    "verb.abrir",
+    "word.q_when",
+    "phrase.how_long"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.what_time",
+      "phrase.its_one",
+      "phrase.its_nine_thirty",
+      "phrase.what_time_open",
+      "phrase.at_nine",
+      "phrase.closed",
+      "phrase.when_arrive",
+      "phrase.when_leave",
+      "pattern.horas"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {
+    "items": "Hours are feminine: É uma hora, São duas horas. 100 = cem; 101+ = cento e …",
+    "story": "Use at least one time with duas.",
+    "real_world": "At most 3 phrases."
+  },
+  "tomorrow": {
+    "tl": "Futuro Informal",
+    "eg": "المستقبل القريب"
+  },
+  "source": {
+    "book_pages": [
+      "70"
+    ],
+    "extra_units_tl": [
+      "Números 2"
+    ]
+  }
+}

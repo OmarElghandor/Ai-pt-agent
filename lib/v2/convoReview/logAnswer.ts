@@ -30,15 +30,24 @@ export async function logConvoReviewAnswer(opts: {
   const at = new Date();
   const local_date = localDateString(at, opts.timeZone ?? 'UTC');
   const answer_id = randomUUID();
+  // fits_context: pass for the attempt log, never a miss / weak-spot write
   const verdict =
-    opts.result.verdict === 'correct' || opts.result.verdict === 'correct_fixed'
-      ? opts.result.verdict === 'correct'
-        ? 'correct'
-        : 'correct_fixed'
+    opts.result.verdict === 'correct' ||
+    opts.result.verdict === 'correct_fixed' ||
+    opts.result.verdict === 'fits_context'
+      ? opts.result.verdict === 'correct_fixed'
+        ? 'correct_fixed'
+        : 'correct'
       : 'wrong';
 
   let error_id: string | undefined;
-  if (verdict === 'wrong' || opts.result.verdict === 'correct_fixed') {
+  if (
+    verdict === 'wrong' ||
+    (opts.result.verdict === 'correct_fixed' &&
+      opts.result.errors.some(
+        (e) => e.type !== 'courtesy_missing' && e.type !== 'accent_spelling',
+      ))
+  ) {
     try {
       const created = await V2ErrorModel().create({
         user_id: opts.userId,

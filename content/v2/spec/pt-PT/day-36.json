@@ -1,0 +1,276 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 36,
+  "week": 5,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Datas e Consultas",
+    "ar": "التاريخ والمواعيد"
+  },
+  "situation": {
+    "eg": "حجز ميعاد",
+    "tl": "Marcar uma consulta"
+  },
+  "example_tl": "Pode ser na terça?",
+  "can_do": [
+    "تطلب تحجز ميعاد",
+    "تقترح يوم (Pode ser na terça?)",
+    "تقول وتفهم التاريخ"
+  ],
+  "grammar": {
+    "id": "pattern.date",
+    "rule_eg": "dia + رقم + de + شهر",
+    "layout": "formula",
+    "pattern_ids": [
+      "pattern.date"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.today_tomorrow",
+      "kind": "word",
+      "tl": "hoje · amanhã · ontem",
+      "eg": "النهارده · بكرة · امبارح",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "Three blank day-calendar pages in a row: the middle one in front and bright, the left one faded and slightly crumpled, the right one fresh and clean behind. No numbers or letters."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.can_it_be_tuesday",
+      "kind": "phrase",
+      "tl": "Pode ser na terça?",
+      "eg": "ينفع يوم التلات؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "rita"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "At a clinic reception, Yassin looks at a small paper calendar (no writing) and points to one day; Rita checks her computer screen (blank), nodding."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.appointment",
+      "kind": "phrase",
+      "tl": "Queria marcar uma consulta.",
+      "eg": "عايز أحجز ميعاد",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "rita"
+        ],
+        "theme": "olive_lavender",
+        "prompt": "Nour stands at a health centre desk with her ID card in hand, asking Rita politely; Rita reaches for her appointment book."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "word.months",
+      "kind": "word",
+      "tl": "janeiro, fevereiro, março … dezembro",
+      "eg": "شهور السنة (بحروف صغيرة)",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A wall calendar with twelve small squares arranged in a grid, each square showing a tiny seasonal drawing (snow, flowers, sun, falling leaves) in order through the year. No letters or numbers."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.whats_the_date",
+      "kind": "phrase",
+      "tl": "A quantos estamos hoje?",
+      "eg": "النهارده كام في الشهر؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "carlos"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "Tiago, filling in a form, looks up at Carlos with his pen raised, asking; Carlos checks his watch."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "word.before_after",
+      "kind": "word",
+      "tl": "antes · depois",
+      "eg": "قبل · بعد",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "Two plates side by side: on the left a whole fresh cake, on the right the same plate with only crumbs and a fork left."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.not_yet",
+      "kind": "phrase",
+      "tl": "Ainda não.",
+      "eg": "لسه",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "tiago"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "Inês peeks into the oven where a cake is still pale and raw; Tiago, behind her with a plate ready, gets a 'wait' hand from her."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.done",
+      "kind": "phrase",
+      "tl": "Já está!",
+      "eg": "خلاص، خلصت!",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "carlos"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Yassin closes his laptop with a triumphant smile and throws his arms up; Carlos claps him on the shoulder."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.in_two_days",
+      "kind": "phrase",
+      "tl": "daqui a dois dias",
+      "eg": "بعد يومين",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "ines"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "Nour shows Inês two fingers while pointing at a blank calendar, excitedly packing a suitcase for a trip."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "word.health_centre",
+      "kind": "word",
+      "tl": "o centro de saúde",
+      "eg": "المركز الصحي",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small health centre building vignette fading into the white paper: a single-storey building with a ramp, a plain cross shape, benches and a plant by the door. No letters, no people."
+      },
+      "priority": "situational",
+      "plural_tl": "os centros de saúde"
+    },
+    {
+      "id": "phrase.i_have_an_appointment",
+      "kind": "phrase",
+      "tl": "Tenho uma marcação.",
+      "eg": "عندي ميعاد محجوز",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "graca",
+          "rita"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Dona Graça arrives at the health centre desk, holding up a small appointment card; Rita smiles and checks her list."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.change_appointment",
+      "kind": "phrase",
+      "tl": "Preciso de mudar a consulta.",
+      "eg": "محتاج أغيّر الميعاد",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "carlos",
+          "rita"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Carlos talks to Rita on the phone, flipping through his blank diary with a worried face; Rita, at the clinic desk, holds the receiver and looks at her screen."
+      },
+      "priority": "useful",
+      "uses": [
+        "phrase.appointment"
+      ]
+    },
+    {
+      "id": "pattern.date",
+      "kind": "pattern",
+      "tl": "dia + رقم + de + شهر",
+      "eg": "التاريخ: dia 5 de março",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "pattern.days_periods",
+    "phrase.what_day",
+    "phrase.today_is_monday",
+    "phrase.see_you_tomorrow",
+    "pattern.queria_um_uma",
+    "word.q_when"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.can_it_be_tuesday",
+      "phrase.appointment",
+      "phrase.whats_the_date",
+      "phrase.not_yet",
+      "phrase.done",
+      "phrase.in_two_days",
+      "phrase.i_have_an_appointment",
+      "phrase.change_appointment",
+      "pattern.date"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Documentos e Marcações",
+    "eg": "الورق والمعاملات"
+  },
+  "source": {
+    "book_pages": [],
+    "extra_units_tl": []
+  }
+}

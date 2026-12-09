@@ -6,7 +6,7 @@ import {
   finishJobSuccess,
   markJobStarted,
 } from '@/lib/v2/generation/lesson/jobs/persist';
-import { getDayPlan } from '@/lib/v2/generation/lesson/plan';
+import { getDaySpec, chatCharacterFromSpec } from '@/lib/v2/generation/lesson/daySpec';
 import { buildPackFromLesson } from './buildFromLesson';
 import {
   getLatestPack,
@@ -33,8 +33,8 @@ export async function processPackJob(
       throw new Error(`Pack draft v${job.version} missing`);
     }
 
-    const plan = getDayPlan(job.day);
-    const chatCharacter = plan.generation?.chat_character ?? 'rita';
+    const spec = getDaySpec('pt-PT', job.day);
+    const chatCharacter = chatCharacterFromSpec(spec) ?? 'rita';
 
     switch (job.kind) {
       case 'pack_outline': {

@@ -1,0 +1,288 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 10,
+  "week": 2,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Introdução aos Verbos",
+    "ar": "مقدمة الأفعال"
+  },
+  "situation": {
+    "eg": "لما مش فاهم: تطلب يعيد أو يبطّأ",
+    "tl": "Quando não percebo"
+  },
+  "example_tl": "Não percebo. Fala português?",
+  "can_do": [
+    "تقول إنك مش فاهم",
+    "تطلب يعيد أو يتكلم أبطأ",
+    "تقول إنك بتتكلم برتغالي شوية"
+  ],
+  "grammar": {
+    "id": "pattern.nao_verb",
+    "rule_eg": "يعني إيه فعل ومصدر، وtu / você / o senhor (Tu e Você)، والنفي não / nunca (Advérbios 1)",
+    "layout": "two_columns",
+    "pattern_ids": [
+      "pattern.nao_verb"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "phrase.excuse_me",
+      "kind": "phrase",
+      "tl": "Desculpe.",
+      "eg": "لو سمحت / آسف",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "graca"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "On a quiet street, Yassin steps toward Dona Graça with one hand slightly raised and an apologetic smile to get her attention; she turns toward him, holding her shopping basket."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.can_you_repeat",
+      "kind": "phrase",
+      "tl": "Pode repetir?",
+      "eg": "ممكن تعيد؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "manuel"
+        ],
+        "theme": "olive_lavender",
+        "prompt": "At the café counter Nour leans in with her hand cupped behind her ear and a polite, slightly lost smile; Manuel, mid-sentence, leans forward to say it again."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.slower",
+      "kind": "phrase",
+      "tl": "Mais devagar, por favor.",
+      "eg": "براحة شوية لو سمحت",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "carlos"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "In the office, Carlos talks fast with both hands moving; Yassin, holding a notebook, raises one hand palm-down in a gentle 'slow down' gesture with an embarrassed smile."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.i_dont_understand",
+      "kind": "phrase",
+      "tl": "Não percebo.",
+      "eg": "مش فاهم",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "rita"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "At an office reception desk, Rita points at a form while explaining; Yassin stares at it with a confused frown, scratching his head. Over-the-shoulder from behind Rita."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.do_you_speak_pt",
+      "kind": "phrase",
+      "tl": "Fala português?",
+      "eg": "بتتكلم برتغالي؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "nour"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "At a bus stop, Tiago turns to Nour with a friendly open-hand gesture, asking her something; Nour, holding her phone, looks up, about to answer."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.a_little",
+      "kind": "phrase",
+      "tl": "Falo um pouco.",
+      "eg": "بتكلم شوية",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "tiago"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Nour shows a tiny gap between her thumb and finger with a modest, laughing face; Tiago grins and nods encouragingly. Close two-shot at the bus stop."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "word.never",
+      "kind": "word",
+      "tl": "nunca",
+      "eg": "أبداً",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "tiago",
+          "ines"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "In the office kitchen, Inês offers Tiago a cup of very dark coffee; Tiago shakes his head firmly and crosses his hands in front of him with a dramatic 'no way, ever' face; Inês laughs."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.i_dont_know",
+      "kind": "phrase",
+      "tl": "Não sei.",
+      "eg": "مش عارف (جملة جاهزة، saber يوم 49)",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "graca",
+          "yassin"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "On the street, Yassin holds an open paper map and points at it, asking; Dona Graça shrugs both shoulders with open palms and a sorry smile."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "verb.dizer",
+      "kind": "verb",
+      "tl": "dizer",
+      "eg": "يقول",
+      "forms_tl": [
+        "diz",
+        "dizer"
+      ],
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "ines"
+        ],
+        "theme": "rain_slate",
+        "prompt": "Inês leans toward someone off-frame with a hand beside her mouth, saying something clearly, her lips mid-word and eyebrows raised. Waist-up, office background softly blurred."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.say_again",
+      "kind": "phrase",
+      "tl": "Pode dizer outra vez?",
+      "eg": "ممكن تقولها تاني؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "sofia"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "At a pharmacy counter Sofia explains something about a small medicine box; Yassin leans forward with his head tilted and one finger raised, asking her to say it once more."
+      },
+      "priority": "essential",
+      "uses": [
+        "verb.dizer"
+      ]
+    },
+    {
+      "id": "phrase.got_it",
+      "kind": "phrase",
+      "tl": "Já percebi.",
+      "eg": "فهمت خلاص",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "carlos"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "In the office, Carlos finishes explaining something on a laptop screen (blank); Yassin snaps his fingers with a bright 'aha' face, finally understanding, and Carlos smiles in relief."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "pattern.nao_verb",
+      "kind": "pattern",
+      "tl": "Não + فعل",
+      "eg": "النفي",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "phrase.good_morning",
+    "phrase.how_are_you",
+    "phrase.bye",
+    "verb.dar"
+  ],
+  "early_chunks_tl": [
+    "Desculpe",
+    "Pode repetir?",
+    "Não sei."
+  ],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.excuse_me",
+      "phrase.can_you_repeat",
+      "phrase.slower",
+      "phrase.i_dont_understand",
+      "phrase.do_you_speak_pt",
+      "phrase.a_little",
+      "phrase.i_dont_know",
+      "phrase.say_again",
+      "phrase.got_it",
+      "pattern.nao_verb"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Os Vizinhos",
+    "eg": "الجيران وtu وvocê"
+  },
+  "source": {
+    "book_pages": [
+      "18",
+      "63",
+      "65",
+      "113"
+    ],
+    "extra_units_tl": [
+      "Tu e Você",
+      "Advérbios 1"
+    ]
+  }
+}

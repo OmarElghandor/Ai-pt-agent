@@ -1,0 +1,59 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 21,
+  "week": 3,
+  "phase": 1,
+  "kind": "story",
+  "title": {
+    "tl": "A Aula de Português",
+    "ar": "قصة ٣"
+  },
+  "situation": {
+    "eg": "",
+    "tl": null
+  },
+  "example_tl": "A Aula de Português",
+  "can_do": [],
+  "grammar": null,
+  "pages": [
+    "story"
+  ],
+  "items": [],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "phrase.table_for_two",
+    "phrase.the_bill",
+    "phrase.i_open_window",
+    "phrase.i_wake_early",
+    "phrase.im_from_cairo",
+    "phrase.what_do_you_do",
+    "pattern.er_endings",
+    "pattern.ser_conj"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [],
+    "outline": [
+      "Omar tells a classmate where he works and lives.",
+      "They talk about lunch at a restaurant.",
+      "He shows his flat."
+    ],
+    "max_new_words": 3
+  },
+  "questions": null,
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Verbos Ser e Estar 2",
+    "eg": "ESTAR والفرق"
+  },
+  "source": {
+    "book_pages": [],
+    "extra_units_tl": []
+  }
+}

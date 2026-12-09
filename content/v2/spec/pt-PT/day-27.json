@@ -1,0 +1,207 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 27,
+  "week": 4,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Verbos Comuns e Irregulares",
+    "ar": "الأفعال الشاذة الأساسية"
+  },
+  "situation": {
+    "eg": "ترتيب خروجة: تقترح",
+    "tl": "Combinar uma saída"
+  },
+  "example_tl": "Tenho tempo. Vamos ao cinema?",
+  "can_do": [
+    "تقترح خروجة (Vamos ao…?)",
+    "تقول عندك وقت ولا لأ",
+    "توافق بحماس (Fixe!)"
+  ],
+  "grammar": {
+    "id": "pattern.irregular_core",
+    "rule_eg": "المضارع لـ ter وir وfazer وquerer وpoder",
+    "layout": "table",
+    "pattern_ids": [
+      "pattern.irregular_core"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "verb.ter",
+      "kind": "verb",
+      "tl": "ter",
+      "eg": "عنده",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "tiago"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Tiago proudly shows off a new bike he holds by the handlebar, one hand on the seat, big grin."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "verb.ir",
+      "kind": "verb",
+      "tl": "ir",
+      "eg": "يروح",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "nour"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "Nour walks briskly away down a street with a bag on her shoulder, mid-stride, looking ahead toward where she is going."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "verb.fazer",
+      "kind": "verb",
+      "tl": "fazer",
+      "eg": "يعمل",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "manuel"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "Manuel makes bread dough in a small kitchen, sleeves rolled, hands kneading, flour on the table."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "word.time",
+      "kind": "word",
+      "tl": "o tempo",
+      "eg": "الوقت",
+      "plural_tl": null,
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "An old round wall clock with plain hands and no numbers, a small hourglass with sand running beside it."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.dinner",
+      "kind": "word",
+      "tl": "o jantar",
+      "eg": "العشا",
+      "plural_tl": "os jantares",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A dinner table set for two at night: plates of food, two glasses, a candle burning, a small bowl of salad and a basket of bread."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.i_have_time",
+      "kind": "phrase",
+      "tl": "Tenho tempo.",
+      "eg": "عندي وقت",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "ines"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "Inês, holding a laptop, asks Yassin for help; Yassin, relaxed at his clear desk, spreads his hands with an easy smile, ready to help."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.shall_we_go",
+      "kind": "phrase",
+      "tl": "Vamos ao cinema?",
+      "eg": "نروح السينما؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "nour"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "Tiago excitedly shows Nour two cinema tickets (blank) and points toward the cinema down the street; Nour smiles, tempted."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.great",
+      "kind": "phrase",
+      "tl": "Fixe!",
+      "eg": "حلو! / جامد",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "yassin"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Tiago and Yassin high-five with big grins after Yassin shows him something on his phone, both excited."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.irregular_core",
+      "kind": "pattern",
+      "tl": "tenho · vou · faço · quero · posso",
+      "eg": "مضارع الشواذ (eu)",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "word.cinema",
+    "phrase.do_you_like",
+    "pattern.ar_endings"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.i_have_time",
+      "phrase.shall_we_go",
+      "phrase.great",
+      "pattern.irregular_core"
+    ]
+  },
+  "questions": {
+    "count": 13
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Queres Vir?",
+    "eg": "عايز تيجي؟"
+  },
+  "source": {
+    "book_pages": [
+      "14",
+      "183",
+      "185"
+    ],
+    "extra_units_tl": []
+  }
+}

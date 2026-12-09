@@ -1,0 +1,276 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 45,
+  "week": 6,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Adjetivos 2",
+    "ar": "توصف حاجة"
+  },
+  "situation": {
+    "eg": "توصف شقتك والحي",
+    "tl": "Descrever a casa e o bairro"
+  },
+  "example_tl": "O quarto é um bocado pequeno. É como no Cairo.",
+  "can_do": [
+    "توصف شقتك والحي",
+    "تقول حاجة كتير أو شوية (demasiado, um bocado)",
+    "تقارن بحاجة تعرفها (como no Cairo)"
+  ],
+  "grammar": {
+    "id": "pattern.degree_adj",
+    "rule_eg": "muito / bastante / demasiado / um bocado + صفة، وassim (كده) وcomo (زي) وigual a / diferente de / parecido com",
+    "layout": "two_columns",
+    "pattern_ids": [
+      "pattern.degree_adj"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.pretty_ugly",
+      "kind": "word",
+      "tl": "bonito · feio",
+      "eg": "حلو · وحش (شكلاً)",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "Two vases side by side: on the left an elegant vase with a beautiful bouquet of fresh flowers, on the right a chipped lopsided vase with drooping wilted flowers."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.clean_dirty",
+      "kind": "word",
+      "tl": "limpo · sujo",
+      "eg": "نضيف · وسخ",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "Two white plates side by side: the left one sparkling clean with shine marks, the right one covered in food smears and crumbs."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.quiet_noisy",
+      "kind": "word",
+      "tl": "calmo · barulhento",
+      "eg": "هادي · دوشة",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "Two apartment windows side by side: the left one calm with a sleeping cat and a plant, the right one with loud music notes, a dog barking and a drum bursting out."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.neighbourhood",
+      "kind": "word",
+      "tl": "o bairro",
+      "eg": "الحي / المنطقة",
+      "plural_tl": "os bairros",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A little neighbourhood vignette fading into the white paper: a few houses, a corner café, a small grocery with fruit crates, trees and a bench along a street. No signs, no landmarks."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.degree",
+      "kind": "word",
+      "tl": "bastante · demasiado · um bocado",
+      "eg": "كتير · زيادة عن اللزوم · شوية",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "Three identical glasses in a row filled with juice to different levels: a little, quite a lot, and overflowing over the rim onto the paper."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.assim",
+      "kind": "word",
+      "tl": "assim",
+      "eg": "كده",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "manuel",
+          "tiago"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "Manuel shows Tiago how to tamp coffee into a portafilter, guiding his hands to do it just like this; Tiago watches closely."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.como_like",
+      "kind": "word",
+      "tl": "como",
+      "eg": "زي",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "nour",
+          "tiago"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Nour and Tiago stand side by side striking the exact same pose like a mirror, laughing."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.same_different",
+      "kind": "word",
+      "tl": "igual a · diferente de",
+      "eg": "زي (بالظبط) · مختلف عن",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A row of five identical red apples and, at the end, one green pear that is clearly different."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.similar",
+      "kind": "word",
+      "tl": "parecido com",
+      "eg": "شبه",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "tiago"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Tiago stands next to a man in a red hoodie who looks a lot like him, both copying the same pose, a passer-by looking twice."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.its_like_this",
+      "kind": "phrase",
+      "tl": "É assim.",
+      "eg": "هو كده",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "yassin"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "Inês shows Yassin how to fold a paper map correctly, demonstrating with her hands; Yassin copies her."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.like_in_cairo",
+      "kind": "phrase",
+      "tl": "É como no Cairo.",
+      "eg": "زي في القاهرة",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "nour"
+        ],
+        "theme": "olive_lavender",
+        "prompt": "In a busy, noisy street market, Yassin and Nour look at each other and laugh with recognition, surrounded by crowds and colour."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.too_noisy",
+      "kind": "phrase",
+      "tl": "A rua é demasiado barulhenta.",
+      "eg": "الشارع دوشة زيادة",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "graca",
+          "carlos"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "Dona Graça covers her ears at her window as a loud truck and roadworks pass in the street below; Carlos, in the next window, shakes his head."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.a_bit_small",
+      "kind": "phrase",
+      "tl": "O quarto é um bocado pequeno.",
+      "eg": "الأوضة صغيرة شوية",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "carlos"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "In a tiny bedroom, Yassin stretches his arms and almost touches both walls; Carlos, the landlord at the door, shrugs with an awkward smile."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.degree_adj",
+      "kind": "pattern",
+      "tl": "muito · bastante · demasiado · um bocado + صفة",
+      "eg": "قد إيه",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "word.big_small",
+    "pattern.adj_agreement",
+    "word.good_bad",
+    "word.house",
+    "word.bedroom"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.its_like_this",
+      "phrase.like_in_cairo",
+      "phrase.too_noisy",
+      "phrase.a_bit_small",
+      "pattern.degree_adj"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "A Visita da Família",
+    "eg": "قصة ٦"
+  },
+  "source": {
+    "book_pages": [],
+    "extra_units_tl": []
+  }
+}

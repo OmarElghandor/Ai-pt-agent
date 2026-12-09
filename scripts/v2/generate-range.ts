@@ -11,12 +11,28 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { randomBytes } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import {
   enqueueGenerateLesson,
   listJobsForVersion,
   runWorkerBatch,
   summarizeJobGraph,
 } from '@/lib/v2/generation/jobs';
+
+function assertDaySpecsLint(): void {
+  const out = execFileSync(
+    'python3',
+    ['scripts/lint_day_specs_reference.py', '.'],
+    { encoding: 'utf8', cwd: process.cwd() },
+  );
+  const errLine = out.split('\n').find((l) => l.startsWith('ERRORS '));
+  const n = Number(errLine?.replace('ERRORS ', '') ?? '0');
+  if (n > 0) {
+    console.error(out);
+    throw new Error(`lint:days reported ${n} errors — fix day specs first`);
+  }
+}
+
 function loadEnvFile(name: string) {
   const path = resolve(process.cwd(), name);
   if (!existsSync(path)) return;
@@ -84,6 +100,8 @@ async function main() {
     );
     process.exit(1);
   }
+
+  assertDaySpecsLint();
 
   if (wantBatch) {
     console.warn(

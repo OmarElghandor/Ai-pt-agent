@@ -1,0 +1,293 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 51,
+  "week": 7,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Saber e Conhecer",
+    "ar": "saber ولا conhecer"
+  },
+  "situation": {
+    "eg": "بتسأل وبتتكلم عن ناس تعرفهم",
+    "tl": "Saber e conhecer"
+  },
+  "example_tl": "Não sei onde fica. Conhece Lisboa?",
+  "can_do": [
+    "تقول تعرف معلومة ولا لأ (sei / não sei)",
+    "تقول تعرف شخص أو مكان (conheço)",
+    "تسأل لو مكان مفتوح (Sabe se…)"
+  ],
+  "grammar": {
+    "id": "grammar.saber_vs_conhecer",
+    "rule_eg": "saber (معلومة أو تعرف تعمل حاجة) ولا conhecer (شخص أو مكان)، وsei الشاذة، وse = لو",
+    "layout": "two_columns",
+    "pattern_ids": [
+      "pattern.saber_vs_conhecer",
+      "pattern.saber_conj"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "verb.saber",
+      "kind": "verb",
+      "tl": "saber",
+      "eg": "يعرف (معلومة / إزاي)",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "nour"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Nour confidently answers by raising her hand high in a classroom, a bright smile, sure of the answer."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "verb.conhecer",
+      "kind": "verb",
+      "tl": "conhecer",
+      "eg": "يعرف (شخص / مكان)",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "ines"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "Inês waves warmly to a familiar person across the street, recognising them with a big smile."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "word.se_if",
+      "kind": "word",
+      "tl": "se",
+      "eg": "لو / إذا",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "tiago"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "Tiago stands at a fork in a path in the park, looking at two directions with his hand on his chin, one hand holding a coin to flip."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.dont_know_where",
+      "kind": "phrase",
+      "tl": "Não sei onde fica.",
+      "eg": "مش عارف فين",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "carlos",
+          "nour"
+        ],
+        "theme": "olive_lavender",
+        "prompt": "Nour asks Carlos for directions on the street; Carlos shrugs apologetically with both hands up."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.know_if_open",
+      "kind": "phrase",
+      "tl": "Sabe se está aberto?",
+      "eg": "تعرف لو فاتح؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "graca"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Yassin points at a closed-looking bakery across the street and asks Dona Graça; she peers through her glasses."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.i_can_speak",
+      "kind": "phrase",
+      "tl": "Sei falar um pouco de português.",
+      "eg": "بعرف أتكلم برتغالي شوية",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "manuel"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "Yassin, at the café counter, shows a small gap with his fingers and a shy smile; Manuel beams and gives him a thumbs up."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.know_lisbon",
+      "kind": "phrase",
+      "tl": "Conhece Lisboa?",
+      "eg": "تعرف لشبونة؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "nour"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "Inês asks Nour with a welcoming smile on a hilly street of generic old buildings, spreading her arm toward the view; Nour shakes her head eagerly. No landmarks."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.know_rita",
+      "kind": "phrase",
+      "tl": "Conheço a Rita.",
+      "eg": "أعرف ريتا",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "rita"
+        ],
+        "theme": "rain_slate",
+        "prompt": "At a party, Yassin spots Rita across the room and waves with a big smile of recognition; Rita waves back, raising her glass."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.of_course",
+      "kind": "phrase",
+      "tl": "Claro!",
+      "eg": "طبعاً!",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "manuel",
+          "graca"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "Dona Graça asks Manuel something; Manuel puts his hand on his heart and spreads his other arm wide with an obvious 'of course' smile."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.really",
+      "kind": "phrase",
+      "tl": "A sério?",
+      "eg": "بجد؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "tiago"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "Tiago tells Inês some news and she gasps with wide eyes, hand over her mouth, leaning back."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.are_you_sure",
+      "kind": "phrase",
+      "tl": "Tem a certeza?",
+      "eg": "متأكد؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "yassin"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Yassin confidently points at a map; Nour raises an eyebrow with a doubtful look, holding the other side of the map."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.not_sure",
+      "kind": "phrase",
+      "tl": "Não tenho a certeza.",
+      "eg": "مش متأكد",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "nour"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "Yassin looks back at the map with a hesitant, wobbly hand gesture and a grimace; Nour laughs."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "pattern.saber_vs_conhecer",
+      "kind": "pattern",
+      "tl": "saber = معلومة / مهارة · conhecer = شخص / مكان",
+      "eg": "الفرق",
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.saber_conj",
+      "kind": "pattern",
+      "tl": "sei · sabes · sabe · sabemos · sabem",
+      "eg": "تصريف saber",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "phrase.i_dont_know",
+    "phrase.do_you_know_where",
+    "word.q_where",
+    "pattern.onde_fica"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.dont_know_where",
+      "phrase.know_if_open",
+      "phrase.i_can_speak",
+      "phrase.know_lisbon",
+      "phrase.know_rita",
+      "phrase.of_course",
+      "phrase.really",
+      "phrase.are_you_sure",
+      "phrase.not_sure",
+      "pattern.saber_vs_conhecer",
+      "pattern.saber_conj"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Verbo Pôr",
+    "eg": "فعل pôr"
+  },
+  "source": {
+    "book_pages": [],
+    "extra_units_tl": []
+  }
+}

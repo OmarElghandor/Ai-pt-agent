@@ -1,14 +1,18 @@
 'use client';
 
 import { ConvoLinePlay } from './ConvoLinePlay';
+import { isolatePtInText } from '@/lib/v2/convo/ui/isolatePt';
 
 /** Free-talk NoteBlock look for Nour Egyptian lines (no AZ avatar). */
 export function ConvoNourNote({
   text,
   eyebrow = 'نور',
+  /** Hide play for short folded acks inside narration (optional). */
+  showPlay = true,
 }: {
   text: string;
   eyebrow?: string;
+  showPlay?: boolean;
 }) {
   if (!text.trim()) return null;
   return (
@@ -22,15 +26,17 @@ export function ConvoNourNote({
       >
         <div className="min-w-0 flex-1">
           <p className="font-[family-name:var(--font-ft-ar)] text-[13px] leading-snug text-[var(--ft-ink)]">
-            {text}
+            {isolatePtInText(text)}
           </p>
         </div>
-        <ConvoLinePlay
-          text={text}
-          lang="ar"
-          label="سمع الملاحظة"
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/70 text-[var(--ft-sage)]"
-        />
+        {showPlay ? (
+          <ConvoLinePlay
+            text={text}
+            lang="ar"
+            label="سمع الملاحظة"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/70 text-[var(--ft-sage)]"
+          />
+        ) : null}
       </div>
     </div>
   );

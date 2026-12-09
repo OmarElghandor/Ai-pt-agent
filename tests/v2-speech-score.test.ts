@@ -16,7 +16,7 @@ type GoldenRow = {
   errors: ScoreErrorType[];
   /** Exact expected score, or max for capped wrongs. */
   score: number | { max: number };
-  band: 'correct' | 'correct_fixed' | 'wrong' | 'unclear';
+  band: 'correct' | 'correct_fixed' | 'wrong' | 'unclear' | 'fits_context';
   mode?: 'spoken' | 'typed';
   gender?: 'm' | 'f';
   /** Skip LLM; use speech unclear path. */
@@ -24,6 +24,13 @@ type GoldenRow = {
   unclear_kind?: 'unclear' | 'arabic';
   /** Expect exact shortcut (no model). */
   exact?: boolean;
+  /** Expect local near-miss path (no model). */
+  local?: boolean;
+  /** Scene context for fits_context rows. */
+  narration_eg?: string;
+  character_line_tl?: string;
+  next_line_tl?: string;
+  next_line_fits?: boolean;
   note?: string;
 };
 
@@ -142,9 +149,10 @@ const GOLDEN: GoldenRow[] = [
     n: 14,
     target: 'Queria um café, por favor.',
     transcript: 'quero um café',
-    errors: ['register', 'small_word'],
-    score: 85,
+    errors: ['register', 'courtesy_missing'],
+    score: 90,
     band: 'correct_fixed',
+    note: 'register; courtesy tip',
   },
   {
     n: 15,
@@ -158,10 +166,11 @@ const GOLDEN: GoldenRow[] = [
     n: 16,
     target: 'Queria um galão, por favor.',
     transcript: 'queria um galao',
-    errors: ['small_word'],
-    score: 95,
+    errors: ['courtesy_missing'],
+    score: 100,
     band: 'correct',
-    note: 'accent 0 spoken',
+    local: true,
+    note: 'courtesy tip; accent 0',
   },
   {
     n: 17,
@@ -251,12 +260,53 @@ const GOLDEN: GoldenRow[] = [
     band: 'correct',
     mode: 'typed',
   },
+  {
+    n: 27,
+    target: 'Gosto de café.',
+    transcript: 'obrigado',
+    errors: [],
+    score: 100,
+    band: 'fits_context',
+    narration_eg: 'مانويل اداك القهوة',
+    character_line_tl: 'Pronto, aqui tem o café!',
+    next_line_tl: 'Mais alguma coisa?',
+    next_line_fits: true,
+    note: 'fits_context + وكمان ممكن تقول',
+  },
+  {
+    n: 28,
+    target: 'Pronto, obrigado.',
+    transcript: 'posso pagar com cartão?',
+    errors: [],
+    score: 100,
+    band: 'fits_context',
+    narration_eg: 'عايز تدفع',
+    character_line_tl: 'Obrigado!',
+    next_line_tl: 'São dois euros.',
+    next_line_fits: false,
+    note: 'fits_context paying moment',
+  },
+  {
+    n: 29,
+    target: 'Queria um bolo, por favor.',
+    transcript: 'Bom dia, queruia um bolo',
+    errors: ['accent_spelling', 'courtesy_missing'],
+    score: 97,
+    band: 'correct',
+    mode: 'typed',
+    note: 'accent_spelling; courtesy tip',
+  },
 ];
 
 function reqFor(row: GoldenRow): ScoreRequest {
   return {
     transcript: row.transcript,
-    target: { accepted: [row.target] },
+    target: {
+      accepted: [row.target],
+      narration_eg: row.narration_eg,
+      character_line_tl: row.character_line_tl,
+      next_line_tl: row.next_line_tl,
+    },
     input_mode: row.mode ?? 'spoken',
     gender: row.gender ?? 'm',
     unclear: row.unclear,
@@ -313,7 +363,53 @@ describe('v2 speech score · golden set (§9)', () => {
         band = result.band;
         score = result.score;
         errors = result.errors;
-      } else if (row.mode === 'typed' && row.errors[0] === 'accent_spelling') {
+      } else if (row.band === 'fits_context') {
+        let modelCalls = 0;
+        const result = await scoreAnswer(reqFor(row), {
+          skipCache: true,
+          llm: async () => {
+            modelCalls += 1;
+            return {
+              errors: [],
+              fits_context: true,
+              next_line_fits: row.next_line_fits ?? true,
+              feedback_eg: 'وكمان ممكن تقول',
+            };
+          },
+        });
+        assert.equal(modelCalls, 1);
+        assert.equal(result.band, 'fits_context');
+        assert.equal(result.score, 100);
+        assert.equal(result.next_line_fits, row.next_line_fits ?? true);
+        band = result.band;
+        score = result.score;
+        errors = result.errors;
+        called_model = result.called_model;
+      } else if (row.local) {
+        let modelCalls = 0;
+        const result = await scoreAnswer(reqFor(row), {
+          skipCache: true,
+          llm: async () => {
+            modelCalls += 1;
+            return { errors: [] };
+          },
+        });
+        assert.equal(modelCalls, 0, `local path for #${row.n}`);
+        assert.equal(result.path, 'local');
+        assert.equal(result.band, row.band);
+        assert.ok(scoreMatches(result.score, row.score));
+        assert.deepEqual(
+          result.errors.map((e) => e.type).sort(),
+          row.errors.slice().sort(),
+        );
+        band = result.band;
+        score = result.score;
+        errors = result.errors;
+      } else if (
+        row.mode === 'typed' &&
+        row.errors.length === 1 &&
+        row.errors[0] === 'accent_spelling'
+      ) {
         const result = await scoreAnswer(reqFor(row), {
           llm: async () => {
             throw new Error('should not call model for accent-only typed');
@@ -329,7 +425,10 @@ describe('v2 speech score · golden set (§9)', () => {
         // Inject expected errors (LLM mocked). Local near-miss may short-circuit.
         const injected = row.errors.map((type) => ({ type }));
         const pure = scoreFromErrors(injected, mode);
-        assert.equal(pure.band, row.band, `weights band for #${row.n}`);
+        const expectedBand =
+          row.band === 'fits_context' ? 'correct' : row.band;
+        // courtesy_missing is 0 — band from scoring errors only
+        assert.equal(pure.band, expectedBand, `weights band for #${row.n}`);
         assert.ok(
           scoreMatches(pure.score, row.score),
           `weights score for #${row.n}: got ${pure.score}, expected ${JSON.stringify(row.score)}`,
@@ -394,6 +493,12 @@ describe('v2 speech score · golden set (§9)', () => {
         );
         continue;
       }
+      if (row.band === 'fits_context') {
+        lines.push(
+          `| ${row.n} | ${row.transcript} | — | 100 | fits_context |`,
+        );
+        continue;
+      }
       const injected = row.errors.map((type) => ({ type }));
       const pure = scoreFromErrors(injected, row.mode ?? 'spoken');
       const scoreLabel =
@@ -406,7 +511,7 @@ describe('v2 speech score · golden set (§9)', () => {
     }
     lines.push('=== end ===', '');
     console.log(lines.join('\n'));
-    assert.equal(GOLDEN.length, 26);
+    assert.equal(GOLDEN.length, 29);
   });
 });
 

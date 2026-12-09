@@ -2,6 +2,7 @@
 
 import { AudioButton } from '@/components/v2/AudioButton';
 import { diffWordsForHighlight } from '@/lib/v2/chat/lesson/diffWords';
+import { isolatePtInText } from '@/lib/v2/convo/ui/isolatePt';
 
 export type CorrectFixedPanelProps = {
   /** Learner transcript / typed answer. */
@@ -10,33 +11,47 @@ export type CorrectFixedPanelProps = {
   feedbackEg?: string;
   /** Optional: try again (not required — scene moves on). */
   onRepeat?: () => void;
+  /** Prefer engine highlight words when present. */
+  highlightWords?: string[];
   className?: string;
 };
 
 function HighlightedCorrection({
   learnerText,
   correctedTl,
+  highlightWords,
 }: {
   learnerText?: string;
   correctedTl: string;
+  highlightWords?: string[];
 }) {
-  const changes = learnerText
-    ? diffWordsForHighlight(learnerText, correctedTl)
-    : [];
-  if (changes.length === 0) {
+  const changeTos = new Set(
+    (
+      highlightWords?.length
+        ? highlightWords
+        : learnerText
+          ? diffWordsForHighlight(learnerText, correctedTl).map((c) => c.to)
+          : []
+    )
+      .map((w) => w.toLowerCase().replace(/[?!.,;:]+$/g, ''))
+      .filter(Boolean),
+  );
+  if (changeTos.size === 0) {
     return (
-      <span className="font-[family-name:var(--font-v2-target)] text-base font-semibold" dir="ltr">
+      <span
+        className="font-[family-name:var(--font-v2-target)] text-base font-semibold"
+        dir="ltr"
+      >
         {correctedTl}
       </span>
     );
   }
-  // Simple word-level: wrap changed "to" tokens
-  const changeTos = new Set(
-    changes.map((c) => c.to.toLowerCase()).filter(Boolean),
-  );
   const parts = correctedTl.split(/(\s+)/);
   return (
-    <span className="font-[family-name:var(--font-v2-target)] text-base font-semibold" dir="ltr">
+    <span
+      className="font-[family-name:var(--font-v2-target)] text-base font-semibold"
+      dir="ltr"
+    >
       {parts.map((p, i) => {
         const isSpace = /^\s+$/.test(p);
         if (isSpace) return <span key={i}>{p}</span>;
@@ -65,6 +80,7 @@ export function CorrectFixedPanel({
   correctedTl,
   feedbackEg,
   onRepeat,
+  highlightWords,
   className,
 }: CorrectFixedPanelProps) {
   return (
@@ -87,13 +103,17 @@ export function CorrectFixedPanel({
           <HighlightedCorrection
             learnerText={learnerText}
             correctedTl={correctedTl}
+            highlightWords={highlightWords}
           />
         </div>
         <AudioButton text={correctedTl} label="اسمع" size="chip" />
       </div>
       {feedbackEg ? (
-        <p className="font-[family-name:var(--font-ft-ar)] text-xs leading-relaxed text-[var(--ft-ink)]">
-          {feedbackEg}
+        <p
+          className="font-[family-name:var(--font-ft-ar)] text-xs leading-relaxed text-[var(--ft-ink)]"
+          dir="rtl"
+        >
+          {isolatePtInText(feedbackEg)}
         </p>
       ) : null}
       {onRepeat ? (
@@ -155,8 +175,8 @@ export function ScoreFeedbackPanel({
         قربت — جرّب تاني
       </p>
       {feedbackEg ? (
-        <p className="mt-1 font-[family-name:var(--font-v2-arabic)] text-xs">
-          {feedbackEg}
+        <p className="mt-1 font-[family-name:var(--font-v2-arabic)] text-xs" dir="rtl">
+          {isolatePtInText(feedbackEg)}
         </p>
       ) : null}
       {correctedTl ? (

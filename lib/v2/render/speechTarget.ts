@@ -21,7 +21,7 @@ export function itemTargetText(item: Item | undefined): string | null {
 
 export function itemMeaning(item: Item | undefined): string | null {
   if (!item || item.type === 'form' || item.type === 'pattern') return null;
-  return item.ar;
+  return item.ar ?? null;
 }
 
 export function refSpeech(

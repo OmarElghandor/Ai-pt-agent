@@ -6,7 +6,7 @@ import {
   selectKnownForDay,
   type DayDigest,
 } from '@/lib/v2/generation/lesson/handoffs';
-import { getDayPlan } from '@/lib/v2/generation/lesson/plan';
+import { getDaySpec } from '@/lib/v2/generation/lesson/daySpec';
 import { loadKnownItemMap } from '@/lib/v2/generation/lesson/registry';
 import { runItemsJob } from '@/lib/v2/generation/lesson/jobs/runItems';
 import { getLatestLesson } from '@/lib/v2/generation/lesson/save';
@@ -126,7 +126,7 @@ async function generateItemsForDay(
   targetLang: string,
 ): Promise<Item[]> {
   const yesterday = await loadYesterdayDigest(day, targetLang);
-  const brief = buildLessonBrief(getDayPlan(day), { yesterday });
+  const brief = buildLessonBrief(getDaySpec('pt-PT', day), { yesterday });
   const knownFull = await loadKnownItemMap({ day, targetLang });
   const pool = [...knownFull.values()]
     .map((it) => ({

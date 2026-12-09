@@ -6,7 +6,7 @@ import {
 } from '@/lib/v2/content/validate';
 import { buildDayCost, logDayCost, type DayCost, type CallTiming } from './cost';
 import { runGenerationChecks } from './generationChecks';
-import { canGenerate, getDayPlan } from './plan';
+import { canGenerateSpec, getDaySpec } from './daySpec';
 import { saveDraft, type SavedLesson } from './save';
 import {
   runStagedGeneration,
@@ -45,8 +45,8 @@ export type RunGenerateOptions = {
 export async function generateLessonDraft(
   opts: RunGenerateOptions,
 ): Promise<GenerateResult> {
-  const dayPlan = getDayPlan(opts.day);
-  const ready = canGenerate(dayPlan);
+  const daySpec = getDaySpec('pt-PT', opts.day);
+  const ready = canGenerateSpec(daySpec);
   if (!ready.ok) {
     throw new Error(`Cannot generate day ${opts.day}: ${ready.reason}`);
   }

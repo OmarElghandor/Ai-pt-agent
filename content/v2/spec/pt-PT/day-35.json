@@ -1,0 +1,216 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 35,
+  "week": 5,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Que Dia É Hoje?",
+    "ar": "الأيام وفترات اليوم"
+  },
+  "situation": {
+    "eg": "أيام الأسبوع",
+    "tl": "Os dias da semana"
+  },
+  "example_tl": "Hoje é segunda. De manhã trabalho.",
+  "can_do": [
+    "تقول النهارده إيه",
+    "تقول هتعمل حاجة يوم كذا",
+    "تقول الصبح / بعد الضهر / بالليل"
+  ],
+  "grammar": {
+    "id": "pattern.days_periods",
+    "rule_eg": "أيام الأسبوع + de manhã / à tarde / à noite (Períodos de Tempo)",
+    "layout": "formula",
+    "pattern_ids": [
+      "pattern.days_periods"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.monday",
+      "kind": "word",
+      "tl": "segunda-feira",
+      "eg": "الاتنين",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "An open weekly planner page with seven blank columns side by side and no writing, the first column from the left washed in a warm highlight colour, a cup of strong coffee and an alarm clock without numbers next to it. No letters or numbers anywhere."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.tuesday",
+      "kind": "word",
+      "tl": "terça-feira",
+      "eg": "التلات",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "An open weekly planner page with seven blank columns side by side and no writing, the second column from the left washed in a warm highlight colour, a small potted plant and a pen beside it. No letters or numbers anywhere."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.wednesday",
+      "kind": "word",
+      "tl": "quarta-feira",
+      "eg": "الأربع",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "An open weekly planner page with seven blank columns side by side and no writing, the third, middle column from the left washed in a warm highlight colour, a little seesaw drawing balanced in the middle above it. No letters or numbers anywhere."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.thursday",
+      "kind": "word",
+      "tl": "quinta-feira",
+      "eg": "الخميس",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "An open weekly planner page with seven blank columns side by side and no writing, the fourth column from the left washed in a warm highlight colour, a stack of folders and a pencil next to it. No letters or numbers anywhere."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.friday",
+      "kind": "word",
+      "tl": "sexta-feira",
+      "eg": "الجمعة",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "An open weekly planner page with seven blank columns side by side and no writing, the fifth column from the left washed in a warm highlight colour, a slice of pizza and a pair of sunglasses next to it. No letters or numbers anywhere."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.saturday",
+      "kind": "word",
+      "tl": "sábado",
+      "eg": "السبت",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "An open weekly planner page with seven blank columns side by side and no writing, the sixth column from the left washed in a warm highlight colour, a shopping basket with fruit and a bicycle bell next to it. No letters or numbers anywhere."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.sunday",
+      "kind": "word",
+      "tl": "domingo",
+      "eg": "الحد",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "An open weekly planner page with seven blank columns side by side and no writing, the seventh, last column from the left washed in a warm highlight colour, a teapot and a newspaper with no text next to it. No letters or numbers anywhere."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.day_periods",
+      "kind": "word",
+      "tl": "de manhã · à tarde · à noite",
+      "eg": "الصبح · بعد الضهر · بالليل",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "Three small round windows in a row on the white paper, like portholes: the first shows a rising sun and soft yellow sky, the second a high sun over a bright blue sky, the third a moon and stars on deep indigo."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.what_day",
+      "kind": "phrase",
+      "tl": "Que dia é hoje?",
+      "eg": "النهارده إيه؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "ines"
+        ],
+        "theme": "rain_slate",
+        "prompt": "Tiago, half-asleep at his desk, asks Inês with a confused face; Inês laughs and points at a desk calendar (blank)."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.today_is_monday",
+      "kind": "phrase",
+      "tl": "Hoje é segunda.",
+      "eg": "النهارده الاتنين",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "manuel"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "Morning at the café: Yassin, looking sleepy, leans on the counter with a sigh; Manuel hands him an extra-strong coffee with a knowing smile."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.days_periods",
+      "kind": "pattern",
+      "tl": "na + يوم · de manhã / à tarde",
+      "eg": "إمتى في الأسبوع",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "phrase.see_you_tomorrow",
+    "pattern.queria_um_uma",
+    "word.q_when",
+    "verb.esperar"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.what_day",
+      "phrase.today_is_monday",
+      "pattern.days_periods"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Datas e Consultas",
+    "eg": "التاريخ والمواعيد"
+  },
+  "source": {
+    "book_pages": [],
+    "extra_units_tl": [
+      "Períodos de Tempo"
+    ]
+  }
+}

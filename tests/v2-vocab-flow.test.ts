@@ -343,21 +343,19 @@ describe('buildVocabFlow', () => {
 });
 
 describe('days plan vocab_flow', () => {
-  it('day 3 page_plan uses vocab_flow instead of dictionary+phrases', async () => {
-    const { getDayPlan } = await import('../lib/v2/generation/lesson/plan');
-    const plan = getDayPlan(3);
-    const presets = (plan.generation?.page_plan ?? []).map((p) => p.preset);
-    assert.ok(presets.includes('vocab_flow'));
-    assert.ok(!presets.includes('dictionary'));
-    assert.ok(!presets.includes('phrases'));
+  it('day 3 pages use vocab_flow instead of dictionary+phrases', async () => {
+    const { getDaySpec } = await import('../lib/v2/generation/lesson/daySpec');
+    const spec = getDaySpec('pt-PT', 3);
+    assert.ok(spec.pages.includes('vocab_flow'));
+    assert.ok(!spec.pages.includes('dictionary'));
+    assert.ok(!spec.pages.includes('phrases'));
   });
 
-  it('day 1 and 2 page_plan never include scene', async () => {
-    const { getDayPlan } = await import('../lib/v2/generation/lesson/plan');
+  it('day 1 and 2 pages never include scene', async () => {
+    const { getDaySpec } = await import('../lib/v2/generation/lesson/daySpec');
     for (const day of [1, 2]) {
-      const plan = getDayPlan(day);
-      const presets = (plan.generation?.page_plan ?? []).map((p) => p.preset);
-      assert.ok(!presets.includes('scene'), `day ${day} still plans scene`);
+      const spec = getDaySpec('pt-PT', day);
+      assert.ok(!spec.pages.includes('scene'), `day ${day} still plans scene`);
     }
   });
 });

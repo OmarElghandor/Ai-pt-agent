@@ -1053,6 +1053,7 @@ export async function runQuestionsJob(opts: {
     preferBuildSentenceFor: ['pattern.chamo_me'],
     rwPhrases,
     rwHide,
+    targetCount: opts.brief.questions_count,
   });
 
   const bankPatternIds = new Set(
@@ -1074,6 +1075,7 @@ export async function runQuestionsJob(opts: {
   const planGrammarFatals = validatePlannedGrammarCoverage(
     plan.slots,
     todayPatternIds,
+    { items: bank },
   );
   const systemModules = [
     { name: 'core', version: '1' },
@@ -1248,6 +1250,9 @@ ${JSON.stringify(
   const quota = validateDayQuestionQuotas(questions, coreItemIds, {
     items: bank,
     plannedCount: plan.slots.length,
+    essentialIds: opts.brief.core_items
+      .filter((c) => c.priority === 'essential')
+      .map((c) => c.id),
   });
   if (!quota.ok) {
     for (const msg of quota.fatals) {

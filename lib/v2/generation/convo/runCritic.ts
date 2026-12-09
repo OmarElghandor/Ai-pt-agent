@@ -5,7 +5,7 @@ import {
   formatLessonBrief,
 } from '@/lib/v2/generation/lesson/brief';
 import { callJobTool } from '@/lib/v2/generation/lesson/jobs/call';
-import { getDayPlan } from '@/lib/v2/generation/lesson/plan';
+import { getDaySpec } from '@/lib/v2/generation/lesson/daySpec';
 
 export const ConvoCriticSchema = z.object({
   patches: z
@@ -46,7 +46,7 @@ export async function runConvoCriticJob(opts: {
   model: string;
   provider: Awaited<ReturnType<typeof callJobTool>>['provider'];
 }> {
-  const brief = buildLessonBrief(getDayPlan(opts.day));
+  const brief = buildLessonBrief(getDaySpec('pt-PT', opts.day));
   const payload = {
     scene: opts.pack.scene,
     groups: opts.pack.groups,

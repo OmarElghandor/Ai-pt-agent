@@ -1,0 +1,59 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 46,
+  "week": 6,
+  "phase": 1,
+  "kind": "story",
+  "title": {
+    "tl": "A Visita da Família",
+    "ar": "قصة ٦"
+  },
+  "situation": {
+    "eg": "",
+    "tl": null
+  },
+  "example_tl": "A Visita da Família",
+  "can_do": [],
+  "grammar": null,
+  "pages": [
+    "story"
+  ],
+  "items": [],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "phrase.what_time",
+    "phrase.what_time_open",
+    "phrase.what_will_you_do",
+    "phrase.ill_stay_home",
+    "phrase.need_prescription",
+    "phrase.my_mother_lives",
+    "pattern.horas",
+    "pattern.possessive"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [],
+    "outline": [
+      "Omar’s family is coming; he plans what they will do at what time.",
+      "He buys cough syrup at the pharmacy for his mother.",
+      "They shop for clothes together."
+    ],
+    "max_new_words": 3
+  },
+  "questions": null,
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Isto e Aquilo",
+    "eg": "ده وده"
+  },
+  "source": {
+    "book_pages": [],
+    "extra_units_tl": []
+  }
+}

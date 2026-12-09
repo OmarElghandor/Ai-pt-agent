@@ -1,0 +1,320 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 5,
+  "week": 1,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Gramática Básica",
+    "ar": "قواعد أساسية"
+  },
+  "situation": {
+    "eg": "في السوبر ماركت: تدوّر على الحاجة",
+    "tl": "Procurar no supermercado"
+  },
+  "example_tl": "Onde fica o leite?",
+  "can_do": [
+    "تسأل الحاجة فين وتفهم الرد (ali / lá atrás)",
+    "تسأل ده إيه",
+    "تقول الأداة الصح o / a مع الحاجة"
+  ],
+  "grammar": {
+    "id": "articles.definite",
+    "rule_eg": "o / a: مذكر ومؤنث + الجمع (Plurais)",
+    "layout": "two_columns",
+    "pattern_ids": [
+      "pattern.article_gender"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.supermarket",
+      "kind": "word",
+      "tl": "o supermercado",
+      "eg": "السوبر ماركت",
+      "plural_tl": "os supermercados",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small neighbourhood supermarket front drawn as a vignette that fades into the white paper: glass sliding doors, crates of fruit and vegetables on a stand outside, a stack of shopping baskets by the door and a plain blank sign above. No readable letters anywhere."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.bread",
+      "kind": "word",
+      "tl": "o pão",
+      "eg": "العيش",
+      "plural_tl": "os pães",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A round crusty country loaf with one slice cut to show the soft airy crumb, two small crusty bread rolls beside it on a linen cloth, a wooden-handled bread knife and a few crumbs. Warm golden crust tones."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.cheese",
+      "kind": "word",
+      "tl": "o queijo",
+      "eg": "الجبنة",
+      "plural_tl": "os queijos",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A wedge of pale yellow cheese and a small whole round cheese with a rind on a wooden board, a few thin slices fanned out, a small cheese knife and a couple of crumbs. Creamy yellows with soft brown wood."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.apple",
+      "kind": "word",
+      "tl": "a maçã",
+      "eg": "التفاحة",
+      "plural_tl": "as maçãs",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "Two shiny apples, one red and one red-green with a small leaf on its stem, and an apple cut in half showing the white flesh and the star of seeds, a drop of juice on the cut face."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.egg",
+      "kind": "word",
+      "tl": "o ovo",
+      "eg": "البيضة",
+      "plural_tl": "os ovos",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "An open cardboard egg carton with brown eggs, one egg cracked into a small white bowl beside it showing a bright yellow yolk, the empty broken shell lying next to the bowl."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.rice",
+      "kind": "word",
+      "tl": "o arroz",
+      "eg": "الرز",
+      "plural_tl": null,
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small cloth sack of uncooked long white rice with its top rolled down, a wooden scoop full of rice resting in it, and a little heap of loose rice grains spilled on the paper, each grain long and slim."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.bag",
+      "kind": "word",
+      "tl": "o saco",
+      "eg": "الكيس",
+      "plural_tl": "os sacos",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "An empty brown paper shopping bag with handles, standing open, beside a neatly folded reusable cloth shopping bag. Both completely empty and plain, with no print or logo."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.where_is_x",
+      "kind": "phrase",
+      "tl": "Onde fica o leite?",
+      "eg": "اللبن فين؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "graca"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "In a supermarket aisle, Yassin, a basket on his arm, turns to Dona Graça with an open-hand questioning look; she pauses with her woven basket and looks up at him, ready to help. Shelves of plain unlabelled boxes behind them. Close two-shot, waist-up."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.what_is_this",
+      "kind": "phrase",
+      "tl": "O que é isto?",
+      "eg": "ده إيه؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "yassin"
+        ],
+        "theme": "teal_sand",
+        "prompt": "At the supermarket fruit stand, Nour holds up a strange knobbly green fruit with a puzzled, amused frown and shows it to Yassin, who shrugs and laughs. Crates of colourful fruit around them. Medium shot."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "pattern.article_gender",
+      "kind": "pattern",
+      "pattern_kind": "article_def",
+      "tl": "o + مذكر · a + مؤنث",
+      "eg": "الأداة مع الاسم",
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.its_over_there",
+      "kind": "phrase",
+      "tl": "Está ali.",
+      "eg": "هناك أهو (رد على Onde fica…?)",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "graca",
+          "yassin"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Dona Graça points firmly down the aisle with her whole arm and a confident smile; Yassin, beside her, follows her finger with his eyes and his basket. Over-the-shoulder shot from behind Graça, looking along the aisle."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.at_the_back",
+      "kind": "phrase",
+      "tl": "Está lá atrás.",
+      "eg": "ورا خالص",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "nour"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "Tiago, carrying a box of milk cartons, points with his thumb far over his shoulder toward the very back of the long supermarket; Nour, pushing a trolley, turns to look where he points. Wide shot showing the depth of the store."
+      },
+      "priority": "useful"
+    }
+  ],
+  "real_world": [
+    {
+      "tl": "Onde fica o pão?",
+      "ar": "أين الخبز؟",
+      "eg_note": "نفس سؤال Onde fica، غيّر الحاجة اللي بتدور عليها",
+      "tag": "سؤال",
+      "uses": [
+        "word.bread",
+        "phrase.where_is_x"
+      ]
+    },
+    {
+      "tl": "Queria meio quilo de queijo.",
+      "ar": "أريد نصف كيلو جبن.",
+      "eg_note": "عند كاونتر الجبنة واللحمة",
+      "tag": "الطلب",
+      "uses": [
+        "word.cheese"
+      ]
+    },
+    {
+      "tl": "Uma dúzia de ovos, por favor.",
+      "ar": "دستة بيض، من فضلك.",
+      "eg_note": "البيض بيتباع بالدستة أو بالنص",
+      "tag": "الطلب",
+      "uses": [
+        "word.egg"
+      ]
+    },
+    {
+      "tl": "Não preciso de saco.",
+      "ar": "لا أحتاج كيسًا.",
+      "eg_note": "الكيس بفلوس، فلو معاك كيس قولها",
+      "tag": "عند الكاشير",
+      "uses": [
+        "word.bag"
+      ]
+    }
+  ],
+  "flow": [
+    "word.supermarket",
+    "phrase.where_is_x",
+    "phrase.its_over_there",
+    "phrase.at_the_back",
+    "word.bread",
+    "rw:0",
+    "word.cheese",
+    "rw:1",
+    "phrase.what_is_this",
+    "word.apple",
+    "word.egg",
+    "rw:2",
+    "word.rice",
+    "word.bag",
+    "rw:3"
+  ],
+  "recycle_ids": [
+    "word.milk",
+    "word.water",
+    "phrase.order_coffee",
+    "verb.voltar",
+    "phrase.ill_be_back",
+    "word.entao",
+    "phrase.ok_thanks"
+  ],
+  "early_chunks_tl": [
+    "O que é isto?",
+    "Quanto custa isso?",
+    "Está ali."
+  ],
+  "micro_step": {
+    "series": "order_anything",
+    "step": 2,
+    "of": 5,
+    "previous": "Queria + thing",
+    "today": "Queria + um/uma + today's noun (numbers wait until day 8)"
+  },
+  "story": {
+    "cast": [
+      "learner",
+      "rita"
+    ],
+    "must_cover": [
+      "phrase.where_is_x",
+      "phrase.what_is_this",
+      "phrase.its_over_there",
+      "phrase.at_the_back",
+      "pattern.article_gender"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Plurais",
+    "eg": "الجمع"
+  },
+  "source": {
+    "book_pages": [
+      "15",
+      "66",
+      "72",
+      "108–112"
+    ],
+    "extra_units_tl": [
+      "Plurais"
+    ]
+  }
+}

@@ -5,7 +5,7 @@ import {
   formatLessonBrief,
 } from '@/lib/v2/generation/lesson/brief';
 import { callJobTool } from '@/lib/v2/generation/lesson/jobs/call';
-import { getDayPlan } from '@/lib/v2/generation/lesson/plan';
+import { getDaySpec } from '@/lib/v2/generation/lesson/daySpec';
 import { day33ItemsExampleSnippet } from './day33Example';
 import { ConvoItemsToolSchema, type ConvoItemsResult } from './itemsSchema';
 import { CONVO_ITEMS_SYSTEM } from './prompts/items';
@@ -27,8 +27,8 @@ export async function runConvoItemsJob(opts: {
   visual: ConvoVisual;
   allGroupItemIds: string[];
 }): Promise<RunConvoItemsResult> {
-  const dayPlan = getDayPlan(opts.day);
-  const brief = buildLessonBrief(dayPlan);
+  const daySpec = getDaySpec('pt-PT', opts.day);
+  const brief = buildLessonBrief(daySpec);
   const surfaces = surfacesForDay(opts.day, opts.lesson);
   const surfaceLines = opts.group.item_ids
     .map((id) => {

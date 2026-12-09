@@ -1,9 +1,6 @@
 import type { LessonPack } from '@/lib/v2/content/lesson';
 import type { ConvoItemSurface } from '@/lib/v2/convo/pack/schema';
-import {
-  coreItemsThroughDay,
-  getCoreItemsDay,
-} from '@/lib/v2/generation/lesson/coreItems';
+import { getDaySpec, listDaySpecs } from '@/lib/v2/generation/lesson/daySpec';
 
 /** Build tl surfaces for convo validation from lesson + core-items (incl. recycle). */
 export function surfacesForDay(
@@ -20,24 +17,19 @@ export function surfacesForDay(
       });
     }
   }
-  // Prior days supply recycle tls; today's core fills gaps.
-  for (const c of coreItemsThroughDay(day)) {
-    if (!byId.has(c.id) && c.tl) {
-      byId.set(c.id, {
-        id: c.id,
-        tl: c.tl,
-        ar: 'ar' in c && typeof c.ar === 'string' ? c.ar : undefined,
-      });
+  // Prior days + today from day specs.
+  for (const spec of listDaySpecs('pt-PT')) {
+    if (spec.day > day) continue;
+    for (const c of spec.items) {
+      if (!byId.has(c.id) && c.tl) {
+        byId.set(c.id, { id: c.id, tl: c.tl });
+      }
     }
   }
-  const core = getCoreItemsDay(day);
-  for (const c of core.core_items) {
+  const today = getDaySpec('pt-PT', day);
+  for (const c of today.items) {
     if (!byId.has(c.id) && c.tl) {
-      byId.set(c.id, {
-        id: c.id,
-        tl: c.tl,
-        ar: 'ar' in c && typeof c.ar === 'string' ? c.ar : undefined,
-      });
+      byId.set(c.id, { id: c.id, tl: c.tl });
     }
   }
   return [...byId.values()];

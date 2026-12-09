@@ -1,0 +1,270 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 16,
+  "week": 3,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "A Conta, por Favor",
+    "ar": "الحلو والحساب"
+  },
+  "situation": {
+    "eg": "في المطعم: الحلو والحساب",
+    "tl": "A conta no restaurante"
+  },
+  "example_tl": "A conta, por favor.",
+  "can_do": [
+    "تطلب حلو أو مشروب بعد الأكل",
+    "تطلب الحساب",
+    "تقول Bom apetite! وترد عليها"
+  ],
+  "grammar": null,
+  "pages": [
+    "story",
+    "vocab_flow"
+  ],
+  "items": [
+    {
+      "id": "verb.aprender",
+      "kind": "verb",
+      "tl": "aprender",
+      "eg": "يتعلم",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "yassin"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Yassin, headphones on, repeats words from a phone app and writes them carefully in a notebook, lips moving, eyebrows raised with effort."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "word.chicken",
+      "kind": "word",
+      "tl": "o frango",
+      "eg": "الفراخ",
+      "plural_tl": "os frangos",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A golden roasted chicken half with crispy skin on a plate with roast potatoes and a lemon wedge, a few herbs scattered, juices glistening."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.salad",
+      "kind": "word",
+      "tl": "a salada",
+      "eg": "السلطة",
+      "plural_tl": "as saladas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A wooden bowl of fresh mixed salad: lettuce, tomato wedges, cucumber slices, red onion rings and olives, a small jug of olive oil beside it."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.dessert",
+      "kind": "word",
+      "tl": "a sobremesa",
+      "eg": "الحلو",
+      "plural_tl": "as sobremesas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small glass bowl of creamy pudding with a caramel layer and a spoon in it, beside a slice of chocolate cake on a little plate, a dessert fork and a few crumbs."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.wine",
+      "kind": "word",
+      "tl": "o vinho",
+      "eg": "النبيذ",
+      "plural_tl": "os vinhos",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A bottle of red wine with a plain blank label and a glass of red wine beside it, a few drops on the paper and a cork with a corkscrew."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.table",
+      "kind": "word",
+      "tl": "a mesa",
+      "eg": "الترابيزة",
+      "plural_tl": "as mesas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A simple wooden table with four legs and a soft grain, slightly from above, an empty white tablecloth half-folded on one corner. No chairs, nothing on top."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.the_bill",
+      "kind": "phrase",
+      "tl": "A conta, por favor.",
+      "eg": "الحساب لو سمحت",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "carlos",
+          "manuel"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "At the end of a restaurant dinner, Carlos raises his hand and mimes writing in the air to Manuel, who is passing with a tray, asking for the bill; empty plates on the table."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.enjoy_meal",
+      "kind": "phrase",
+      "tl": "Bom apetite!",
+      "eg": "بالهنا والشفا",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "manuel",
+          "ines"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Manuel sets a steaming plate on the table in front of Inês with a warm, proud smile and a little open-hand flourish; Inês looks at her plate with delight."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "verb.pedir",
+      "kind": "verb",
+      "tl": "pedir",
+      "eg": "يطلب",
+      "forms_tl": [
+        "peço",
+        "pede"
+      ],
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "tiago"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "Tiago, at a restaurant table, points to something on an open menu while looking up and speaking to someone off-frame, ordering."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.ask_for_bill",
+      "kind": "phrase",
+      "tl": "Vou pedir a conta.",
+      "eg": "هطلب الحساب",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "ines"
+        ],
+        "theme": "olive_lavender",
+        "prompt": "After lunch, Nour picks up her bag and tells Inês she'll go ask for the bill, turning toward the counter with her card in her hand; Inês nods, finishing her coffee."
+      },
+      "priority": "useful",
+      "uses": [
+        "verb.pedir"
+      ]
+    },
+    {
+      "id": "verb.trazer",
+      "kind": "verb",
+      "tl": "trazer",
+      "eg": "يجيب",
+      "forms_tl": [
+        "traz",
+        "trazer"
+      ],
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "manuel"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "Manuel walks toward the viewer carrying a tray with two plates and a jug of water, balancing it carefully with a proud smile, bringing it to a table."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.bring_menu",
+      "kind": "phrase",
+      "tl": "Pode trazer a ementa?",
+      "eg": "ممكن تجيب المنيو؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "manuel"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Seated at an empty restaurant table, Yassin catches Manuel's eye and mimes opening a book with both hands; Manuel nods and reaches for a menu from the counter."
+      },
+      "priority": "useful",
+      "uses": [
+        "verb.trazer"
+      ]
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "pattern.er_endings",
+    "phrase.table_for_two",
+    "phrase.for_me",
+    "word.water",
+    "pattern.queria_um_uma",
+    "pattern.ar_endings",
+    "phrase.card_ok"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.the_bill",
+      "phrase.enjoy_meal",
+      "phrase.ask_for_bill",
+      "phrase.bring_menu"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Verbos -IR",
+    "eg": "أفعال -IR"
+  },
+  "source": {
+    "book_pages": [
+      "17",
+      "27",
+      "37",
+      "121–123"
+    ],
+    "extra_units_tl": []
+  }
+}

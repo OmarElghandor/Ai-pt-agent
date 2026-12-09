@@ -1,0 +1,326 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 4,
+  "week": 1,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Mais Alguma Coisa?",
+    "ar": "حاجة تانية في الكافيه"
+  },
+  "situation": {
+    "eg": "في الكافيه: تزوّد على طلبك وتدفع",
+    "tl": "Pagar no café"
+  },
+  "example_tl": "Quanto é?",
+  "can_do": [
+    "تزوّد حاجة على طلبك",
+    "تسأل الحساب كام وتفهم الرقم",
+    "ترد على شكراً بـ De nada وتستأذن بـ Com licença"
+  ],
+  "grammar": null,
+  "pages": [
+    "story",
+    "vocab_flow"
+  ],
+  "items": [
+    {
+      "id": "word.toast",
+      "kind": "word",
+      "tl": "a torrada",
+      "eg": "التوست",
+      "plural_tl": "as torradas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A thick slice of golden toasted bread cut into two halves on a small white plate, a pat of butter melting into the hot crumb, a butter knife leaning on the plate rim and a few crumbs scattered around. Warm golden-brown tones with crisp darker edges."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.sugar",
+      "kind": "word",
+      "tl": "o açúcar",
+      "eg": "السكر",
+      "plural_tl": null,
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A white porcelain sugar bowl with a simple blue floral rim, its lid lifted off and resting beside it, a silver spoon standing in the white sugar, a few sugar cubes and plain unprinted paper sachets scattered around, a light dusting of spilled sugar. No writing on the bowl or sachets."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.juice",
+      "kind": "word",
+      "tl": "o sumo",
+      "eg": "العصير",
+      "plural_tl": "os sumos",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A tall glass bottle with a cork stopper and a little twine bow, full of fresh orange juice, beside a glass of orange juice with ice cubes and a sprig of mint; two orange halves, a small dish of orange slices and a few leaves around them, a few small orange watercolour splashes. The drinks are the hero, the fruit is smaller."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.cake",
+      "kind": "word",
+      "tl": "o bolo",
+      "eg": "الكيكة",
+      "plural_tl": "os bolos",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A generous slice of soft golden sponge cake on a small plate with a dessert fork, dusted with icing sugar, the rest of the round cake on a stand behind it with the missing slice visible, a few crumbs on the plate."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.glass",
+      "kind": "word",
+      "tl": "o copo",
+      "eg": "الكوباية",
+      "plural_tl": "os copos",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "Two empty clear drinking glasses on a folded linen tea towel, one standing upright and one upside down, light catching their rims and bases with soft reflections. Completely empty, no drink inside."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.how_much_is_it",
+      "kind": "phrase",
+      "tl": "Quanto é?",
+      "eg": "حسابه كام؟",
+      "role": "said",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "manuel"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Yassin holds his wallet open and points at a small blank receipt on a saucer, asking with a curious look; Manuel, behind the till, glances at the blank screen and is about to tell him the price. Close two-shot across the counter."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.i_like_coffee",
+      "kind": "phrase",
+      "tl": "Gosto de café.",
+      "eg": "بحب القهوة (جملة جاهزة، القاعدة يوم 13)",
+      "role": "said",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "ines"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "At a small café table by the window, Nour holds a cup close to her face with eyes half-closed, smelling the coffee with obvious delight, and tells Inês about it; Inês laughs, holding her own cup of tea. Waist-up two-shot, warm cheerful mood."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.youre_welcome",
+      "kind": "phrase",
+      "tl": "De nada.",
+      "eg": "العفو",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "manuel",
+          "graca"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "Across the café counter, Manuel hands Dona Graça a small paper bag of pastries; she thanks him with a hand on her heart, and he answers with a modest smile and a little 'it's nothing' wave of his free hand. Over-the-shoulder from behind Graça."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.excuse_me_pass",
+      "kind": "phrase",
+      "tl": "Com licença.",
+      "eg": "لو سمحت (عايز أعدّي أو أقاطع)",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "tiago"
+        ],
+        "theme": "teal_sand",
+        "prompt": "In a busy, narrow café, Yassin carries a coffee and a small plate and turns sideways with a polite, apologetic look to squeeze past Tiago, who steps back against the counter with a friendly smile to let him through. Medium shot, other customers simple in the background."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "word.entao",
+      "kind": "word",
+      "tl": "então",
+      "eg": "طيب / يبقى (عشان تكمّل الكلام)",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "tiago",
+          "manuel"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "Tiago, his coffee cup finished, lightly taps both hands on the café counter as if to wrap things up and looks at Manuel expectantly with an easy grin, wallet ready; Manuel smiles back and reaches for his order pad. Close two-shot, both faces large."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.then_how_much",
+      "kind": "phrase",
+      "tl": "Então, quanto é?",
+      "eg": "طيب، الحساب كام؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "manuel"
+        ],
+        "theme": "indigo_lampgold",
+        "prompt": "Evening in the café: Nour, at a table with empty plates and cups, is pulling on her coat and raises her card toward Manuel to ask for the bill; Manuel walks over from the counter, nodding. Medium shot, lit windows behind."
+      },
+      "priority": "useful",
+      "uses": [
+        "word.entao",
+        "phrase.how_much_is_it"
+      ]
+    },
+    {
+      "id": "phrase.ok_thanks",
+      "kind": "phrase",
+      "tl": "Pronto, obrigado.",
+      "eg": "تمام كده، شكراً",
+      "tl_f": "Pronto, obrigada.",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "manuel"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "Yassin takes his card and a blank receipt back from Manuel with a satisfied little nod, already half-turned toward the door with his backpack on; Manuel gives him a friendly two-finger salute from behind the counter. Waist-up two-shot."
+      },
+      "priority": "essential"
+    }
+  ],
+  "real_world": [
+    {
+      "tl": "Uma torrada, se faz favor.",
+      "ar": "خبز محمص، من فضلك.",
+      "eg_note": "الفطار الخفيف المشهور في الكافيه",
+      "tag": "الطلب",
+      "uses": [
+        "word.toast"
+      ]
+    },
+    {
+      "tl": "Com açúcar ou sem açúcar?",
+      "ar": "بسكر أم بدون سكر؟",
+      "eg_note": "هتسمعها لما تطلب شاي أو قهوة",
+      "tag": "هتسمعها",
+      "uses": [
+        "word.sugar"
+      ]
+    },
+    {
+      "tl": "Um copo de sumo de laranja.",
+      "ar": "كوب عصير برتقال.",
+      "eg_note": "العصير الطبيعي، اطلبه بالكوباية",
+      "tag": "الطلب",
+      "uses": [
+        "word.juice",
+        "word.glass"
+      ]
+    },
+    {
+      "tl": "Pago com cartão.",
+      "ar": "أدفع بالبطاقة.",
+      "eg_note": "بعد ما يقولك الحساب كام",
+      "tag": "الحساب",
+      "uses": [
+        "phrase.how_much_is_it"
+      ]
+    }
+  ],
+  "flow": [
+    "word.toast",
+    "rw:0",
+    "word.sugar",
+    "rw:1",
+    "word.juice",
+    "word.glass",
+    "rw:2",
+    "word.cake",
+    "phrase.i_like_coffee",
+    "phrase.how_much_is_it",
+    "word.entao",
+    "phrase.then_how_much",
+    "rw:3",
+    "phrase.youre_welcome",
+    "phrase.excuse_me_pass",
+    "phrase.ok_thanks"
+  ],
+  "recycle_ids": [
+    "pattern.queria_um_uma",
+    "phrase.order_coffee",
+    "phrase.with_milk",
+    "phrase.hello",
+    "phrase.good_morning",
+    "phrase.fine_thanks",
+    "verb.voltar",
+    "phrase.ill_be_back"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner",
+      "manuel"
+    ],
+    "must_cover": [
+      "phrase.how_much_is_it",
+      "phrase.i_like_coffee",
+      "phrase.youre_welcome",
+      "phrase.excuse_me_pass",
+      "phrase.then_how_much",
+      "phrase.ok_thanks"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {
+    "pages": "No grammar page today (Queria was day 3)."
+  },
+  "tomorrow": {
+    "tl": "Gramática Básica",
+    "eg": "قواعد أساسية"
+  },
+  "source": {
+    "book_pages": [
+      "17",
+      "20",
+      "110"
+    ],
+    "extra_units_tl": []
+  }
+}

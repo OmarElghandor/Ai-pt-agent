@@ -1,0 +1,59 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 7,
+  "week": 1,
+  "phase": 1,
+  "kind": "story",
+  "title": {
+    "tl": "O Primeiro Dia",
+    "ar": "قصة ١"
+  },
+  "situation": {
+    "eg": "",
+    "tl": null
+  },
+  "example_tl": "O Primeiro Dia",
+  "can_do": [],
+  "grammar": null,
+  "pages": [
+    "story"
+  ],
+  "items": [],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "phrase.hello",
+    "phrase.my_name_is",
+    "phrase.how_are_you",
+    "phrase.how_are_you_formal",
+    "phrase.anything_else",
+    "phrase.youre_welcome",
+    "pattern.chamo_me",
+    "pattern.article_gender"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [],
+    "outline": [
+      "Omar arrives at work and greets Inês.",
+      "They introduce themselves and say goodbye.",
+      "Next morning he orders a coffee from Manuel."
+    ],
+    "max_new_words": 3
+  },
+  "questions": null,
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Números 1",
+    "eg": "الأرقام 1"
+  },
+  "source": {
+    "book_pages": [],
+    "extra_units_tl": []
+  }
+}

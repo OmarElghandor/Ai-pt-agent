@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { denyUnlessV2Admin } from '@/lib/v2/generation/adminGate';
+import { listDaySpecs } from '@/lib/v2/generation/lesson/daySpec';
 import { loadPlan } from '@/lib/v2/generation/lesson/plan';
 import {
   listLatestLessons,
@@ -41,25 +42,26 @@ export async function GET() {
   if (denied) return denied;
 
   try {
+    const specs = listDaySpecs('pt-PT');
     const plan = loadPlan();
     const { lessons, mongoError } = await listLessonsOrEmpty(plan.target_lang);
     const byDay = new Map(lessons.map((l) => [l.day, l]));
 
-    const rows = plan.days.map((d) => {
+    const rows = specs.map((d) => {
       const lesson = byDay.get(d.day);
-      const gen = d.generation;
       const ready =
-        Boolean(gen?.new_items?.words?.length || gen?.new_items?.phrases?.length) ||
-        d.is_story;
+        d.kind === 'story' ||
+        d.kind === 'test' ||
+        d.items.length > 0;
       return {
         day: d.day,
         week: d.week,
-        title_tl: d.title_tl,
-        title_ar: d.title_ar,
-        situation_eg: d.situation_eg,
+        title_tl: d.title.tl,
+        title_ar: d.title.ar,
+        situation_eg: d.situation.eg,
         example_tl: d.example_tl,
-        is_story: d.is_story,
-        can_generate: ready && Boolean(gen?.page_plan?.length),
+        is_story: d.kind === 'story',
+        can_generate: ready && d.pages.length > 0,
         status: lesson?.status ?? null,
         version: lesson?.version ?? null,
         flagged: lesson?.meta?.flagged ?? false,

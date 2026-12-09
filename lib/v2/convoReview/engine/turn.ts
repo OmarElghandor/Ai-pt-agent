@@ -3,12 +3,46 @@
  */
 import type { ScoreAnswerOpts } from '@/lib/v2/answers/score';
 import type { ConvoBeat, ConvoPack } from '../types';
+import { generateFitsContextBridge } from './bridge';
 import { judgeConvoBeat, pickAck } from './judge';
 import type {
   ConvoReviewSessionState,
+  ConvoReviewShown,
   ConvoReviewTurnInput,
   ConvoReviewTurnResult,
 } from './types';
+
+/** Spoken ack every 3rd successful advance; ✓ always on learner bubble. */
+function applyPassAck(
+  state: ConvoReviewSessionState,
+  beat: ConvoBeat,
+  shown: ConvoReviewShown,
+): void {
+  state.pass_count = (state.pass_count ?? 0) + 1;
+  const raw = pickAck(state.learner_gender, beat.id);
+  const ack = raw.replace(/\s*✓\s*$/u, '').trim();
+  if (state.pass_count % 3 === 0 && ack) {
+    shown.ack_eg = ack;
+    shown.fold_ack = true;
+    if (shown.narration_eg) {
+      shown.narration_eg = `${ack} — ${shown.narration_eg}`;
+    } else {
+      shown.narration_eg = ack;
+    }
+  }
+}
+
+function applyCourtesyTip(
+  state: ConvoReviewSessionState,
+  beat: ConvoBeat,
+  shown: ConvoReviewShown,
+  tip?: string,
+): void {
+  if (!tip) return;
+  if (state.courtesy_tip_scene_id === beat.scene) return;
+  state.courtesy_tip_scene_id = beat.scene;
+  shown.courtesy_tip_eg = tip;
+}
 
 function beatAt(
   state: ConvoReviewSessionState,
@@ -337,13 +371,76 @@ export async function runConvoReviewTurn(opts: {
     };
   }
 
+  // 22 §4.2: fits_context — pass, tip target, no miss log, target stays open
+  if (judged.verdict === 'fits_context') {
+    if (
+      judged.corrected_tl &&
+      judged.score != null &&
+      judged.score < 95 &&
+      judged.score >= 80
+    ) {
+      shown.fix_line = judged.corrected_tl;
+      shown.repeat_prompt = true;
+      shown.highlight = judged.highlight;
+      shown.hint_eg = judged.feedback_eg;
+    }
+    shown.also_say_tl = beat.accepted[0]?.tl;
+    applyCourtesyTip(state, beat, shown, judged.courtesy_tip_eg);
+    queueComeback(state, pack, beat);
+    state.previous_answer = input.text;
+    if (beat.next_line) shown.next_line = beat.next_line;
+
+    if (judged.next_line_fits === false) {
+      const bridge = await generateFitsContextBridge({
+        characterName: beat.speaker,
+        learnerAnswer: input.text,
+        nextLineTl: beat.next_line,
+        narrationEg: beat.narration_eg,
+      });
+      if (bridge) shown.bridge_tl = bridge;
+    }
+
+    injectComebacks(state, beat.scene, beatsById);
+    state.current_beat_index = advanceIndex(state, pack, beatsById);
+    const doneFit = state.current_beat_index >= state.beat_order.length;
+    if (doneFit) state.status = 'done';
+    const nextIdFit = state.beat_order[state.current_beat_index];
+    const nextBeatFit = nextIdFit
+      ? beatsById[nextIdFit] ?? pack.beats.find((b) => b.id === nextIdFit)
+      : undefined;
+    if (nextBeatFit?.narration_eg) shown.narration_eg = nextBeatFit.narration_eg;
+    if (nextBeatFit?.line_tl) shown.character_line = nextBeatFit.line_tl;
+    applyPassAck(state, beat, shown);
+    return {
+      verdict: 'fits_context',
+      score: judged.score,
+      errors: judged.errors,
+      is_attempt: true,
+      first_try,
+      beat_id: beat.id,
+      beat_kind: beat.kind,
+      scene_id: beat.scene,
+      speaker_line: beat.line_tl,
+      learner_answer: input.text,
+      shown,
+      model_calls:
+        judged.next_line_fits === false ? 'live' : judged.model_calls,
+      score_path: judged.score_path,
+      ms: Date.now() - started,
+      advanced: true,
+      done: doneFit,
+      next_beat_id: nextIdFit,
+      scene,
+    };
+  }
+
   // 22 §4.2: correct_fixed (80–94) — show fix + optional repeat, advance
   if (judged.verdict === 'correct_fixed') {
     shown.fix_line = judged.corrected_tl;
     shown.repeat_prompt = true;
     shown.highlight = judged.highlight;
-    shown.ack_eg = pickAck(state.learner_gender, beat.id);
-    shown.hint_eg = beat.after_correct_eg || judged.feedback_eg || 'قولها تاني';
+    shown.hint_eg = beat.after_correct_eg || judged.feedback_eg;
+    applyCourtesyTip(state, beat, shown, judged.courtesy_tip_eg);
     if (judged.slot_value && beat.slot) {
       state.slots[beat.slot] = judged.slot_value;
     }
@@ -363,6 +460,7 @@ export async function runConvoReviewTurn(opts: {
       : undefined;
     if (nextBeatFix?.narration_eg) shown.narration_eg = nextBeatFix.narration_eg;
     if (nextBeatFix?.line_tl) shown.character_line = nextBeatFix.line_tl;
+    applyPassAck(state, beat, shown);
     return {
       verdict: 'correct_fixed',
       score: judged.score,
@@ -387,9 +485,13 @@ export async function runConvoReviewTurn(opts: {
   }
 
   if (judged.verdict === 'gave_answer') {
+    // One card: fixed sentence + highlights + play + optional repeat
     shown.given_answer = judged.corrected_tl || beat.accepted[0]?.tl;
+    shown.fix_line = shown.given_answer;
     shown.repeat_prompt = true;
-    shown.hint_eg = 'قولها تاني';
+    shown.highlight = judged.corrected_tl
+      ? judged.highlight
+      : undefined;
     shown.next_line = beat.next_line;
     queueComeback(state, pack, beat);
     state.previous_answer = shown.given_answer || '';
@@ -426,9 +528,9 @@ export async function runConvoReviewTurn(opts: {
     };
   }
 
-  // correct (≥95) — ack only, no fix card
-  shown.ack_eg = pickAck(state.learner_gender, beat.id);
+  // correct (≥95) — ✓ on bubble; spoken ack every few turns inside next narration
   if (beat.after_correct_eg) shown.hint_eg = beat.after_correct_eg;
+  applyCourtesyTip(state, beat, shown, judged.courtesy_tip_eg);
   if (beat.next_line) shown.next_line = beat.next_line;
   if (judged.slot_value && (beat.slot || judged.matched_accepted)) {
     const acc = beat.accepted.find((a) => a.tl === judged.matched_accepted);
@@ -454,11 +556,12 @@ export async function runConvoReviewTurn(opts: {
     : undefined;
   if (nextBeat?.narration_eg) shown.narration_eg = nextBeat.narration_eg;
   if (nextBeat?.line_tl) shown.character_line = nextBeat.line_tl;
+  applyPassAck(state, beat, shown);
 
   return {
     verdict: 'correct',
     score: judged.score ?? 100,
-    errors: [],
+    errors: judged.errors,
     is_attempt: true,
     first_try,
     beat_id: beat.id,

@@ -1,0 +1,195 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 43,
+  "week": 6,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Adjetivos 1",
+    "ar": "الصفات والألوان"
+  },
+  "situation": {
+    "eg": "محل الهدوم: توصف",
+    "tl": "Na loja de roupa"
+  },
+  "example_tl": "A camisola azul é grande.",
+  "can_do": [
+    "توصف هدوم باللون والمقاس",
+    "تحط الصفة بعد الاسم وتطابقها",
+    "تقول الحاجة كبيرة أو صغيرة"
+  ],
+  "grammar": {
+    "id": "pattern.adj_agreement",
+    "rule_eg": "الصفة بعد الاسم وبتتغير مع المذكر والمؤنث والجمع (+ جمع -ão و-l)، والألوان (Cores · Roupa e Acessórios)",
+    "layout": "formula",
+    "pattern_ids": [
+      "pattern.adj_agreement"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.sweater",
+      "kind": "word",
+      "tl": "a camisola",
+      "eg": "البلوفر",
+      "plural_tl": "as camisolas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A soft chunky knitted sweater folded neatly, one sleeve hanging over the edge, with visible knit texture."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.trousers",
+      "kind": "word",
+      "tl": "as calças",
+      "eg": "البنطلون",
+      "plural_tl": null,
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A pair of dark chino trousers hanging from a wooden hanger, creases neatly pressed."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.shirt",
+      "kind": "word",
+      "tl": "a camisa",
+      "eg": "القميص",
+      "plural_tl": "as camisas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A crisp button-up shirt with a collar on a wooden hanger, sleeves slightly rolled."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.shoes",
+      "kind": "word",
+      "tl": "os sapatos",
+      "eg": "الجزمة",
+      "singular_tl": "o sapato",
+      "plural_tl": null,
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A pair of polished brown leather shoes with laces, side by side, one slightly turned."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.jacket",
+      "kind": "word",
+      "tl": "o casaco",
+      "eg": "الجاكت",
+      "plural_tl": "os casacos",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A warm padded jacket with a zip and a hood, hanging on a coat hook."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.colours",
+      "kind": "word",
+      "tl": "azul · vermelho · preto · branco · verde",
+      "eg": "الألوان",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A row of round watercolour paint swatches on white paper: blue, red, black, white (outlined) and green, with a paintbrush lying below them."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.big_small",
+      "kind": "word",
+      "tl": "grande · pequeno",
+      "eg": "كبير · صغير",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "Two cardboard boxes side by side: one huge box towering over a tiny box, both closed with tape."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.blue_sweater_big",
+      "kind": "phrase",
+      "tl": "A camisola azul é grande.",
+      "eg": "البلوفر الأزرق كبير",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "ines"
+        ],
+        "theme": "olive_lavender",
+        "prompt": "In a clothing shop, Yassin holds up a huge blue sweater against himself; the sleeves hang far past his hands; Inês laughs."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.adj_agreement",
+      "kind": "pattern",
+      "tl": "اسم + صفة (-o/-a/-os/-as)",
+      "eg": "الصفة بتتغير",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "pattern.plural_s",
+    "pattern.article_gender",
+    "phrase.how_much_does_it_cost"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.blue_sweater_big",
+      "pattern.adj_agreement"
+    ]
+  },
+  "questions": {
+    "count": 13
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Noutro Tamanho",
+    "eg": "مقاس ولون تاني"
+  },
+  "source": {
+    "book_pages": [
+      "68",
+      "76",
+      "80–82"
+    ],
+    "extra_units_tl": [
+      "Cores",
+      "Roupa e Acessórios"
+    ]
+  }
+}

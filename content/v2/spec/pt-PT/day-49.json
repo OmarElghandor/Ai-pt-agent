@@ -1,0 +1,264 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 49,
+  "week": 7,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Comparativos",
+    "ar": "المقارنة"
+  },
+  "situation": {
+    "eg": "بتختار بين شقتين",
+    "tl": "Comparar duas casas"
+  },
+  "example_tl": "Este é mais barato do que aquele. Qual é melhor?",
+  "can_do": [
+    "تقارن حاجتين (mais / menos … do que)",
+    "تسأل أنهي أحسن أو أرخص",
+    "تتكلم عن الإيجار (a renda)"
+  ],
+  "grammar": {
+    "id": "pattern.comparative",
+    "rule_eg": "mais / menos … do que، tão … como، والشواذ melhor · pior · maior، وo mais …",
+    "layout": "two_columns",
+    "pattern_ids": [
+      "pattern.comparative"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.more_less_than",
+      "kind": "word",
+      "tl": "mais … do que · menos … do que",
+      "eg": "أكتر من · أقل من",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "Two glasses side by side, one full of orange juice and one with only a little at the bottom."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.as_as",
+      "kind": "word",
+      "tl": "tão … como",
+      "eg": "زي … بالظبط",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "Two identical potted plants of exactly the same height side by side, a thin ruler lying across their tops perfectly level."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.better_worse",
+      "kind": "word",
+      "tl": "melhor · pior",
+      "eg": "أحسن · أوحش",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "Two slices of toast side by side: the left one perfectly golden with butter, the right one burnt black and smoking."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.bigger_smaller",
+      "kind": "word",
+      "tl": "maior · mais pequeno",
+      "eg": "أكبر · أصغر",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "Three wooden nesting dolls in a row from biggest to smallest, plain with no faces or patterns."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.the_most",
+      "kind": "word",
+      "tl": "o mais … · a mais …",
+      "eg": "الأكتر …",
+      "plural_tl": null,
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A row of cupcakes on a stand where one in the middle is towering with extra cream, sprinkles and a cherry, much bigger than the rest."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.other",
+      "kind": "word",
+      "tl": "o outro · a outra",
+      "eg": "التاني · التانية",
+      "plural_tl": "os outros · as outras",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "nour",
+          "rita"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "In a shop, Nour pushes one mug aside and points at the other one on the shelf; Rita reaches for it."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.apartment",
+      "kind": "word",
+      "tl": "o apartamento",
+      "eg": "الشقة",
+      "plural_tl": "os apartamentos",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small bright apartment vignette fading into the white paper: a front door opening onto a living room, a kitchenette, a balcony with plants. No people."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.rent",
+      "kind": "word",
+      "tl": "a renda",
+      "eg": "الإيجار",
+      "plural_tl": "as rendas",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [],
+        "theme": "mint_blossom",
+        "prompt": "Close-up of a hand handing a set of keys across a table while the other hand passes over an envelope of money. Only hands, a flat interior behind blurred."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.cheaper_than",
+      "kind": "phrase",
+      "tl": "Este é mais barato do que aquele.",
+      "eg": "ده أرخص من ده",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "rita"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "In an electronics shop, Yassin points from one phone to another with blank tags; Rita nods at the simpler one."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.as_big_as",
+      "kind": "phrase",
+      "tl": "É tão grande como o outro.",
+      "eg": "كبير زي التاني بالظبط",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "carlos"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Carlos and Tiago measure two sofas side by side with a tape measure, both surprised they are the same."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.which_better",
+      "kind": "phrase",
+      "tl": "Qual é melhor?",
+      "eg": "أنهي أحسن؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "manuel"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "Inês holds two pastries up to Manuel at the café counter, one in each hand, asking; Manuel points to one with a wink."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.which_cheapest",
+      "kind": "phrase",
+      "tl": "Qual é o mais barato?",
+      "eg": "أنهي الأرخص؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "rita"
+        ],
+        "theme": "olive_lavender",
+        "prompt": "Nour studies three bags on a shelf and asks Rita with a tight-budget face; Rita points to the simplest bag."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.comparative",
+      "kind": "pattern",
+      "tl": "mais / menos + صفة + do que",
+      "eg": "المقارنة",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "word.expensive_cheap",
+    "word.big_small",
+    "word.good_bad",
+    "pattern.demonstratives",
+    "phrase.cheaper",
+    "phrase.bigger",
+    "word.q_which",
+    "verb.levar",
+    "verb.encontrar"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.cheaper_than",
+      "phrase.as_big_as",
+      "phrase.which_better",
+      "phrase.which_cheapest",
+      "pattern.comparative"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Problemas em Casa",
+    "eg": "مشاكل في البيت"
+  },
+  "source": {
+    "book_pages": [],
+    "extra_units_tl": []
+  }
+}

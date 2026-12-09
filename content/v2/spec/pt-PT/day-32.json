@@ -1,0 +1,286 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 32,
+  "week": 5,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Bilhetes e Paragens",
+    "ar": "التذاكر والمحطات"
+  },
+  "situation": {
+    "eg": "المواصلات: التذكرة والمحطة",
+    "tl": "Bilhetes e paragens"
+  },
+  "example_tl": "Estou na paragem.",
+  "can_do": [
+    "تشتري تذكرة لمكان",
+    "تقول إنت فين (Estou na paragem)",
+    "تسأل على تاكسي أو المطار"
+  ],
+  "grammar": {
+    "id": "pattern.de_transport",
+    "rule_eg": "de + وسيلة (de metro) · a pé",
+    "layout": "two_columns",
+    "pattern_ids": [
+      "pattern.de_transport"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "word.bus_stop",
+      "kind": "word",
+      "tl": "a paragem",
+      "eg": "المحطة (أتوبيس)",
+      "plural_tl": "as paragens",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A bus stop shelter vignette: a glass shelter with a bench, a pole with a blank sign plate, a little bin and a puddle. No people, no letters."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.taxi",
+      "kind": "word",
+      "tl": "o táxi",
+      "eg": "التاكسي",
+      "plural_tl": "os táxis",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A classic taxi car with a roof light, three-quarter view, at the curb with its door slightly open. No letters or numbers."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.airport",
+      "kind": "word",
+      "tl": "o aeroporto",
+      "eg": "المطار",
+      "plural_tl": "os aeroportos",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "An airport terminal vignette fading into the white paper: big glass windows, a plane taxiing outside, a luggage trolley with suitcases inside. No people, no signs."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.bike",
+      "kind": "word",
+      "tl": "a bicicleta",
+      "eg": "العجلة",
+      "plural_tl": "as bicicletas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A city bicycle with a front basket and a bell, standing on its kickstand."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.at_the_stop",
+      "kind": "phrase",
+      "tl": "Estou na paragem.",
+      "eg": "أنا في المحطة",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "tiago"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "Inês stands at a bus stop talking on her phone and pointing at the shelter; on the other end, Tiago, walking fast to meet her, holds his phone. Split composition."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.ticket_to",
+      "kind": "phrase",
+      "tl": "Um bilhete para Sintra, por favor.",
+      "eg": "تذكرة لسينترا لو سمحت",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "rita"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "At a train station ticket window, Nour leans toward the glass holding up one finger; Rita, inside the window, is about to print a ticket."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "verb.esperar",
+      "kind": "verb",
+      "tl": "esperar",
+      "eg": "يستنى",
+      "forms_tl": [
+        "espero",
+        "estou à espera"
+      ],
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "yassin"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Yassin waits leaning against a wall, checking his watch and looking down the street, foot tapping."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.waiting_bus",
+      "kind": "phrase",
+      "tl": "Estou à espera do autocarro.",
+      "eg": "أنا مستني الأتوبيس",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "graca",
+          "carlos"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Dona Graça and Carlos sit side by side on a bus stop bench, both leaning forward to look down the empty road, Graça clutching her basket."
+      },
+      "priority": "useful",
+      "uses": [
+        "verb.esperar"
+      ]
+    },
+    {
+      "id": "word.line",
+      "kind": "word",
+      "tl": "a linha",
+      "eg": "الخط (مترو / قطر)",
+      "plural_tl": "as linhas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A simple metro line map drawn as coloured lines with round dots for stations, crossing and branching, on a white card. No names, no letters."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.train_late",
+      "kind": "phrase",
+      "tl": "O comboio está atrasado.",
+      "eg": "القطر متأخر",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "ines"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "On a crowded platform, Yassin points at the empty tracks and taps his watch with frustration; Inês sighs, holding a coffee."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.missed_bus",
+      "kind": "phrase",
+      "tl": "Perdi o autocarro.",
+      "eg": "الأتوبيس فاتني",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "nour"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "Tiago runs toward a bus that is pulling away from the stop, arm stretched out; Nour, at the stop, watches him with a sympathetic wince."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.line_to_centre",
+      "kind": "phrase",
+      "tl": "Esta linha vai para o centro?",
+      "eg": "الخط ده رايح وسط البلد؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "carlos"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "On a metro platform, Nour points at a coloured line map on the wall and asks Carlos with a questioning look; Carlos leans in to check. No letters on the map."
+      },
+      "priority": "useful",
+      "uses": [
+        "word.line"
+      ]
+    },
+    {
+      "id": "pattern.de_transport",
+      "kind": "pattern",
+      "tl": "de + وسيلة (de metro) · a pé",
+      "eg": "بالمواصلات",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "pattern.contractions",
+    "phrase.go_to_centre",
+    "phrase.on_foot",
+    "verb.ir",
+    "phrase.shall_we_go",
+    "word.q_where",
+    "word.q_when",
+    "verb.achar",
+    "phrase.its_settled"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.at_the_stop",
+      "phrase.ticket_to",
+      "phrase.waiting_bus",
+      "phrase.train_late",
+      "phrase.missed_bus",
+      "phrase.line_to_centre",
+      "pattern.de_transport"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Primeira Viagem a Portugal",
+    "eg": "الاتجاهات"
+  },
+  "source": {
+    "book_pages": [
+      "28",
+      "89–91"
+    ],
+    "extra_units_tl": []
+  }
+}

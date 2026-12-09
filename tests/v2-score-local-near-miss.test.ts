@@ -26,17 +26,17 @@ describe('local near-miss scorer', () => {
     assert.equal(hit!.errors[0]?.type, 'agreement');
   });
 
-  it('missing por favor → small_word', () => {
+  it('missing por favor → courtesy_missing', () => {
     const hit = tryLocalNearMiss(
       'Queria um café.',
       ['Queria um café, por favor.'],
       'typed',
     );
     assert.ok(hit);
-    assert.equal(hit!.errors[0]?.type, 'small_word');
+    assert.equal(hit!.errors[0]?.type, 'courtesy_missing');
   });
 
-  it('missing obrigado → missing_part', () => {
+  it('missing obrigado → courtesy_missing when not tested item', () => {
     const hit = tryLocalNearMiss(
       'Pronto',
       ['Pronto, obrigado.'],
@@ -44,12 +44,34 @@ describe('local near-miss scorer', () => {
       ['phrase.ok_thanks'],
     );
     // tested item is ok_thanks — may return null (obrigado IS the item)
-    // without tested → missing_part
+    // without tested → courtesy_missing (0 pts tip)
     const hit2 = tryLocalNearMiss('Pronto', ['Pronto, obrigado.'], 'typed', [
       'word.toast',
     ]);
     assert.ok(hit2);
-    assert.equal(hit2!.errors[0]?.type, 'missing_part');
+    assert.equal(hit2!.errors[0]?.type, 'courtesy_missing');
+    void hit;
+  });
+
+  it('spoken missing por favor + accent → 100 correct local', async () => {
+    const r = await scoreAnswer(
+      {
+        transcript: 'queria um galao',
+        target: { accepted: ['Queria um galão, por favor.'] },
+        input_mode: 'spoken',
+      },
+      {
+        skipCache: true,
+        llm: async () => {
+          throw new Error('should not call llm');
+        },
+      },
+    );
+    assert.equal(r.path, 'local');
+    assert.equal(r.score, 100);
+    assert.equal(r.band, 'correct');
+    assert.equal(r.errors[0]?.type, 'courtesy_missing');
+    assert.ok(r.courtesy_tip_eg);
   });
 
   it('a que ↔ o que → small_word', () => {

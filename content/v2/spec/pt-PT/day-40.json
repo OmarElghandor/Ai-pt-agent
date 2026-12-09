@@ -1,0 +1,259 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 40,
+  "week": 6,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Futuro Informal",
+    "ar": "المستقبل القريب"
+  },
+  "situation": {
+    "eg": "خطة الويك إند",
+    "tl": "Planos para o fim de semana"
+  },
+  "example_tl": "Amanhã vou trabalhar.",
+  "can_do": [
+    "تقول هتعمل إيه بـ ir + مصدر",
+    "تسأل صاحبك هيعمل إيه",
+    "تقول هتقعد في البيت أو تزور حد"
+  ],
+  "grammar": {
+    "id": "pattern.ir_inf",
+    "rule_eg": "ir + فعل = المستقبل القريب",
+    "layout": "formula",
+    "pattern_ids": [
+      "pattern.ir_inf"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "verb.visitar",
+      "kind": "verb",
+      "tl": "visitar",
+      "eg": "يزور",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "nour"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "Nour stands at a friend's front door holding a cake box, ringing the doorbell with a bright smile."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "verb.ficar",
+      "kind": "verb",
+      "tl": "ficar",
+      "eg": "يفضل / يقعد",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "tiago"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Tiago, wrapped in a blanket on the sofa with a cup of tea and a movie on, clearly staying put, rain against the window."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "word.weekend",
+      "kind": "word",
+      "tl": "o fim de semana",
+      "eg": "الويك إند",
+      "plural_tl": "os fins de semana",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A relaxed weekend still life: a picnic blanket with a basket, sunglasses, a book, a frisbee and two lemonades on the grass."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.next_week",
+      "kind": "word",
+      "tl": "a próxima semana",
+      "eg": "الأسبوع الجاي",
+      "plural_tl": null,
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "Two blank weekly planner pages side by side: the left one full of crossed-out marks, the right one clean and new with a small arrow pointing toward it. No letters or numbers."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.friends",
+      "kind": "word",
+      "tl": "os amigos",
+      "eg": "الصحاب",
+      "singular_tl": "o amigo",
+      "plural_tl": null,
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "tiago",
+          "nour"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "A group of friends laughing together on a picnic blanket in the park, Tiago and Nour in the middle sharing a joke, arms around each other's shoulders."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.party",
+      "kind": "word",
+      "tl": "a festa",
+      "eg": "الحفلة",
+      "plural_tl": "as festas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "Party still life: colourful balloons, paper garlands, a cake with lit candles, cups and confetti scattered on a table."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.trip",
+      "kind": "word",
+      "tl": "a viagem",
+      "eg": "الرحلة",
+      "plural_tl": "as viagens",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A packed suitcase standing on its wheels with a straw hat on top, a camera hanging from the handle and a folded map sticking out of a side pocket. No writing."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.what_will_you_do",
+      "kind": "phrase",
+      "tl": "O que vais fazer no fim de semana?",
+      "eg": "هتعمل إيه في الويك إند؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "tiago"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "Friday evening at the office door, Inês, putting on her jacket, asks Tiago with an excited curious face; Tiago spreads his arms with a dreamy smile."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.ill_work_tomorrow",
+      "kind": "phrase",
+      "tl": "Amanhã vou trabalhar.",
+      "eg": "بكرة هشتغل",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "nour"
+        ],
+        "theme": "rain_slate",
+        "prompt": "Nour invites Yassin to a picnic, showing a basket; Yassin points at his laptop bag with a sad face, shaking his head."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.ill_visit_friends",
+      "kind": "phrase",
+      "tl": "Vou visitar amigos.",
+      "eg": "هزور صحابي",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "graca"
+        ],
+        "theme": "olive_lavender",
+        "prompt": "In the stairwell, Nour, holding a cake box and flowers, tells Dona Graça happily where she's going; Graça smiles and nods."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.ill_stay_home",
+      "kind": "phrase",
+      "tl": "Vou ficar em casa.",
+      "eg": "هقعد في البيت",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "ines"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Tiago, on the phone in his pyjamas on the sofa, shows a tub of popcorn and a remote; Inês, on the other end ready to go out, rolls her eyes. Split composition."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.ir_inf",
+      "kind": "pattern",
+      "tl": "ir + مصدر",
+      "eg": "المستقبل القريب",
+      "priority": "useful"
+    }
+  ],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "verb.ir",
+    "word.today_tomorrow",
+    "word.beach",
+    "phrase.shall_we_go",
+    "phrase.how_long",
+    "verb.chegar",
+    "verb.sair"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.what_will_you_do",
+      "phrase.ill_work_tomorrow",
+      "phrase.ill_visit_friends",
+      "phrase.ill_stay_home",
+      "pattern.ir_inf"
+    ]
+  },
+  "questions": {
+    "count": 15
+  },
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Verbos no Infinitivo 1",
+    "eg": "فعل + مصدر"
+  },
+  "source": {
+    "book_pages": [
+      "152",
+      "185"
+    ],
+    "extra_units_tl": []
+  }
+}

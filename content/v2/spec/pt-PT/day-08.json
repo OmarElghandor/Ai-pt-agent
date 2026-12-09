@@ -1,0 +1,356 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 8,
+  "week": 2,
+  "phase": 1,
+  "kind": "lesson",
+  "title": {
+    "tl": "Números 1",
+    "ar": "الأرقام 1"
+  },
+  "situation": {
+    "eg": "بكام؟ تفهم الأسعار",
+    "tl": "Perguntar o preço"
+  },
+  "example_tl": "São doze euros.",
+  "can_do": [
+    "تفهم السعر لما يتقال بالأرقام لحد 20",
+    "تقول السعر: É um euro / São … euros",
+    "ترفض بأدب: Não, obrigado"
+  ],
+  "grammar": {
+    "id": "grammar.sao_x_euros",
+    "rule_eg": "الأرقام 0–20 (um/uma · dois/duas) + السعر: É um euro · São + رقم + euros",
+    "layout": "formula",
+    "pattern_ids": [
+      "pattern.sao_x_euros"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "numbers.0_10",
+      "kind": "number_set",
+      "tl": "0–10",
+      "eg": "الأرقام من 0 لـ 10",
+      "priority": "essential",
+      "values": [
+        {
+          "n": 0,
+          "tl": "zero"
+        },
+        {
+          "n": 1,
+          "tl": "um",
+          "tl_f": "uma"
+        },
+        {
+          "n": 2,
+          "tl": "dois",
+          "tl_f": "duas"
+        },
+        {
+          "n": 3,
+          "tl": "três"
+        },
+        {
+          "n": 4,
+          "tl": "quatro"
+        },
+        {
+          "n": 5,
+          "tl": "cinco"
+        },
+        {
+          "n": 6,
+          "tl": "seis"
+        },
+        {
+          "n": 7,
+          "tl": "sete"
+        },
+        {
+          "n": 8,
+          "tl": "oito"
+        },
+        {
+          "n": 9,
+          "tl": "nove"
+        },
+        {
+          "n": 10,
+          "tl": "dez"
+        }
+      ],
+      "note_eg": "واحد واتنين بيتغيروا مع المؤنث: um euro بس uma água، dois euros بس duas águas.",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [],
+        "theme": "coral_lilac",
+        "prompt": "Two open hands held up toward the viewer with all ten fingers spread, as if counting to ten, a few small coloured dots of watercolour floating around the fingertips like counted beads. Only hands and wrists, no faces."
+      }
+    },
+    {
+      "id": "numbers.11_20",
+      "kind": "number_set",
+      "tl": "11–20",
+      "eg": "الأرقام من 11 لـ 20",
+      "priority": "useful",
+      "values": [
+        {
+          "n": 11,
+          "tl": "onze"
+        },
+        {
+          "n": 12,
+          "tl": "doze"
+        },
+        {
+          "n": 13,
+          "tl": "treze"
+        },
+        {
+          "n": 14,
+          "tl": "catorze"
+        },
+        {
+          "n": 15,
+          "tl": "quinze"
+        },
+        {
+          "n": 16,
+          "tl": "dezasseis"
+        },
+        {
+          "n": 17,
+          "tl": "dezassete"
+        },
+        {
+          "n": 18,
+          "tl": "dezoito"
+        },
+        {
+          "n": 19,
+          "tl": "dezanove"
+        },
+        {
+          "n": 20,
+          "tl": "vinte"
+        }
+      ],
+      "note_eg": "في البرتغال بيكتبوها dezasseis وdezassete وdezanove (البرازيلي dezesseis).",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A cardboard egg tray holding a full dozen brown eggs in neat rows, with a few more single eggs lined up beside the tray, inviting you to count them. No numbers or writing anywhere."
+      }
+    },
+    {
+      "id": "word.euro",
+      "kind": "word",
+      "tl": "o euro",
+      "eg": "اليورو",
+      "plural_tl": "os euros",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A few shiny gold-and-silver coins and two folded paper banknotes fanned out, drawn with blank faces: the notes show only soft colour bands and abstract shapes, the coins only a plain rim. No numbers, letters or symbols."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.cent",
+      "kind": "word",
+      "tl": "o cêntimo",
+      "eg": "السنت",
+      "plural_tl": "os cêntimos",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small pile of tiny copper-coloured coins spilling out of a little cloth coin purse, a few single coins lying flat, much smaller than a fingertip-sized coin would look. Plain faces, no numbers or symbols."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.price",
+      "kind": "word",
+      "tl": "o preço",
+      "eg": "السعر",
+      "plural_tl": "os preços",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A crate of red apples with a small blank kraft-paper price tag on a wooden stick pushed into the fruit, the tag empty with only a little string loop. No numbers or writing on it."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.its_one_euro",
+      "kind": "phrase",
+      "tl": "É um euro.",
+      "eg": "بيورو واحد",
+      "priority": "useful",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "manuel",
+          "yassin"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "At a small café counter Manuel holds up one finger with a friendly smile while Yassin places a single coin on the counter next to a small cup of coffee. Close two-shot, waist-up, warm morning light. Coin face blank, no numbers or writing."
+      }
+    },
+    {
+      "id": "phrase.its_x_euros",
+      "kind": "phrase",
+      "tl": "São doze euros.",
+      "eg": "12 يورو",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "manuel",
+          "nour"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "At a market stall, Manuel holds up both hands to show a number with his fingers while smiling, a paper bag of fruit on the scale between them; Nour opens her purse, counting coins, nodding."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.euros_and_cents",
+      "kind": "phrase",
+      "tl": "São três euros e vinte.",
+      "eg": "3 يورو و20 سنت",
+      "priority": "useful",
+      "uses": [
+        "numbers.0_10",
+        "numbers.11_20",
+        "word.cent"
+      ],
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "rita",
+          "nour"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "At a fruit stall Rita reads the weight on a small scale and turns to Nour, who counts a few coins and small copper cents into her palm. Medium shot, overcast daylight, focused but friendly mood. Scale display blank, no numbers or writing."
+      }
+    },
+    {
+      "id": "phrase.no_thanks",
+      "kind": "phrase",
+      "tl": "Não, obrigado.",
+      "eg": "لا شكراً",
+      "tl_f": "Não, obrigada.",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "manuel"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "At the café counter Manuel offers Tiago a pastry on a small tongs with a hopeful look; Tiago smiles politely and raises an open palm, gently refusing, his other hand on his coffee."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "pattern.sao_x_euros",
+      "kind": "pattern",
+      "tl": "É um euro · São + رقم + euros",
+      "eg": "السعر: واحد بـ É، أكتر من واحد بـ São",
+      "priority": "useful",
+      "slots": [
+        {
+          "tl": "São"
+        },
+        {
+          "kind": "number",
+          "from": [
+            "numbers.0_10",
+            "numbers.11_20"
+          ],
+          "min": 2
+        },
+        {
+          "tl": "euros"
+        }
+      ],
+      "examples_tl": [
+        "É um euro.",
+        "São dois euros.",
+        "São cinco euros.",
+        "São doze euros."
+      ]
+    }
+  ],
+  "real_world": null,
+  "flow": [
+    "numbers.0_10",
+    "word.euro",
+    "phrase.its_one_euro",
+    "numbers.11_20",
+    "phrase.its_x_euros",
+    "word.cent",
+    "phrase.euros_and_cents",
+    "word.price",
+    "phrase.no_thanks"
+  ],
+  "recycle_ids": [
+    "phrase.how_much_does_it_cost",
+    "phrase.how_much_is_it",
+    "phrase.thats_all",
+    "word.entao",
+    "phrase.ok_thanks",
+    "verb.dar"
+  ],
+  "early_chunks_tl": [
+    "Aceita cartão?"
+  ],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [
+      "phrase.its_one_euro",
+      "phrase.its_x_euros",
+      "phrase.euros_and_cents",
+      "phrase.no_thanks",
+      "pattern.sao_x_euros"
+    ]
+  },
+  "questions": {
+    "count": 14
+  },
+  "prompt_notes": {
+    "items": "Numbers come only from the number_set values. Do not invent number examples.",
+    "story": "Prices up to 20 only (no trinta/cinquenta). One price with É um euro, the rest with São.",
+    "questions": "Number questions are built by code; write none.",
+    "real_world": "At most 3 phrases. Numbers only up to 20 (no trinta, cinquenta…): tens come on day 9."
+  },
+  "tomorrow": {
+    "tl": "Pagar e a Idade",
+    "eg": "الدفع والسن"
+  },
+  "source": {
+    "book_pages": [
+      "25"
+    ],
+    "extra_units_tl": []
+  }
+}

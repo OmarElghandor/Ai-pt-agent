@@ -1,7 +1,12 @@
 import { z } from 'zod';
 import type { Item } from '@/lib/v2/content/items';
 import type { LessonBrief } from '../brief';
-import { getDayPlan } from '../plan';
+import {
+  DEFAULT_DAY_SPEC_LANG,
+  getDaySpec,
+  listDaySpecs,
+} from '../daySpec';
+
 import { buildRealWorldSystemPrompt } from '../prompts';
 import {
   EMPTY_TIP,
@@ -12,6 +17,50 @@ import {
   type RealWorldTipRaw,
 } from '../realWorldBuild';
 import { callJobTool } from './call';
+import { normToken } from '../functionWords';
+
+/** Collect number_set value tokens (tl + tl_f) from day specs. */
+function numberWordSetsForDay(day: number): {
+  allowed: Set<string>;
+  lexicon: Set<string>;
+} {
+  const allowed = new Set<string>();
+  const lexicon = new Set<string>();
+  const add = (set: Set<string>, raw: string | undefined) => {
+    if (!raw?.trim()) return;
+    const t = normToken(raw);
+    if (t) set.add(t);
+  };
+  for (const spec of listDaySpecs(DEFAULT_DAY_SPEC_LANG)) {
+    for (const item of spec.items) {
+      if (item.kind !== 'number_set' || !item.values?.length) continue;
+      for (const v of item.values) {
+        add(lexicon, v.tl);
+        add(lexicon, v.tl_f);
+        if (spec.day <= day) {
+          add(allowed, v.tl);
+          add(allowed, v.tl_f);
+        }
+      }
+    }
+  }
+  // Also include today's bank in case list is stale
+  try {
+    const today = getDaySpec(DEFAULT_DAY_SPEC_LANG, day);
+    for (const item of today.items) {
+      if (item.kind !== 'number_set' || !item.values?.length) continue;
+      for (const v of item.values) {
+        add(allowed, v.tl);
+        add(allowed, v.tl_f);
+        add(lexicon, v.tl);
+        add(lexicon, v.tl_f);
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return { allowed, lexicon };
+}
 
 export const RealWorldToolSchema = z.object({
   phrases: z
@@ -25,8 +74,8 @@ export const RealWorldToolSchema = z.object({
         uses: z.array(z.string().min(1)).min(1),
       }),
     )
-    .min(3)
-    .max(6),
+    .min(1)
+    .max(3),
   tip: z.object({
     title_eg: z.string().min(1),
     wrong_tl: z.string().min(1),
@@ -67,14 +116,13 @@ export async function runRealWorldJob(opts: {
   userBody: string;
   systemModules: { name: string; version: string }[];
 }> {
-  const dayPlan = getDayPlan(opts.brief.day);
   const systemModules = [
     { name: 'core', version: '1' },
     { name: 'realWorld', version: '1' },
   ];
 
   // Weekly story days: no detail pages → skip
-  if (dayPlan.is_story) {
+  if (opts.brief.planned_presets.every((p) => p === 'story' || p === 'test')) {
     return {
       handoff: {
         phrases: [],
@@ -116,7 +164,7 @@ export async function runRealWorldJob(opts: {
 
   const situationOpts = {
     situationEg: opts.brief.situation_eg,
-    situationTl: dayPlan.generation?.situation_tl,
+    situationTl: opts.brief.situation_tl,
     titleTl: opts.brief.title_tl,
   };
 
@@ -146,10 +194,14 @@ export async function runRealWorldJob(opts: {
     };
   }
 
+  const { allowed: allowedNumberWords, lexicon: numberLexicon } =
+    numberWordSetsForDay(opts.brief.day);
+
   const user = `STAGE: REAL_WORLD ONLY
 Return { "phrases": [...], "tip": {...} } via submit_real_world.
-Write 4–5 phrases people really say in THIS situation in Lisbon — beyond CORE items.
+Write 1–3 phrases people really say in THIS situation in Lisbon — beyond CORE items.
 The tip MUST be about today's situation only (never Quero→Queria unless today is ordering).
+Number words only from today's/earlier number_set values.
 
 SITUATION: ${opts.brief.situation_eg}
 TITLE: ${opts.brief.title_tl} / ${opts.brief.title_ar}
@@ -319,6 +371,8 @@ Today phrases: ${JSON.stringify(phraseTls)}`,
     grammarFocusTl: extractGrammarTl(opts.brief),
     ...situationOpts,
     keepTip: tipFit.ok,
+    allowedNumberWords,
+    numberLexicon,
   });
 
   return {

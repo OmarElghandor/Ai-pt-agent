@@ -5,8 +5,7 @@ import {
   formatLessonBrief,
 } from '@/lib/v2/generation/lesson/brief';
 import { callJobTool } from '@/lib/v2/generation/lesson/jobs/call';
-import { getDayPlan } from '@/lib/v2/generation/lesson/plan';
-import { getCoreItemsDay } from '@/lib/v2/generation/lesson/coreItems';
+import { getDaySpec } from '@/lib/v2/generation/lesson/daySpec';
 import type { LessonPack } from '@/lib/v2/content/lesson';
 import {
   ConvoOutlineToolSchema,
@@ -25,12 +24,12 @@ export type RunConvoOutlineResult = {
   provider: Awaited<ReturnType<typeof callJobTool>>['provider'];
 };
 
-function placeFromLesson(lesson: LessonPack, dayPlanSituation: string): string {
+function placeFromLesson(lesson: LessonPack, daySituationTl: string): string {
   const sit = lesson.lesson?.situation;
   if (sit && typeof sit === 'object' && 'tl' in sit && typeof sit.tl === 'string') {
     return sit.tl;
   }
-  return dayPlanSituation || 'Lisboa';
+  return daySituationTl || 'Lisboa';
 }
 
 /** Conversation packs use speakable word/phrase/verb items — not pattern cards. */
@@ -43,13 +42,17 @@ function isConvoSpeakableId(id: string, kind?: string): boolean {
   );
 }
 
-function allowedIdsForDay(day: number, lesson: LessonPack): string[] {
-  const core = getCoreItemsDay(day);
+function allowedIdsForDay(
+  day: number,
+  lesson: LessonPack,
+  lang: string,
+): string[] {
+  const spec = getDaySpec(lang, day);
   const fromCore = [
-    ...core.core_items
+    ...spec.items
       .filter((c) => isConvoSpeakableId(c.id, c.kind))
       .map((c) => c.id),
-    ...core.recycle_ids.filter((id) => isConvoSpeakableId(id)),
+    ...spec.recycle_ids.filter((id) => isConvoSpeakableId(id)),
   ];
   const fromLesson = (lesson.items ?? [])
     .filter((i) => isConvoSpeakableId(i.id, i.type))
@@ -57,14 +60,14 @@ function allowedIdsForDay(day: number, lesson: LessonPack): string[] {
   return [...new Set([...fromCore, ...fromLesson])];
 }
 
-function itemLines(day: number, lesson: LessonPack): string {
-  const core = getCoreItemsDay(day);
+function itemLines(day: number, lesson: LessonPack, lang: string): string {
+  const spec = getDaySpec(lang, day);
   const lines: string[] = [];
-  for (const c of core.core_items) {
+  for (const c of spec.items) {
     if (!isConvoSpeakableId(c.id, c.kind)) continue;
     lines.push(`CORE ${c.id} (${c.kind}): ${c.tl}`);
   }
-  for (const id of core.recycle_ids) {
+  for (const id of spec.recycle_ids) {
     if (!isConvoSpeakableId(id)) continue;
     const item = (lesson.items ?? []).find((i) => i.id === id);
     lines.push(`RECYCLE ${id}: ${item && 'tl' in item ? item.tl : id}`);
@@ -85,18 +88,22 @@ export async function runConvoOutlineJob(opts: {
   targetLang: string;
   lesson: LessonPack;
 }): Promise<RunConvoOutlineResult> {
-  const dayPlan = getDayPlan(opts.day);
-  const brief = buildLessonBrief(dayPlan);
-  const place = placeFromLesson(opts.lesson, dayPlan.situation_eg);
+  const daySpec = getDaySpec(opts.targetLang || 'pt-PT', opts.day);
+  const brief = buildLessonBrief(daySpec);
+  const place = placeFromLesson(opts.lesson, daySpec.situation.tl);
   const allowedChars = charactersForPlace(place, { includeLearner: false });
   const charBlock =
     allowedChars.length > 0
       ? allowedChars.map((c) => `${c.id} — ${c.description}`).join('\n')
       : 'ines — default when no place match';
-  const allowedIds = allowedIdsForDay(opts.day, opts.lesson);
+  const allowedIds = allowedIdsForDay(
+    opts.day,
+    opts.lesson,
+    opts.targetLang || 'pt-PT',
+  );
   const preferMap =
     /direc|caminho|esquerda|direita|metro|rua|mapa|way|left|right/i.test(
-      `${dayPlan.title_tl} ${dayPlan.situation_eg} ${place}`,
+      `${daySpec.title.tl} ${daySpec.situation.eg} ${place}`,
     );
 
   const userBody = `STAGE: CONVO_OUTLINE ONLY
@@ -104,13 +111,13 @@ Return scene, visual, groups, recap via submit_convo_outline.
 
 PLACE_HINT: ${place}
 PREFER_VISUAL: ${preferMap ? 'map' : 'scene_card'}
-CHAT_CHARACTER_HINT: ${dayPlan.generation?.chat_character ?? brief.chat_character}
+CHAT_CHARACTER_HINT: ${brief.chat_character}
 
 ALLOWED_CHARACTERS
 ${charBlock}
 
 CORE_OR_RECYCLE
-${itemLines(opts.day, opts.lesson)}
+${itemLines(opts.day, opts.lesson, opts.targetLang || 'pt-PT')}
 
 DAY_BRIEF
 ${formatLessonBrief(brief)}
@@ -134,14 +141,14 @@ ${formatLessonBrief(brief)}
   if (
     fits.length > 0 &&
     !fits.includes(outline.scene.character_id) &&
-    dayPlan.generation?.chat_character &&
-    fits.includes(dayPlan.generation.chat_character)
+    brief.chat_character &&
+    fits.includes(brief.chat_character)
   ) {
     outline = {
       ...outline,
       scene: {
         ...outline.scene,
-        character_id: dayPlan.generation.chat_character,
+        character_id: brief.chat_character,
       },
     };
   } else if (fits.length > 0 && !fits.includes(outline.scene.character_id)) {

@@ -179,6 +179,10 @@ function classifyDiff(
   const thanksMissing = missingOnlyObrigado(gotFold, wantFold, testedItemIds);
   if (thanksMissing) return thanksMissing;
 
+  // Missing leading greeting (tip only)
+  const greetMissing = missingOnlyLeadingGreeting(gotFold, wantFold, want);
+  if (greetMissing) return greetMissing;
+
   // Single substitution
   if (got.length === want.length) {
     const diffs: number[] = [];
@@ -264,7 +268,22 @@ function missingOnlyPoliteOrJa(
   if (gi !== gotFold.length) return null;
   if (missing.length === 0 || missing.length > 3) return null;
   if (!isPoliteTokenRun(missing)) return null;
-  return [{ type: 'small_word', words: missing }];
+  // Missing já is still small_word; por favor / se faz favor → courtesy tip
+  if (missing.length === 1 && JA.test(missing[0]!)) {
+    return [{ type: 'small_word', words: missing }];
+  }
+  return [{ type: 'courtesy_missing', words: missing }];
+}
+
+/** Stems where obrigado is content of the target (fine_thanks), not a tip. */
+function isFineThanksStem(tokensWithoutObrigado: string[]): boolean {
+  const s = tokensWithoutObrigado.join(' ');
+  return (
+    s === 'tudo bem' ||
+    s === 'estou bem' ||
+    s === 'bem' ||
+    s === 'eu estou bem'
+  );
 }
 
 function missingOnlyObrigado(
@@ -272,14 +291,16 @@ function missingOnlyObrigado(
   wantFold: string[],
   testedItemIds?: string[],
 ): ScoreError[] | null {
-  if (testedItemIds?.some((id) => /thank|obrigad|ok_thanks|fine_thanks/i.test(id))) {
-    return null;
-  }
+  const thanksIsTarget = testedItemIds?.some((id) =>
+    /thank|obrigad|ok_thanks|fine_thanks|im_fine/i.test(id),
+  );
   if (wantFold.length !== gotFold.length + 1) return null;
   let gi = 0;
   let missing: string | null = null;
+  const without: string[] = [];
   for (let wi = 0; wi < wantFold.length; wi++) {
     if (gi < gotFold.length && wantFold[wi] === gotFold[gi]) {
+      without.push(wantFold[wi]!);
       gi += 1;
     } else if (!missing) {
       missing = wantFold[wi]!;
@@ -289,7 +310,49 @@ function missingOnlyObrigado(
   }
   if (gi !== gotFold.length || !missing) return null;
   if (!OBRIGAD.test(missing)) return null;
-  return [{ type: 'missing_part', words: [missing] }];
+  // Content of fine_thanks → missing_part (−15); else tip when not the tested item
+  if (thanksIsTarget || isFineThanksStem(without)) {
+    return [{ type: 'missing_part', words: [missing] }];
+  }
+  return [{ type: 'courtesy_missing', words: [missing] }];
+}
+
+const GREETING =
+  /^(bom dia|boa tarde|boa noite|ola|olá)$/i;
+
+function isGreetingRun(tokens: string[]): boolean {
+  const joined = tokens.map(foldToken).join(' ');
+  if (GREETING.test(joined)) return true;
+  if (
+    tokens.length === 2 &&
+    (foldToken(tokens[0]!) === 'bom' || foldToken(tokens[0]!) === 'boa') &&
+    ['dia', 'tarde', 'noite'].includes(foldToken(tokens[1]!))
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/** Leading greeting in accepted but missing in transcript; rest matches. */
+function missingOnlyLeadingGreeting(
+  gotFold: string[],
+  wantFold: string[],
+  want: string[],
+): ScoreError[] | null {
+  if (wantFold.length <= gotFold.length) return null;
+  // Find a greeting prefix in want
+  for (let len = 1; len <= 3 && len < wantFold.length; len++) {
+    const prefix = want.slice(0, len);
+    if (!isGreetingRun(prefix)) continue;
+    const restWant = wantFold.slice(len);
+    if (
+      restWant.length === gotFold.length &&
+      restWant.every((t, i) => t === gotFold[i])
+    ) {
+      return [{ type: 'courtesy_missing', words: prefix }];
+    }
+  }
+  return null;
 }
 
 function singlePluralOrAgreementInsert(

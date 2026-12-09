@@ -2,12 +2,17 @@ import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { loadConjugationSeed } from '@/lib/v2/content/conjugations/resolve';
 import type { LessonPack } from '@/lib/v2/content/lesson';
-import type { DayPlan } from './plan';
+import {
+  chatCharacterFromSpec,
+  grammarFocusLine,
+  formatMicroStepLine,
+  type DaySpec,
+} from './daySpec';
 
 export type KnownItem = { id: string; tl: string };
 
 export type BuildRequestOptions = {
-  dayPlan: DayPlan;
+  daySpec: DaySpec;
   phase?: number;
   knownItems?: KnownItem[];
   existingImageKeys?: string[];
@@ -80,47 +85,44 @@ export function mergePhrasesWithEarlyChunks(
 /**
  * Compact DAY block for the cached system prefix (page / questions / continuity).
  */
-export function formatCompactDayHeader(dayPlan: DayPlan, phase?: number): string {
-  const gen = dayPlan.generation ?? {};
-  const gf = gen.grammar_focus;
-  const ph = phase ?? phaseForDay(dayPlan.day);
-  const early =
-    (dayPlan.early_chunks_tl ?? []).join(' · ') || '(none)';
-  const grammar = gf
-    ? `${gf.id} — ${gf.description}${gf.layout ? ` (layout: ${gf.layout})` : ''}`
-    : 'none';
+export function formatCompactDayHeader(daySpec: DaySpec, phase?: number): string {
+  const ph = phase ?? phaseForDay(daySpec.day);
+  const early = (daySpec.early_chunks_tl ?? []).join(' · ') || '(none)';
 
   return `DAY
-day: ${dayPlan.day}
+day: ${daySpec.day}
 phase: ${ph}
-week: ${dayPlan.week}
-title_tl: ${dayPlan.title_tl}
-title_ar: ${dayPlan.title_ar}
-situation_eg: ${dayPlan.situation_eg}
-rule_eg: ${dayPlan.rule_eg || '(none)'}
-grammar_focus: ${grammar}
+week: ${daySpec.week}
+title_tl: ${daySpec.title.tl}
+title_ar: ${daySpec.title.ar}
+situation_eg: ${daySpec.situation.eg}
+rule_eg: ${daySpec.grammar?.rule_eg || '(none)'}
+grammar_focus: ${grammarFocusLine(daySpec)}
 early_chunks_tl: ${early}
-chat_character: ${gen.chat_character ?? 'ines'}`;
+chat_character: ${chatCharacterFromSpec(daySpec)}`;
 }
 
 /**
  * Micro-relevant day slices for stage C user message (no gold example).
  */
-export function formatQuestionsDaySlice(dayPlan: DayPlan): string {
-  const gen = dayPlan.generation ?? {};
-  const micro = gen.micro_step;
+export function formatQuestionsDaySlice(daySpec: DaySpec): string {
+  const micro = daySpec.micro_step;
   const microLine = micro
-    ? `MICRO_STEP: ${micro.series}${micro.series ? ` (${micro.series})` : ''} · step ${micro.step} of ${micro.of} · previous: ${micro.previous ?? 'none'} · today: ${micro.today}`
+    ? `MICRO_STEP: ${micro.series} · step ${micro.step} of ${micro.of} · previous: ${micro.previous ?? 'none'} · today: ${micro.today}`
     : 'MICRO_STEP: (none specified)';
-  const tomorrow = gen.tomorrow
-    ? `tomorrow: ${gen.tomorrow.tl} · ${gen.tomorrow.eg}`
+  const tomorrow = daySpec.tomorrow
+    ? `tomorrow: ${daySpec.tomorrow.tl} · ${daySpec.tomorrow.eg}`
     : 'tomorrow: (next day in plan)';
   const phrases = mergePhrasesWithEarlyChunks(
-    gen.new_items?.phrases ?? [],
-    dayPlan.early_chunks_tl ?? [],
+    daySpec.items.filter((i) => i.kind === 'phrase').map((i) => i.tl),
+    daySpec.early_chunks_tl ?? [],
   );
-  const words = (gen.new_items?.words ?? []).join(', ') || '(none)';
-  const recycle = (gen.recycle ?? []).join(', ') || '(none)';
+  const words =
+    daySpec.items
+      .filter((i) => i.kind === 'word' || i.kind === 'number_set')
+      .map((i) => i.tl)
+      .join(', ') || '(none)';
+  const recycle = daySpec.recycle_ids.join(', ') || '(none)';
 
   return `${microLine}
 ${tomorrow}
@@ -132,73 +134,68 @@ ${recycle}`;
 }
 
 export function buildDayRequest(opts: BuildRequestOptions): string {
-  const { dayPlan } = opts;
-  const gen = dayPlan.generation ?? {};
-  const day = dayPlan.day;
+  const { daySpec } = opts;
+  const day = daySpec.day;
   const phase = opts.phase ?? phaseForDay(day);
-  const kind = dayPlan.is_story ? 'story' : 'lesson';
-  const verbs = verifiedLemmas(opts.targetLang ?? 'pt-PT');
+  const kind = daySpec.kind === 'story' ? 'story' : daySpec.kind === 'test' ? 'test' : 'lesson';
+  const verbs = verifiedLemmas(opts.targetLang ?? daySpec.lang ?? 'pt-PT');
   const known = opts.knownItems ?? [];
-  const imageKeys = filterImageKeys(
-    opts.existingImageKeys ?? loadExistingImageKeys(),
-    gen.dictionary_category,
-  );
+  const imageKeys = filterImageKeys(opts.existingImageKeys ?? loadExistingImageKeys());
 
-  const gf = gen.grammar_focus;
-  const micro = gen.micro_step;
-  const canDo = (gen.can_do ?? []).join(' · ') || dayPlan.rule_eg;
-  const situationTl = gen.situation_tl ?? dayPlan.example_tl;
-  const situationEg = dayPlan.situation_eg;
+  const canDo = (daySpec.can_do ?? []).join(' · ') || daySpec.grammar?.rule_eg || '(none)';
+  const situationTl = daySpec.situation.tl;
+  const situationEg = daySpec.situation.eg;
   const extraUnits =
-    (dayPlan.extra_units_tl ?? []).join(' · ') || '(none)';
+    (daySpec.source?.extra_units_tl ?? []).join(' · ') || '(none)';
   const earlyChunks =
-    (dayPlan.early_chunks_tl ?? []).join(' · ') || '(none)';
+    (daySpec.early_chunks_tl ?? []).join(' · ') || '(none)';
 
-  const newWords = (gen.new_items?.words ?? []).join(', ');
+  const newWords = daySpec.items
+    .filter((i) => i.kind === 'word' || i.kind === 'number_set' || i.kind === 'verb')
+    .map((i) => i.tl)
+    .join(', ');
   const mergedPhrases = mergePhrasesWithEarlyChunks(
-    gen.new_items?.phrases ?? [],
-    dayPlan.early_chunks_tl ?? [],
+    daySpec.items.filter((i) => i.kind === 'phrase').map((i) => i.tl),
+    daySpec.early_chunks_tl ?? [],
   );
   const newPhrases = mergedPhrases.join(' · ');
-  const recycle = (gen.recycle ?? []).join(', ') || '(none)';
+  const recycle = daySpec.recycle_ids.join(', ') || '(none)';
   const knownLines =
     known.length === 0
       ? '(none yet)'
       : known.map((k) => `${k.id}: ${k.tl}`).join(' · ');
 
   const pagePlan =
-    (gen.page_plan ?? [])
-      .map((p, i) => `${i + 1}. ${p.preset}${p.focus ? ` — ${p.focus}` : ''}`)
-      .join('\n') || '(choose presets that fit the situation)';
+    daySpec.pages.map((p, i) => `${i + 1}. ${p}`).join('\n') ||
+    '(choose presets that fit the situation)';
 
   const storyBlock =
     kind === 'story'
-      ? `\nstory_outline:\n${(gen.story_outline ?? []).map((l) => `- ${l}`).join('\n') || '- (from plan)'}\nmax_new_words: ${gen.max_new_words ?? 3}\n`
+      ? `\nstory_outline:\n${(daySpec.story.outline ?? []).map((l) => `- ${l}`).join('\n') || '- (from plan)'}\nmax_new_words: ${daySpec.story.max_new_words ?? 3}\n`
       : '';
 
-  const microLine = micro
-    ? `MICRO_STEP: ${micro.series}${micro.series ? ` (${micro.series})` : ''} · step ${micro.step} of ${micro.of} · previous: ${micro.previous ?? 'none'} · today: ${micro.today}`
-    : 'MICRO_STEP: (none specified)';
+  const microLine = formatMicroStepLine(daySpec).startsWith('(')
+    ? 'MICRO_STEP: (none specified)'
+    : `MICRO_STEP: ${formatMicroStepLine(daySpec)}`;
 
-  const tomorrow = gen.tomorrow
-    ? `tomorrow: ${gen.tomorrow.tl} · ${gen.tomorrow.eg}`
+  const tomorrow = daySpec.tomorrow
+    ? `tomorrow: ${daySpec.tomorrow.tl} · ${daySpec.tomorrow.eg}`
     : 'tomorrow: (next day in plan)';
 
   return `Write day ${day} of ${COURSE_DAYS}.
 
 DAY
 kind: ${kind}
-phase: ${phase} · week: ${dayPlan.week}
-title: ${dayPlan.title_tl} · ${dayPlan.title_ar}
+phase: ${phase} · week: ${daySpec.week}
+title: ${daySpec.title.tl} · ${daySpec.title.ar}
 situation: ${situationTl} · ${situationEg}
-example_tl: ${dayPlan.example_tl || '(none)'}
-rule_eg: ${dayPlan.rule_eg || '(none)'}
+example_tl: ${daySpec.example_tl || '(none)'}
+rule_eg: ${daySpec.grammar?.rule_eg || '(none)'}
 extra_units_tl: ${extraUnits}
 early_chunks_tl: ${earlyChunks}
 can_do: ${canDo}
-grammar_focus: ${gf ? `${gf.id} — ${gf.description}${gf.layout ? ` (layout: ${gf.layout})` : ''}` : 'none'}
-chat_character: ${gen.chat_character ?? 'ines'}
-dictionary_category: ${gen.dictionary_category ?? 'general'}
+grammar_focus: ${grammarFocusLine(daySpec)}
+chat_character: ${chatCharacterFromSpec(daySpec)}
 ${microLine}
 ${tomorrow}
 ${storyBlock}

@@ -300,10 +300,20 @@ export function processRealWorldPhrases(opts: {
   titleTl?: string;
   /** When false, tip is cleared (failed situation gate). */
   keepTip?: boolean;
+  /**
+   * Number-word tokens allowed in model phrases (from number_set values on
+   * this day or earlier). Tokens in `numberLexicon` outside this set drop
+   * the phrase.
+   */
+  allowedNumberWords?: Set<string>;
+  /** All known number-word tokens from the curriculum (for detection). */
+  numberLexicon?: Set<string>;
 }): RealWorldHandoff {
   const issues: string[] = [];
   const maxLen = opts.maxWords + 4;
   const known = knownTokenSet(opts.items, opts.coreTls);
+  const allowedNumbers = opts.allowedNumberWords ?? new Set<string>();
+  const numberLexicon = opts.numberLexicon ?? new Set<string>();
   const coreNorm = new Set(opts.coreTls.map(normTl).filter(Boolean));
   const allowed = new Set(
     allowedCategoriesForSituation(
@@ -420,6 +430,17 @@ export function processRealWorldPhrases(opts: {
 
     const fw = functionWordSets();
     const content = contentTokensFromTl(tl, fw);
+    if (numberLexicon.size > 0) {
+      const badNumbers = content.filter(
+        (t) => numberLexicon.has(t) && !allowedNumbers.has(t),
+      );
+      if (badNumbers.length) {
+        issues.push(
+          `${path}: dropped — number words not yet introduced (${badNumbers.join(', ')})`,
+        );
+        continue;
+      }
+    }
     const unknown = content.filter((t) => !known.has(t));
     if (unknown.length > 2) {
       issues.push(
@@ -469,10 +490,10 @@ export function processRealWorldPhrases(opts: {
     });
   }
 
-  // Cap at 5 (generated and authored)
-  if (kept.length > 5) {
-    issues.push(`trimmed ${kept.length - 5} phrases over cap 5`);
-    kept.splice(5);
+  // Cap at 3 (generated and authored)
+  if (kept.length > 3) {
+    issues.push(`trimmed ${kept.length - 3} phrases over cap 3`);
+    kept.splice(3);
   }
 
   const hide = kept.length < 1;

@@ -1,0 +1,59 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 14,
+  "week": 2,
+  "phase": 1,
+  "kind": "story",
+  "title": {
+    "tl": "Uma Tarde no Mercado",
+    "ar": "قصة ٢"
+  },
+  "situation": {
+    "eg": "",
+    "tl": null
+  },
+  "example_tl": "Uma Tarde no Mercado",
+  "can_do": [],
+  "grammar": null,
+  "pages": [
+    "story"
+  ],
+  "items": [],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [
+    "phrase.its_x_euros",
+    "phrase.cash",
+    "phrase.i_am_x_years",
+    "phrase.slower",
+    "phrase.a_little",
+    "phrase.no_problem",
+    "pattern.sao_x_euros",
+    "pattern.nao_verb"
+  ],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [
+      "learner"
+    ],
+    "must_cover": [],
+    "outline": [
+      "Omar shops for fruit and bread.",
+      "He pays and gives his age at the counter.",
+      "A new neighbour welcomes him."
+    ],
+    "max_new_words": 3
+  },
+  "questions": null,
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Verbos -ER",
+    "eg": "أفعال -ER"
+  },
+  "source": {
+    "book_pages": [],
+    "extra_units_tl": []
+  }
+}

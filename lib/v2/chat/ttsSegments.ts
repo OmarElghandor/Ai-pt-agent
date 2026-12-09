@@ -30,11 +30,13 @@ export function stripArabicFromPt(text: string): string {
 /**
  * Ordered TTS segments for a finished chat line.
  * Display spans stay unchanged; PT TTS text has lone Arabic letters stripped.
+ * Portuguese spans use `line.ptVoiceId` when set (cast voices), else Nour.
  */
 export function toTtsSegments(line: ChatLine): TtsSegment[] {
   const out: TtsSegment[] = [];
+  const ptVoice = line.ptVoiceId?.trim() || NOUR_PT_VOICE;
   line.spans.forEach((span, spanIndex) => {
-    const seg = spanToTtsSegment(span, spanIndex);
+    const seg = spanToTtsSegment(span, spanIndex, ptVoice);
     if (seg) out.push(seg);
   });
   return out;
@@ -43,6 +45,7 @@ export function toTtsSegments(line: ChatLine): TtsSegment[] {
 function spanToTtsSegment(
   span: ChatSpan,
   spanIndex: number,
+  ptVoiceId: string,
 ): TtsSegment | null {
   if (span.kind === 'pt') {
     const text = stripArabicFromPt(span.text);
@@ -52,7 +55,7 @@ function spanToTtsSegment(
       kind: 'pt',
       text,
       displayText: span.text,
-      voiceId: NOUR_PT_VOICE,
+      voiceId: ptVoiceId,
     };
   }
   const text = span.text.trim();

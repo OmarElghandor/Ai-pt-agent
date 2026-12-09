@@ -12,12 +12,16 @@ const PREVIEW_UIS = new Set<PreviewUi>([
   'wrong',
   'scene',
   'end',
+  'gave',
+  'courtesy',
+  'fits',
+  'ltr',
 ]);
 
 /**
  * Conversation review («راجع بالكلام») — window of last 3 completed lessons.
  * Never looks up a pack by the current day number (21 §5).
- * Dev screenshots: `?preview=1&ui=first|correct|fixed|wrong|scene|end`
+ * Dev screenshots: `?preview=1&ui=first|correct|fixed|wrong|scene|end|gave|courtesy|fits|ltr`
  */
 export default async function TalkPracticePage({
   searchParams,

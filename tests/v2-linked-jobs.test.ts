@@ -16,7 +16,7 @@ import {
   hashQuestionsJob,
 } from '../lib/v2/generation/lesson/graph';
 import { inputHash, itemIdTypeTl } from '../lib/v2/generation/lesson/hash';
-import { getDayPlan } from '../lib/v2/generation/lesson/plan';
+import { getDaySpec } from '../lib/v2/generation/lesson/daySpec';
 import {
   listPresetExampleFiles,
   loadPresetExample,
@@ -37,19 +37,18 @@ import type { OutlinePagePlan } from '../lib/v2/generation/lesson/stages/types';
 
 describe('LessonBrief', () => {
   it('builds brief with phase max_words', () => {
-    const plan = getDayPlan(1);
-    const brief = buildLessonBrief(plan);
+    const brief = buildLessonBrief(getDaySpec('pt-PT', 1));
     assert.equal(brief.day, 1);
     assert.equal(brief.max_words, maxWordsForPhase(brief.phase));
     assert.ok(brief.situation_eg.length > 0);
   });
 
   it('loads core_items from core-items file (not inferred)', () => {
-    const brief = buildLessonBrief(getDayPlan(1));
-    assert.equal(brief.core_items_source, 'core_file');
+    const brief = buildLessonBrief(getDaySpec('pt-PT', 1));
+    assert.equal(brief.core_items_source, 'day_spec');
     assert.ok(brief.core_items.some((c) => c.id === 'phrase.hello'));
     assert.equal(brief.no_new_items, false);
-    const day7 = buildLessonBrief(getDayPlan(7));
+    const day7 = buildLessonBrief(getDaySpec('pt-PT', 7));
     assert.equal(day7.no_new_items, true);
     assert.equal(day7.core_items.length, 0);
   });
@@ -98,7 +97,7 @@ describe('prompt budgets (non-example)', () => {
 });
 
 describe('fine-grained input_hash', () => {
-  const brief = buildLessonBrief(getDayPlan(1));
+  const brief = buildLessonBrief(getDaySpec('pt-PT', 1));
   const itemA: Item = {
     type: 'phrase',
     id: 'phrase.hello',

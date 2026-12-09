@@ -6,7 +6,7 @@ import {
 } from '@/lib/v2/content/lesson';
 import type { Item } from '@/lib/v2/content/items';
 import type { LessonBrief } from '../brief';
-import { getDayPlan } from '../plan';
+import { getDaySpec } from '../daySpec';
 import { buildMicroSystemPrompt } from '../prompts';
 import { wordCount } from '../prompts/core';
 import { NUMBERS_INTRO_DAY } from '../buildRequest';
@@ -249,9 +249,8 @@ export async function runMicroJob(opts: {
   userBody: string;
   systemModules: { name: string; version: string }[];
 }> {
-  const dayPlan = getDayPlan(opts.brief.day);
-  const gen = dayPlan.generation ?? {};
-  const micro = gen.micro_step;
+  const spec = getDaySpec('pt-PT', opts.brief.day);
+  const micro = spec.micro_step;
   const fallbackToday =
     micro && microStepNeedsUnknown(micro.today, opts.brief.day)
       ? `${micro.previous ?? 'Queria + thing'} with today's nouns (no numbers yet)`
@@ -259,8 +258,8 @@ export async function runMicroJob(opts: {
   const microLine = micro
     ? `MICRO_STEP: ${micro.series} · step ${micro.step} of ${micro.of} · previous: ${micro.previous ?? 'none'} · today: ${fallbackToday}`
     : 'MICRO_STEP: (none)';
-  const tomorrow = gen.tomorrow
-    ? `tomorrow: ${gen.tomorrow.tl} · ${gen.tomorrow.eg}`
+  const tomorrow = (opts.brief.tomorrow ?? spec.tomorrow)
+    ? `tomorrow: ${(opts.brief.tomorrow ?? spec.tomorrow)!.tl} · ${(opts.brief.tomorrow ?? spec.tomorrow)!.eg}`
     : 'tomorrow: (next day)';
   const coreIds = new Set(
     (opts.brief.core_items ?? [])
