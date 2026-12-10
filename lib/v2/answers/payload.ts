@@ -109,6 +109,8 @@ export type CardReviewPayload = {
   hint?: boolean;
   /** Work-deck sentence shown this review (0|1). */
   sentence_index?: 0 | 1;
+  /** Deck study before due date (21 §6.2) — half interval step. */
+  early_review?: boolean;
 } & AnswerLogMeta;
 
 /** Role-play correction / «قصدك» stop pair (batch-rp-5). */
@@ -241,6 +243,7 @@ export function parseAnswerPayload(body: unknown): AnswerPayload | null {
       deck_id: typeof body.deck_id === 'string' ? body.deck_id : undefined,
       hint: body.hint === true,
       sentence_index,
+      early_review: body.early_review === true,
       ...logMeta(body),
     };
   }

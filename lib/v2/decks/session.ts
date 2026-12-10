@@ -22,11 +22,20 @@ import {
   type RankableCardState,
 } from './sessionRank';
 import { weightOrDefault } from '@/lib/v2/weights/lookup';
+import { costLinePastBudget } from './deckStudy';
 import {
   baseNewPerDay,
   normalizePracticePace,
+  type NewCardSource,
   type PracticePace,
 } from '@/lib/v2/practice/newCardBudget';
+import {
+  loadTodayNewBudgetContext,
+} from '@/lib/v2/practice/todayBudget';
+import {
+  remainingForSource,
+  takeAutomaticSlots,
+} from '@/lib/v2/practice/sharedNewBudget';
 
 export const CUSTOM_DECK_NEW_PER_DAY = 10;
 export {
@@ -77,6 +86,8 @@ export type CustomDeckSession = {
   group_title_ar?: string;
   /** TODO(P11): finishing ≥10 ratings should count for streak when P11 lands. */
   ratings_for_streak_threshold: 10;
+  /** Quiet cost line when deck study is past today's pace budget (21 §6.3). */
+  past_budget_line?: string | null;
 };
 
 function parseDeckRef(raw: string): {
@@ -172,6 +183,11 @@ export async function buildCustomDeckSession(opts: {
   /** Shared budget remaining for this source (21 §4); overrides pace default. */
   newCap?: number;
   pace?: PracticePace | unknown;
+  /** When set, loads shared budget and reserves slots on the ledger. */
+  newCardSource?: NewCardSource;
+  timeZone?: string;
+  /** §6.4 browse: full deck order, no SRS writes in this builder. */
+  browseAll?: boolean;
 }): Promise<CustomDeckSession | null> {
   const parsed = parseDeckRef(opts.deckRef);
   if (!parsed) return null;
@@ -196,6 +212,7 @@ export async function buildCustomDeckSession(opts: {
   let officialIntensiveUntil: Date | null = null;
   let officialCodes: import('./sentenceCard').VocabCodes | null = null;
   let officialIsLevels = false;
+  let deckTargetLang = 'pt-PT';
 
   if (parsed.kind === 'custom') {
     const deck = await V2CustomDeckModel().findById(parsed.id).lean();
@@ -203,6 +220,7 @@ export async function buildCustomDeckSession(opts: {
     title_tl = deck.title_tl;
     title_ar = deck.title_ar;
     item_ids = deck.item_ids ?? [];
+    deckTargetLang = String(deck.target_lang ?? 'pt-PT');
   } else {
     const deck = await V2OfficialDeckModel().findById(parsed.id).lean();
     if (!deck || deck.status !== 'published') return null;
@@ -223,6 +241,7 @@ export async function buildCustomDeckSession(opts: {
     officialCodes = (deck.codes as import('./sentenceCard').VocabCodes) ?? null;
     officialIsLevels =
       deck.tab === 'levels' || deck.source === 'vocab_levels';
+    deckTargetLang = String(deck.target_lang ?? 'pt-PT');
   }
 
   const group =
@@ -291,10 +310,32 @@ export async function buildCustomDeckSession(opts: {
 
   const now = opts.now ?? new Date();
   const newDayKey = newCardsByDayKey(opts.local_date, group);
+  let budgetCap: number | undefined;
+  if (opts.newCardSource) {
+    const ctx = await loadTodayNewBudgetContext({
+      userId: opts.user_id,
+      local_date: opts.local_date,
+      timeZone: opts.timeZone ?? 'UTC',
+      now,
+    });
+    if (opts.newCardSource === 'learner_picked') {
+      budgetCap = Number.POSITIVE_INFINITY;
+    } else {
+      budgetCap = remainingForSource(
+        ctx.ledger,
+        ctx.effectiveAutomaticCap,
+        opts.newCardSource,
+      );
+    }
+  }
   const newCap =
     opts.newCap != null && Number.isFinite(opts.newCap)
       ? Math.max(0, Math.floor(opts.newCap))
-      : deckNewCardsPerDay(opts.pace);
+      : budgetCap === Number.POSITIVE_INFINITY
+        ? item_ids.length
+        : budgetCap != null && Number.isFinite(budgetCap)
+          ? Math.max(0, Math.floor(budgetCap))
+          : deckNewCardsPerDay(opts.pace);
   const userDeck = await V2UserDeckModel()
     .findOne({ user_id: opts.user_id, deck_id: parsed.id })
     .lean();
@@ -333,19 +374,29 @@ export async function buildCustomDeckSession(opts: {
     });
   }
 
-  const { due, neu: newIds, ordered } = buildRankedSessionQueue({
-    item_ids,
-    stateById: rankState,
-    weightById,
-    local_date: opts.local_date,
-    now,
-    alreadyNewToday: alreadyNew,
-    newCap,
-    dueCap: workDeckDueCap(Boolean(intensive)),
-  });
+  let due: string[] = [];
+  let newIds: string[] = [];
+  let ordered: string[] = [];
+  if (opts.browseAll) {
+    ordered = [...item_ids];
+  } else {
+    const ranked = buildRankedSessionQueue({
+      item_ids,
+      stateById: rankState,
+      weightById,
+      local_date: opts.local_date,
+      now,
+      alreadyNewToday: alreadyNew,
+      newCap,
+      dueCap: workDeckDueCap(Boolean(intensive)),
+    });
+    due = ranked.due;
+    newIds = ranked.neu;
+    ordered = ranked.ordered;
+  }
 
   // Ensure item state exists for new cards (introduced) without writing SRS ratings here.
-  for (const id of newIds) {
+  if (!opts.browseAll) for (const id of newIds) {
     if (stateById.has(id)) continue;
     const blank = createItemState({
       user_id: opts.user_id,
@@ -361,7 +412,19 @@ export async function buildCustomDeckSession(opts: {
     );
   }
 
-  if (newIds.length > 0) {
+  if (!opts.browseAll && newIds.length > 0) {
+    if (opts.newCardSource) {
+      const ctx = await loadTodayNewBudgetContext({
+        userId: opts.user_id,
+        local_date: opts.local_date,
+        timeZone: opts.timeZone ?? 'UTC',
+        now,
+      });
+      await takeAutomaticSlots(opts.user_id, opts.newCardSource, newIds.length, {
+        local_date: opts.local_date,
+        effectiveAutomaticCap: ctx.effectiveAutomaticCap,
+      });
+    }
     await V2UserDeckModel().updateOne(
       { user_id: opts.user_id, deck_id: parsed.id },
       {
@@ -464,7 +527,7 @@ export async function buildCustomDeckSession(opts: {
           stage: st?.stage ?? 1,
           review_count: st?.card_review_count ?? 0,
           item_id: id,
-          image_key_mode: officialIsLevels ? 'item' : 'concept',
+          image_key_mode: officialIsLevels ? 'scene' : 'concept',
           codes: officialIsLevels ? officialCodes : null,
           uiLang: 'ar',
           sentence_meaning: sentenceMeaning ?? null,
@@ -501,6 +564,20 @@ export async function buildCustomDeckSession(opts: {
     }
   }
 
+  {
+    const { flashcardAudioKey } = await import('@/lib/v2/tts/audioKeys');
+    for (const id of ordered) {
+      const face = faces.get(id);
+      if (!face) continue;
+      face.audio_sentence_key = flashcardAudioKey(
+        deckTargetLang,
+        id,
+        'sentence',
+      );
+      face.audio_word_key = flashcardAudioKey(deckTargetLang, id, 'word');
+    }
+  }
+
   // Resolve sentence image keys → ready URLs (work + levels).
   {
     const { readyMap } = await import('@/lib/v2/images/rehydrate');
@@ -523,13 +600,38 @@ export async function buildCustomDeckSession(opts: {
   const playable = ordered.filter((item_id) => faces.has(item_id));
   const cards = playable.map((item_id) => ({
     item_id,
-    kind: due.includes(item_id) ? ('due' as const) : ('new' as const),
+    kind: opts.browseAll
+      ? ('new' as const)
+      : due.includes(item_id)
+        ? ('due' as const)
+        : ('new' as const),
     face: faces.get(item_id)!,
   }));
+
+  let past_budget_line: string | null = null;
+  if (
+    opts.newCardSource === 'learner_picked' &&
+    cards.some((c) => c.kind === 'new')
+  ) {
+    const ctx = await loadTodayNewBudgetContext({
+      userId: opts.user_id,
+      local_date: opts.local_date,
+      timeZone: opts.timeZone ?? 'UTC',
+      now,
+    });
+    if (ctx.ledger.used_learner_picked > ctx.effectiveAutomaticCap) {
+      past_budget_line = costLinePastBudget({
+        extraNewCards: 1,
+        avgReviewSeconds: 20,
+        expectedReviewsNext7Days: 3,
+      });
+    }
+  }
 
   return {
     ...sessionBase,
     cards,
+    past_budget_line,
     ...(cards.length === 0
       ? { empty_reason: 'no_cards_today' as const }
       : {}),

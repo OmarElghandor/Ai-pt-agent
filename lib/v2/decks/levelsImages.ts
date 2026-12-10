@@ -1,10 +1,10 @@
 /**
- * Levels sentence images — style + palette + scene, no spec-writing model (21 §8).
+ * Levels scene images — style + palette + scene, no spec-writing model (21 §8).
  */
 
 import type { ImageSpec } from '@/lib/v2/generation/images/templates';
 import { mergeMustAvoid } from '@/lib/v2/images/forbidden';
-import { levelsSentenceImageKey } from './sentenceCard';
+import { sceneImageKey } from './sentenceCard';
 import {
   needsSentenceImageGenerate,
   type SentenceImagePlanItem,
@@ -18,6 +18,7 @@ export type LevelsImageMeta = {
 
 export type LevelsImageItem = {
   item_id: string;
+  concept: string;
   index: number;
   scene: string;
   person?: string | null;
@@ -46,6 +47,18 @@ export function paletteForIndex(
 ): string {
   if (!palettes.length) return '';
   return palettes[index % palettes.length]!;
+}
+
+/** Sort deck lean rows: topic_order → deck_order (path order, 21 §8.3). */
+export function sortLevelsDecksForImages<
+  T extends { topic_order?: unknown; deck_order?: unknown },
+>(decks: T[]): T[] {
+  return [...decks].sort((a, b) => {
+    const ta = Number(a.topic_order ?? 0);
+    const tb = Number(b.topic_order ?? 0);
+    if (ta !== tb) return ta - tb;
+    return Number(a.deck_order ?? 0) - Number(b.deck_order ?? 0);
+  });
 }
 
 /** Build the image prompt/spec from authored fields only — never call a model. */
@@ -81,12 +94,14 @@ export type LevelsImagePlan = {
   to_generate: SentenceImagePlanItem[];
   ready: number;
   n_missing: number;
+  reused: number;
+  reused_keys: string[];
   specs: Map<string, ImageSpec>;
 };
 
 /**
- * Pure planner for a picked deck or whole level scope.
- * Ready keys never regenerate; N counts only the picked scope.
+ * Pure planner for a picked scope.
+ * Ready keys never regenerate; N counts only missing keys in the picked scope.
  */
 export function planLevelsImages(opts: {
   scope: string;
@@ -97,6 +112,8 @@ export function planLevelsImages(opts: {
     | Map<string, Date | string | number | null | undefined>
     | Record<string, Date | string | number | null | undefined>;
   nowMs?: number;
+  /** Ready keys elsewhere — reuse at zero cost (shared concept). */
+  globalReadyKeys?: Set<string>;
 }): LevelsImagePlan {
   const statusMap =
     opts.statusByKey instanceof Map
@@ -106,25 +123,40 @@ export function planLevelsImages(opts: {
     opts.generatingStartedAtByKey instanceof Map
       ? opts.generatingStartedAtByKey
       : new Map(Object.entries(opts.generatingStartedAtByKey ?? {}));
+  const now = opts.nowMs ?? Date.now();
+  const globalReady = opts.globalReadyKeys ?? new Set<string>();
 
   const to_generate: SentenceImagePlanItem[] = [];
   const specs = new Map<string, ImageSpec>();
   const keys: string[] = [];
+  const reused_keys: string[] = [];
   let ready = 0;
 
+  const seenKey = new Set<string>();
+
   for (const item of opts.items) {
+    const concept = item.concept.trim();
+    if (!concept) continue;
     const slot: SentenceSlot = 1;
-    const key = levelsSentenceImageKey(item.item_id, slot);
+    const key = sceneImageKey(concept);
+    if (seenKey.has(key)) continue;
+    seenKey.add(key);
     keys.push(key);
-    const status = statusMap.get(key) ?? 'missing';
+    let status = statusMap.get(key) ?? 'missing';
+    if (status !== 'ready' && globalReady.has(key)) {
+      status = 'ready';
+    }
     const started = startedMap.get(key);
     const stale =
       status === 'generating' &&
       (started == null ||
-        Date.now() - new Date(started as string | number | Date).getTime() >
+        now - new Date(started as string | number | Date).getTime() >
           5 * 60 * 1000);
     if (status === 'ready') {
       ready += 1;
+      if (!statusMap.has(key) || statusMap.get(key) !== 'ready') {
+        reused_keys.push(key);
+      }
       continue;
     }
     if (!needsSentenceImageGenerate(status, Boolean(stale))) continue;
@@ -139,7 +171,7 @@ export function planLevelsImages(opts: {
     specs.set(key, spec);
     to_generate.push({
       item_id: item.item_id,
-      concept_en: item.item_id,
+      concept_en: concept,
       slot,
       key,
       tl: item.tl,
@@ -155,6 +187,25 @@ export function planLevelsImages(opts: {
     to_generate,
     ready,
     n_missing: to_generate.length,
+    reused: reused_keys.length,
+    reused_keys,
     specs,
   };
+}
+
+/** Export ready scene keys → url + scene for other envs (21 §8.3). */
+export function buildSceneImageExport(
+  rows: Array<{ key: string; url?: string | null; scene?: string | null }>,
+): Record<string, { url: string; scene: string }> {
+  const out: Record<string, { url: string; scene: string }> = {};
+  for (const row of rows) {
+    const key = row.key.trim();
+    const url = (row.url ?? '').trim();
+    if (!key.startsWith('scene.') || !url) continue;
+    out[key] = {
+      url,
+      scene: (row.scene ?? '').trim(),
+    };
+  }
+  return out;
 }

@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+  flashcardAudioKey,
+  parseFlashcardAudioKey,
+} from '../lib/v2/tts/audioKeys';
+import {
+  readFlashcardAudioCache,
+  storeFlashcardAudioCache,
+} from '../lib/v2/tts/audioCache';
+import { buildSentenceCardFace } from '../lib/v2/decks/sentenceCard';
+import type { WorkDeckSentence } from '../lib/v2/decks/importWorkDeck';
+
+describe('L6 · levels audio keys', () => {
+  it('builds per-language item keys', () => {
+    assert.equal(
+      flashcardAudioKey('pt-PT', 'ugc.pt-PT.ola.phrase', 'sentence'),
+      'audio.pt-PT.ugc.pt-PT.ola.phrase.sentence',
+    );
+    assert.equal(
+      flashcardAudioKey('pt-PT', 'ugc.pt-PT.ola.phrase', 'word'),
+      'audio.pt-PT.ugc.pt-PT.ola.phrase.word',
+    );
+  });
+
+  it('round-trips parseFlashcardAudioKey', () => {
+    const key = flashcardAudioKey('pt-PT', 'item', 'sentence');
+    assert.deepEqual(parseFlashcardAudioKey(key), {
+      lang: 'pt-PT',
+      item_id: 'item',
+      part: 'sentence',
+    });
+  });
+
+  it('sentence face exposes playable tl for TTS', () => {
+    const sentences: WorkDeckSentence[] = [
+      {
+        tl: 'Bom dia!',
+        ar: 'صباح الخير',
+        highlight: 'Bom',
+        image: true,
+      },
+    ];
+    const face = buildSentenceCardFace({
+      lemma: 'bom dia',
+      concept_en: 'good-morning',
+      sentences,
+      image_key_mode: 'scene',
+    });
+    assert.ok(face?.sentence_tl);
+    assert.match(face!.sentence_tl, /Bom dia/);
+  });
+
+  it('stores and reads flashcard audio cache by key', () => {
+    const prev = process.cwd();
+    const dir = mkdtempSync(join(tmpdir(), 'talkie-audio-'));
+    process.chdir(dir);
+    try {
+      const key = flashcardAudioKey('pt-PT', 'x', 'word');
+      assert.equal(readFlashcardAudioCache(key), null);
+      storeFlashcardAudioCache(key, {
+        buffer: Buffer.from('fake'),
+        contentType: 'audio/mpeg',
+      });
+      const hit = readFlashcardAudioCache(key);
+      assert.ok(hit);
+      assert.equal(hit.contentType, 'audio/mpeg');
+    } finally {
+      process.chdir(prev);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

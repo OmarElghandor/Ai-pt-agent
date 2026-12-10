@@ -6,6 +6,8 @@ import { Icon } from '@/components/v2/Icon';
 type Props = {
   text: string;
   lang?: 'pt' | 'ar';
+  /** Stable flashcard cache key (21 §8.4). */
+  cacheKey?: string;
   /** When true, show both normal and slow (turtle) controls with captions. */
   showSlow?: boolean;
   /** 40 default; 32 inside chips */
@@ -14,11 +16,19 @@ type Props = {
   label?: string;
 };
 
-async function fetchTts(text: string, lang: 'pt' | 'ar'): Promise<Blob> {
+async function fetchTts(
+  text: string,
+  lang: 'pt' | 'ar',
+  cacheKey?: string,
+): Promise<Blob> {
   const res = await fetch('/api/tts', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, lang }),
+    body: JSON.stringify({
+      text,
+      lang,
+      ...(cacheKey ? { cache_key: cacheKey } : {}),
+    }),
   });
   if (!res.ok) {
     throw new Error(`TTS failed: ${res.status}`);
@@ -72,12 +82,13 @@ function TurtleIcon({ size = 24 }: { size?: number }) {
 export function AudioButton({
   text,
   lang = 'pt',
+  cacheKey,
   showSlow = false,
   size = 'default',
   className,
   label = 'تشغيل',
 }: Props) {
-  const cacheRef = useRef<Blob | null>(null);
+  const cacheRef = useRef<{ key: string; blob: Blob } | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [busy, setBusy] = useState(false);
   const chip = size === 'chip';
@@ -89,14 +100,16 @@ export function AudioButton({
       if (!text.trim() || busy) return;
       setBusy(true);
       try {
-        if (!cacheRef.current) {
-          cacheRef.current = await fetchTts(text, lang);
+        const stableKey = cacheKey ?? text;
+        if (!cacheRef.current || cacheRef.current.key !== stableKey) {
+          const blob = await fetchTts(text, lang, cacheKey);
+          cacheRef.current = { key: stableKey, blob };
         }
         if (audioRef.current) {
           audioRef.current.pause();
           audioRef.current = null;
         }
-        const url = URL.createObjectURL(cacheRef.current);
+        const url = URL.createObjectURL(cacheRef.current.blob);
         const audio = new Audio(url);
         audioRef.current = audio;
         audio.preservesPitch = true;
@@ -114,7 +127,7 @@ export function AudioButton({
         setBusy(false);
       }
     },
-    [busy, lang, text],
+    [busy, cacheKey, lang, text],
   );
 
   if (showSlow && !chip) {

@@ -3,6 +3,8 @@ import { describe, it } from 'node:test';
 import {
   allocateAutomaticNewSlots,
   automaticNewAllowedAfterBreak,
+  backlogClearedFromDue,
+  backlogDueCapForDay,
   baseNewPerDay,
   emptyDailyNewLedger,
   normalizePracticePace,
@@ -15,8 +17,8 @@ describe('U1 · shared new-card budget', () => {
   it('reads pace defaults and env overrides', () => {
     assert.equal(normalizePracticePace(undefined), 'normal');
     assert.equal(baseNewPerDay('light', {}), 5);
-    assert.equal(baseNewPerDay('normal', {}), 8);
-    assert.equal(baseNewPerDay('intense', {}), 12);
+    assert.equal(baseNewPerDay('normal', {}), 10);
+    assert.equal(baseNewPerDay('intense', {}), 20);
     assert.equal(
       baseNewPerDay('normal', { NEW_PER_DAY_NORMAL: '9' }),
       9,
@@ -30,30 +32,30 @@ describe('U1 · shared new-card budget', () => {
       dueToday: 10,
       normalDue: 20,
     });
-    assert.equal(effective, 8);
+    assert.equal(effective, 10);
     const alloc = allocateAutomaticNewSlots({
       effectiveCap: effective,
       requested: { lesson: 8, intensive: 0, levels_path: 8 },
     });
     assert.equal(alloc.lesson, 8);
-    assert.equal(alloc.levels_path, 0);
+    assert.equal(alloc.levels_path, 2);
     assert.equal(alloc.intensive, 0);
   });
 
-  it('no lesson → path adds up to 8', () => {
+  it('no lesson → path adds up to 10', () => {
     const alloc = allocateAutomaticNewSlots({
-      effectiveCap: 8,
+      effectiveCap: 10,
       requested: { lesson: 0, intensive: 0, levels_path: 20 },
     });
-    assert.equal(alloc.levels_path, 8);
+    assert.equal(alloc.levels_path, 10);
   });
 
   it('due at 1.6× normal → half; at 2.1× → 0', () => {
-    const base = 8;
+    const base = 10;
     const normalDue = 20;
     assert.equal(
       shrinkNewBudget({ base, dueToday: 32, normalDue }),
-      4,
+      5,
     );
     assert.equal(
       shrinkNewBudget({ base, dueToday: 42, normalDue }),
@@ -115,6 +117,28 @@ describe('U1 · shared new-card budget', () => {
     assert.equal(
       alloc.lesson + alloc.intensive + alloc.levels_path,
       8,
+    );
+  });
+
+  it('backlog spread caps due over ≤3 days', () => {
+    assert.equal(
+      backlogDueCapForDay({ totalBacklog: 30, spreadDayIndex: 0 }),
+      10,
+    );
+    assert.equal(
+      backlogDueCapForDay({ totalBacklog: 30, spreadDayIndex: 2 }),
+      10,
+    );
+  });
+
+  it('backlog cleared when due drops under 1.5× normal after break', () => {
+    assert.equal(
+      backlogClearedFromDue({ daysAway: 4, dueToday: 25, normalDue: 20 }),
+      true,
+    );
+    assert.equal(
+      backlogClearedFromDue({ daysAway: 4, dueToday: 40, normalDue: 20 }),
+      false,
     );
   });
 

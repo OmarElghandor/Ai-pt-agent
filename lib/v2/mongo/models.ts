@@ -1052,6 +1052,59 @@ export function V2ImageModel(): Model<V2ImageDoc> {
   );
 }
 
+/** Per-level scene image batch (21 §8.3 rev. 4) — one active job per A1/A2/B1. */
+const v2LevelsImageBatchSchema = new Schema(
+  {
+    level: {
+      type: String,
+      required: true,
+      enum: ['A1', 'A2', 'B1'],
+    },
+    status: {
+      type: String,
+      required: true,
+      enum: ['running', 'paused', 'done'],
+      default: 'running',
+    },
+    total: { type: Number, required: true, default: 0 },
+    done: { type: Number, required: true, default: 0 },
+    failed: { type: Number, required: true, default: 0 },
+    cost_usd: { type: Number, required: true, default: 0 },
+    /** 0 = first pass; 1 = already ran one retry of failed keys. */
+    retry_pass: { type: Number, required: true, default: 0 },
+    keys: { type: [String], required: false, default: [] },
+    failed_keys: { type: [String], required: false, default: [] },
+    worker_id: { type: String, required: false },
+    started_at: { type: Date, required: false },
+    finished_at: { type: Date, required: false },
+  },
+  { timestamps: true, collection: 'v2_levels_image_batches' },
+);
+
+v2LevelsImageBatchSchema.index(
+  { level: 1, status: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { status: { $in: ['running', 'paused'] } },
+  },
+);
+
+export type V2LevelsImageBatchDoc = InferSchemaType<
+  typeof v2LevelsImageBatchSchema
+> & {
+  _id: mongoose.Types.ObjectId;
+};
+
+export function V2LevelsImageBatchModel(): Model<V2LevelsImageBatchDoc> {
+  return (
+    (mongoose.models.V2LevelsImageBatch as Model<V2LevelsImageBatchDoc>) ||
+    mongoose.model<V2LevelsImageBatchDoc>(
+      'V2LevelsImageBatch',
+      v2LevelsImageBatchSchema,
+    )
+  );
+}
+
 /** Conversation sessions — separate from practice-shaped `v2_sessions` (09 §10). */
 const v2ConvoSessionSchema = new Schema(
   {
@@ -1620,6 +1673,43 @@ const cardDeckCardSchema = new Schema(
   { _id: false },
 );
 
+const dailyReviewCardSchema = new Schema(
+  {
+    item_id: { type: String, required: true },
+    kind: {
+      type: String,
+      required: true,
+      enum: ['new', 'due', 'morning_miss'],
+    },
+  },
+  { _id: false },
+);
+
+const dailyReviewSchema = new Schema(
+  {
+    morning: { type: [dailyReviewCardSchema], default: [] },
+    evening: { type: [dailyReviewCardSchema], default: [] },
+    leftover: { type: [dailyReviewCardSchema], default: [] },
+    new_count: { type: Number, required: false, default: 0 },
+    review_count: { type: Number, required: false, default: 0 },
+    morning_status: {
+      type: String,
+      enum: ['pending', 'open', 'done'],
+      default: 'pending',
+    },
+    evening_status: {
+      type: String,
+      enum: ['pending', 'open', 'done'],
+      default: 'pending',
+    },
+    morning_ended_at: { type: String, required: false },
+    morning_miss_ids: { type: [String], default: [] },
+    soft_lock_ack: { type: Boolean, default: false },
+    evening_notified: { type: Boolean, default: false },
+  },
+  { _id: false },
+);
+
 const v2CardDeckSchema = new Schema(
   {
     user_id: { type: String, required: true, index: true },
@@ -1636,6 +1726,8 @@ const v2CardDeckSchema = new Schema(
     window: { type: Schema.Types.Mixed, required: false },
     budget_minutes: { type: Number, required: false },
     round: { type: Number, required: false, default: 1 },
+    /** Two-session daily flashcard review (21-daily-review). */
+    daily_review: { type: dailyReviewSchema, required: false },
   },
   { timestamps: true, collection: 'v2_card_decks' },
 );
@@ -1954,8 +2046,29 @@ const v2CustomItemSchema = new Schema(
     example_tl: { type: String, required: true },
     example_ar: { type: String, required: true },
     say: { type: String, required: false },
+    /** Stable English concept id (21 §8). */
+    concept: { type: String, required: false, index: true },
     /** English slug for global image key word.<concept_en> (12 §2.10). */
     concept_en: { type: String, required: false, index: true },
+    transfer: {
+      type: String,
+      required: false,
+      enum: ['yes', 'adapt', 'no'],
+    },
+    pivot: {
+      type: {
+        lang: { type: String, required: false },
+        word: { type: String, required: false },
+        sentence: { type: String, required: false },
+      },
+      required: false,
+    },
+    en_status: {
+      type: String,
+      required: false,
+      enum: ['draft', 'approved'],
+      index: true,
+    },
     image: { type: Schema.Types.Mixed, required: false },
     status: {
       type: String,
@@ -2084,6 +2197,8 @@ const v2UserDeckSchema = new Schema(
       enum: ['study', 'browse'],
       default: null,
     },
+    /** Cards picked via «ضيفه للمذاكرة» while browsing (21 §6.4). */
+    picked_item_ids: { type: [String], default: [] },
   },
   { timestamps: true, collection: 'v2_user_decks' },
 );

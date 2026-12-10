@@ -18,8 +18,13 @@ export type CustomItemFields = {
   example_ar: string;
   /** @deprecated Retired — not filled for new decks. */
   say?: string;
-  /** English slug for image key; never shown to learners. */
+  /** Stable concept id (English slug); never shown to learners. */
+  concept?: string;
+  /** @deprecated Same as concept — kept for queries. */
   concept_en?: string;
+  transfer?: 'yes' | 'adapt' | 'no';
+  pivot?: { lang: 'en'; word: string; sentence: string };
+  en_status?: 'draft' | 'approved';
   image?: { key: string; url: string };
   status: CustomItemStatus;
   /** e.g. work_deck for the official work import (20). */

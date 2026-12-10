@@ -111,6 +111,7 @@ export async function processImageJob(job: JobView): Promise<void> {
       deck_id?: string;
       quality?: 'low' | 'medium' | 'high';
       model?: string;
+      scope?: string;
     };
     const key = input.key;
     if (!key) {
@@ -123,6 +124,7 @@ export async function processImageJob(job: JobView): Promise<void> {
     if (
       input.source === 'custom_deck' ||
       input.source === 'work_deck_sentences' ||
+      input.source === 'levels_scenes' ||
       input.source === 'micro' ||
       input.source === 'micro_icon' ||
       input.source === 'library'
@@ -133,7 +135,10 @@ export async function processImageJob(job: JobView): Promise<void> {
       if (!spec) {
         spec = {
           type: 'object',
-          subject: key.replace(/^(word\.|icon\.|library\.|sentence\.)/, ''),
+          subject: key.replace(
+            /^(word\.|icon\.|library\.|sentence\.|scene\.)/,
+            '',
+          ),
           characters: [],
           must_avoid: ['text', 'letters', 'numbers'],
         };
@@ -145,12 +150,19 @@ export async function processImageJob(job: JobView): Promise<void> {
           : job.lesson_id?.startsWith('library.')
             ? job.lesson_id.slice('library.'.length)
             : undefined;
+      const levelsScope =
+        typeof input.scope === 'string' ? input.scope : undefined;
       const usedBy = [
         ...(input.deck_id && source === 'work_deck_sentences'
           ? [`official:${input.deck_id}`]
           : []),
-        ...(input.deck_id && source !== 'work_deck_sentences'
+        ...(input.deck_id &&
+        source !== 'work_deck_sentences' &&
+        source !== 'levels_scenes'
           ? [`deck:${input.deck_id}`]
+          : []),
+        ...(source === 'levels_scenes'
+          ? [`levels:${levelsScope ?? 'all'}`]
           : []),
         ...(source === 'micro' || source === 'micro_icon'
           ? [`micro:${job.lesson_id?.replace(/^micro\./, '') ?? 'series'}`]
@@ -167,7 +179,9 @@ export async function processImageJob(job: JobView): Promise<void> {
             : '1:1';
       const quality =
         input.quality ??
-        (source === 'micro' || source === 'work_deck_sentences'
+        (source === 'micro' ||
+        source === 'work_deck_sentences' ||
+        source === 'levels_scenes'
           ? 'medium'
           : qualityForImageType(spec.type));
       const inputOverride =

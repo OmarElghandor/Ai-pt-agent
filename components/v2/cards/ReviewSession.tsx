@@ -14,6 +14,7 @@ import {
 import { apiQuery, cardsHref } from '@/components/v2/cards/href';
 import { shouldShowCustomSessionDone } from '@/components/v2/cards/reviewSessionHelpers';
 import type { CardFacePayload, DeckDetail } from '@/lib/v2/decks';
+import { costLinePastBudget } from '@/lib/v2/decks/deckStudy';
 import { toArDigits } from '@/lib/v2/formatAr';
 
 export { shouldShowCustomSessionDone } from '@/components/v2/cards/reviewSessionHelpers';
@@ -30,6 +31,7 @@ type TodayPayload = {
   current_day?: number;
   progress: { rated: number; total: number };
   tomorrow: number;
+  return_after_break_line?: string | null;
   cards: CardRow[];
 };
 
@@ -48,6 +50,7 @@ type CustomSessionPayload = {
   group?: string;
   group_title_tl?: string;
   group_title_ar?: string;
+  past_budget_line?: string | null;
 };
 
 type Face = 'front' | 'hint' | 'back';
@@ -69,6 +72,35 @@ function isDeckSessionMode(deckId: string | undefined): deckId is string {
   return isCustomOrOfficialDeck(deckId);
 }
 
+function ContinueStudyStrip({
+  deckId,
+  position,
+  total,
+  dayOverride,
+}: {
+  deckId: string;
+  position: number;
+  total: number;
+  dayOverride: number | null;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F2F5F4] px-3 py-2">
+      <p className="font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-ink">
+        كمّل المذاكرة · {toArDigits(position)} من {toArDigits(total)}
+      </p>
+      <Link
+        href={cardsHref('/cards/review', dayOverride, {
+          deck: deckId,
+          mode: 'browse',
+        })}
+        className="font-[family-name:var(--font-v2-arabic)] text-xs font-semibold text-v2-primary"
+      >
+        تصفّح
+      </Link>
+    </div>
+  );
+}
+
 function newAnswerId(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
     return crypto.randomUUID();
@@ -88,6 +120,7 @@ export function ReviewSession({
   itemIds,
   group,
   mode,
+  dailySession,
 }: {
   dayOverride: number | null;
   deckId?: string;
@@ -99,6 +132,8 @@ export function ReviewSession({
   group?: string;
   /** 21 §6: study writes SRS; browse flips only. Deep-link override. */
   mode?: 'study' | 'browse';
+  /** Path-home morning/evening slot (21-daily-review). */
+  dailySession?: 'morning' | 'evening';
 }) {
   const deckSessionMode = isDeckSessionMode(deckId);
   const customMode = deckSessionMode;
@@ -117,6 +152,7 @@ export function ReviewSession({
     title_tl: string;
     card_count: number;
   } | null>(null);
+  const [deckStudyState, setDeckStudyState] = useState<string>('none');
   const [deckStateReady, setDeckStateReady] = useState(() => {
     if (!needsGate) return true;
     if (mode === 'study' || mode === 'browse') return false;
@@ -141,6 +177,10 @@ export function ReviewSession({
   const [hintUsed, setHintUsed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deckMenuOpen, setDeckMenuOpen] = useState(false);
+  const [pickBusy, setPickBusy] = useState(false);
+  const [pickedItems, setPickedItems] = useState<Set<string>>(() => new Set());
+  const [pauseBusy, setPauseBusy] = useState(false);
   const playedOnFlip = useRef<string | null>(null);
   /** item_ids with a rating POST in flight — blocks double-tap, not the next card. */
   const ratingInFlight = useRef(new Set<string>());
@@ -151,10 +191,70 @@ export function ReviewSession({
   const deckKind = deckId?.startsWith('custom:') ? 'custom' : 'official';
 
   const reloadToday = useCallback(async () => {
+    if (dailySession) {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const sp = new URLSearchParams({
+        play: '1',
+        session: dailySession,
+        tz,
+      });
+      const res = await fetch(`/api/v2/daily-review?${sp.toString()}`, {
+        headers: { 'x-timezone': tz },
+      });
+      if (res.status === 409) {
+        const body = (await res.json()) as {
+          soft_lock_needed?: boolean;
+          soft_lock?: {
+            message: string;
+            continue_label: string;
+            wait_label: string;
+          };
+        };
+        if (body.soft_lock_needed && body.soft_lock) {
+          const go = window.confirm(
+            `${body.soft_lock.message}\n\n${body.soft_lock.continue_label}؟`,
+          );
+          if (go) {
+            await fetch('/api/v2/daily-review', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ action: 'ack_soft_lock', tz }),
+            });
+            const retry = await fetch(`/api/v2/daily-review?${sp.toString()}`, {
+              headers: { 'x-timezone': tz },
+            });
+            if (!retry.ok) throw new Error(String(retry.status));
+            const payload = (await retry.json()) as {
+              progress: { rated: number; total: number };
+              cards: CardRow[];
+            };
+            return {
+              status: 'open',
+              progress: payload.progress,
+              tomorrow: 0,
+              cards: payload.cards,
+            } satisfies TodayPayload;
+          }
+          throw new Error('evening_locked');
+        }
+        throw new Error('evening_locked');
+      }
+      if (!res.ok) throw new Error(String(res.status));
+      const payload = (await res.json()) as {
+        progress: { rated: number; total: number };
+        cards: CardRow[];
+      };
+      return {
+        status: 'open',
+        progress: payload.progress,
+        tomorrow: 0,
+        cards: payload.cards,
+      } satisfies TodayPayload;
+    }
     const res = await fetch(`/api/v2/cards/today${apiQuery(dayOverride)}`);
     if (!res.ok) throw new Error(String(res.status));
     return (await res.json()) as TodayPayload;
-  }, [dayOverride]);
+  }, [dayOverride, dailySession]);
 
   const loadDeckSession = useCallback(async () => {
     if (!deckId) throw new Error('missing_deck');
@@ -166,11 +266,12 @@ export function ReviewSession({
       sp.set('items', itemIds.join(','));
     }
     if (group) sp.set('group', group);
+    if ((activeMode ?? mode) === 'browse') sp.set('browse', '1');
     const qs = sp.toString() ? `?${sp.toString()}` : '';
     const res = await fetch(`${base}${qs}`);
     if (!res.ok) throw new Error(String(res.status));
     return (await res.json()) as CustomSessionPayload;
-  }, [deckId, itemIds, group]);
+  }, [deckId, itemIds, group, activeMode, mode]);
 
   const postDeckAction = useCallback(
     async (action: 'study' | 'browse') => {
@@ -235,10 +336,14 @@ export function ReviewSession({
         };
         const state = body.state ?? 'none';
         if (cancelled) return;
+        setDeckStudyState(state);
         if (state === 'studying') {
           setActiveMode('study');
           setNeedsChoice(false);
           setDeckStateReady(true);
+        } else if (state === 'browsing') {
+          setNeedsChoice(true);
+          setDeckStateReady(false);
         } else {
           // none | browsing | paused → choice screen (21 §6.0)
           setNeedsChoice(true);
@@ -255,6 +360,61 @@ export function ReviewSession({
       cancelled = true;
     };
   }, [needsGate, deckId, mode, bareDeckId, postDeckAction]);
+
+  async function pauseStudying() {
+    if (!bareDeckId || pauseBusy) return;
+    setPauseBusy(true);
+    setDeckMenuOpen(false);
+    try {
+      await fetch('/api/v2/user-decks/state', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          deck_id: bareDeckId,
+          deck_kind: deckKind,
+          action: 'pause',
+        }),
+      });
+      setDeckStudyState('paused');
+    } finally {
+      setPauseBusy(false);
+    }
+  }
+
+  async function pickItemForStudy(itemIdPick: string) {
+    if (!bareDeckId || pickBusy) return;
+    setPickBusy(true);
+    try {
+      const res = await fetch('/api/v2/user-decks/pick-item', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          deck_id: bareDeckId,
+          item_id: itemIdPick,
+          deck_kind: deckKind,
+        }),
+      });
+      if (res.ok) {
+        setPickedItems((prev) => new Set(prev).add(itemIdPick));
+      }
+    } finally {
+      setPickBusy(false);
+    }
+  }
+
+  function advanceBrowse() {
+    if (!card || busy) return;
+    const rest = customQueue.slice(1);
+    setCustomQueue(rest);
+    if (rest.length === 0) {
+      setCustomDone(true);
+    } else {
+      setCustomIndex((i) => i + 1);
+      setFace('front');
+      setHintUsed(false);
+      playedOnFlip.current = null;
+    }
+  }
 
   async function chooseMode(choice: 'study' | 'browse') {
     if (choiceBusy) return;
@@ -325,7 +485,7 @@ export function ReviewSession({
     return () => {
       cancelled = true;
     };
-  }, [customMode, deckId, loadDeckSession, deckStateReady, needsChoice]);
+  }, [customMode, deckId, loadDeckSession, deckStateReady, needsChoice, activeMode]);
 
   useEffect(() => {
     if (customMode || !deckId) {
@@ -493,6 +653,7 @@ export function ReviewSession({
           rating,
           deck_id: deckId,
           hint: hintUsed,
+          early_review: customCard?.kind === 'due',
         }),
       })
         .then((res) => {
@@ -776,11 +937,34 @@ export function ReviewSession({
           group: customSession?.group ?? group,
         })
       : cardsHref('/cards', dayOverride);
+  const pastBudgetLine =
+    customMode && !browseOnly && customCard?.kind === 'new'
+      ? customSession?.past_budget_line ??
+        costLinePastBudget({
+          extraNewCards: 1,
+          avgReviewSeconds: 20,
+          expectedReviewsNext7Days: 3,
+        })
+      : null;
+  const breakLine =
+    !customMode && !deckId && !itemId ? data?.return_after_break_line : null;
+  const showPastBudget =
+    Boolean(pastBudgetLine) &&
+    customCard?.kind === 'new' &&
+    Boolean(customSession?.past_budget_line);
 
   return (
     <main className="flex min-h-dvh flex-1 flex-col px-4 pt-4">
       <header className="mb-4 shrink-0 flex flex-col gap-2">
-        <div className="flex items-center gap-2">
+        {customMode && deckStudyState === 'studying' && deckId ? (
+          <ContinueStudyStrip
+            deckId={deckId}
+            position={position}
+            total={total}
+            dayOverride={dayOverride}
+          />
+        ) : null}
+        <div className="relative flex items-center gap-2">
           <Link
             href={closeHref}
             aria-label="قفل"
@@ -788,11 +972,43 @@ export function ReviewSession({
           >
             <Icon name="close" size={24} />
           </Link>
-          <p className="min-w-0 truncate font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-primary">
+          <p className="min-w-0 flex-1 truncate font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-primary">
             {headerTitle} · {toArDigits(position)} / {toArDigits(total)}
           </p>
+          {customMode && deckStudyState === 'studying' && bareDeckId ? (
+            <button
+              type="button"
+              aria-label="قائمة الديك"
+              onClick={() => setDeckMenuOpen((v) => !v)}
+              className="flex h-11 w-11 items-center justify-center rounded-xl text-v2-primary"
+            >
+              <Icon name="more_vert" size={24} />
+            </button>
+          ) : null}
+          {deckMenuOpen ? (
+            <div className="absolute end-0 top-12 z-20 min-w-[11rem] rounded-xl border border-[#D5DEDA] bg-white py-1 shadow-lg">
+              <button
+                type="button"
+                disabled={pauseBusy}
+                onClick={() => void pauseStudying()}
+                className="block w-full px-4 py-2 text-end font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink disabled:opacity-50"
+              >
+                وقّف المذاكرة
+              </button>
+            </div>
+          ) : null}
         </div>
         <ProgressBar value={progressValue} label="تقدم المراجعة" />
+        {breakLine ? (
+          <p className="font-[family-name:var(--font-v2-arabic)] text-xs text-[#5F6B67]">
+            {breakLine}
+          </p>
+        ) : null}
+        {showPastBudget && pastBudgetLine ? (
+          <p className="font-[family-name:var(--font-v2-arabic)] text-xs text-[#5F6B67]">
+            {pastBudgetLine}
+          </p>
+        ) : null}
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto pb-4">
@@ -827,7 +1043,33 @@ export function ReviewSession({
         ) : null}
       </div>
 
-      {face === 'back' && showRating ? (
+      {face === 'back' && showRating && browseOnly ? (
+        <div className="shrink-0 border-t border-v2-line bg-v2-paper px-0 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+          <button
+            type="button"
+            disabled={
+              pickBusy ||
+              !card ||
+              pickedItems.has(card.item_id)
+            }
+            onClick={() => card && void pickItemForStudy(card.item_id)}
+            className="min-h-11 w-full rounded-xl bg-[#F2F5F4] font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-primary disabled:opacity-50"
+          >
+            {card && pickedItems.has(card.item_id)
+              ? '✓ في المذاكرة'
+              : 'ضيفه للمذاكرة'}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => advanceBrowse()}
+            className="mt-2 min-h-11 w-full font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-ink"
+          >
+            الكارت اللي بعده
+          </button>
+        </div>
+      ) : null}
+      {face === 'back' && showRating && !browseOnly ? (
         <div className="shrink-0 border-t border-v2-line bg-v2-paper px-0 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
           <p className="text-center font-[family-name:var(--font-v2-arabic)] text-xs text-v2-ink-muted">
             {hintUsed

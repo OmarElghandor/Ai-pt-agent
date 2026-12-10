@@ -239,7 +239,7 @@ export async function getOrCreateTodayCards(opts: {
   });
   const budgetSeconds = cardsBudgetSeconds(split.cards_minutes);
 
-  const queue = buildTodayQueue({
+  let queue = buildTodayQueue({
     currentDay: opts.currentDay,
     now,
     candidates,
@@ -249,6 +249,30 @@ export async function getOrCreateTodayCards(opts: {
     dailyMinutes,
     localDate: local_date,
   });
+
+  const lessonNewIds = queue
+    .filter((q) => q.bucket === 'recent')
+    .map((q) => q.item_id);
+
+  try {
+    const { buildUnifiedTodayExtras, mergeTodayQueues } = await import(
+      '@/lib/v2/decks/todaySession'
+    );
+    const extras = await buildUnifiedTodayExtras({
+      user_id: opts.user_id,
+      local_date,
+      timeZone: tz,
+      now,
+      lessonNewIds,
+    });
+    queue = mergeTodayQueues({
+      curriculum: queue,
+      extraDue: extras.extraDue,
+      extraNew: extras.extraNew,
+    });
+  } catch {
+    // Unified deck merge is best-effort until Mongo paths are warm.
+  }
   const session = createCardsSession({
     user_id: opts.user_id,
     local_date,
@@ -333,6 +357,13 @@ export async function getOrCreateTodayCards(opts: {
       },
     );
     const { V2CardDeckModel } = await import('@/lib/v2/mongo/models');
+    const {
+      splitFromTodayQueue,
+      storedFromSplit,
+    } = await import('@/lib/v2/practice/dailyReviewStore');
+    const daily_review = storedFromSplit(
+      splitFromTodayQueue({ queue: session.queue }),
+    );
     await V2CardDeckModel().updateOne(
       { user_id: opts.user_id, local_date },
       {
@@ -340,6 +371,7 @@ export async function getOrCreateTodayCards(opts: {
           window,
           budget_minutes: split.cards_minutes,
           round: 1,
+          daily_review,
         },
       },
     );
@@ -592,7 +624,35 @@ export async function reviewCard(opts: {
     return { error: 'not_in_queue' };
   }
   if (queueEntry.rating) {
-    return { error: 'already_rated' };
+    // Evening may re-show morning misses (21-daily-review §1).
+    let allowEveningRerate = false;
+    try {
+      const { V2CardDeckModel } = await import('@/lib/v2/mongo/models');
+      const deck = await V2CardDeckModel()
+        .findOne({ user_id: opts.user_id, local_date })
+        .select({ daily_review: 1 })
+        .lean();
+      const dr = (deck as { daily_review?: {
+        morning_status?: string;
+        evening_status?: string;
+        morning_miss_ids?: string[];
+        evening?: Array<{ item_id?: string; kind?: string }>;
+      } } | null)?.daily_review;
+      if (
+        dr?.morning_status === 'done' &&
+        dr.evening_status !== 'done' &&
+        (dr.morning_miss_ids?.includes(opts.item_id) ||
+          dr.evening?.some(
+            (c) =>
+              c.item_id === opts.item_id && c.kind === 'morning_miss',
+          ))
+      ) {
+        allowEveningRerate = true;
+      }
+    } catch {
+      allowEveningRerate = false;
+    }
+    if (!allowEveningRerate) return { error: 'already_rated' };
   }
 
   // Item-state SRS + stages are written only by /api/v2/answers (card_review).

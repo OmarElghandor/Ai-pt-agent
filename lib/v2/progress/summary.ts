@@ -61,9 +61,19 @@ export type MeSummary = {
     today_counts: boolean;
     grace_left: number;
     grace_line: string | null;
+    /** Both daily flashcard sessions done (21-daily-review). */
+    daily_review_both?: boolean;
   };
   levels: { understood: number; said: number };
   deck: { left: number; total: number; done: boolean };
+  /** Path-home dual flashcard sessions (21-daily-review). */
+  daily_review?: {
+    morning_done: boolean;
+    evening_done: boolean;
+    morning_count: number;
+    evening_count: number;
+    both_done: boolean;
+  } | null;
   /** Daily review session (16). */
   review: {
     budget_minutes: number;
@@ -314,6 +324,15 @@ export async function buildMeSummary(user: V2User): Promise<MeSummary> {
       today_counts: Boolean(activity?.counts_for_streak),
       grace_left: graceDaysLeft(streak),
       grace_line: streakGraceLine(streak),
+      daily_review_both:
+        Boolean(
+          (deck as { daily_review?: { morning_status?: string; evening_status?: string } } | null)
+            ?.daily_review,
+        ) &&
+        (deck as { daily_review?: { morning_status?: string; evening_status?: string } })
+          .daily_review?.morning_status === 'done' &&
+        (deck as { daily_review?: { morning_status?: string; evening_status?: string } })
+          .daily_review?.evening_status === 'done',
     },
     levels: {
       understood: levels.understands,
@@ -324,6 +343,27 @@ export async function buildMeSummary(user: V2User): Promise<MeSummary> {
       total: deckCards.length,
       done: deckDone,
     },
+    daily_review: (() => {
+      const dr = (
+        deck as {
+          daily_review?: {
+            morning_status?: string;
+            evening_status?: string;
+            morning?: unknown[];
+            evening?: unknown[];
+          };
+        } | null
+      )?.daily_review;
+      if (!dr) return null;
+      return {
+        morning_done: dr.morning_status === 'done',
+        evening_done: dr.evening_status === 'done',
+        morning_count: Array.isArray(dr.morning) ? dr.morning.length : 0,
+        evening_count: Array.isArray(dr.evening) ? dr.evening.length : 0,
+        both_done:
+          dr.morning_status === 'done' && dr.evening_status === 'done',
+      };
+    })(),
     review,
     mastery: {
       ...masteryComputed,

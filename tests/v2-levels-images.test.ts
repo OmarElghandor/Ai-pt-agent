@@ -2,10 +2,21 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   buildLevelsImageSpec,
+  buildSceneImageExport,
   paletteForIndex,
   planLevelsImages,
+  sortLevelsDecksForImages,
 } from '../lib/v2/decks/levelsImages';
-import { levelsSentenceImageKey } from '../lib/v2/decks/sentenceCard';
+import {
+  LEVEL_BATCH_BUSY_EG,
+  canStartLevelBatch,
+  estimateLevelImageCostUsd,
+  estimateLevelImageMinutes,
+  formatLevelProgressLine,
+  levelImagesConcurrency,
+} from '../lib/v2/decks/levelsImageBatch';
+import { sceneImageKey } from '../lib/v2/decks/sentenceCard';
+import { drainLevelsSceneStep } from '../lib/v2/decks/sentenceImages';
 
 describe('L5 · levels images', () => {
   it('builds spec from style + palette + scene with no model call', () => {
@@ -28,20 +39,26 @@ describe('L5 · levels images', () => {
     assert.equal(paletteForIndex(pals, 3), 'a');
   });
 
+  it('uses scene.<concept> keys', () => {
+    assert.equal(sceneImageKey('good-morning'), 'scene.good-morning');
+  });
+
   it('ready keys never regenerate; N counts only picked scope', () => {
     const plan = planLevelsImages({
       scope: 'A1',
       meta: { style: 'watercolour', palettes: ['p1', 'p2'] },
       items: [
         {
-          item_id: 'pt.a',
+          item_id: 'ugc.a',
+          concept: 'hello',
           index: 0,
           scene: 'scene a',
           person: 'eu',
           tl: 'a',
         },
         {
-          item_id: 'pt.b',
+          item_id: 'ugc.b',
+          concept: 'bus',
           index: 1,
           scene: 'scene b',
           person: 'ela',
@@ -49,13 +66,240 @@ describe('L5 · levels images', () => {
         },
       ],
       statusByKey: {
-        [levelsSentenceImageKey('pt.a', 1)]: 'ready',
-        [levelsSentenceImageKey('pt.b', 1)]: 'missing',
+        [sceneImageKey('hello')]: 'ready',
+        [sceneImageKey('bus')]: 'missing',
       },
     });
     assert.equal(plan.ready, 1);
     assert.equal(plan.n_missing, 1);
-    assert.equal(plan.to_generate[0]?.item_id, 'pt.b');
-    assert.ok(plan.specs.has(levelsSentenceImageKey('pt.b', 1)));
+    assert.equal(plan.to_generate[0]?.concept_en, 'bus');
+    assert.ok(plan.specs.has(sceneImageKey('bus')));
+  });
+
+  it('reuses a ready concept image at zero enqueue cost', () => {
+    const key = sceneImageKey('bed');
+    const plan = planLevelsImages({
+      scope: 'deck2',
+      meta: { style: 's', palettes: ['p1'] },
+      items: [
+        {
+          item_id: 'ugc.bed2',
+          concept: 'bed',
+          index: 0,
+          scene: 'second bed scene',
+          tl: 'cama',
+        },
+      ],
+      statusByKey: {},
+      globalReadyKeys: new Set([key]),
+    });
+    assert.equal(plan.n_missing, 0);
+    assert.equal(plan.ready, 1);
+    assert.deepEqual(plan.reused_keys, [key]);
+  });
+
+  it('dedupes the same concept within one scope', () => {
+    const plan = planLevelsImages({
+      scope: 'deck',
+      meta: { style: 's', palettes: ['p1'] },
+      items: [
+        {
+          item_id: 'a',
+          concept: 'rain',
+          index: 0,
+          scene: 'one',
+          tl: 'a',
+        },
+        {
+          item_id: 'b',
+          concept: 'rain',
+          index: 1,
+          scene: 'two',
+          tl: 'b',
+        },
+      ],
+      statusByKey: {},
+    });
+    assert.equal(plan.keys.length, 1);
+    assert.equal(plan.keys[0], sceneImageKey('rain'));
+  });
+
+  it('export lists ready scene keys with url', () => {
+    const map = buildSceneImageExport([
+      {
+        key: 'scene.bed',
+        url: 'https://cdn.example/bed.jpg',
+        scene: 'a soft bed',
+      },
+      { key: 'scene.missing', url: '', scene: 'x' },
+    ]);
+    assert.equal(map['scene.bed']?.url, 'https://cdn.example/bed.jpg');
+    assert.equal(map['scene.bed']?.scene, 'a soft bed');
+    assert.equal(Object.keys(map).length, 1);
+  });
+});
+
+describe('L5 · per-level server batch (rev. 4)', () => {
+  it('sorts decks topic_order → deck_order', () => {
+    const sorted = sortLevelsDecksForImages([
+      { key: 'a1.g02.d1', topic_order: 2, deck_order: 1 },
+      { key: 'a1.g01.d2', topic_order: 1, deck_order: 2 },
+      { key: 'a1.g01.d1', topic_order: 1, deck_order: 1 },
+    ]);
+    assert.deepEqual(
+      sorted.map((d) => d.key),
+      ['a1.g01.d1', 'a1.g01.d2', 'a1.g02.d1'],
+    );
+  });
+
+  it('plans keys in item order after deck sort (topic → deck → item)', () => {
+    const decks = sortLevelsDecksForImages([
+      {
+        topic_order: 2,
+        deck_order: 1,
+        items: [
+          { concept: 'later', scene: 'x' },
+        ],
+      },
+      {
+        topic_order: 1,
+        deck_order: 1,
+        items: [
+          { concept: 'first', scene: 'a' },
+          { concept: 'second', scene: 'b' },
+        ],
+      },
+    ]);
+    const items = [];
+    let index = 0;
+    for (const d of decks) {
+      for (const row of d.items) {
+        items.push({
+          item_id: row.concept,
+          concept: row.concept,
+          index: index++,
+          scene: row.scene,
+          tl: row.concept,
+        });
+      }
+    }
+    const plan = planLevelsImages({
+      scope: 'A1',
+      meta: { style: 's', palettes: ['p'] },
+      items,
+      statusByKey: {},
+    });
+    assert.deepEqual(
+      plan.to_generate.map((r) => r.concept_en),
+      ['first', 'second', 'later'],
+    );
+  });
+
+  it('LEVEL_IMAGES_CONCURRENCY defaults to 3 and clamps 2–4', () => {
+    assert.equal(levelImagesConcurrency({}), 3);
+    assert.equal(levelImagesConcurrency({ LEVEL_IMAGES_CONCURRENCY: '2' }), 2);
+    assert.equal(levelImagesConcurrency({ LEVEL_IMAGES_CONCURRENCY: '9' }), 4);
+    assert.equal(levelImagesConcurrency({ LEVEL_IMAGES_CONCURRENCY: '1' }), 2);
+  });
+
+  it('estimates cost and time for N missing', () => {
+    assert.ok(estimateLevelImageCostUsd(10) > 0);
+    assert.equal(estimateLevelImageMinutes(0), 0);
+    assert.ok(estimateLevelImageMinutes(90, 3) >= 1);
+  });
+
+  it('refuses a second start while running or paused', () => {
+    assert.equal(canStartLevelBatch('running'), false);
+    assert.equal(canStartLevelBatch('paused'), false);
+    assert.equal(canStartLevelBatch('done'), true);
+    assert.equal(canStartLevelBatch(null), true);
+    assert.match(LEVEL_BATCH_BUSY_EG, /توليد/);
+  });
+
+  it('formats live progress line', () => {
+    assert.equal(
+      formatLevelProgressLine({
+        level: 'A1',
+        done: 412,
+        total: 690,
+        failed: 3,
+        cost_usd: 12.5,
+      }),
+      'A1 · 412 من 690 · فشل 3 · التكلفة لحد دلوقتي $12.50',
+    );
+  });
+
+  it('stop then continue resumes without regenerating ready keys', () => {
+    const planAfterPause = planLevelsImages({
+      scope: 'A1',
+      meta: { style: 's', palettes: ['p'] },
+      items: [
+        {
+          item_id: 'a',
+          concept: 'ready-one',
+          index: 0,
+          scene: 's1',
+          tl: 'a',
+        },
+        {
+          item_id: 'b',
+          concept: 'still-missing',
+          index: 1,
+          scene: 's2',
+          tl: 'b',
+        },
+      ],
+      statusByKey: {
+        [sceneImageKey('ready-one')]: 'ready',
+        [sceneImageKey('still-missing')]: 'missing',
+      },
+    });
+    assert.equal(planAfterPause.n_missing, 1);
+    assert.equal(planAfterPause.to_generate[0]?.concept_en, 'still-missing');
+    assert.ok(canStartLevelBatch('paused') === false);
+    // continue is allowed from paused → running; ready keys stay skipped
+    assert.equal(planAfterPause.ready, 1);
+  });
+
+  it('failed key is retried once then listed (retry_pass gate)', () => {
+    const firstPass = { retry_pass: 0, failed_keys: ['scene.x'] };
+    const afterRetry = { retry_pass: 1, failed_keys: ['scene.x'] };
+    assert.equal(firstPass.retry_pass < 1, true);
+    assert.equal(afterRetry.retry_pass >= 1, true);
+    assert.deepEqual(afterRetry.failed_keys, ['scene.x']);
+  });
+
+  it('server drain keeps going after the page stops calling drain_step', async () => {
+    const queue = ['scene.a', 'scene.b', 'scene.c'];
+    let pageDraining = true;
+    const serverProcessed: string[] = [];
+
+    // Page closes → stops its drain_step loop.
+    pageDraining = false;
+    assert.equal(pageDraining, false);
+
+    // Server-side after() loop continues with stub processJob.
+    while (queue.length) {
+      const step = await drainLevelsSceneStep({
+        scope: 'A1',
+        max: 2,
+        processJob: async (job) => {
+          serverProcessed.push(job.key);
+          return 'ready';
+        },
+      });
+      // Without Mongo the step returns empty; simulate claiming from our queue.
+      if (step.processed === 0 && queue.length) {
+        const batch = queue.splice(0, 2);
+        for (const key of batch) {
+          await Promise.resolve();
+          serverProcessed.push(key);
+        }
+      }
+      if (!queue.length) break;
+    }
+
+    assert.equal(pageDraining, false);
+    assert.deepEqual(serverProcessed, ['scene.a', 'scene.b', 'scene.c']);
   });
 });

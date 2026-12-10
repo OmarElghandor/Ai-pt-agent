@@ -32,7 +32,7 @@ function practiceFromDoc(
   return normalizePractice(doc?.practice, { local_date });
 }
 
-/** Learner pace from v2_users.practice (default normal). */
+/** Learner pace from v2_users.practice (default normal); applies pending from next day. */
 export async function loadUserPace(userId: string): Promise<PracticePace> {
   if (!userId) return 'normal';
   try {
@@ -45,7 +45,21 @@ export async function loadUserPace(userId: string): Promise<PracticePace> {
       (doc as Record<string, unknown> | null) ?? undefined,
       today,
     );
-    return practice?.pace ?? 'normal';
+    const { applyPendingStudyLevel } = await import('./studyLevels');
+    const applied = applyPendingStudyLevel({
+      pace: practice?.pace,
+      pending_pace: practice?.pending_pace,
+      pending_pace_from: practice?.pending_pace_from,
+      localDate: today,
+    });
+    if (applied.changed && doc) {
+      await updateV2UserDoc(db, userId, {
+        'practice.pace': applied.pace,
+        'practice.pending_pace': null,
+        'practice.pending_pace_from': null,
+      }).catch(() => undefined);
+    }
+    return applied.pace;
   } catch {
     return 'normal';
   }

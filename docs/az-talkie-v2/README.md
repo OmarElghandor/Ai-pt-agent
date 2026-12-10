@@ -44,6 +44,8 @@ This pack holds everything decided in design sessions for **A-Z Talkie** (produc
 | `docs/az-talkie-v2/19-micro-clips.md` | لقطات / Micro clips: themed series of connected sheets (list · pairs · scene · rule), admin generate, home daily clip, مواضيع decks, reel export (M0–M8) | English |
 | `docs/az-talkie-v2/19-image-kinds-themes.md` | Image kinds (`object` / `action` / `scene`) + twelve colour themes; object sketchbook look; wins over `00` §10 for word images (I1–I5) | English |
 | `docs/az-talkie-v2/20-work-deck-tab.md` | Work deck tab «الشغل»: «Mãos à obra», sentence cards, intensive ladder, import + weights + admin images (T0–T4a) | English |
+| `docs/az-talkie-v2/21-vocab-levels.md` | Vocabulary levels «المستويات»: A1/A2/B1 topics + small decks, one app-wide new-card budget, path, deck study/browse, English base + image library (L0–L6, U1–U2, X0) | English |
+| `docs/az-talkie-v2/21-daily-review.md` | Daily flashcard review: two sessions a day (صبح / ليل), path-home card, study levels خفيف·عادي·مكثّف (D0–D2). Wins on daily counts / session size / streak / unified queue | English |
 | `docs/az-talkie-v2/21-convo-review.md` | «راجع بالكلام»: last 3 lessons as one live conversation (packs, beats, personalisation, CR0–CR5) | English |
 | `docs/az-talkie-v2/22-speech-answers.md` | Every mic → STT → shared scorer (≥ 80 pass); one pipeline, error-list scoring (SP0–SP5) | English |
 | `design/reference/library/` | Stitch screens for library home, story/podcast players, word sheet, end (see 14c) | HTML / PNG |

@@ -13,7 +13,6 @@ import {
 } from '@/lib/v2/auth/languages';
 import {
   COACH_DIALECTS,
-  DAILY_MINUTES_OPTIONS,
   type CoachDialect,
   type DailyMinutesOption,
 } from '@/lib/v2/auth/onboardingProfile';
@@ -44,11 +43,11 @@ export function SettingsPanel({ user }: Props) {
     user.coach_dialect ?? 'eg',
   );
   const [dailyMinutes, setDailyMinutes] = useState<DailyMinutesOption>(
-    user.practice?.daily_minutes === 5 ||
-      user.practice?.daily_minutes === 15 ||
-      user.practice?.daily_minutes === 20
+    user.practice?.daily_minutes === 15 ||
+      user.practice?.daily_minutes === 30 ||
+      user.practice?.daily_minutes === 60
       ? user.practice.daily_minutes
-      : 15,
+      : 30,
   );
   const [image, setImage] = useState<string | null>(user.image);
   const [busy, setBusy] = useState(false);
@@ -253,7 +252,7 @@ export function SettingsPanel({ user }: Props) {
       </label>
 
       <label className="font-[family-name:var(--font-v2-arabic)] text-v2-ink">
-        الدقائق اليومية
+        قد إيه وقتك يوميًا؟
         <select
           className="mt-2 w-full rounded-xl border border-v2-mist bg-white px-3 py-3 outline-none focus:border-v2-sage"
           value={dailyMinutes}
@@ -261,12 +260,13 @@ export function SettingsPanel({ user }: Props) {
             setDailyMinutes(Number(e.target.value) as DailyMinutesOption)
           }
         >
-          {DAILY_MINUTES_OPTIONS.map((n) => (
-            <option key={n} value={n}>
-              {n} دقيقة
-            </option>
-          ))}
+          <option value={15}>خفيف · ~١٥ دقيقة</option>
+          <option value={30}>عادي · ~٣٠ دقيقة</option>
+          <option value={60}>مكثّف · ~٦٠ دقيقة</option>
         </select>
+        <span className="mt-1 block font-[family-name:var(--font-v2-arabic)] text-xs text-v2-ink-muted">
+          التغيير يطبّق من بكرة
+        </span>
       </label>
 
       {user.username ? (

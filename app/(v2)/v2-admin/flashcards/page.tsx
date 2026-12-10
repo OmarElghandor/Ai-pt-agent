@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
-type Tab = 'situations' | 'official' | 'custom';
+type Tab = 'situations' | 'official' | 'levels' | 'custom';
 
 type SituationDeck = {
   day: number;
@@ -31,6 +31,9 @@ type OfficialDeck = {
   tab?: string | null;
   key?: string | null;
   source?: string | null;
+  level?: string | null;
+  import_near_matches?: number;
+  import_conj_flags?: number;
   missing_images: number;
   blocked_images?: number;
   failed_images?: number;
@@ -57,6 +60,7 @@ type CustomDeck = {
 function tabFromParam(v: string | null): Tab {
   if (v === 'custom') return 'custom';
   if (v === 'official') return 'official';
+  if (v === 'levels') return 'levels';
   return 'situations';
 }
 
@@ -81,6 +85,7 @@ function AdminFlashcardsInner() {
   const [tab, setTab] = useState<Tab>(() => tabFromParam(searchParams.get('tab')));
   const [situations, setSituations] = useState<SituationDeck[]>([]);
   const [official, setOfficial] = useState<OfficialDeck[]>([]);
+  const [levelsDecks, setLevelsDecks] = useState<OfficialDeck[]>([]);
   const [custom, setCustom] = useState<CustomDeck[]>([]);
   const [filter, setFilter] = useState('all');
   const [cost, setCost] = useState<{ jobs: number; quota_jobs: number } | null>(
@@ -118,6 +123,17 @@ function AdminFlashcardsInner() {
     setError(null);
   }, []);
 
+  const loadLevels = useCallback(async () => {
+    const res = await fetch('/api/v2/admin/official-decks?tab=levels');
+    if (!res.ok) {
+      setError(await res.text());
+      return;
+    }
+    const json = (await res.json()) as { decks: OfficialDeck[] };
+    setLevelsDecks(json.decks);
+    setError(null);
+  }, []);
+
   const loadCustom = useCallback(async () => {
     const res = await fetch(
       `/api/v2/admin/custom-decks?filter=${encodeURIComponent(filter)}`,
@@ -138,8 +154,9 @@ function AdminFlashcardsInner() {
   useEffect(() => {
     if (tab === 'situations') void loadSituations();
     else if (tab === 'official') void loadOfficial();
+    else if (tab === 'levels') void loadLevels();
     else void loadCustom();
-  }, [tab, loadSituations, loadOfficial, loadCustom]);
+  }, [tab, loadSituations, loadOfficial, loadLevels, loadCustom]);
 
   useEffect(() => {
     setSelected(new Set());
@@ -567,6 +584,18 @@ function AdminFlashcardsInner() {
           >
             صور كروت الشغل
           </Link>
+          <Link
+            href="/v2-admin/flashcards/levels-images"
+            className="text-v2-action"
+          >
+            مكتبة صور المستويات
+          </Link>
+          <Link
+            href="/v2-admin/flashcards/english-draft"
+            className="text-v2-action"
+          >
+            English draft
+          </Link>
           <button
             type="button"
             disabled={busy}
@@ -607,6 +636,7 @@ function AdminFlashcardsInner() {
         {(
           [
             { id: 'situations' as const, label: 'Situations (المواقف)' },
+            { id: 'levels' as const, label: 'Levels (المستويات)' },
             { id: 'official' as const, label: 'Official (مواضيع)' },
             { id: 'custom' as const, label: 'Custom (من المتعلمين)' },
           ] as const
@@ -626,6 +656,10 @@ function AdminFlashcardsInner() {
           </button>
         ))}
       </div>
+
+      {tab === 'levels' ? (
+        <LevelsAdminPanel decks={levelsDecks} />
+      ) : null}
 
       {tab === 'custom' && cost ? (
         <p className="text-sm text-v2-ink-muted">
@@ -697,6 +731,7 @@ function AdminFlashcardsInner() {
         </p>
       ) : null}
 
+      {tab === 'levels' ? null : (
       <div className="overflow-x-auto rounded-v2-row border border-v2-rule bg-v2-card">
         {tab === 'situations' ? (
           <table className="w-full border-collapse text-sm">
@@ -1008,7 +1043,80 @@ function AdminFlashcardsInner() {
           </table>
         )}
       </div>
+      )}
     </main>
+  );
+}
+
+function LevelsAdminPanel({ decks }: { decks: OfficialDeck[] }) {
+  const byLevel = useMemo(() => {
+    const groups: Record<string, OfficialDeck[]> = {
+      A1: [],
+      A2: [],
+      B1: [],
+    };
+    for (const d of decks) {
+      const lv = d.level === 'A2' || d.level === 'B1' ? d.level : 'A1';
+      groups[lv]!.push(d);
+    }
+    return groups;
+  }, [decks]);
+
+  if (!decks.length) {
+    return (
+      <p className="text-sm text-v2-ink-muted">
+        No levels decks yet — run{' '}
+        <code className="text-xs">npm run v2:import-vocab-levels</code>
+      </p>
+    );
+  }
+
+  return (
+    <section className="space-y-6">
+      {(['A1', 'A2', 'B1'] as const).map((lv) => (
+        <div key={lv} className="space-y-2">
+          <h2 className="text-lg font-semibold text-v2-ink">
+            {lv}{' '}
+            <span className="text-sm font-normal text-v2-ink-muted">
+              ({byLevel[lv]!.length} decks)
+            </span>
+          </h2>
+          <div className="overflow-x-auto rounded-lg border border-v2-ink/10">
+            <table className="min-w-full text-left text-sm">
+              <thead className="bg-v2-card text-v2-ink-muted">
+                <tr>
+                  <th className="px-3 py-2">key</th>
+                  <th className="px-3 py-2">title</th>
+                  <th className="px-3 py-2">items</th>
+                  <th className="px-3 py-2">import</th>
+                  <th className="px-3 py-2">images</th>
+                </tr>
+              </thead>
+              <tbody>
+                {byLevel[lv]!.map((d) => (
+                  <tr key={d.id} className="border-t border-v2-ink/5">
+                    <td className="px-3 py-2 font-mono text-xs">{d.key}</td>
+                    <td className="px-3 py-2">
+                      <span dir="rtl">{d.title_ar}</span>
+                      <span className="mx-1 text-v2-ink-muted">·</span>
+                      <span dir="ltr">{d.title_tl}</span>
+                    </td>
+                    <td className="px-3 py-2">{d.word_count}</td>
+                    <td className="px-3 py-2 text-xs text-v2-ink-muted">
+                      {(d.import_near_matches ?? 0) > 0 ||
+                      (d.import_conj_flags ?? 0) > 0
+                        ? `near ${d.import_near_matches ?? 0} · conj ${d.import_conj_flags ?? 0}`
+                        : '—'}
+                    </td>
+                    <td className="px-3 py-2 text-xs">{d.images_status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ))}
+    </section>
   );
 }
 

@@ -14,6 +14,7 @@ type Props = {
     items?: string;
     group?: string;
     mode?: string;
+    session?: string;
   }>;
 };
 
@@ -41,6 +42,13 @@ export default async function CardsReviewPage({ searchParams }: Props) {
   const modeRaw = sp.mode ? decodeURIComponent(sp.mode).trim() : undefined;
   const mode =
     modeRaw === 'study' || modeRaw === 'browse' ? modeRaw : undefined;
+  const sessionRaw = sp.session
+    ? decodeURIComponent(sp.session).trim()
+    : undefined;
+  const dailySession =
+    sessionRaw === 'morning' || sessionRaw === 'evening'
+      ? sessionRaw
+      : undefined;
 
   let previewFace = null;
   const userId = await getCurrentV2UserId();
@@ -59,6 +67,7 @@ export default async function CardsReviewPage({ searchParams }: Props) {
       itemIds={itemIds}
       group={group || undefined}
       mode={mode}
+      dailySession={dailySession}
     />
   );
 }

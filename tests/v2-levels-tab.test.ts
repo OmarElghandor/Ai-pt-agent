@@ -5,6 +5,7 @@ import {
   deckUnlocked,
   decksForStartingLevel,
   filterPathNewIds,
+  pickLevelsPathNewIds,
   isPathLocked,
   PATH_UNLOCK_RATIO,
   type LevelsPathDeck,
@@ -106,6 +107,21 @@ describe('L3 · levels path unlock (21 §5)', () => {
       currentPathDeckKey(decks, 'B1', new Map()),
       'b1.g01.d1',
     );
+  });
+
+  it('day-1 path new ids stay within a1.g01.d1', () => {
+    const decks = [a1d1, a1d2];
+    const ids = pickLevelsPathNewIds({
+      decks,
+      starting: 'A1',
+      progress: new Map(),
+      introducedIds: new Set(),
+      cap: 8,
+    });
+    assert.ok(ids.length > 0);
+    for (const id of ids) {
+      assert.ok(a1d1.item_ids.includes(id));
+    }
   });
 
   it('locked deck stays openable (UI still lists it; lock is path-only)', () => {

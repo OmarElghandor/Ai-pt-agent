@@ -18,10 +18,11 @@ export const AUTOMATIC_NEW_SOURCES: ReadonlyArray<NewCardSource> = [
   'levels_path',
 ];
 
+/** Defaults from 21-daily-review §3 (wins over older 21-vocab-levels 5/8/12). */
 const DEFAULTS: Record<PracticePace, number> = {
   light: 5,
-  normal: 8,
-  intense: 12,
+  normal: 10,
+  intense: 20,
 };
 
 const ENV_KEYS: Record<PracticePace, string> = {
@@ -66,6 +67,21 @@ export function shrinkNewBudget(opts: {
   return base;
 }
 
+/** Calm line after 3+ days away (21 §4.4) — no counts. */
+export const RETURN_AFTER_BREAK_LINE =
+  'رجعت 👋 هنراجع اللي فات على كام يوم';
+
+/** Backlog counts as cleared when due load is back under 1.5× normal (21 §4.4). */
+export function backlogClearedFromDue(opts: {
+  daysAway: number;
+  dueToday: number;
+  normalDue: number;
+}): boolean {
+  if (opts.daysAway < 3) return true;
+  const normalDue = Math.max(20, opts.normalDue);
+  return opts.dueToday <= 1.5 * normalDue;
+}
+
 /** After 3+ days away: no automatic new until backlog cleared (21 §4.4). */
 export function automaticNewAllowedAfterBreak(opts: {
   daysAway: number;
@@ -73,6 +89,28 @@ export function automaticNewAllowedAfterBreak(opts: {
 }): boolean {
   if (opts.daysAway < 3) return true;
   return opts.backlogCleared;
+}
+
+/** Spread overdue backlog over ≤3 days (21 §4.4). Day 0 = first day back. */
+export function backlogDueCapForDay(opts: {
+  totalBacklog: number;
+  spreadDayIndex: number;
+  maxDays?: number;
+}): number {
+  const total = Math.max(0, Math.floor(opts.totalBacklog));
+  if (total === 0) return 0;
+  const maxDays = Math.min(3, Math.max(1, opts.maxDays ?? 3));
+  const day = Math.max(0, Math.min(maxDays - 1, opts.spreadDayIndex));
+  const perDay = Math.ceil(total / maxDays);
+  const remaining = total - perDay * day;
+  return Math.max(0, Math.min(perDay, remaining));
+}
+
+export function estimateNormalDue(recentDailyDueCounts: number[]): number {
+  const slice = recentDailyDueCounts.slice(-7);
+  if (!slice.length) return 20;
+  const sum = slice.reduce((a, b) => a + b, 0);
+  return Math.max(20, Math.floor(sum / slice.length));
 }
 
 export type DailyNewLedger = {
@@ -159,7 +197,7 @@ export function allocateAutomaticNewSlots(opts: {
 
 /** Settings line minutes estimate (never show raw card counts). */
 export function paceLineMinutes(pace: PracticePace): number {
-  if (pace === 'light') return 10;
-  if (pace === 'intense') return 30;
-  return 20;
+  if (pace === 'light') return 15;
+  if (pace === 'intense') return 60;
+  return 30;
 }

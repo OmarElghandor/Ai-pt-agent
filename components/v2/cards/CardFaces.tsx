@@ -202,7 +202,12 @@ export function FrontFace({
               blank={sentence.blank}
             />
           </p>
-          <AudioButton text={audioText} showSlow label="اسمع" />
+          <AudioButton
+            text={audioText}
+            cacheKey={face.audio_sentence_key}
+            showSlow
+            label="اسمع"
+          />
           {sentence.blank ? (
             <p
               dir="rtl"
@@ -241,7 +246,12 @@ export function FrontFace({
     <div className="flex min-h-[60dvh] flex-1 flex-col">
       <div className="flex flex-[0_0_33%] flex-col items-center justify-start gap-5 pt-6">
         <TargetWord tl={face.tl} gender={face.gender} size="xl" />
-        <AudioButton text={audioText} showSlow label="اسمع" />
+        <AudioButton
+          text={audioText}
+          cacheKey={face.audio_word_key}
+          showSlow
+          label="اسمع"
+        />
         {showHint && face.hint_tl ? (
           <p
             dir="ltr"
@@ -368,6 +378,7 @@ export function BackFace({
           >
             <AudioButton
               text={mainTl}
+              cacheKey={face.audio_sentence_key}
               size="chip"
               label={`نطق ${mainTl}`}
             />
@@ -391,6 +402,7 @@ export function BackFace({
             >
               <AudioButton
                 text={headword}
+                cacheKey={face.audio_word_key}
                 size="chip"
                 label={`نطق ${headword}`}
               />
@@ -435,6 +447,7 @@ export function BackFace({
               >
                 <AudioButton
                   text={headword}
+                  cacheKey={face.audio_word_key}
                   size="chip"
                   label={`نطق ${headword}`}
                 />

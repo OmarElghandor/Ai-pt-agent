@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { IBM_Plex_Sans, IBM_Plex_Sans_Arabic, Inter } from 'next/font/google';
+import { PwaBootstrap } from '@/components/v2/pwa/PwaBootstrap';
 import { V2Unavailable } from '@/components/v2/V2Unavailable';
 import { isV2Enabled } from '@/lib/v2/flags';
 import './v2.css';
@@ -46,6 +47,7 @@ export default function V2Layout({ children }: { children: ReactNode }) {
       <link rel="stylesheet" href={MATERIAL_SYMBOLS_HREF} />
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
       <link rel="stylesheet" href={MATERIAL_SYMBOLS_OUTLINED_HREF} />
+      <PwaBootstrap />
       <div className="v2-app-column">{enabled ? children : <V2Unavailable />}</div>
     </div>
   );

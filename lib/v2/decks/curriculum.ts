@@ -512,6 +512,9 @@ export type CardFacePayload = {
     other_sentence?: { tl: string; ar: string; highlight: string };
   };
   item_id: string;
+  /** Stable TTS cache keys (21 §8.4). */
+  audio_sentence_key?: string;
+  audio_word_key?: string;
   kind: 'word' | 'phrase' | 'verb';
   tl: string;
   ar: string;

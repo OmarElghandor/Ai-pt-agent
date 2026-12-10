@@ -153,22 +153,22 @@ const DAILY_OPTIONS: {
   badge?: string;
 }[] = [
   {
-    minutes: 5,
-    title: '٥ دقايق / يوم',
-    body: 'هادي وخفيف — تثبيت كلمتين وتمرين نطق واحد على السريع.',
+    minutes: 15,
+    title: '١٠–١٥ دقيقة / يوم',
+    body: 'خفيف — جلسة قصيرة تثبت الكلمات الأساسية.',
     icon: 'nature',
   },
   {
-    minutes: 15,
-    title: '١٠ إلى ١٥ دقيقة / يوم',
-    body: 'محادثة واقعية + تثبيت ٦ كلمات وقاعدة واحدة.',
+    minutes: 30,
+    title: '٢٥–٣٠ دقيقة / يوم',
+    body: 'عادي — جلستين مراجعة في اليوم.',
     icon: 'local_fire_department',
     badge: 'الموصى به',
   },
   {
-    minutes: 20,
-    title: '٢٠ دقيقة / يوم',
-    body: 'مكثف للمسافرين — جلسة نطق متكاملة وسيناريو شوارع لشبونة.',
+    minutes: 60,
+    title: '٥٠–٦٠ دقيقة / يوم',
+    body: 'مكثّف — أكتر كروت جديد ومراجعة أعمق.',
     icon: 'flight_takeoff',
   },
 ];
@@ -186,7 +186,7 @@ export function OnboardingForm({
   initialDialect = 'eg',
   initialMotivations = [],
   initialProficiency = null,
-  initialDailyMinutes = 15,
+  initialDailyMinutes = 30,
 }: Props) {
   const router = useRouter();
   const [stepIndex, setStepIndex] = useState(0);
@@ -202,11 +202,11 @@ export function OnboardingForm({
     initialProficiency,
   );
   const [daily, setDaily] = useState<DailyMinutesOption>(
-    initialDailyMinutes === 5 ||
-      initialDailyMinutes === 15 ||
-      initialDailyMinutes === 20
+    initialDailyMinutes === 15 ||
+      initialDailyMinutes === 30 ||
+      initialDailyMinutes === 60
       ? initialDailyMinutes
-      : 15,
+      : 30,
   );
   const [reminders, setReminders] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -471,8 +471,8 @@ export function OnboardingForm({
 
         {step === 'daily' ? (
           <StepBlock
-            title="تقدر تدّي للبرتغالي كام دقيقة يومياً؟"
-            subtitle="الاستمرارية الهادية هي السر، ٥ دقايق بتركيز أحسن من ساعتين في الويك إند."
+            title="قد إيه وقتك يوميًا؟"
+            subtitle="الاستمرارية الهادية هي السر — اختار بالدقايق، من غير ما تحسب الكروت."
           >
             <div className="flex flex-col gap-3">
               {DAILY_OPTIONS.map((opt) => (

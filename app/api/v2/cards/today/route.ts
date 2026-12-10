@@ -95,12 +95,28 @@ export async function GET(req: Request) {
     buckets[q.bucket] = (buckets[q.bucket] ?? 0) + 1;
   }
 
+  let return_after_break_line: string | null = null;
+  try {
+    const { loadTodayNewBudgetContext } = await import(
+      '@/lib/v2/practice/todayBudget'
+    );
+    const ctx = await loadTodayNewBudgetContext({
+      userId,
+      local_date: session.local_date,
+      timeZone: tz,
+    });
+    return_after_break_line = ctx.returnAfterBreakLine;
+  } catch {
+    // optional calm line
+  }
+
   return NextResponse.json({
     local_date: session.local_date,
     status: session.status,
     current_day: currentDay,
     progress: { rated, total: playable.length },
     tomorrow,
+    return_after_break_line,
     mix: buckets,
     cards: playable.map((q) => ({
       item_id: q.item_id,

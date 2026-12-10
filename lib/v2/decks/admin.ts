@@ -108,7 +108,9 @@ export type AdminImageReasonRow = {
  * Official themed decks for admin flashcards hub.
  * missing_images = imageable custom items whose word.<concept_en> is not ready.
  */
-export async function listAdminOfficialDecks(): Promise<
+export async function listAdminOfficialDecks(opts?: {
+  tab?: string;
+}): Promise<
   {
     id: string;
     title_tl: string;
@@ -119,6 +121,9 @@ export async function listAdminOfficialDecks(): Promise<
     tab: string | null;
     key: string | null;
     source: string | null;
+    level: string | null;
+    import_near_matches: number;
+    import_conj_flags: number;
     groups: Array<{ id: string; title_ar: string }>;
     missing_images: number;
     blocked_images: number;
@@ -129,10 +134,16 @@ export async function listAdminOfficialDecks(): Promise<
 > {
   if (!mongoConfigured()) return [];
   await connectMongo();
+  const tabFilter = opts?.tab?.trim();
+  const query = tabFilter ? { tab: tabFilter } : {};
   const docs = await V2OfficialDeckModel()
-    .find({})
-    .sort({ updatedAt: -1 })
-    .limit(200)
+    .find(query)
+  .sort(
+      tabFilter === 'levels'
+        ? { level: 1, topic_order: 1, deck_order: 1 }
+        : { updatedAt: -1 },
+    )
+    .limit(tabFilter === 'levels' ? 400 : 200)
     .lean();
 
   const out: {
@@ -151,9 +162,16 @@ export async function listAdminOfficialDecks(): Promise<
     failed_images: number;
     top_reasons: AdminImageReasonRow[];
     images_status: 'none' | 'partial' | 'ready';
+    level: string | null;
+    import_near_matches: number;
+    import_conj_flags: number;
   }[] = [];
 
   for (const d of docs) {
+    const report = d.import_report as
+      | { near_matches?: unknown[]; conjugation_flags?: unknown[] }
+      | null
+      | undefined;
     const customIds = (d.item_ids ?? []).filter(isCustomItemId);
     const items = customIds.length
       ? await V2CustomItemModel()
@@ -218,6 +236,13 @@ export async function listAdminOfficialDecks(): Promise<
       tab: d.tab ? String(d.tab) : null,
       key: d.key ? String(d.key) : null,
       source: d.source ? String(d.source) : null,
+      level: d.level ? String(d.level) : null,
+      import_near_matches: Array.isArray(report?.near_matches)
+        ? report!.near_matches!.length
+        : 0,
+      import_conj_flags: Array.isArray(report?.conjugation_flags)
+        ? report!.conjugation_flags!.length
+        : 0,
       groups: Array.isArray(d.groups)
         ? d.groups.map((g) => ({
             id: String(g.id),

@@ -1,5 +1,7 @@
 import { PathRoadmap } from '@/components/v2/path/PathRoadmap';
 import { HomeSummaryHeader } from '@/components/v2/home/HomeSummaryHeader';
+import { DailyReviewCard } from '@/components/v2/home/DailyReviewCard';
+import { InstallAppButton } from '@/components/v2/pwa/InstallAppButton';
 import { getCurrentV2User } from '@/lib/v2/auth/session';
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
 import { buildPathPayload, buildWeekPathPayload, weekDays } from '@/lib/v2/path';
@@ -87,6 +89,7 @@ export default async function PathPage() {
             initialStreak={user.streak?.current ?? 0}
           />
         ) : null}
+        <InstallAppButton />
         <h1 className="font-[family-name:var(--font-v2-display-ar)] text-3xl text-v2-primary">
           المسار
         </h1>
@@ -106,6 +109,8 @@ export default async function PathPage() {
           initialStreak={user.streak?.current ?? 0}
         />
       ) : null}
+      <InstallAppButton />
+      {user ? <DailyReviewCard /> : null}
       <PathRoadmap
         week={weekNum}
         days={weekRows}

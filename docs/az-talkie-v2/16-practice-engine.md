@@ -125,7 +125,9 @@ The builders fill **time**, not a fixed count. Each step has an estimated time, 
 
 ## 4. "كروت النهارده" (flashcards, warm-up)
 
-- **Size:** as many cards as the cards budget allows (≈ 20 on a lesson day, ≈ 30 on a no-lesson day). At most 10 new to review. "صعب" repeats are outside the count.
+**(2026-12-10)** Path-home flashcard commitment (two sessions, all decks, study levels, session caps, streak) is owned by **`21-daily-review.md`** and wins over this section for those rules. This section still describes the cards-module warm-up mix and shares; question review in §5 is unchanged.
+
+- **Size:** as many cards as the cards budget allows (≈ 20 on a lesson day, ≈ 30 on a no-lesson day). At most 10 new to review **(replaced for the unified daily queue by `21-daily-review` study level + shared budget)**. "صعب" repeats are outside the count.
 - **Shares:**
 
 | Share | Of the cards | Source |

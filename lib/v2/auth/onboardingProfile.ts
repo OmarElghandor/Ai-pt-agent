@@ -19,7 +19,8 @@ export const PROFICIENCY_LEVELS = [
 ] as const;
 export type ProficiencyLevel = (typeof PROFICIENCY_LEVELS)[number];
 
-export const DAILY_MINUTES_OPTIONS = [5, 15, 20] as const;
+/** Study-level minutes (21-daily-review §3): خفيف · عادي · مكثّف. */
+export const DAILY_MINUTES_OPTIONS = [15, 30, 60] as const;
 export type DailyMinutesOption = (typeof DAILY_MINUTES_OPTIONS)[number];
 
 export function isCoachDialect(value: unknown): value is CoachDialect {

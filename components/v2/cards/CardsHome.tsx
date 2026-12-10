@@ -28,6 +28,7 @@ type TodayRes = {
   status: string;
   progress: { rated: number; total: number };
   tomorrow: number;
+  return_after_break_line?: string | null;
   mix: {
     recent: number;
     weak: number;
@@ -36,6 +37,21 @@ type TodayRes = {
     maint?: number;
   };
   cards: { item_id: string }[];
+};
+
+type CardsContinueChip = {
+  deck_ref: string;
+  title_ar: string;
+  title_tl: string;
+  learned: number;
+  total: number;
+  mode: 'study' | 'browse';
+  mode_label: string;
+};
+
+type CardsHomeContinueRes = {
+  pinned: CardsContinueChip | null;
+  chips: CardsContinueChip[];
 };
 
 type Tab =
@@ -118,16 +134,29 @@ export function CardsHome({ dayOverride }: { dayOverride: number | null }) {
   const [reviewInProgress, setReviewInProgress] = useState(false);
   const [masteryLine, setMasteryLine] = useState<string | null>(null);
   const [learnerSort, setLearnerSort] = useState<'popular' | 'new'>('popular');
+  const [continueDecks, setContinueDecks] = useState<CardsHomeContinueRes | null>(
+    null,
+  );
 
   useEffect(() => {
     let cancelled = false;
     const q = apiQuery(dayOverride);
     (async () => {
       try {
-        const [dRes, tRes, sRes] = await Promise.all([
+        const [dRes, tRes, sRes, homeRes] = await Promise.all([
           fetch(`/api/v2/decks${q}`),
           fetch(`/api/v2/cards/today${q}`),
           fetch('/api/v2/me/summary'),
+          fetch('/api/v2/cards/home', {
+            headers: (() => {
+              try {
+                const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+                return tz ? { 'x-timezone': tz } : undefined;
+              } catch {
+                return undefined;
+              }
+            })(),
+          }),
         ]);
         if (!dRes.ok) throw new Error(`decks ${dRes.status}`);
         if (!tRes.ok) throw new Error(`today ${tRes.status}`);
@@ -136,6 +165,10 @@ export function CardsHome({ dayOverride }: { dayOverride: number | null }) {
         if (!cancelled) {
           setListing(d);
           setToday(t);
+          if (homeRes.ok) {
+            const home = (await homeRes.json()) as CardsHomeContinueRes;
+            setContinueDecks(home);
+          }
           if (sRes.ok) {
             const s = (await sRes.json()) as {
               review?: {
@@ -340,6 +373,20 @@ export function CardsHome({ dayOverride }: { dayOverride: number | null }) {
           </span>
         </div>
       </section>
+
+      {continueDecks?.pinned ? (
+        <ContinueStudyingBlock
+          pinned={continueDecks.pinned}
+          chips={continueDecks.chips.slice(1)}
+          dayOverride={dayOverride}
+        />
+      ) : null}
+
+      {today.return_after_break_line ? (
+        <p className="font-[family-name:var(--font-v2-arabic)] text-sm text-[#5F6B67]">
+          {today.return_after_break_line}
+        </p>
+      ) : null}
 
       {/* Compact cards banner — Stitch surface-container-low */}
       <section
@@ -611,6 +658,67 @@ export function CardsHome({ dayOverride }: { dayOverride: number | null }) {
   );
 }
 
+function continueDeckHref(
+  chip: CardsContinueChip,
+  dayOverride: number | null,
+) {
+  // Studying continues skip the choice screen (§6.0); browse opens the gate.
+  return cardsHref('/cards/review', dayOverride, {
+    deck: chip.deck_ref,
+    ...(chip.mode === 'study' ? { mode: 'study' as const } : {}),
+  });
+}
+
+function ContinueStudyingBlock({
+  pinned,
+  chips,
+  dayOverride,
+}: {
+  pinned: CardsContinueChip;
+  chips: CardsContinueChip[];
+  dayOverride: number | null;
+}) {
+  const progress =
+    pinned.total > 0
+      ? `${toArDigits(pinned.learned)} من ${toArDigits(pinned.total)}`
+      : null;
+  return (
+    <section className="space-y-2">
+      <Link
+        href={continueDeckHref(pinned, dayOverride)}
+        className={`flex items-center gap-3 rounded-2xl border border-[#D5DEDA] bg-white px-4 py-3 ${TILE_SHADOW} active:scale-[0.99]`}
+      >
+        <div className="min-w-0 flex-1">
+          <p className="font-[family-name:var(--font-v2-arabic)] text-xs text-[#5F6B67]">
+            كمّل من حيث وقفت
+          </p>
+          <p className="font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-ink">
+            {pinned.title_ar}
+            {progress ? ` · ${progress}` : ''}
+            {` · ${pinned.mode_label}`}
+          </p>
+        </div>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-v2-primary text-white">
+          <Icon name="play_arrow" size={24} fill />
+        </span>
+      </Link>
+      {chips.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {chips.map((chip) => (
+            <Link
+              key={chip.deck_ref}
+              href={continueDeckHref(chip, dayOverride)}
+              className="rounded-full border border-[#D5DEDA] bg-[#F2F5F4] px-3 py-1.5 font-[family-name:var(--font-v2-arabic)] text-xs font-semibold text-v2-ink"
+            >
+              {chip.title_ar}
+            </Link>
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 function EmptyHint({ text }: { text: string }) {
   return (
     <p className="font-[family-name:var(--font-v2-arabic)] text-sm text-[#5F6B67]">
@@ -794,6 +902,8 @@ function LevelsTabPanel({
   pathDeckRef: RefObject<HTMLDivElement | null>;
   onPickLevel: (level: 'A1' | 'A2' | 'B1') => void;
 }) {
+  const deckHref = (deckRef: string) =>
+    cardsHref('/cards/review', dayOverride, { deck: deckRef });
   if (loading) return <EmptyHint text="بنحمّل المستويات…" />;
   if (!home || home.empty) {
     return (
@@ -823,25 +933,36 @@ function LevelsTabPanel({
     );
   }
 
-  const decks = searchQ.trim() ? filteredDecks : (home.decks ?? []);
+  const searching = Boolean(searchQ.trim());
 
   return (
-    <div className="space-y-3 pt-1">
-      <p className="font-[family-name:var(--font-v2-arabic)] text-xs text-[#5F6B67]">
-        بتقولها {toArDigits(home.say_count)} · بتفهمها{' '}
-        {toArDigits(home.understand_count)}
-      </p>
-      {decks.length === 0 ? (
-        <EmptyHint text="مفيش نتيجة للبحث." />
+    <div className="space-y-4 pt-1">
+      <header className="space-y-1.5 rounded-2xl border border-[#D5DEDA] bg-white p-4">
+        <p className="font-[family-name:var(--font-v2-target)] text-sm font-bold text-v2-primary">
+          {home.starting_level}
+          {home.path_topic_title ? ` · ${home.path_topic_title}` : ''}
+          {home.path_deck_title ? ` · ${home.path_deck_title}` : ''}
+        </p>
+        <p className="font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink">
+          بتقولها {toArDigits(home.say_count)} · بتفهمها{' '}
+          {toArDigits(home.understand_count)}
+        </p>
+        <p className="font-[family-name:var(--font-v2-arabic)] text-xs text-[#5F6B67]">
+          {home.pace_line}
+        </p>
+      </header>
+
+      {filteredDecks.length === 0 ? (
+        <EmptyHint
+          text={searching ? 'مفيش نتيجة للبحث.' : 'مفيش مجموعات في المستوى ده.'}
+        />
       ) : (
         <section className="grid grid-cols-2 gap-3">
-          {decks.map((deck) => (
+          {filteredDecks.map((deck) => (
             <LevelsDeckTile
               key={deck.key}
               deck={deck}
-              href={cardsHref('/cards/review', dayOverride, {
-                deck: deck.deck_ref,
-              })}
+              href={deckHref(deck.deck_ref)}
               tileRef={deck.is_current ? pathDeckRef : undefined}
             />
           ))}

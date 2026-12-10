@@ -12,6 +12,12 @@ export const metadata: Metadata = {
   title: 'A-Z Talkie',
   description: 'تعلّم البرتغالي الأوروبي مع A-Z Talkie',
   applicationName: 'A-Z Talkie',
+  themeColor: '#14545A',
+  appleWebApp: {
+    capable: true,
+    title: 'Talkie',
+    statusBarStyle: 'default',
+  },
 };
 
 export default function RootLayout({

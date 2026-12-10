@@ -5,6 +5,9 @@ import { V2UserLevelModel } from '@/lib/v2/mongo/models';
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
 import { rebuildUserLevel } from '@/lib/v2/practice/levelJob';
 import { skillPercentAdmin, LEVEL_SKILLS } from '@/lib/v2/practice/userLevel';
+import { baseNewPerDay, normalizePracticePace } from '@/lib/v2/practice/newCardBudget';
+import { loadTodayNewBudgetContext } from '@/lib/v2/practice/todayBudget';
+import { userLocalDate } from '@/lib/v2/progress/userLocalDate';
 
 export const runtime = 'nodejs';
 
@@ -74,6 +77,18 @@ export async function GET(
     };
   });
 
+  const userTz = (user as { timezone?: unknown } | null)?.timezone;
+  const tz = typeof userTz === 'string' ? userTz : 'Europe/Lisbon';
+  const local_date = userLocalDate(tz);
+  const budgetCtx = await loadTodayNewBudgetContext({
+    userId,
+    local_date,
+    timeZone: tz,
+  });
+  const pace = normalizePracticePace(
+    (user as { practice?: { pace?: unknown } } | null)?.practice?.pace,
+  );
+
   return NextResponse.json({
     user: {
       id: userId,
@@ -87,6 +102,16 @@ export async function GET(
     lessons: level?.lessons ?? {},
     problem_ids: level?.problem_ids ?? [],
     time_by_type: level?.time_by_type ?? {},
+    new_cards_budget: {
+      local_date,
+      pace,
+      base_per_day: baseNewPerDay(pace),
+      effective_automatic_cap: budgetCtx.effectiveAutomaticCap,
+      due_today: budgetCtx.dueToday,
+      normal_due: budgetCtx.normalDue,
+      ledger: budgetCtx.ledger,
+      by_source: budgetCtx.ledger.by_source ?? {},
+    },
   });
 }
 

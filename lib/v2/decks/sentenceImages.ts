@@ -812,31 +812,28 @@ export type DrainStepResult = {
 };
 
 /**
- * One page-driven drain step: claim ≤2 queued work-deck sentence jobs and
- * process them in parallel. Inject `processJob` in tests (never call a real image API).
+ * One page-driven drain step for queued image jobs. Inject `processJob` in tests.
  */
-export async function drainWorkDeckSentenceStep(opts: {
-  deckId: string;
+export async function drainImageJobsStep(opts: {
+  jobFilter: Record<string, unknown>;
+  /** When set, reset stale generating images tagged with this used_by. */
+  staleUsedBy?: string;
   max?: number;
-  /** Stub in tests — default uses the real image job runner. */
   processJob?: (job: {
     id: string;
     key: string;
     input: Record<string, unknown>;
   }) => Promise<'ready' | 'failed' | 'skipped'>;
-  /** Override per-image timeout (tests). */
   timeoutMs?: number;
+  workerIdPrefix?: string;
 }): Promise<DrainStepResult> {
   if (!mongoConfigured()) {
     return { processed: 0, ready: 0, failed: 0, left: 0, done: true, keys: [] };
   }
   await connectMongo();
 
-  const deckJobFilter = {
-    kind: 'image' as const,
-    'input.source': 'work_deck_sentences',
-    'input.deck_id': opts.deckId,
-  };
+  const deckJobFilter = { kind: 'image' as const, ...opts.jobFilter };
+  const workerPrefix = opts.workerIdPrefix ?? 'image-drain';
 
   // Reclaim this deck's expired running leases → queued.
   await V2JobModel().updateMany(
@@ -853,11 +850,12 @@ export async function drainWorkDeckSentenceStep(opts: {
 
   // Reset stale generating images for this deck (older than 5 minutes).
   const staleBefore = new Date(Date.now() - STALE_GENERATING_MS);
+  if (opts.staleUsedBy) {
   await V2ImageModel().updateMany(
     {
       status: 'generating',
       generating_started_at: { $lt: staleBefore },
-      used_by: `official:${opts.deckId}`,
+      used_by: opts.staleUsedBy,
     },
     {
       $set: {
@@ -867,6 +865,7 @@ export async function drainWorkDeckSentenceStep(opts: {
       $unset: { generating_started_at: 1 },
     },
   );
+  }
 
   const max = Math.max(1, opts.max ?? WORK_DECK_DRAIN_STEP_MAX);
   const timeoutMs = opts.timeoutMs ?? WORK_DECK_IMAGE_TIMEOUT_MS;
@@ -904,7 +903,7 @@ export async function drainWorkDeckSentenceStep(opts: {
         {
           $set: {
             status: 'running',
-            worker_id: `work-deck-drain-${process.pid}`,
+            worker_id: `${workerPrefix}-${process.pid}`,
             lease_expires_at: new Date(Date.now() + 10 * 60 * 1000),
           },
         },
@@ -972,7 +971,7 @@ export async function drainWorkDeckSentenceStep(opts: {
     const { claimJobById, processLessonJob } = await import(
       '@/lib/v2/generation/jobs'
     );
-    const workerId = `work-deck-drain-${process.pid}-${Date.now().toString(36)}`;
+    const workerId = `${workerPrefix}-${process.pid}-${Date.now().toString(36)}`;
     const job = await claimJobById(ref.id, workerId);
     if (!job) return { key: ref.key, outcome: 'missed' };
     try {
@@ -1041,4 +1040,53 @@ export async function drainWorkDeckSentenceStep(opts: {
     done: left === 0,
     keys,
   };
+}
+
+/**
+ * One page-driven drain step: claim ≤2 queued work-deck sentence jobs.
+ */
+export async function drainWorkDeckSentenceStep(opts: {
+  deckId: string;
+  max?: number;
+  processJob?: (job: {
+    id: string;
+    key: string;
+    input: Record<string, unknown>;
+  }) => Promise<'ready' | 'failed' | 'skipped'>;
+  timeoutMs?: number;
+}): Promise<DrainStepResult> {
+  return drainImageJobsStep({
+    jobFilter: {
+      'input.source': 'work_deck_sentences',
+      'input.deck_id': opts.deckId,
+    },
+    staleUsedBy: `official:${opts.deckId}`,
+    max: opts.max,
+    processJob: opts.processJob,
+    timeoutMs: opts.timeoutMs,
+    workerIdPrefix: 'work-deck-drain',
+  });
+}
+
+export async function drainLevelsSceneStep(opts: {
+  scope: string;
+  max?: number;
+  processJob?: (job: {
+    id: string;
+    key: string;
+    input: Record<string, unknown>;
+  }) => Promise<'ready' | 'failed' | 'skipped'>;
+  timeoutMs?: number;
+}): Promise<DrainStepResult> {
+  return drainImageJobsStep({
+    jobFilter: {
+      'input.source': 'levels_scenes',
+      'input.scope': opts.scope,
+    },
+    staleUsedBy: `levels:${opts.scope}`,
+    max: opts.max,
+    processJob: opts.processJob,
+    timeoutMs: opts.timeoutMs,
+    workerIdPrefix: 'levels-scene-drain',
+  });
 }

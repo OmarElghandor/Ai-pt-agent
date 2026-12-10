@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
 import { getCurrentV2User } from '@/lib/v2/auth/session';
-import { mongoConfigured } from '@/lib/mongo';
+import { connectMongo, mongoConfigured } from '@/lib/mongo';
 import { buildCustomDeckSession } from '@/lib/v2/decks/session';
+import { WORK_DECK_KEY, WORK_DECK_TAB } from '@/lib/v2/decks/importWorkDeck';
 import { isV2Enabled } from '@/lib/v2/flags';
+import { V2OfficialDeckModel } from '@/lib/v2/mongo/models';
+import { isIntensiveActive } from '@/lib/v2/progress/intensiveLadder';
+import type { NewCardSource } from '@/lib/v2/practice/newCardBudget';
 import { userLocalDate } from '@/lib/v2/progress/userLocalDate';
 
 export const runtime = 'nodejs';
@@ -35,6 +39,32 @@ export async function GET(
         .filter(Boolean)
     : undefined;
   const group = sp.get('group')?.trim() || undefined;
+  const browseAll = sp.get('browse') === '1';
+
+  let newCardSource: NewCardSource = 'learner_picked';
+  const bare = deckRef.startsWith('official:')
+    ? deckRef.slice('official:'.length)
+    : deckRef.startsWith('custom:')
+      ? null
+      : /^[a-f0-9]{24}$/i.test(deckRef)
+        ? deckRef
+        : null;
+  if (bare) {
+    await connectMongo();
+    const official = await V2OfficialDeckModel()
+      .findById(bare)
+      .select({ key: 1, tab: 1, ladder: 1, intensive_until: 1 })
+      .lean();
+    if (
+      !browseAll &&
+      official &&
+      official.key === WORK_DECK_KEY &&
+      official.tab === WORK_DECK_TAB &&
+      isIntensiveActive(official)
+    ) {
+      newCardSource = 'intensive';
+    }
+  }
 
   const session = await buildCustomDeckSession({
     user_id: user.id,
@@ -42,6 +72,9 @@ export async function GET(
     local_date,
     itemIds,
     group,
+    newCardSource: browseAll ? undefined : newCardSource,
+    browseAll,
+    timeZone: tz,
   });
   if (!session) {
     return NextResponse.json({ error: 'not found' }, { status: 404 });

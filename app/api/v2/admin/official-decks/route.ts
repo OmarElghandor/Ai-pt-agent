@@ -5,12 +5,13 @@ import { listAdminOfficialDecks } from '@/lib/v2/decks/admin';
 
 export const runtime = 'nodejs';
 
-export async function GET() {
+export async function GET(req: Request) {
   const denied = await denyUnlessV2Admin();
   if (denied) return denied;
   if (!mongoConfigured()) {
     return NextResponse.json({ error: 'MongoDB not configured' }, { status: 503 });
   }
-  const decks = await listAdminOfficialDecks();
+  const tab = new URL(req.url).searchParams.get('tab')?.trim() || undefined;
+  const decks = await listAdminOfficialDecks({ tab });
   return NextResponse.json({ decks });
 }

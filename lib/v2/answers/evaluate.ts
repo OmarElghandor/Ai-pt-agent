@@ -24,6 +24,7 @@ import {
   applyIntensiveCardRating,
   intensiveStepsFromEnv,
 } from '@/lib/v2/progress/intensiveLadder';
+import { earlyReviewInterval } from '@/lib/v2/decks/deckStudy';
 import { isArabicOnly } from './arabicOnly';
 import { accentError, classifyMiss } from './classify';
 import { matchKnownNearMiss } from './knownNearMiss';
@@ -269,9 +270,24 @@ function evaluateCardReview(
       };
       // No graduation while intensive (20 §2.3b).
     } else {
+      let nextCard = applyCardRating(state.card, rating, now);
+      if (
+        payload.early_review &&
+        rating !== 'again' &&
+        (rating === 'easy' || rating === 'hard')
+      ) {
+        const shortened = earlyReviewInterval(nextCard.interval);
+        const due = new Date(now.getTime());
+        due.setUTCDate(due.getUTCDate() + shortened);
+        nextCard = {
+          ...nextCard,
+          interval: shortened,
+          dueAt: due.toISOString(),
+        };
+      }
       state = {
         ...state,
-        card: applyCardRating(state.card, rating, now),
+        card: nextCard,
       };
       state = tryGraduate(state);
     }

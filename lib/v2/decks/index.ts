@@ -108,6 +108,7 @@ export {
   type LevelsLevelSection,
 } from './levelsTab';
 export {
+  pickLevelsPathNewIds,
   currentPathDeckKey,
   filterPathNewIds,
   isPathLocked,
@@ -117,6 +118,11 @@ export {
   pickMeaning as pickLevelsMeaning,
 } from './levelsPath';
 export * from './deckStudy';
+export {
+  buildUnifiedTodayExtras,
+  mergeTodayQueues,
+  type UnifiedTodayExtras,
+} from './todaySession';
 export {
   planLevelsImages,
   buildLevelsImageSpec,

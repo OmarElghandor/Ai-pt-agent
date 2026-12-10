@@ -1,25 +1,63 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+
+type LevelBatch = {
+  level: 'A1' | 'A2' | 'B1';
+  status: 'running' | 'paused' | 'done' | null;
+  total: number;
+  done: number;
+  failed: number;
+  cost_usd: number;
+  n_missing: number;
+  estimate_usd: number;
+  estimate_minutes: number;
+  progress_line: string | null;
+  busy: boolean;
+  busy_message_eg: string | null;
+  failed_keys: string[];
+};
 
 type StatusPayload = {
   scope: string;
   n_missing: number;
   ready: number;
-  deck_ids: string[];
+  reused?: number;
   keys: string[];
-  to_generate?: Array<{ item_id: string; key: string; status: string }>;
+  decks?: Array<{ key: string; title_tl: string; level?: string | null }>;
+  estimate_usd?: number;
+  estimate_minutes?: number;
+  batch?: LevelBatch | null;
 };
 
-const SCOPES = ['A1', 'A2', 'B1'] as const;
+const PICKER_SCOPES = ['A1', 'A2', 'B1', 'all_missing'] as const;
+const LEVELS = ['A1', 'A2', 'B1'] as const;
+const POLL_MS = 2000;
 
 export default function LevelsImagesAdminPage() {
   const [scope, setScope] = useState<string>('A1');
   const [data, setData] = useState<StatusPayload | null>(null);
+  const [batches, setBatches] = useState<LevelBatch[]>([]);
+  const [library, setLibrary] = useState<
+    Array<{
+      key: string;
+      concept: string;
+      status: string;
+      url: string | null;
+      used_in: Array<{ deck: string; level: string | null }>;
+    }>
+  >([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+
+  const loadBatches = useCallback(async () => {
+    const res = await fetch('/api/v2/admin/levels/images?view=batches');
+    if (!res.ok) return;
+    const body = (await res.json()) as { levels?: LevelBatch[] };
+    setBatches(body.levels ?? []);
+  }, []);
 
   const load = useCallback(async (s: string) => {
     setError(null);
@@ -37,11 +75,24 @@ export default function LevelsImagesAdminPage() {
     return json;
   }, []);
 
+  const loadLibrary = useCallback(async () => {
+    const level =
+      scope === 'A1' || scope === 'A2' || scope === 'B1' ? scope : undefined;
+    const qs = new URLSearchParams({ view: 'library' });
+    if (level) qs.set('level', level);
+    const res = await fetch(`/api/v2/admin/levels/images?${qs}`);
+    if (!res.ok) return;
+    const body = (await res.json()) as { grid?: typeof library };
+    setLibrary(body.grid ?? []);
+  }, [scope]);
+
   async function onPick(s: string) {
     setScope(s);
     setBusy(true);
     try {
       await load(s);
+      await loadLibrary();
+      await loadBatches();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'failed');
     } finally {
@@ -49,23 +100,51 @@ export default function LevelsImagesAdminPage() {
     }
   }
 
-  async function generateMissing() {
+  useEffect(() => {
+    void onPick('A1');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- initial load once
+  }, []);
+
+  const anyBusy = batches.some((b) => b.busy);
+
+  useEffect(() => {
+    if (!anyBusy) return;
+    const id = window.setInterval(() => {
+      void loadBatches();
+      void load(scope).catch(() => undefined);
+      void loadLibrary().catch(() => undefined);
+    }, POLL_MS);
+    return () => window.clearInterval(id);
+  }, [anyBusy, loadBatches, load, loadLibrary, scope]);
+
+  async function startLevel(level: 'A1' | 'A2' | 'B1', snap: LevelBatch) {
+    const cost = snap.estimate_usd.toFixed(2);
+    const ok = window.confirm(
+      `ولّد كل صور ${level}؟\nناقص ${snap.n_missing} · تقريبًا $${cost} · ~${snap.estimate_minutes} دقيقة`,
+    );
+    if (!ok) return;
     setBusy(true);
     setMessage(null);
+    setError(null);
     try {
       const res = await fetch('/api/v2/admin/levels/images', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ scope }),
+        body: JSON.stringify({ action: 'start_level', level }),
       });
       const body = (await res.json()) as {
-        n_missing?: number;
         message_eg?: string;
         error?: string;
+        refused?: boolean;
       };
+      if (res.status === 409 || body.refused) {
+        setError(body.message_eg ?? body.error ?? 'فيه توليد شغال للمستوى ده');
+        return;
+      }
       if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
-      setMessage(body.message_eg ?? `ناقص ${body.n_missing ?? 0}`);
-      await load(scope);
+      setMessage(body.message_eg ?? `اتبدأ توليد ${level}`);
+      await loadBatches();
+      await load(level);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'failed');
     } finally {
@@ -73,25 +152,151 @@ export default function LevelsImagesAdminPage() {
     }
   }
 
+  async function levelAction(
+    level: 'A1' | 'A2' | 'B1',
+    action: 'stop' | 'continue' | 'retry_failed',
+  ) {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/v2/admin/levels/images', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, level }),
+      });
+      const body = (await res.json()) as {
+        message_eg?: string;
+        error?: string;
+        listed_only?: boolean;
+        failed_keys?: string[];
+      };
+      if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
+      if (body.message_eg) setMessage(body.message_eg);
+      if (body.listed_only && body.failed_keys?.length) {
+        setMessage(`فاشلة (${body.failed_keys.length}): ${body.failed_keys.slice(0, 5).join(' · ')}`);
+      }
+      await loadBatches();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function downloadMap() {
+    const res = await fetch('/api/v2/admin/levels/images?view=export');
+    if (!res.ok) return;
+    const json = await res.json();
+    const blob = new Blob([JSON.stringify(json.images ?? {}, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'scene-images.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function batchFor(level: (typeof LEVELS)[number]): LevelBatch | undefined {
+    return batches.find((b) => b.level === level);
+  }
+
   return (
-    <main className="mx-auto max-w-2xl space-y-4 p-4" dir="rtl">
+    <main className="mx-auto max-w-3xl space-y-4 p-4" dir="rtl">
       <header className="space-y-1">
         <Link
-          href="/v2-admin/flashcards/work-images"
+          href="/v2-admin/flashcards"
           className="text-sm text-v2-primary"
         >
-          ← صور كروت الشغل
+          ← الكروت
         </Link>
         <h1 className="font-[family-name:var(--font-v2-arabic)] text-xl font-bold text-v2-ink">
-          صور كروت المستويات
+          مكتبة صور المستويات
         </h1>
         <p className="text-sm text-v2-ink-muted">
-          اختار مستوى أو ديك · الزر بيعدّ الناقص من غير ما يكتب spec بنموذج
+          مفاتيح scene.&lt;concept&gt; · توليد المستوى شغل على السيرفر (إغلاق الصفحة
+          ما يوقفش)
         </p>
       </header>
 
+      <section className="space-y-3 rounded-xl border border-v2-rule bg-v2-card p-4">
+        <h2 className="font-[family-name:var(--font-v2-arabic)] text-base font-bold">
+          ولّد كل صور المستوى
+        </h2>
+        {LEVELS.map((lv) => {
+          const snap = batchFor(lv);
+          const n = snap?.n_missing ?? 0;
+          const est = snap?.estimate_usd?.toFixed(2) ?? '…';
+          const mins = snap?.estimate_minutes ?? '…';
+          return (
+            <div
+              key={lv}
+              className="space-y-2 rounded-lg border border-v2-rule bg-v2-paper-deep/40 p-3"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={busy || Boolean(snap?.busy) || n === 0}
+                  onClick={() =>
+                    snap ? void startLevel(lv, snap) : undefined
+                  }
+                  className="min-h-11 flex-1 rounded-xl bg-v2-primary px-3 font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-white disabled:opacity-50"
+                >
+                  ولّد كل صور {lv} ({n})
+                </button>
+                <span className="text-xs text-v2-ink-muted">
+                  ~${est} · ~{mins} د
+                </span>
+              </div>
+              {snap?.progress_line ? (
+                <p className="text-sm text-v2-ink">{snap.progress_line}</p>
+              ) : null}
+              {snap?.busy ? (
+                <div className="flex flex-wrap gap-2">
+                  {snap.status === 'running' ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void levelAction(lv, 'stop')}
+                      className="min-h-9 rounded-lg border border-v2-rule px-3 text-xs font-semibold"
+                    >
+                      وقّف
+                    </button>
+                  ) : null}
+                  {snap.status === 'paused' ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void levelAction(lv, 'continue')}
+                      className="min-h-9 rounded-lg bg-v2-primary px-3 text-xs font-semibold text-white"
+                    >
+                      كمّل
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void levelAction(lv, 'retry_failed')}
+                    className="min-h-9 rounded-lg border border-amber-300 px-3 text-xs font-semibold text-amber-900"
+                  >
+                    جرّب الفاشلة تاني
+                  </button>
+                </div>
+              ) : null}
+              {snap?.failed_keys?.length && snap.status === 'done' ? (
+                <p className="text-xs text-amber-800">
+                  فاشلة: {snap.failed_keys.slice(0, 8).join(' · ')}
+                  {snap.failed_keys.length > 8 ? '…' : ''}
+                </p>
+              ) : null}
+            </div>
+          );
+        })}
+      </section>
+
       <div className="flex flex-wrap gap-2">
-        {SCOPES.map((s) => (
+        {PICKER_SCOPES.map((s) => (
           <button
             key={s}
             type="button"
@@ -103,17 +308,29 @@ export default function LevelsImagesAdminPage() {
                 : 'bg-[#F2F5F4] text-v2-primary'
             }`}
           >
-            {s}
+            {s === 'all_missing' ? 'كل الناقص' : s}
           </button>
         ))}
       </div>
 
-      {error ? (
-        <p className="text-sm text-amber-800">{error}</p>
+      {data?.decks?.length ? (
+        <div className="flex flex-wrap gap-1">
+          {data.decks.slice(0, 12).map((d) => (
+            <button
+              key={d.key}
+              type="button"
+              disabled={busy}
+              onClick={() => void onPick(d.key)}
+              className="rounded-full bg-v2-paper-deep px-2 py-1 text-xs text-v2-ink-muted"
+            >
+              {d.title_tl || d.key}
+            </button>
+          ))}
+        </div>
       ) : null}
-      {message ? (
-        <p className="text-sm text-v2-primary">{message}</p>
-      ) : null}
+
+      {error ? <p className="text-sm text-amber-800">{error}</p> : null}
+      {message ? <p className="text-sm text-v2-primary">{message}</p> : null}
 
       {data ? (
         <section className="space-y-2 rounded-xl border border-v2-rule bg-v2-card p-4">
@@ -122,19 +339,60 @@ export default function LevelsImagesAdminPage() {
           </p>
           <p className="text-sm">
             جاهزة: {data.ready} · ناقصة: {data.n_missing}
+            {typeof data.reused === 'number' ? ` · أعاد استخدام ${data.reused}` : ''}
           </p>
           <button
             type="button"
-            disabled={busy || data.n_missing === 0}
-            onClick={() => void generateMissing()}
-            className="min-h-11 w-full rounded-xl bg-v2-primary font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-white disabled:opacity-50"
+            disabled={busy}
+            onClick={() => void downloadMap()}
+            className="min-h-10 w-full rounded-xl border border-v2-rule text-sm font-semibold text-v2-primary"
           >
-            ولّد الصور الناقصة ({data.n_missing})
+            نزّل الخريطة (JSON)
           </button>
         </section>
-      ) : (
-        <p className="text-sm text-v2-ink-muted">اختار مستوى عشان نشوف العدد.</p>
-      )}
+      ) : null}
+
+      {library.length ? (
+        <section className="space-y-2">
+          <h2 className="font-[family-name:var(--font-v2-arabic)] text-lg font-bold">
+            الشبكة
+          </h2>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {library.slice(0, 40).map((cell) => (
+              <article
+                key={cell.key}
+                className="rounded-xl border border-v2-rule bg-v2-card p-3 text-xs"
+              >
+                {cell.url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={cell.url}
+                    alt=""
+                    className="mb-2 aspect-square w-full rounded-lg object-cover"
+                  />
+                ) : (
+                  <div className="mb-2 flex aspect-square w-full items-center justify-center rounded-lg bg-v2-paper-deep text-v2-ink-muted">
+                    {cell.status}
+                  </div>
+                )}
+                <p className="font-mono text-[11px]">{cell.key}</p>
+                <p className="text-v2-ink-muted">
+                  مستخدمة في: {cell.used_in.length} ديك
+                </p>
+                {cell.url ? (
+                  <button
+                    type="button"
+                    className="mt-1 text-v2-primary"
+                    onClick={() => void navigator.clipboard.writeText(cell.url!)}
+                  >
+                    انسخ الرابط
+                  </button>
+                ) : null}
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </main>
   );
 }

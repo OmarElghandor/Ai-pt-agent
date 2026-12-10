@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import {
   buildSentenceCardFace,
   buildVerbLineFromCodes,
-  levelsSentenceImageKey,
+  sceneImageKey,
   shouldBlankRecall,
   type VocabCodes,
 } from '../lib/v2/decks/sentenceCard';
@@ -55,7 +55,7 @@ describe('L4 · levels sentence card', () => {
     ];
     const face = buildSentenceCardFace({
       lemma: 'apanhar',
-      concept_en: 'apanhar',
+      concept_en: 'to-catch-transport',
       sentences,
       codes,
       uiLang: 'en',
@@ -64,13 +64,13 @@ describe('L4 · levels sentence card', () => {
         en: 'She caught the bus at eight.',
       },
       item_id: 'pt.apanhar',
-      image_key_mode: 'item',
+      image_key_mode: 'scene',
       target: 'produce',
       stage: 1,
     })!;
     assert.equal(face.sentence_ar, 'She caught the bus at eight.');
     assert.equal(face.verb_line, 'apanhou = she · past');
-    assert.equal(face.image_key, levelsSentenceImageKey('pt.apanhar', 1));
+    assert.equal(face.image_key, sceneImageKey('to-catch-transport'));
     assert.equal(face.blank, false);
   });
 
@@ -101,7 +101,7 @@ describe('L4 · levels sentence card', () => {
       sentences,
       codes,
       uiLang: 'ar',
-      image_key_mode: 'item',
+      image_key_mode: 'scene',
       item_id: 'pt.xyzzy',
     })!;
     assert.equal(face.verb_line, 'xyzzy = أنا · مضارع');

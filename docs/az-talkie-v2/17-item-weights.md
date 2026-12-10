@@ -110,12 +110,12 @@ The shares of `16` §4 stay (weak up to 25%, window 50 / 30 / 20 by position, ت
 
 ### 7.2 New cards
 
-- At most 10 new cards a day (unchanged). When there are more new window items than that, **the highest-weight ones are introduced first**; the rest wait for tomorrow.
+- At most 10 new cards a day (unchanged). **(replaced 2026-12-10 by `21-daily-review.md` §3)** The learner's study level sets new cards/day for the whole app (default عادي = 10); shared budget source order stays in `21-vocab-levels` §4. When there are more new items than the level allows, **the highest-weight ones are introduced first**; the rest wait for tomorrow.
 - So on a heavy lesson day the learner meets Queria, precisar and Não percebi as cards before o galão.
 
 ### 7.3 When the cards budget is full
 
-- Cards are dropped from the **bottom** of the ranking: low weight and low need first.
+- Cards are dropped from the **bottom** of the ranking: low weight and low need first. **(2026-12-10)** Home flashcard sessions also cap per session via `REVIEW_SESSION_CAP` / study level (`21-daily-review.md`); leftover rolls to the next session/day by priority score. Never drop due reviews only to fit a lower study level — lowering the level only lowers new cards.
 - A due card with weight ≥ 60 (essential range) that wasn't shown today gets a boost tomorrow, so essential cards never slip two days in a row.
 
 ### 7.4 Intervals follow the weight

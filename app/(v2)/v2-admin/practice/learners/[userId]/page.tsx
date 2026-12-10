@@ -26,6 +26,19 @@ type Payload = {
   patterns: Record<string, unknown>;
   lessons: Record<string, unknown>;
   problem_ids: string[];
+  new_cards_budget?: {
+    local_date: string;
+    pace: string;
+    base_per_day: number;
+    effective_automatic_cap: number;
+    due_today: number;
+    normal_due: number;
+    by_source: Record<string, number>;
+    ledger: {
+      used_automatic: number;
+      used_learner_picked: number;
+    };
+  };
 };
 
 export default function V2AdminLearnerLevelPage() {
@@ -103,6 +116,27 @@ export default function V2AdminLearnerLevelPage() {
               {JSON.stringify(data.patterns, null, 2)}
             </pre>
           </section>
+          {data.new_cards_budget ? (
+            <section>
+              <h2 className="text-base font-medium">New cards budget (today)</h2>
+              <p className="text-sm">
+                {data.new_cards_budget.local_date} · pace {data.new_cards_budget.pace}{' '}
+                · cap {data.new_cards_budget.effective_automatic_cap} / base{' '}
+                {data.new_cards_budget.base_per_day}
+              </p>
+              <p className="text-sm">
+                due today {data.new_cards_budget.due_today} · normal_due{' '}
+                {data.new_cards_budget.normal_due}
+              </p>
+              <p className="text-sm">
+                automatic used {data.new_cards_budget.ledger.used_automatic} · picked{' '}
+                {data.new_cards_budget.ledger.used_learner_picked}
+              </p>
+              <pre className="overflow-auto rounded bg-black/5 p-2 text-xs">
+                {JSON.stringify(data.new_cards_budget.by_source, null, 2)}
+              </pre>
+            </section>
+          ) : null}
           <section>
             <h2 className="text-base font-medium">Open problems</h2>
             <p className="text-sm">{data.problem_ids.join(', ') || '—'}</p>

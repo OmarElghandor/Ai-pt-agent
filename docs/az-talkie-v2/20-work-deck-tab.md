@@ -64,10 +64,10 @@ A bare word card ("apertar = يشدّ") didn't stick. Each card is now **a sente
 
 ### 2.3 The tab's own review
 
-- One entry: **«راجع كلام الشغل»** at the top of the tab, plus the deck tile under it.
-- **Session = due cards first, then new cards.** **(changed 2026-12-09)** The work deck's own **10 new cards a day** (`WORK_DECK_NEW_PER_DAY`) is **replaced by `21` §4**: one shared daily new-card budget for the whole app (this tab takes its share after learner-picked study, lessons, and intensive). The intensive ladder (§2.3b) stays. At the default shared pace the 153 items still introduce over a short stretch before 2027-01-18 when this deck is intensive.
+- One entry: **«راجع كلام الشغل»** at the top of the tab, plus the deck tile under it. **(2026-12-10)** This is **extra practice** outside the two daily sessions; the home daily queue is owned by `21-daily-review.md`.
+- **Session = due cards first, then new cards.** **(changed 2026-12-09)** The work deck's own **10 new cards a day** (`WORK_DECK_NEW_PER_DAY`) is **replaced by `21-vocab-levels` §4** (shared budget) and **study-level numbers in `21-daily-review.md` §3**. The intensive ladder (§2.3b) stays. At the default shared pace the 153 items still introduce over a short stretch before 2027-01-18 when this deck is intensive.
 - **Order: priority score** (`17` §6: weight × learner need), highest first. So essential + survival items (Não percebi, Pode repetir?, Cuidado!, Está bem assim?) come first, situational words last.
-- **No session size cap other than due + new**; if due cards pass 40 in one day, the lowest scores wait for tomorrow (same "drop from the bottom" rule as `17` §7.3).
+- **No session size cap other than due + new** for this tab entry; if due cards pass 40 in one day, the lowest scores wait for tomorrow (same "drop from the bottom" rule as `17` §7.3). Daily morning/evening caps live in `21-daily-review.md`.
 - **Group filter (optional chips):** «الكل · أفعال · تعليمات · الفصل · المكان · وصف · حاجات». Default «الكل». A filter narrows the same session; it never changes the SRS.
 - Same card screen, same buttons (صعب / متوسط / سهل / عارفها), front = `tl` + audio. **understand** items never get the Arabic → Portuguese direction (`17` §7.5).
 - Ratings go through `POST /api/v2/answers` like every card.
@@ -87,10 +87,14 @@ This deck is studied intensively before a fixed date, so its items use **shorter
 
 ### 2.4 Separate from the daily deck, one SRS
 
-- Items in this tab are **never added** to the daily curriculum deck (`12` §2.6 stays).
+- Items in this tab are **never added** to the daily curriculum deck (`12` §2.6 stays). **(2026-12-10)** They **do** enter the unified daily flashcard queue in `21-daily-review.md` when due/new, ranked with everything else; this tab's own session stays for extra practice.
 - Item state is still **one per user × item**. If «fazer» is both a lesson item and in this deck, reviewing it in either place updates the same state.
 - **No double review in one day:** an item already rated today anywhere is skipped in the other session.
 - Graduation: official lesson items keep their own rule; deck-only items follow `12` §2.6 (interval ≥ 21 days) for produce, `17` §8.3 for understand.
+
+### 2.8 Daily sessions and study levels
+
+Moved to its own doc, `21-daily-review.md` (2026-12-10): two sessions a day, the home card and the three study levels apply to **all cards** (curriculum, «الشغل», custom and official decks), not only this deck. Where §2.3 here gives daily numbers for this deck (10 new a day, due cap 40 / 60), the learner's study level in `21-daily-review` decides instead; this deck keeps only its intensive ladder (§2.3b) and its own session entry in the tab.
 
 ### 2.5 What the learner sees
 

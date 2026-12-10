@@ -9,6 +9,10 @@ import {
   pathStartsStudying,
 } from '@/lib/v2/decks/deckStudy';
 import { isV2Enabled } from '@/lib/v2/flags';
+import { getAuthDb } from '@/lib/v2/auth/getAuthDb';
+import { findV2UserDoc, updateV2UserDoc } from '@/lib/v2/auth/v2UserDoc';
+import { normalizePractice } from '@/lib/v2/auth/types';
+import { pushLastDeck } from '@/lib/v2/decks/deckStudy';
 
 export const runtime = 'nodejs';
 
@@ -106,6 +110,27 @@ export async function POST(req: Request) {
     },
     { upsert: true, new: true },
   );
+
+  if (action === 'study' || action === 'browse') {
+    try {
+      const db = await getAuthDb();
+      const userDoc = await findV2UserDoc(db, user.id);
+      const practice = normalizePractice(userDoc?.practice, {
+        local_date: now.toISOString().slice(0, 10),
+      });
+      const prev = Array.isArray(practice?.last_decks) ? practice!.last_decks! : [];
+      const chip = {
+        deck_id,
+        opened_at: now.toISOString(),
+        mode: (action === 'study' ? 'study' : 'browse') as 'study' | 'browse',
+      };
+      await updateV2UserDoc(db, user.id, {
+        'practice.last_decks': pushLastDeck(prev, chip),
+      });
+    } catch {
+      // best-effort continue chips
+    }
+  }
 
   return NextResponse.json({
     deck_id,

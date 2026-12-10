@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
-import { readCachedAudio } from '@/lib/audioCache';
+import { readCachedAudio, storeCachedAudio } from '@/lib/audioCache';
+import {
+  readFlashcardAudioCache,
+  storeFlashcardAudioCache,
+} from '@/lib/v2/tts/audioCache';
 import { refreshMongoCatalogue } from '@/lib/lessons/catalogue';
 import { findRemoteAudioUrl } from '@/lib/remoteAudio';
 import {
@@ -13,9 +17,10 @@ export const maxDuration = 60;
 
 export async function POST(req: Request) {
   try {
-    const { lang, text, voice, speaker, timings } = (await req.json()) as {
+    const { lang, text, voice, speaker, timings, cache_key } = (await req.json()) as {
       lang?: 'pt' | 'ar';
       text?: string;
+      cache_key?: string;
       voice?: string;
       /** OmniTTS speaker override (ar only), e.g. Nour = Sarah. */
       speaker?: string;
@@ -35,6 +40,10 @@ export async function POST(req: Request) {
     }
 
     const trimmed = text.trim();
+    const cacheKey =
+      typeof cache_key === 'string' && cache_key.trim()
+        ? cache_key.trim()
+        : undefined;
     const voiceOpt = typeof voice === 'string' && voice.trim() ? voice.trim() : undefined;
     const speakerOpt =
       typeof speaker === 'string' && speaker.trim() ? speaker.trim() : undefined;
@@ -42,6 +51,19 @@ export async function POST(req: Request) {
     await refreshMongoCatalogue().catch(() => 0);
 
     // Character-specific voices / speakers / timings skip the shared catalogue.
+    if (cacheKey && !voiceOpt && !speakerOpt && !wantTimings) {
+      const byKey = readFlashcardAudioCache(cacheKey);
+      if (byKey) {
+        return new Response(new Uint8Array(byKey.buffer), {
+          status: 200,
+          headers: {
+            'Content-Type': byKey.contentType,
+            'Cache-Control': 'public, max-age=86400',
+          },
+        });
+      }
+    }
+
     if (!voiceOpt && !speakerOpt && !wantTimings) {
       const remoteUrl = findRemoteAudioUrl(lang, trimmed);
       if (remoteUrl) {
@@ -74,6 +96,12 @@ export async function POST(req: Request) {
           ...(wantTimings && lang === 'pt' ? { timings: true } : {}),
         });
     const { buffer, contentType, words } = result;
+
+    if (cacheKey && !cached && !voiceOpt && !speakerOpt && !wantTimings) {
+      storeFlashcardAudioCache(cacheKey, { buffer, contentType });
+    } else if (!cacheKey && !cached && !voiceOpt && !speakerOpt && !wantTimings) {
+      storeCachedAudio(lang, trimmed, { buffer, contentType });
+    }
 
     if (wantTimings) {
       return NextResponse.json(

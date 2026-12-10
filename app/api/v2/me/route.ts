@@ -38,7 +38,7 @@ type PatchBody = {
   coach_dialect?: string;
   motivations?: string[];
   proficiency?: string;
-  practice?: { daily_minutes?: number };
+  practice?: { daily_minutes?: number; pace?: 'light' | 'normal' | 'intense' };
   reminders?: { daily_enabled?: boolean };
   onboarded?: boolean;
 };
@@ -173,35 +173,88 @@ export async function PATCH(req: Request) {
       daily_enabled: Boolean(body.reminders.daily_enabled),
     };
   }
-  if (
-    body?.practice &&
-    typeof body.practice === 'object' &&
-    'daily_minutes' in body.practice
-  ) {
-    const minutes = body.practice.daily_minutes;
-    if (
-      typeof minutes !== 'number' ||
-      !Number.isFinite(minutes) ||
-      minutes < 5 ||
-      minutes > 120
-    ) {
-      return NextResponse.json(
-        { error: 'practice.daily_minutes not allowed' },
-        { status: 400 },
-      );
-    }
-    // Prefer the three onboarding options; still accept other values in range.
-    if (
-      !isDailyMinutesOption(Math.round(minutes)) &&
-      ![5, 15, 20, 30].includes(Math.round(minutes))
-    ) {
-      // allow any 5–120; options are preferred in UI only
-    }
+  if (body?.practice && typeof body.practice === 'object') {
     const existing = result.user.practice ?? null;
-    directUpdates.practice = {
+    const practicePatch: Record<string, unknown> = {
       ...(existing && typeof existing === 'object' ? existing : {}),
-      daily_minutes: Math.round(minutes),
     };
+    if ('daily_minutes' in body.practice) {
+      const minutes = body.practice.daily_minutes;
+      if (
+        typeof minutes !== 'number' ||
+        !Number.isFinite(minutes) ||
+        minutes < 5 ||
+        minutes > 120
+      ) {
+        return NextResponse.json(
+          { error: 'practice.daily_minutes not allowed' },
+          { status: 400 },
+        );
+      }
+      void isDailyMinutesOption(Math.round(minutes));
+      practicePatch.daily_minutes = Math.round(minutes);
+      // Onboarding / settings: map minutes → study level.
+      const { studyLevelFromMinutes, scheduleStudyLevelChange } = await import(
+        '@/lib/v2/practice/studyLevels'
+      );
+      const { localDateString } = await import('@/lib/v2/progress/localDate');
+      const nextLevel = studyLevelFromMinutes(minutes);
+      const tz = result.user.timezone ?? 'UTC';
+      const today = localDateString(new Date(), tz);
+      const currentPace =
+        (existing as { pace?: string } | null)?.pace ?? 'normal';
+      const onboardedNow = body?.onboarded === true;
+      if (onboardedNow || !existing?.pace) {
+        // First pick applies immediately.
+        practicePatch.pace = nextLevel;
+        practicePatch.pending_pace = null;
+        practicePatch.pending_pace_from = null;
+      } else {
+        const sched = scheduleStudyLevelChange({
+          currentPace:
+            currentPace === 'light' ||
+            currentPace === 'normal' ||
+            currentPace === 'intense'
+              ? currentPace
+              : 'normal',
+          nextPace: nextLevel,
+          localDate: today,
+        });
+        practicePatch.pace = sched.pace;
+        practicePatch.pending_pace = sched.pending_pace;
+        practicePatch.pending_pace_from = sched.pending_pace_from;
+      }
+    }
+    if (
+      body.practice.pace === 'light' ||
+      body.practice.pace === 'normal' ||
+      body.practice.pace === 'intense'
+    ) {
+      const { scheduleStudyLevelChange } = await import(
+        '@/lib/v2/practice/studyLevels'
+      );
+      const { localDateString } = await import('@/lib/v2/progress/localDate');
+      const tz = result.user.timezone ?? 'UTC';
+      const today = localDateString(new Date(), tz);
+      const currentPace =
+        (existing as { pace?: string } | null)?.pace ?? 'normal';
+      const sched = scheduleStudyLevelChange({
+        currentPace:
+          currentPace === 'light' ||
+          currentPace === 'normal' ||
+          currentPace === 'intense'
+            ? currentPace
+            : 'normal',
+        nextPace: body.practice.pace,
+        localDate: today,
+      });
+      practicePatch.pace = sched.pace;
+      practicePatch.pending_pace = sched.pending_pace;
+      practicePatch.pending_pace_from = sched.pending_pace_from;
+    }
+    if (Object.keys(practicePatch).length > 0) {
+      directUpdates.practice = practicePatch;
+    }
   }
   if (body?.onboarded === true) {
     directUpdates.onboarded_at = new Date();

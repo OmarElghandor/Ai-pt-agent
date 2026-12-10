@@ -55,15 +55,31 @@ export type V2User = {
   langify_user_id: string | null;
   timezone: string | null;
   streak: V2UserStreak | null;
-  /** Practice engine budget (16 §2.2 / §7) + shared new-card budget (21 §4). */
+  /** Practice engine budget (16 §2.2 / §7) + shared new-card budget (21 §4 / 21-daily-review §3). */
   practice?: {
     daily_minutes: number;
-    /** light | normal (default) | intense */
+    /** light | normal (default) | intense — study level */
     pace: PracticePace;
+    /** Scheduled level; applies from pending_pace_from (next day). */
+    pending_pace?: PracticePace | null;
+    pending_pace_from?: string | null;
+    /** One-time study-level nudges (21-daily-review §3). */
+    nudge_down_shown?: boolean;
+    nudge_up_shown?: boolean;
+    overflow_days_streak?: number;
+    clean_days_streak?: number;
     /** Today's new-card ledger (all sources). */
     new_cards_today: DailyNewLedger | null;
     /** Levels path starting band (21 §5). */
     levels_starting_level?: 'A1' | 'A2' | 'B1' | null;
+    /** Rolling due-card counts for normal_due (21 §4.3). */
+    due_counts_last_7?: number[];
+    /** «كمّل من حيث وقفت» chips (21 §6.5). */
+    last_decks?: Array<{
+      deck_id: string;
+      opened_at: string;
+      mode: 'study' | 'browse';
+    }>;
     split?: {
       lesson_minutes?: number;
       review_minutes?: number;
@@ -191,10 +207,59 @@ export function normalizePractice(
     ledgerRaw === null || ledgerRaw === undefined
       ? null
       : normalizeDailyNewLedger(ledgerRaw, fallbackDate);
+  const startLv = v.levels_starting_level;
+  const levels_starting_level =
+    startLv === 'A1' || startLv === 'A2' || startLv === 'B1' ? startLv : null;
+  const dueRaw = Array.isArray(v.due_counts_last_7)
+    ? (v.due_counts_last_7 as unknown[])
+        .map((n) => Number(n))
+        .filter((n) => Number.isFinite(n) && n >= 0)
+        .slice(-7)
+    : undefined;
+  const lastDecksRaw = Array.isArray(v.last_decks) ? v.last_decks : null;
+  const last_decks = lastDecksRaw
+    ? lastDecksRaw
+        .map((row) => {
+          if (!row || typeof row !== 'object') return null;
+          const r = row as Record<string, unknown>;
+          const deck_id = typeof r.deck_id === 'string' ? r.deck_id : '';
+          const opened_at =
+            typeof r.opened_at === 'string' ? r.opened_at : '';
+          const mode = r.mode === 'browse' ? 'browse' : 'study';
+          if (!deck_id || !opened_at) return null;
+          return { deck_id, opened_at, mode: mode as 'study' | 'browse' };
+        })
+        .filter((x): x is NonNullable<typeof x> => x != null)
+        .slice(0, 3)
+    : undefined;
+  const pendingRaw = v.pending_pace;
+  const pending_pace =
+    pendingRaw === 'light' ||
+    pendingRaw === 'normal' ||
+    pendingRaw === 'intense'
+      ? pendingRaw
+      : null;
+  const pending_pace_from =
+    typeof v.pending_pace_from === 'string' ? v.pending_pace_from : null;
   return {
     daily_minutes: daily,
     pace: normalizePracticePace(v.pace),
+    pending_pace,
+    pending_pace_from,
+    nudge_down_shown: Boolean(v.nudge_down_shown),
+    nudge_up_shown: Boolean(v.nudge_up_shown),
+    overflow_days_streak:
+      typeof v.overflow_days_streak === 'number'
+        ? Math.max(0, Math.floor(v.overflow_days_streak))
+        : 0,
+    clean_days_streak:
+      typeof v.clean_days_streak === 'number'
+        ? Math.max(0, Math.floor(v.clean_days_streak))
+        : 0,
     new_cards_today: ledger,
+    levels_starting_level,
+    ...(dueRaw ? { due_counts_last_7: dueRaw } : {}),
+    ...(last_decks && last_decks.length ? { last_decks } : {}),
     split: splitRaw
       ? {
           lesson_minutes:

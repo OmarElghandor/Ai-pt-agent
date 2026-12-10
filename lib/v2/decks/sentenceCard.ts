@@ -58,9 +58,16 @@ const TENSE_AR: Record<string, string> = {
   pret: 'ماضي',
 };
 
-/** Levels image keys: `sentence.<item id>.1` (21 §8). */
-export function levelsSentenceImageKey(itemId: string, n: 1 | 2 = 1): string {
-  return `sentence.${itemId}.${n}`;
+/** Levels / library image keys: `scene.<concept>` (21 §8.2). */
+export function sceneImageKey(concept: string): string {
+  const c = concept.trim();
+  return c ? `scene.${c}` : 'scene._';
+}
+
+/** @deprecated Use sceneImageKey(concept). Kept for older tests/callers. */
+export function levelsSentenceImageKey(conceptOrLegacyId: string, _n: 1 | 2 = 1): string {
+  if (conceptOrLegacyId.startsWith('sentence.')) return conceptOrLegacyId;
+  return sceneImageKey(conceptOrLegacyId);
 }
 
 /** Map file person codes (ela, nos, …) onto conjugation table persons. */
@@ -224,9 +231,9 @@ export function buildSentenceCardFace(opts: {
   review_count?: number;
   /** Which image keys are ready (optional). */
   readyImageKeys?: Set<string>;
-  /** Levels: prefer `sentence.<itemId>.n` (21 §8). */
   item_id?: string;
-  image_key_mode?: 'concept' | 'item';
+  /** Work deck: sentence.<concept>.n; levels: scene.<concept>. */
+  image_key_mode?: 'concept' | 'item' | 'scene';
   codes?: VocabCodes | null;
   uiLang?: string;
   /** Override sentence meaning from lang map. */
@@ -239,14 +246,19 @@ export function buildSentenceCardFace(opts: {
   const sentence = opts.sentences[index]!;
   const other = dual ? opts.sentences[(1 - index) as 0 | 1]! : null;
   const n = (index + 1) as 1 | 2;
+  const useSceneKey = opts.image_key_mode === 'scene';
   const useItemKey =
     opts.image_key_mode === 'item' && Boolean(opts.item_id?.trim());
-  const primary = useItemKey
-    ? levelsSentenceImageKey(opts.item_id!, n)
-    : sentenceImageKey(opts.concept_en, n);
-  const fallbackKey = useItemKey
-    ? levelsSentenceImageKey(opts.item_id!, 1)
-    : sentenceImageKey(opts.concept_en, 1);
+  const primary = useSceneKey
+    ? sceneImageKey(opts.concept_en)
+    : useItemKey
+      ? levelsSentenceImageKey(opts.item_id!, n)
+      : sentenceImageKey(opts.concept_en, n);
+  const fallbackKey = useSceneKey
+    ? sceneImageKey(opts.concept_en)
+    : useItemKey
+      ? levelsSentenceImageKey(opts.item_id!, 1)
+      : sentenceImageKey(opts.concept_en, 1);
   const ready = opts.readyImageKeys;
   const hasPrimary = !ready || ready.has(primary);
   const image_key = hasPrimary ? primary : fallbackKey;

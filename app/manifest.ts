@@ -5,7 +5,8 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'A-Z Talkie',
     short_name: 'Talkie',
     description: 'تعلّم البرتغالي الأوروبي مع مواقف الشارع',
-    start_url: '/path',
+    start_url: '/',
+    scope: '/',
     display: 'standalone',
     background_color: '#FFF8F2',
     theme_color: '#14545A',
@@ -23,6 +24,12 @@ export default function manifest(): MetadataRoute.Manifest {
         sizes: '512x512',
         type: 'image/png',
         purpose: 'any',
+      },
+      {
+        src: '/v2/icon-512-maskable.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'maskable',
       },
     ],
   };

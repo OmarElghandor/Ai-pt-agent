@@ -128,6 +128,42 @@ export function filterPathNewIds(opts: {
   });
 }
 
+/**
+ * Path automatic new ids: current deck only, scored, capped (21 §5 / L3).
+ */
+export function pickLevelsPathNewIds(opts: {
+  decks: LevelsPathDeck[];
+  starting: VocabLevel;
+  progress: Map<string, LevelsPathItemProgress>;
+  introducedIds?: Set<string>;
+  cap: number;
+  scoreById?: Map<string, number>;
+}): string[] {
+  const currentKey = currentPathDeckKey(
+    opts.decks,
+    opts.starting,
+    opts.progress,
+  );
+  if (!currentKey || opts.cap <= 0) return [];
+  const deck = opts.decks.find((d) => d.key === currentKey);
+  if (!deck) return [];
+  const fresh = filterPathNewIds({
+    item_ids: deck.item_ids,
+    progress: opts.progress,
+    introducedIds: opts.introducedIds,
+  });
+  if (!fresh.length) return [];
+  const scored = [...fresh].sort((a, b) => {
+    const sa = opts.scoreById?.get(a) ?? 0;
+    const sb = opts.scoreById?.get(b) ?? 0;
+    if (sb !== sa) return sb - sa;
+    const ia = deck.item_ids.indexOf(a);
+    const ib = deck.item_ids.indexOf(b);
+    return ia - ib;
+  });
+  return scored.slice(0, Math.max(0, Math.floor(opts.cap)));
+}
+
 export function pickMeaning(
   map: Record<string, string> | null | undefined,
   uiLang: string,

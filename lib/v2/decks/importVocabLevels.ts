@@ -27,6 +27,11 @@ import {
   normaliseLemma,
   type CustomItemPos,
 } from './keys';
+import {
+  englishBaseFromSource,
+  type TransferKind,
+} from '@/lib/v2/englishBase';
+import { sceneImageKey } from './sentenceCard';
 import type { CustomItemFields } from './types';
 
 export const LEVELS_TAB = 'levels';
@@ -71,13 +76,16 @@ export type VocabExample = {
   highlight: string;
   grammar: { tense: string; person: string } | null;
   meaning: LangMap;
-  image?: { scene?: string };
+  image?: { scene?: string; key?: string };
 };
 
 export type VocabJsonItem = {
   id: string;
   /** Small deck id this item belongs to (e.g. a1.g01.d1). */
   deck: string;
+  concept?: string;
+  transfer?: TransferKind;
+  pivot?: { lang: string; word: string; sentence: string };
   tl: string;
   pos: string;
   /** File may use m, f, n, or m/f (both). */
@@ -123,7 +131,7 @@ export type VocabDeckSentence = {
   highlight: string;
   meaning?: LangMap;
   grammar?: { tense: string; person: string } | null;
-  image?: { scene?: string };
+  image?: { scene?: string; key?: string };
   person?: string;
   tense?: string;
 };
@@ -133,7 +141,10 @@ export type VocabDeckListEntry = {
   /** Topic id (grouping). */
   group: string;
   group_order: number;
+  concept: string;
   concept_en: string;
+  transfer?: TransferKind;
+  pivot?: { lang: 'en'; word: string; sentence: string };
   tl: string;
   pos: string;
   example_tl?: string;
@@ -249,6 +260,8 @@ export type ImportVocabLevelDeps = {
   conjugationSeed?: SeedFile;
   memoryPool?: Map<string, CustomItemFields>;
   memoryDecks?: Map<string, MemoryOfficialDeck>;
+  /** Reserved concept ids across the import run (21 §8). */
+  used_concepts?: Set<string>;
 };
 
 const PERSON_MAP: Record<string, Person> = {
@@ -468,27 +481,29 @@ export function checkConjugation(
   return null;
 }
 
-function conceptFromFileId(fileId: string): string {
-  return fileId
-    .replace(/^pt\./, '')
-    .replace(/[^a-z0-9_]+/gi, '_')
-    .toLowerCase();
-}
-
 function deckEntryFromItem(
   item_id: string,
   item: VocabJsonItem,
+  english: {
+    concept: string;
+    transfer: TransferKind;
+    pivot: { lang: 'en'; word: string; sentence: string };
+  },
   topicId: string,
   orderInDeck: number,
 ): VocabDeckListEntry {
   const exAr = pickMeaning(item.example.meaning, 'ar');
+  const imageKey = sceneImageKey(english.concept);
   const sentence: VocabDeckSentence = {
     tl: item.example.tl,
     ar: exAr,
     highlight: item.example.highlight,
     meaning: { ...item.example.meaning },
     grammar: item.example.grammar,
-    image: item.example.image,
+    image: {
+      ...(item.example.image ?? {}),
+      key: imageKey,
+    },
     ...(item.example.grammar
       ? {
           person: item.example.grammar.person,
@@ -500,7 +515,10 @@ function deckEntryFromItem(
     item_id,
     group: topicId,
     group_order: orderInDeck,
-    concept_en: conceptFromFileId(item.id),
+    concept: english.concept,
+    concept_en: english.concept,
+    transfer: english.transfer,
+    pivot: english.pivot,
     tl: item.tl,
     pos: item.pos,
     example_tl: item.example.tl,
@@ -531,7 +549,11 @@ async function upsertPoolItem(
       existing.say = say;
       existing.example_tl = fields.example_tl;
       existing.example_ar = fields.example_ar;
-      existing.concept_en = fields.concept_en;
+      existing.concept = fields.concept ?? fields.concept_en;
+      existing.concept_en = fields.concept_en ?? fields.concept;
+      existing.transfer = fields.transfer;
+      existing.pivot = fields.pivot;
+      existing.en_status = fields.en_status;
       existing.gender = fields.gender;
       existing.reviewed = true;
       return { item_id: id, created: false };
@@ -561,7 +583,11 @@ async function upsertPoolItem(
     say,
     example_tl: fields.example_tl,
     example_ar: fields.example_ar,
-    concept_en: fields.concept_en,
+    concept: fields.concept ?? fields.concept_en,
+    concept_en: fields.concept_en ?? fields.concept,
+    transfer: fields.transfer,
+    pivot: fields.pivot,
+    en_status: fields.en_status,
     lemma: fields.lemma,
     pos: fields.pos,
     target_lang: fields.target_lang,
@@ -584,6 +610,16 @@ export function validateVocabItem(item: VocabJsonItem): void {
   if (!highlightInSentence(ex.tl, ex.highlight ?? '')) {
     throw new Error(
       `Vocab item «${item.id}» (${item.tl}): highlight «${ex.highlight}» not found in sentence «${ex.tl}»`,
+    );
+  }
+  const enWord = (item.meaning?.en ?? '').trim();
+  const enEx = (ex.meaning?.en ?? '').trim();
+  if (!enWord || !enEx) {
+    const missing: string[] = [];
+    if (!enWord) missing.push('meaning.en');
+    if (!enEx) missing.push('example.meaning.en');
+    throw new Error(
+      `Vocab item «${item.id}»: missing English base (${missing.join(', ')})`,
     );
   }
 }
@@ -770,6 +806,12 @@ export async function importVocabLevel(
   const conjugation_flags: ConjugationFlag[] = [];
   let pool_created = 0;
   let pool_updated = 0;
+  const used_concepts = deps.used_concepts ?? new Set<string>();
+  /** file id → resolved English base for deck entries */
+  const englishByFileId = new Map<
+    string,
+    ReturnType<typeof englishBaseFromSource>
+  >();
 
   /** file id → resolved item_id after matching / pool upsert */
   const resolvedByFileId = new Map<string, string>();
@@ -780,6 +822,18 @@ export async function importVocabLevel(
   for (const topic of topicsSorted) {
     for (const item of topic.items) {
       itemByFileId.set(item.id, item);
+      const base = englishBaseFromSource({
+        item_id: item.id,
+        meaning: item.meaning,
+        example_meaning: item.example.meaning,
+        concept_from_file: item.concept ?? null,
+        transfer_from_file: item.transfer ?? null,
+        used_concepts,
+        en_status: 'approved',
+      });
+      englishByFileId.set(item.id, base);
+      item.meaning = base.meaning;
+
       const pos = mapVocabPos(item.pos);
       const bare = stripSenseBracket(item.tl);
 
@@ -825,7 +879,11 @@ export async function importVocabLevel(
           meaning: { ...item.meaning },
           example_tl: item.example.tl,
           example_ar: exAr,
-          concept_en: conceptFromFileId(item.id),
+          concept: base.concept,
+          concept_en: base.concept,
+          transfer: base.transfer,
+          pivot: base.pivot,
+          en_status: base.en_status,
           status: 'official',
           source: 'vocab_levels',
           priority: item.priority,
@@ -868,8 +926,12 @@ export async function importVocabLevel(
         if (!item || !item_id) {
           throw new Error(`Deck «${deck.id}»: unresolved item «${fileId}»`);
         }
+        const en = englishByFileId.get(fileId);
+        if (!en) {
+          throw new Error(`Deck «${deck.id}»: missing English base for «${fileId}»`);
+        }
         entries.push(
-          deckEntryFromItem(item_id, item, topic.id, orderInDeck),
+          deckEntryFromItem(item_id, item, en, topic.id, orderInDeck),
         );
       }
 

@@ -993,6 +993,50 @@ export async function handleAnswerRequest(
             // streak is best-effort
           }
         }
+        if (payload.kind === 'card_review') {
+          try {
+            const {
+              maybeCompleteDailyReviewSlot,
+              parseStoredDailyReview,
+            } = await import('@/lib/v2/practice/dailyReviewStore');
+            const { V2CardDeckModel } = await import('@/lib/v2/mongo/models');
+            const deckDoc = await V2CardDeckModel()
+              .findOne({ user_id: userId, local_date: ctx.localDate })
+              .select({ daily_review: 1 })
+              .lean();
+            const stored = parseStoredDailyReview(
+              (deckDoc as { daily_review?: unknown } | null)?.daily_review,
+            );
+            const slot =
+              stored?.morning_status !== 'done' ? 'morning' : 'evening';
+            const fin = await maybeCompleteDailyReviewSlot({
+              user_id: userId,
+              local_date: ctx.localDate,
+              slot,
+              timeZone: tz,
+            });
+            if (fin.completed) {
+              const { onStreakActivity } = await import(
+                '@/lib/v2/progress/streak/apply'
+              );
+              await onStreakActivity({
+                userId,
+                localDate: ctx.localDate,
+                timezone: tz,
+              });
+              try {
+                const { invalidateMeSummary } = await import(
+                  '@/lib/v2/progress/summary'
+                );
+                invalidateMeSummary(userId);
+              } catch {
+                // cache best-effort
+              }
+            }
+          } catch {
+            // daily review completion is best-effort
+          }
+        }
       }
       let errorIds: string[] = [];
       if (!result.duplicate && !result.not_attempt && result.errors.length) {
