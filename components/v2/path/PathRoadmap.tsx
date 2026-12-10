@@ -198,7 +198,7 @@ export function PathRoadmap({
   const roadHeight = Math.max(520, days.length * 110 + 80);
 
   return (
-    <div className="relative flex flex-col">
+    <div className="relative flex min-w-0 w-full flex-col overflow-x-hidden">
       <div
         aria-hidden
         className="pointer-events-none absolute -start-1/4 top-0 size-80 rounded-full bg-v2-primary-fixed/30 blur-3xl"
@@ -217,7 +217,7 @@ export function PathRoadmap({
 
       <div className="relative z-10 flex flex-col gap-2">
         {current ? (
-          <section className="-mx-4 px-4 pt-4">
+          <section className="pt-4">
             <div className="overflow-hidden rounded-2xl border border-v2-line/50 bg-v2-card shadow-sm transition-shadow hover:shadow-md">
               <div className="relative h-44 w-full overflow-hidden bg-v2-primary-tint">
                 {coverUrl ? (
@@ -243,7 +243,7 @@ export function PathRoadmap({
                   </span>
                   <h2 className="mt-0.5 font-[family-name:var(--font-v2-arabic)] text-lg font-bold tracking-tight text-v2-ink">
                     <span
-                      className="inline-block font-[family-name:var(--font-v2-target)] font-semibold"
+                      className="block max-w-full break-words font-[family-name:var(--font-v2-target)] font-semibold line-clamp-2"
                       dir="ltr"
                     >
                       Dia {current.day}:{' '}
@@ -331,7 +331,7 @@ export function PathRoadmap({
 
         <DailyMicroCard />
 
-        <section className="-mx-4 px-4 py-2">
+        <section className="py-2">
           <div className="mb-2 flex items-center justify-between">
             <h3 className="font-[family-name:var(--font-v2-arabic)] text-sm font-bold text-v2-ink">
               تمارين سريعة ومراجعة
@@ -348,7 +348,7 @@ export function PathRoadmap({
               {masteryLine}
             </p>
           ) : null}
-          <div className="flex gap-2.5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex min-w-0 w-full gap-2.5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <Link
               href="/review"
               className="flex shrink-0 items-center gap-2 rounded-xl border border-v2-line/40 bg-v2-primary-tint px-3.5 py-2 transition-colors hover:bg-v2-paper-deep"
@@ -416,7 +416,7 @@ export function PathRoadmap({
           </div>
         </section>
 
-        <section className="-mx-4 px-4 py-2">
+        <section className="py-2">
           <div className="relative flex items-start gap-3 overflow-hidden rounded-2xl border border-v2-line bg-v2-card p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
             <div className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-v2-primary/10 text-v2-primary">
               <Icon name="lightbulb" size={24} variant="outlined" />
@@ -452,7 +452,7 @@ export function PathRoadmap({
           </div>
         </section>
 
-        <section className="-mx-4 px-4 pt-4 pb-2">
+        <section className="pt-4 pb-2">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="font-[family-name:var(--font-v2-arabic)] text-base font-bold text-v2-ink">

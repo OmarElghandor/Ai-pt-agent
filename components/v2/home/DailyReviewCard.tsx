@@ -102,7 +102,7 @@ export function DailyReviewCard() {
   }
 
   return (
-    <section className="relative z-10 space-y-3 rounded-2xl border border-v2-line bg-v2-card p-4 shadow-[var(--shadow-v2-soft)]">
+    <section className="relative space-y-3 rounded-2xl border border-v2-line bg-v2-card p-4 shadow-[var(--shadow-v2-soft)]">
       {toast ? (
         <p
           role="status"
@@ -147,7 +147,7 @@ export function DailyReviewCard() {
       ) : (
         <ul className="space-y-2">
           <li className="flex items-center justify-between gap-3">
-            <p className="min-w-0 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink">
+            <p className="min-w-0 truncate font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink">
               {home.morning.label}
             </p>
             {home.morning.status === 'done' ? (
@@ -165,7 +165,7 @@ export function DailyReviewCard() {
           </li>
           <li className="flex items-center justify-between gap-3">
             <p
-              className={`min-w-0 font-[family-name:var(--font-v2-arabic)] text-sm ${
+              className={`min-w-0 truncate font-[family-name:var(--font-v2-arabic)] text-sm ${
                 home.evening.status === 'locked'
                   ? 'text-v2-ink-muted'
                   : 'text-v2-ink'

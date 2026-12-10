@@ -52,7 +52,7 @@ export function HomeSummaryHeader({
   const initial = displayName.slice(0, 1).toUpperCase();
 
   return (
-    <header className="sticky top-0 z-20 -mx-4 flex items-center justify-between gap-3 border-b border-v2-line bg-v2-paper/90 px-4 pb-3 pt-3 backdrop-blur-md">
+    <header className="sticky top-0 z-20 -mx-4 flex w-[calc(100%+2rem)] items-center justify-between gap-3 border-b border-v2-line bg-v2-paper px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] backdrop-blur-md">
       <div className="flex min-w-0 items-center gap-3">
         <div className="relative size-10 shrink-0 overflow-hidden rounded-full bg-v2-primary-tint p-0.5 ring-2 ring-v2-primary/20">
           {image ? (

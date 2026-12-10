@@ -37,7 +37,7 @@ export function DailyMicroCard() {
   if (!clip) return null;
 
   return (
-    <section className="-mx-4 px-4 py-2">
+    <section className="py-2">
       <Link
         href={`/micro/${clip.series_slug}`}
         className="flex items-center gap-3 rounded-v2-card bg-v2-card p-3 shadow-[var(--shadow-v2-soft)]"
