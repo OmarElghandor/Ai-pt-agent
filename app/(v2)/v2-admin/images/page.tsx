@@ -34,6 +34,19 @@ export default function V2AdminImagesPage() {
             الشخصيات
           </Link>
         </li>
+        <li>
+          <Link href="/v2-admin/images/mai-spike" className="text-v2-action">
+            تجربة MAI (G0)
+          </Link>
+        </li>
+        <li>
+          <Link
+            href="/v2-admin/flashcards/levels-images"
+            className="text-v2-action"
+          >
+            مكتبة صور المستويات
+          </Link>
+        </li>
       </ul>
     </div>
   );

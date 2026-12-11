@@ -11,6 +11,27 @@ import {
   imageKeyForConcept,
   posGetsImage,
 } from './images';
+import { sceneImageKey } from './sentenceCard';
+
+/** Scene keys for a vocab_levels deck from embedded items (21 §8 / scene.*). */
+export function sceneKeysFromVocabLevelsDeck(deck: {
+  items?: unknown;
+}): string[] {
+  const keys = new Set<string>();
+  for (const row of Array.isArray(deck.items) ? deck.items : []) {
+    const r = row as {
+      concept?: string;
+      concept_en?: string;
+      sentences?: Array<{ image?: { scene?: string } }>;
+    };
+    const concept = String(r.concept ?? r.concept_en ?? '').trim();
+    if (!concept) continue;
+    const scene = String(r.sentences?.[0]?.image?.scene ?? '').trim();
+    if (!scene) continue;
+    keys.add(sceneImageKey(concept));
+  }
+  return [...keys];
+}
 
 export async function listAdminCustomDecks(opts?: {
   filter?: 'popular' | 'reported' | 'not_promoted' | 'all';
@@ -106,7 +127,8 @@ export type AdminImageReasonRow = {
 
 /**
  * Official themed decks for admin flashcards hub.
- * missing_images = imageable custom items whose word.<concept_en> is not ready.
+ * Themed/custom: missing_images from word.<concept_en>.
+ * vocab_levels: missing_images from scene.<concept> on embedded items.
  */
 export async function listAdminOfficialDecks(opts?: {
   tab?: string;
@@ -126,6 +148,8 @@ export async function listAdminOfficialDecks(opts?: {
     import_conj_flags: number;
     groups: Array<{ id: string; title_ar: string }>;
     missing_images: number;
+    images_ready: number;
+    images_total: number;
     blocked_images: number;
     failed_images: number;
     top_reasons: AdminImageReasonRow[];
@@ -158,6 +182,8 @@ export async function listAdminOfficialDecks(opts?: {
     source: string | null;
     groups: Array<{ id: string; title_ar: string }>;
     missing_images: number;
+    images_ready: number;
+    images_total: number;
     blocked_images: number;
     failed_images: number;
     top_reasons: AdminImageReasonRow[];
@@ -172,21 +198,31 @@ export async function listAdminOfficialDecks(opts?: {
       | { near_matches?: unknown[]; conjugation_flags?: unknown[] }
       | null
       | undefined;
-    const customIds = (d.item_ids ?? []).filter(isCustomItemId);
-    const items = customIds.length
-      ? await V2CustomItemModel()
-          .find({ id: { $in: customIds } })
-          .select({ id: 1, pos: 1, concept_en: 1 })
-          .lean()
-      : [];
-    const keys = new Set<string>();
-    for (const item of items) {
-      if (!posGetsImage(String(item.pos))) continue;
-      const concept = item.concept_en ? String(item.concept_en) : '';
-      if (!concept) continue;
-      keys.add(imageKeyForConcept(concept));
+    const isVocabLevels =
+      String(d.source ?? '') === 'vocab_levels' ||
+      String(d.tab ?? '') === 'levels';
+
+    let keyList: string[];
+    if (isVocabLevels) {
+      keyList = sceneKeysFromVocabLevelsDeck(d);
+    } else {
+      const customIds = (d.item_ids ?? []).filter(isCustomItemId);
+      const items = customIds.length
+        ? await V2CustomItemModel()
+            .find({ id: { $in: customIds } })
+            .select({ id: 1, pos: 1, concept_en: 1 })
+            .lean()
+        : [];
+      const keys = new Set<string>();
+      for (const item of items) {
+        if (!posGetsImage(String(item.pos))) continue;
+        const concept = item.concept_en ? String(item.concept_en) : '';
+        if (!concept) continue;
+        keys.add(imageKeyForConcept(concept));
+      }
+      keyList = [...keys];
     }
-    const keyList = [...keys];
+
     let ready = 0;
     let blocked_images = 0;
     let failed_images = 0;
@@ -250,6 +286,8 @@ export async function listAdminOfficialDecks(opts?: {
           }))
         : [],
       missing_images,
+      images_ready: ready,
+      images_total: keyList.length,
       blocked_images,
       failed_images,
       top_reasons,

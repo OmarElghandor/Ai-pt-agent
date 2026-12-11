@@ -1,6 +1,10 @@
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
 import { mergeMustAvoid } from '@/lib/v2/images/forbidden';
-import { estimateImageCostUsd, type ImageQuality } from '@/lib/v2/images/pricing';
+import {
+  estimateImageCostUsd,
+  imageModelId,
+  type ImageQuality,
+} from '@/lib/v2/images/pricing';
 import type { ImageSpec } from '@/lib/v2/generation/images/templates';
 import {
   V2CustomDeckModel,
@@ -15,12 +19,9 @@ import type { DeckImagesStatus } from './types';
 
 export const CUSTOM_DECK_IMAGE_THRESHOLD_DEFAULT = 5;
 
+/** Always MAI (same as lesson / level imageModelId). */
 export function customDeckImageModelId(): string {
-  return (
-    process.env.CUSTOM_DECK_IMAGE_MODEL?.trim() ||
-    process.env.OPENAI_IMAGE_MODEL?.trim() ||
-    'gpt-image-2.5-flare-2026-09-08'
-  );
+  return imageModelId();
 }
 
 export function customDeckImageQuality(): ImageQuality {

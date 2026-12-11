@@ -7,13 +7,17 @@ import {
   planLevelsImages,
   sortLevelsDecksForImages,
 } from '../lib/v2/decks/levelsImages';
+import { sceneKeysFromVocabLevelsDeck } from '../lib/v2/decks/admin';
 import {
+  DECK_LEVEL_BATCH_BUSY_EG,
   LEVEL_BATCH_BUSY_EG,
   canStartLevelBatch,
+  drainLevelsScopeUntilIdle,
   estimateLevelImageCostUsd,
   estimateLevelImageMinutes,
   formatLevelProgressLine,
   levelImagesConcurrency,
+  startDeckImageGeneration,
 } from '../lib/v2/decks/levelsImageBatch';
 import { sceneImageKey } from '../lib/v2/decks/sentenceCard';
 import { drainLevelsSceneStep } from '../lib/v2/decks/sentenceImages';
@@ -301,5 +305,53 @@ describe('L5 · per-level server batch (rev. 4)', () => {
 
     assert.equal(pageDraining, false);
     assert.deepEqual(serverProcessed, ['scene.a', 'scene.b', 'scene.c']);
+  });
+
+  it('vocab_levels deck status uses scene.* keys not word.*', () => {
+    const keys = sceneKeysFromVocabLevelsDeck({
+      items: [
+        {
+          concept: 'hello',
+          sentences: [{ image: { scene: 'two people waving' } }],
+        },
+        {
+          concept: 'bed',
+          sentences: [{ image: { scene: 'a made bed' } }],
+        },
+        {
+          concept: 'no-scene',
+          sentences: [{ image: {} }],
+        },
+        {
+          concept_en: 'bus',
+          sentences: [{ image: { scene: 'boarding a bus' } }],
+        },
+      ],
+    });
+    assert.deepEqual(keys.sort(), [
+      sceneImageKey('bed'),
+      sceneImageKey('bus'),
+      sceneImageKey('hello'),
+    ]);
+    assert.ok(!keys.some((k) => k.startsWith('word.')));
+  });
+
+  it('start_deck refuses A1/A2/B1 level scopes (use start_level)', async () => {
+    const r = await startDeckImageGeneration('A1');
+    assert.equal(r.ok, false);
+    assert.equal(r.refused, true);
+    assert.match(String(r.message_eg), /start_level/);
+    assert.match(DECK_LEVEL_BATCH_BUSY_EG, /المستوى/);
+  });
+
+  it('drainLevelsScopeUntilIdle stops when scope has no jobs left', async () => {
+    const r = await drainLevelsScopeUntilIdle({
+      scope: 'a1.g01.d1',
+      deadlineMs: 2_000,
+      processJob: async () => 'ready',
+    });
+    // Without Mongo / with empty queue, idle immediately.
+    assert.equal(r.done, true);
+    assert.equal(r.processed, 0);
   });
 });

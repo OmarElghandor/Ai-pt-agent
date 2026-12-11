@@ -30,7 +30,7 @@ import {
  * Simplified §2.6b · stubbed sentence-image planner / drain (never calls an image API).
  */
 
-const MODEL = 'gpt-image-2.5-flare-2026-09-08';
+const MODEL = 'microsoft/mai-image-2.7-flash';
 
 /** Import-shaped deck list entries (what Mongo stores after import). */
 function sampleDeckEntries(): DeckListEntry[] {
@@ -392,30 +392,23 @@ describe('§2.6b · work deck sentence images (stubbed)', () => {
 
   it('call uses the deck model at medium quality', () => {
     const items = sampleItems();
-    const prev = process.env.CUSTOM_DECK_IMAGE_MODEL;
-    process.env.CUSTOM_DECK_IMAGE_MODEL = MODEL;
-    try {
-      const plan = planSentenceImages({
-        deck_id: 'deck1',
-        mode: 'all',
-        items,
-        statusByKey: {},
-      });
-      assert.equal(plan.quality, WORK_DECK_SENTENCE_QUALITY);
-      assert.equal(plan.quality, 'medium');
-      assert.equal(plan.model, customDeckImageModelId());
-      assert.equal(plan.model, MODEL);
-      const spec = buildSentenceImageSpec({
-        tl: 'Eu aperto bem o parafuso.',
-        ar: 'بأربط السداية كويس.',
-        concept_en: 'tighten',
-      });
-      assert.ok(spec.intent.includes('aperto'));
-      assert.deepEqual(spec.characters, []);
-    } finally {
-      if (prev === undefined) delete process.env.CUSTOM_DECK_IMAGE_MODEL;
-      else process.env.CUSTOM_DECK_IMAGE_MODEL = prev;
-    }
+    const plan = planSentenceImages({
+      deck_id: 'deck1',
+      mode: 'all',
+      items,
+      statusByKey: {},
+    });
+    assert.equal(plan.quality, WORK_DECK_SENTENCE_QUALITY);
+    assert.equal(plan.quality, 'medium');
+    assert.equal(plan.model, customDeckImageModelId());
+    assert.equal(plan.model, MODEL);
+    const spec = buildSentenceImageSpec({
+      tl: 'Eu aperto bem o parafuso.',
+      ar: 'بأربط السداية كويس.',
+      concept_en: 'tighten',
+    });
+    assert.ok(spec.intent.includes('aperto'));
+    assert.deepEqual(spec.characters, []);
   });
 
   it('bundled JSON import + tracing includes are wired', async () => {

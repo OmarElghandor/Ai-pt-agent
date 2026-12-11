@@ -1,6 +1,6 @@
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
 import type { ImageSpec } from '@/lib/v2/generation/images/templates';
-import { estimateImageCostUsd } from '@/lib/v2/images/pricing';
+import { estimateImageCostUsd, imageModelId } from '@/lib/v2/images/pricing';
 import {
   V2ImageModel,
   V2JobModel,
@@ -129,9 +129,6 @@ function estimatePerImage(kind: ImageRow['kind']): number {
   try {
     const size = kind === 'portrait' ? '1024x1024' : '1536x1024';
     return estimateImageCostUsd({
-      model:
-        process.env.OPENAI_IMAGE_MODEL?.trim() ||
-        'gpt-image-2.5-flare-2026-09-08',
       size,
       quality: 'low',
     });
@@ -414,9 +411,7 @@ export async function enqueueLibraryEpisodeImages(
 
   const usedBy = libraryUsedBy(slug);
   const lesson_id = libraryLessonId(slug);
-  const model =
-    process.env.OPENAI_IMAGE_MODEL?.trim() ||
-    'gpt-image-2.5-flare-2026-09-08';
+  const model = imageModelId();
   const quality = 'low' as const;
   const jobIds: string[] = [];
   const keys: string[] = [];

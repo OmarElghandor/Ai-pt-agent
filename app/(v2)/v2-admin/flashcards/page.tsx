@@ -35,6 +35,8 @@ type OfficialDeck = {
   import_near_matches?: number;
   import_conj_flags?: number;
   missing_images: number;
+  images_ready?: number;
+  images_total?: number;
   blocked_images?: number;
   failed_images?: number;
   top_reasons?: Array<{ status: string; reason: string; n: number }>;
@@ -658,7 +660,7 @@ function AdminFlashcardsInner() {
       </div>
 
       {tab === 'levels' ? (
-        <LevelsAdminPanel decks={levelsDecks} />
+        <LevelsAdminPanel decks={levelsDecks} onRefresh={loadLevels} />
       ) : null}
 
       {tab === 'custom' && cost ? (
@@ -1048,7 +1050,34 @@ function AdminFlashcardsInner() {
   );
 }
 
-function LevelsAdminPanel({ decks }: { decks: OfficialDeck[] }) {
+type DeckImageProgress = {
+  ready: number;
+  total: number;
+  n_missing: number;
+  jobs_left: number;
+  busy: boolean;
+};
+
+const LEVELS_POLL_MS = 2000;
+
+function LevelsAdminPanel({
+  decks,
+  onRefresh,
+}: {
+  decks: OfficialDeck[];
+  onRefresh: () => Promise<void>;
+}) {
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [watchingKeys, setWatchingKeys] = useState<string[]>([]);
+  const [progressByKey, setProgressByKey] = useState<
+    Record<string, DeckImageProgress>
+  >({});
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [levelBusy, setLevelBusy] = useState<
+    Partial<Record<'A1' | 'A2' | 'B1', boolean>>
+  >({});
+
   const byLevel = useMemo(() => {
     const groups: Record<string, OfficialDeck[]> = {
       A1: [],
@@ -1062,6 +1091,170 @@ function LevelsAdminPanel({ decks }: { decks: OfficialDeck[] }) {
     return groups;
   }, [decks]);
 
+  const loadLevelBatches = useCallback(async () => {
+    const res = await fetch('/api/v2/admin/levels/images?view=batches');
+    if (!res.ok) return;
+    const body = (await res.json()) as {
+      levels?: Array<{ level: 'A1' | 'A2' | 'B1'; busy: boolean }>;
+    };
+    const next: Partial<Record<'A1' | 'A2' | 'B1', boolean>> = {};
+    for (const row of body.levels ?? []) {
+      next[row.level] = row.busy;
+    }
+    setLevelBusy(next);
+  }, []);
+
+  useEffect(() => {
+    void loadLevelBatches();
+  }, [loadLevelBatches, decks]);
+
+  const pollDeck = useCallback(async (deckKey: string) => {
+    const res = await fetch(
+      `/api/v2/admin/levels/images?scope=${encodeURIComponent(deckKey)}`,
+    );
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      ready?: number;
+      total?: number;
+      n_missing?: number;
+      jobs_left?: number;
+      busy?: boolean;
+    };
+    const ready = Number(json.ready ?? 0);
+    const n_missing = Number(json.n_missing ?? 0);
+    const total = Number(json.total ?? ready + n_missing);
+    const progress: DeckImageProgress = {
+      ready,
+      total,
+      n_missing,
+      jobs_left: Number(json.jobs_left ?? 0),
+      busy: Boolean(json.busy),
+    };
+    setProgressByKey((prev) => ({ ...prev, [deckKey]: progress }));
+    return progress;
+  }, []);
+
+  useEffect(() => {
+    if (!watchingKeys.length) return;
+    const keys = [...watchingKeys];
+    const id = window.setInterval(() => {
+      void (async () => {
+        const still: string[] = [];
+        for (const key of keys) {
+          const p = await pollDeck(key);
+          if (p && (p.busy || p.jobs_left > 0)) still.push(key);
+        }
+        if (still.length === 0) {
+          setWatchingKeys([]);
+          setBusyKey(null);
+          await onRefresh();
+          await loadLevelBatches();
+        } else if (still.length !== keys.length) {
+          setWatchingKeys(still);
+        }
+      })();
+    }, LEVELS_POLL_MS);
+    return () => window.clearInterval(id);
+  }, [watchingKeys, pollDeck, onRefresh, loadLevelBatches]);
+
+  async function generateDeckImages(d: OfficialDeck) {
+    const deckKey = d.key?.trim();
+    if (!deckKey) {
+      setError('المجموعة مفيهاش key');
+      return;
+    }
+    const lv = (d.level === 'A2' || d.level === 'B1' ? d.level : 'A1') as
+      | 'A1'
+      | 'A2'
+      | 'B1';
+    if (levelBusy[lv]) {
+      setError('فيه توليد شغال لكل المستوى ده — استنى يخلّص أو وقّفه من مكتبة الصور');
+      return;
+    }
+
+    setError(null);
+    setMessage(null);
+    setBusyKey(deckKey);
+
+    try {
+      const previewRes = await fetch(
+        `/api/v2/admin/levels/images?scope=${encodeURIComponent(deckKey)}`,
+      );
+      if (!previewRes.ok) {
+        setError(await previewRes.text());
+        setBusyKey(null);
+        return;
+      }
+      const preview = (await previewRes.json()) as {
+        n_missing?: number;
+        estimate_usd?: number;
+        estimate_minutes?: number;
+        ready?: number;
+        total?: number;
+      };
+      const n_missing = Number(preview.n_missing ?? d.missing_images ?? 0);
+      if (n_missing <= 0) {
+        setMessage('مفيش صور ناقصة');
+        setBusyKey(null);
+        return;
+      }
+      const estimate = Number(preview.estimate_usd ?? 0);
+      const ok = window.confirm(
+        `ولّد صور المجموعة؟\nناقص ${n_missing} · ≈ $${estimate.toFixed(2)}\n(${deckKey})`,
+      );
+      if (!ok) {
+        setBusyKey(null);
+        return;
+      }
+
+      const res = await fetch('/api/v2/admin/levels/images', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'start_deck', scope: deckKey }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        refused?: boolean;
+        message_eg?: string;
+        error?: string;
+        n_missing?: number;
+        enqueued?: number;
+        jobs_left?: number;
+      };
+      if (!res.ok || json.refused) {
+        setError(json.message_eg ?? json.error ?? (await res.text()));
+        setBusyKey(null);
+        return;
+      }
+
+      setMessage(
+        json.message_eg ??
+          `شغال في الخلفية · ${json.enqueued ?? 0} اتضافت للطابور`,
+      );
+      const ready = Number(preview.ready ?? d.images_ready ?? 0);
+      const total = Number(
+        preview.total ?? d.images_total ?? ready + n_missing,
+      );
+      setProgressByKey((prev) => ({
+        ...prev,
+        [deckKey]: {
+          ready,
+          total,
+          n_missing,
+          jobs_left: Number(json.jobs_left ?? json.enqueued ?? n_missing),
+          busy: true,
+        },
+      }));
+      setWatchingKeys((prev) =>
+        prev.includes(deckKey) ? prev : [...prev, deckKey],
+      );
+      await pollDeck(deckKey);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setBusyKey(null);
+    }
+  }
+
   if (!decks.length) {
     return (
       <p className="text-sm text-v2-ink-muted">
@@ -1072,17 +1265,26 @@ function LevelsAdminPanel({ decks }: { decks: OfficialDeck[] }) {
   }
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-6" dir="rtl">
+      {message ? (
+        <p className="text-sm text-v2-ink-muted">{message}</p>
+      ) : null}
+      {error ? (
+        <p className="text-sm text-amber-700" role="alert">
+          {error}
+        </p>
+      ) : null}
       {(['A1', 'A2', 'B1'] as const).map((lv) => (
         <div key={lv} className="space-y-2">
           <h2 className="text-lg font-semibold text-v2-ink">
             {lv}{' '}
             <span className="text-sm font-normal text-v2-ink-muted">
               ({byLevel[lv]!.length} decks)
+              {levelBusy[lv] ? ' · توليد مستوى شغال' : ''}
             </span>
           </h2>
           <div className="overflow-x-auto rounded-lg border border-v2-ink/10">
-            <table className="min-w-full text-left text-sm">
+            <table className="min-w-full text-left text-sm" dir="ltr">
               <thead className="bg-v2-card text-v2-ink-muted">
                 <tr>
                   <th className="px-3 py-2">key</th>
@@ -1093,24 +1295,67 @@ function LevelsAdminPanel({ decks }: { decks: OfficialDeck[] }) {
                 </tr>
               </thead>
               <tbody>
-                {byLevel[lv]!.map((d) => (
-                  <tr key={d.id} className="border-t border-v2-ink/5">
-                    <td className="px-3 py-2 font-mono text-xs">{d.key}</td>
-                    <td className="px-3 py-2">
-                      <span dir="rtl">{d.title_ar}</span>
-                      <span className="mx-1 text-v2-ink-muted">·</span>
-                      <span dir="ltr">{d.title_tl}</span>
-                    </td>
-                    <td className="px-3 py-2">{d.word_count}</td>
-                    <td className="px-3 py-2 text-xs text-v2-ink-muted">
-                      {(d.import_near_matches ?? 0) > 0 ||
-                      (d.import_conj_flags ?? 0) > 0
-                        ? `near ${d.import_near_matches ?? 0} · conj ${d.import_conj_flags ?? 0}`
-                        : '—'}
-                    </td>
-                    <td className="px-3 py-2 text-xs">{d.images_status}</td>
-                  </tr>
-                ))}
+                {byLevel[lv]!.map((d) => {
+                  const deckKey = d.key ?? '';
+                  const live = deckKey ? progressByKey[deckKey] : undefined;
+                  const ready = live?.ready ?? d.images_ready ?? 0;
+                  const total =
+                    live?.total ??
+                    d.images_total ??
+                    ready + (d.missing_images ?? 0);
+                  const missing = live?.n_missing ?? d.missing_images ?? 0;
+                  const rowBusy =
+                    Boolean(live?.busy) ||
+                    busyKey === deckKey ||
+                    (live?.jobs_left ?? 0) > 0;
+                  const statusLabel = rowBusy
+                    ? `شغال… ${ready}/${total || '—'}`
+                    : total > 0
+                      ? `${d.images_status} · ${ready}/${total}`
+                      : d.images_status;
+                  const levelBlocked = Boolean(levelBusy[lv]);
+                  const canGenerate =
+                    Boolean(deckKey) && missing > 0 && !rowBusy && !levelBlocked;
+
+                  return (
+                    <tr key={d.id} className="border-t border-v2-ink/5">
+                      <td className="px-3 py-2 font-mono text-xs">{d.key}</td>
+                      <td className="px-3 py-2">
+                        <span dir="rtl">{d.title_ar}</span>
+                        <span className="mx-1 text-v2-ink-muted">·</span>
+                        <span dir="ltr">{d.title_tl}</span>
+                      </td>
+                      <td className="px-3 py-2">{d.word_count}</td>
+                      <td className="px-3 py-2 text-xs text-v2-ink-muted">
+                        {(d.import_near_matches ?? 0) > 0 ||
+                        (d.import_conj_flags ?? 0) > 0
+                          ? `near ${d.import_near_matches ?? 0} · conj ${d.import_conj_flags ?? 0}`
+                          : '—'}
+                      </td>
+                      <td className="px-3 py-2 text-xs">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span>{statusLabel}</span>
+                          {canGenerate ? (
+                            <button
+                              type="button"
+                              disabled={Boolean(busyKey)}
+                              onClick={() => void generateDeckImages(d)}
+                              className="text-v2-action underline disabled:opacity-40"
+                              dir="rtl"
+                            >
+                              ولّد
+                            </button>
+                          ) : null}
+                          {rowBusy && busyKey === deckKey ? (
+                            <span className="text-v2-ink-muted" dir="rtl">
+                              …
+                            </span>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

@@ -1,60 +1,56 @@
 /**
- * OpenAI image price tables (USD).
- * - Flat size×quality table: pre-run estimates (admin confirm buttons).
- * - Token rates: post-run accounting from the API `usage` block.
+ * Image pricing (USD) — MAI-Image-2.7-Flash only (Vercel AI Gateway).
+ * - Flat table: pre-run estimates (admin confirm buttons).
+ * - Token rates: post-run accounting from usage when gateway cost is absent.
  */
 
 export type ImageQuality = 'low' | 'medium' | 'high';
 export type ImageSizeKey = '1024x1024' | '1536x1024' | '1024x1536';
+
+/** Canonical model id on Vercel AI Gateway. */
+export const MAI_DEFAULT_MODEL = 'microsoft/mai-image-2.7-flash';
+
+/** Published AI Gateway rates (USD per 1M tokens). */
+export const MAI_TOKEN_RATES = {
+  input_per_m: 1.75,
+  output_per_m: 10,
+} as const;
+
+/** Pre-run estimate (~$0.01/image from G0 / doc 22a). */
+const MAI_FLAT: Partial<Record<ImageSizeKey, Partial<Record<ImageQuality, number>>>> =
+  {
+    '1024x1024': { low: 0.011, medium: 0.011, high: 0.011 },
+    '1536x1024': { low: 0.011, medium: 0.011, high: 0.011 },
+    '1024x1536': { low: 0.011, medium: 0.011, high: 0.011 },
+  };
 
 /** model → size → quality → USD per image (pre-run estimate only) */
 export const IMAGE_PRICE_USD: Record<
   string,
   Partial<Record<ImageSizeKey, Partial<Record<ImageQuality, number>>>>
 > = {
-  'gpt-image-2.5-flare-2026-09-08': {
-    '1024x1024': { low: 0.011, medium: 0.042, high: 0.167 },
-    '1536x1024': { low: 0.016, medium: 0.063, high: 0.25 },
-    '1024x1536': { low: 0.016, medium: 0.063, high: 0.25 },
-  },
-  'gpt-image-2.5-flare': {
-    '1024x1024': { low: 0.011, medium: 0.042, high: 0.167 },
-    '1536x1024': { low: 0.016, medium: 0.063, high: 0.25 },
-    '1024x1536': { low: 0.016, medium: 0.063, high: 0.25 },
-  },
-  'gpt-image-1': {
-    '1024x1024': { low: 0.011, medium: 0.042, high: 0.167 },
-    '1536x1024': { low: 0.016, medium: 0.063, high: 0.25 },
-    '1024x1536': { low: 0.016, medium: 0.063, high: 0.25 },
-  },
+  [MAI_DEFAULT_MODEL]: { ...MAI_FLAT },
+  'microsoft/mai-image-2.7': { ...MAI_FLAT },
 };
 
 /**
- * Token rates USD per 1M tokens (OpenAI pricing, GPT Image 2 / 2.5 flare).
- * Batch halves these — see IMAGE_TOKEN_RATES_BATCH.
+ * Always MAI. Optional `IMAGE_MODEL` / `LEVEL_IMAGE_MODEL` may only set another
+ * `microsoft/mai-image-*` id; anything else is ignored.
  */
-export type ImageTokenRates = {
-  text_input: number;
-  image_input: number;
-  image_output: number;
-};
-
-export const IMAGE_TOKEN_RATES: ImageTokenRates = {
-  text_input: 5,
-  image_input: 8,
-  image_output: 30,
-};
-
-export const IMAGE_TOKEN_RATES_BATCH: ImageTokenRates = {
-  text_input: 2.5,
-  image_input: 4,
-  image_output: 15,
-};
-
-const DEFAULT_MODEL = 'gpt-image-2.5-flare-2026-09-08';
-
 export function imageModelId(): string {
-  return process.env.OPENAI_IMAGE_MODEL?.trim() || DEFAULT_MODEL;
+  const raw =
+    process.env.IMAGE_MODEL?.trim() ||
+    process.env.LEVEL_IMAGE_MODEL?.trim() ||
+    '';
+  if (raw && isMaiImageModel(raw)) return raw;
+  return MAI_DEFAULT_MODEL;
+}
+
+/** True for MAI / Microsoft image models (the only supported family). */
+export function isMaiImageModel(model?: string | null): boolean {
+  const m = (model ?? '').toLowerCase();
+  if (!m) return true;
+  return m.includes('mai-image') || m.startsWith('microsoft/');
 }
 
 export function estimateImageCostUsd(opts: {
@@ -65,13 +61,12 @@ export function estimateImageCostUsd(opts: {
   const model = opts.model || imageModelId();
   const size = opts.size as ImageSizeKey;
   const quality = opts.quality as ImageQuality;
-  const byModel = IMAGE_PRICE_USD[model] ?? IMAGE_PRICE_USD[DEFAULT_MODEL];
+  const byModel = IMAGE_PRICE_USD[model] ?? IMAGE_PRICE_USD[MAI_DEFAULT_MODEL];
   const bySize = byModel?.[size] ?? byModel?.['1024x1024'];
-  const price = bySize?.[quality] ?? bySize?.medium ?? 0.042;
-  return price;
+  return bySize?.[quality] ?? bySize?.medium ?? 0.011;
 }
 
-/** Shape returned by OpenAI Images API `usage` (and our normalized form). */
+/** Usage shape from gateway / legacy attempt records. */
 export type ImageApiUsage = {
   input_tokens?: number;
   output_tokens?: number;
@@ -85,9 +80,27 @@ export type ImageApiUsage = {
   };
 };
 
+/** @deprecated OpenAI token tables removed — MAI uses MAI_TOKEN_RATES. */
+export type ImageTokenRates = {
+  text_input: number;
+  image_input: number;
+  image_output: number;
+};
+
+/** Kept empty-ish for import compatibility; prefer MAI_TOKEN_RATES. */
+export const IMAGE_TOKEN_RATES: ImageTokenRates = {
+  text_input: MAI_TOKEN_RATES.input_per_m,
+  image_input: MAI_TOKEN_RATES.input_per_m,
+  image_output: MAI_TOKEN_RATES.output_per_m,
+};
+
+export const IMAGE_TOKEN_RATES_BATCH: ImageTokenRates = {
+  ...IMAGE_TOKEN_RATES,
+};
+
 /**
- * Post-run cost from real token usage. Falls back to flat estimate when usage
- * is missing (older responses / failed parse).
+ * Post-run cost from token usage. Falls back to flat estimate when usage
+ * is missing.
  */
 export function costFromUsageUsd(opts: {
   model?: string;
@@ -108,57 +121,30 @@ export function costFromUsageUsd(opts: {
     return 0;
   }
 
-  const rates = opts.batch ? IMAGE_TOKEN_RATES_BATCH : IMAGE_TOKEN_RATES;
-  const textIn =
-    usage.input_tokens_details?.text_tokens ??
-    Math.max(
-      0,
-      (usage.input_tokens ?? 0) -
-        (usage.input_tokens_details?.image_tokens ?? 0),
-    );
-  const imageIn = usage.input_tokens_details?.image_tokens ?? 0;
-  const imageOut =
-    usage.output_tokens_details?.image_tokens ?? usage.output_tokens ?? 0;
-
-  // If details are absent but totals exist, treat all input as image+text split
-  // unknown → bill remaining input as image input (conservative).
-  let textTokens = textIn;
-  let imageInTokens = imageIn;
-  if (
-    !usage.input_tokens_details &&
-    typeof usage.input_tokens === 'number' &&
-    usage.input_tokens > 0
-  ) {
-    textTokens = 0;
-    imageInTokens = usage.input_tokens;
-  }
-
+  const input = usage.input_tokens ?? 0;
+  const output = usage.output_tokens ?? 0;
   const usd =
-    (textTokens / 1_000_000) * rates.text_input +
-    (imageInTokens / 1_000_000) * rates.image_input +
-    (imageOut / 1_000_000) * rates.image_output;
-
+    (input / 1_000_000) * MAI_TOKEN_RATES.input_per_m +
+    (output / 1_000_000) * MAI_TOKEN_RATES.output_per_m;
   return Math.round(usd * 10_000) / 10_000;
 }
 
 /** Split helpers for admin cost rollups. */
 export function splitUsageCostUsd(
   usage: ImageApiUsage | null | undefined,
-  opts?: { batch?: boolean },
+  _opts?: { batch?: boolean; model?: string },
 ): { refs_usd: number; output_usd: number; text_usd: number } {
   if (!usage) return { refs_usd: 0, output_usd: 0, text_usd: 0 };
-  const rates = opts?.batch ? IMAGE_TOKEN_RATES_BATCH : IMAGE_TOKEN_RATES;
-  const textIn = usage.input_tokens_details?.text_tokens ?? 0;
-  const imageIn =
-    usage.input_tokens_details?.image_tokens ??
-    (!usage.input_tokens_details ? (usage.input_tokens ?? 0) : 0);
-  const imageOut =
-    usage.output_tokens_details?.image_tokens ?? usage.output_tokens ?? 0;
+  const input = usage.input_tokens ?? 0;
+  const output = usage.output_tokens ?? 0;
   return {
-    text_usd: Math.round((textIn / 1_000_000) * rates.text_input * 10_000) / 10_000,
+    text_usd: 0,
     refs_usd:
-      Math.round((imageIn / 1_000_000) * rates.image_input * 10_000) / 10_000,
+      Math.round((input / 1_000_000) * MAI_TOKEN_RATES.input_per_m * 10_000) /
+      10_000,
     output_usd:
-      Math.round((imageOut / 1_000_000) * rates.image_output * 10_000) / 10_000,
+      Math.round(
+        (output / 1_000_000) * MAI_TOKEN_RATES.output_per_m * 10_000,
+      ) / 10_000,
   };
 }

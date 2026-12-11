@@ -2,7 +2,7 @@
  * Work-deck sentence images — plan + enqueue (20 §2.6b / T4a).
  *
  * Keys: `sentence.<concept_en>.<n>` (n = 1 | 2). Medium quality; model from
- * CUSTOM_DECK_IMAGE_MODEL. Never force-regenerate ready/generating/flagged.
+ * MAI via imageModelId(). Never force-regenerate ready/generating/flagged.
  * Pure planner is testable without Mongo or any image API.
  */
 

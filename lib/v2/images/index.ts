@@ -19,6 +19,9 @@ export {
   costFromUsageUsd,
   splitUsageCostUsd,
   imageModelId,
+  isMaiImageModel,
+  MAI_DEFAULT_MODEL,
+  MAI_TOKEN_RATES,
   IMAGE_PRICE_USD,
   IMAGE_TOKEN_RATES,
   type ImageQuality,
@@ -112,4 +115,13 @@ export {
   retrieveBatch,
   uploadOpenAiImageFile,
 } from './batchClient';
+export {
+  costFromMaiResult,
+  generateMaiImage,
+  isReferenceRejectedError,
+  levelImageModel,
+  type MaiGenerateOpts,
+  type MaiGenerateResult,
+  type MaiImageSize,
+} from './maiGateway';
 

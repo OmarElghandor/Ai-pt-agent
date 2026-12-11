@@ -14,13 +14,18 @@ import {
 } from '@/lib/v2/decks/sentenceImages';
 import {
   continueLevelImageBatch,
+  countLevelsScopeJobsLeft,
   drainLevelsSceneUntilIdle,
+  drainLevelsScopeUntilIdle,
+  estimateLevelImageCostUsd,
+  estimateLevelImageMinutes,
   getAllLevelBatchSnapshots,
   getLevelBatchSnapshot,
   isLevelsBatchLevel,
   levelImagesConcurrency,
   pauseLevelImageBatch,
   retryFailedLevelImages,
+  startDeckImageGeneration,
   startLevelImageBatch,
   type LevelsBatchLevel,
 } from '@/lib/v2/decks/levelsImageBatch';
@@ -193,13 +198,17 @@ export async function GET(req: Request) {
     isLevelsBatchLevel(scope) ? await getLevelBatchSnapshot(scope) : null;
 
   if (!planned) {
+    const jobs_left = await countLevelsScopeJobsLeft(String(scope));
     return NextResponse.json({
       scope,
       n_missing: 0,
       ready: 0,
       reused: 0,
+      total: 0,
       keys: [],
       decks: [],
+      jobs_left,
+      busy: jobs_left > 0 || Boolean(batch?.busy),
       batch,
       concurrency: levelImagesConcurrency(),
     });
@@ -223,14 +232,25 @@ export async function GET(req: Request) {
     .select({ key: 1, title_tl: 1, topic_id: 1, level: 1 })
     .lean();
 
+  const jobs_left = await countLevelsScopeJobsLeft(planned.loaded.scope);
+  const total = planned.plan.ready + planned.plan.n_missing;
+  const estimate_usd =
+    batch?.estimate_usd ?? estimateLevelImageCostUsd(planned.plan.n_missing);
+  const estimate_minutes =
+    batch?.estimate_minutes ??
+    estimateLevelImageMinutes(planned.plan.n_missing);
+
   return NextResponse.json({
     scope: planned.loaded.scope,
     n_missing: planned.plan.n_missing,
     ready: planned.plan.ready,
     reused: planned.plan.reused,
+    total,
     keys: planned.plan.keys,
-    estimate_usd: batch?.estimate_usd ?? 0,
-    estimate_minutes: batch?.estimate_minutes ?? 0,
+    estimate_usd,
+    estimate_minutes,
+    jobs_left,
+    busy: jobs_left > 0 || Boolean(batch?.busy),
     decks: decks.map((d) => ({
       key: String(d.key),
       title_tl: String(d.title_tl ?? ''),
@@ -256,6 +276,7 @@ export async function POST(req: Request) {
       | 'drain_step'
       | 'import_map'
       | 'start_level'
+      | 'start_deck'
       | 'stop'
       | 'continue'
       | 'retry_failed';
@@ -266,6 +287,61 @@ export async function POST(req: Request) {
 
   const levelRaw = body.level ?? body.scope ?? 'A1';
   const scope = parseScope(body.scope ?? levelRaw);
+
+  if (body.action === 'start_deck') {
+    const deckScope = String(body.scope ?? '').trim();
+    if (!deckScope || isLevelsBatchLevel(deckScope)) {
+      return NextResponse.json(
+        { error: 'scope must be a deck key (e.g. a1.g01.d1)' },
+        { status: 400 },
+      );
+    }
+    const started = await startDeckImageGeneration(deckScope);
+    if (started.refused) {
+      return NextResponse.json(
+        {
+          ok: false,
+          refused: true,
+          error: started.message_eg,
+          message_eg: started.message_eg,
+          scope: started.scope,
+          n_missing: started.n_missing,
+          estimate_usd: started.estimate_usd,
+          estimate_minutes: started.estimate_minutes,
+        },
+        { status: 409 },
+      );
+    }
+    const jobsLeft = await countLevelsScopeJobsLeft(started.scope);
+    if (started.enqueued > 0 || jobsLeft > 0) {
+      after(async () => {
+        try {
+          const r = await drainLevelsScopeUntilIdle({
+            scope: started.scope,
+          });
+          console.info(
+            '[v2-admin levels images] deck drain done',
+            started.scope,
+            `processed=${r.processed} done=${r.done}`,
+          );
+        } catch (err) {
+          console.error(
+            '[v2-admin levels images] deck drain failed',
+            started.scope,
+            err instanceof Error ? err.message : err,
+          );
+        }
+      });
+    }
+    return NextResponse.json({
+      ...started,
+      jobs_left: jobsLeft,
+      drain: 'server',
+      message_eg:
+        started.message_eg ??
+        `ولّد صور المجموعة (${started.n_missing})`,
+    });
+  }
 
   if (body.action === 'start_level') {
     if (!isLevelsBatchLevel(levelRaw)) {

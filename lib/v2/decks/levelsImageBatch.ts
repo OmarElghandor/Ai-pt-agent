@@ -555,3 +555,160 @@ export async function drainLevelsSceneUntilIdle(opts: {
 export function asLevelsImageScope(level: LevelsBatchLevel): LevelsImageScope {
   return level;
 }
+
+/** Open levels_scenes jobs for a scope (queued + running). */
+export async function countLevelsScopeJobsLeft(scope: string): Promise<number> {
+  if (!mongoConfigured()) return 0;
+  await connectMongo();
+  return V2JobModel().countDocuments({
+    kind: 'image',
+    status: { $in: ['queued', 'running'] },
+    'input.source': LEVELS_SCENE_JOB_SOURCE,
+    'input.scope': scope,
+  });
+}
+
+/**
+ * Drain deck/topic/picker scopes until idle. No level-batch document required.
+ * Survives the HTTP response via `after()`.
+ */
+export async function drainLevelsScopeUntilIdle(opts: {
+  scope: string;
+  deadlineMs?: number;
+  processJob?: (job: {
+    id: string;
+    key: string;
+    input: Record<string, unknown>;
+  }) => Promise<'ready' | 'failed' | 'skipped'>;
+}): Promise<{ processed: number; done: boolean }> {
+  if (!mongoConfigured()) return { processed: 0, done: true };
+  await connectMongo();
+  const concurrency = levelImagesConcurrency();
+  const deadline = Date.now() + (opts.deadlineMs ?? 280_000);
+  let processed = 0;
+
+  while (Date.now() < deadline) {
+    const step = await drainLevelsSceneStep({
+      scope: opts.scope,
+      max: concurrency,
+      processJob: opts.processJob,
+    });
+    processed += step.processed;
+
+    if (step.done || step.left === 0) {
+      const left = await countLevelsScopeJobsLeft(opts.scope);
+      if (left === 0) return { processed, done: true };
+    }
+
+    if (step.processed === 0) {
+      await new Promise((r) => setTimeout(r, 800));
+      const left = await countLevelsScopeJobsLeft(opts.scope);
+      if (left === 0) return { processed, done: true };
+    }
+  }
+
+  return { processed, done: false };
+}
+
+export const DECK_LEVEL_BATCH_BUSY_EG =
+  'فيه توليد شغال لكل المستوى ده — استنى يخلّص أو وقّفه من مكتبة الصور';
+
+/**
+ * Enqueue missing scene images for one deck (or topic) and return estimates.
+ * Caller starts `after(drainLevelsScopeUntilIdle)`. Refuses if that deck's
+ * A1/A2/B1 level batch is running/paused.
+ */
+export async function startDeckImageGeneration(scope: string): Promise<{
+  ok: boolean;
+  refused?: boolean;
+  message_eg?: string;
+  scope: string;
+  level: LevelsBatchLevel | null;
+  enqueued: number;
+  reused: number;
+  n_missing: number;
+  estimate_usd: number;
+  estimate_minutes: number;
+  keys: string[];
+}> {
+  const trimmed = scope.trim();
+  if (!trimmed || isLevelsBatchLevel(trimmed)) {
+    return {
+      ok: false,
+      refused: true,
+      message_eg: 'استخدم start_level للمستوى كامل',
+      scope: trimmed,
+      level: null,
+      enqueued: 0,
+      reused: 0,
+      n_missing: 0,
+      estimate_usd: 0,
+      estimate_minutes: 0,
+      keys: [],
+    };
+  }
+
+  const planned = await planLevelsSceneImages(trimmed);
+  if (!planned) {
+    return {
+      ok: false,
+      message_eg: 'المجموعة مش موجودة',
+      scope: trimmed,
+      level: null,
+      enqueued: 0,
+      reused: 0,
+      n_missing: 0,
+      estimate_usd: 0,
+      estimate_minutes: 0,
+      keys: [],
+    };
+  }
+
+  // Infer level from deck key prefix (a1. / a2. / b1.) or first item load.
+  let level: LevelsBatchLevel | null = null;
+  const m = trimmed.match(/^([ab])(\d)\./i);
+  if (m) {
+    const letter = m[1]!.toLowerCase();
+    const n = m[2];
+    if (letter === 'a' && n === '1') level = 'A1';
+    else if (letter === 'a' && n === '2') level = 'A2';
+    else if (letter === 'b' && n === '1') level = 'B1';
+  }
+
+  if (level) {
+    const snap = await getLevelBatchSnapshot(level);
+    if (snap.busy || !canStartLevelBatch(snap.status)) {
+      return {
+        ok: false,
+        refused: true,
+        message_eg: snap.busy_message_eg ?? DECK_LEVEL_BATCH_BUSY_EG,
+        scope: trimmed,
+        level,
+        enqueued: 0,
+        reused: 0,
+        n_missing: planned.plan.n_missing,
+        estimate_usd: estimateLevelImageCostUsd(planned.plan.n_missing),
+        estimate_minutes: estimateLevelImageMinutes(planned.plan.n_missing),
+        keys: [],
+      };
+    }
+  }
+
+  const enqueued = await enqueueLevelsSceneImages(trimmed);
+  const n_missing = enqueued.n_missing;
+  return {
+    ok: enqueued.ok,
+    scope: enqueued.scope,
+    level,
+    enqueued: enqueued.enqueued,
+    reused: enqueued.reused,
+    n_missing,
+    estimate_usd: estimateLevelImageCostUsd(n_missing),
+    estimate_minutes: estimateLevelImageMinutes(n_missing),
+    keys: enqueued.keys,
+    message_eg:
+      n_missing === 0
+        ? 'مفيش صور ناقصة'
+        : `ولّد صور المجموعة (${n_missing})`,
+  };
+}
