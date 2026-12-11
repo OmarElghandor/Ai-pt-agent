@@ -1068,6 +1068,7 @@ function LevelsAdminPanel({
   onRefresh: () => Promise<void>;
 }) {
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
   const [watchingKeys, setWatchingKeys] = useState<string[]>([]);
   const [progressByKey, setProgressByKey] = useState<
     Record<string, DeckImageProgress>
@@ -1077,6 +1078,43 @@ function LevelsAdminPanel({
   const [levelBusy, setLevelBusy] = useState<
     Partial<Record<'A1' | 'A2' | 'B1', boolean>>
   >({});
+
+  async function importLevels() {
+    const ok = window.confirm(
+      'استورد مجموعات المستويات من ملفات JSON؟\nهيتكتب / يتحدّث في Mongo (A1 + A2 + B1).',
+    );
+    if (!ok) return;
+    setImporting(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await fetch('/api/v2/admin/levels/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        message_eg?: string;
+        error?: string;
+        deck_count?: number;
+        item_count?: number;
+      };
+      if (!res.ok || !json.ok) {
+        setError(json.message_eg ?? json.error ?? `HTTP ${res.status}`);
+        return;
+      }
+      setMessage(
+        json.message_eg ??
+          `اتستوردت · ${json.deck_count ?? 0} مجموعة · ${json.item_count ?? 0} عنصر`,
+      );
+      await onRefresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setImporting(false);
+    }
+  }
 
   const byLevel = useMemo(() => {
     const groups: Record<string, OfficialDeck[]> = {
@@ -1255,17 +1293,16 @@ function LevelsAdminPanel({
     }
   }
 
-  if (!decks.length) {
-    return (
-      <p className="text-sm text-v2-ink-muted">
-        No levels decks yet — run{' '}
-        <code className="text-xs">npm run v2:import-vocab-levels</code>
-      </p>
-    );
-  }
-
-  return (
-    <section className="space-y-6" dir="rtl">
+  const toolbar = (
+    <div className="flex flex-wrap items-center gap-3" dir="rtl">
+      <button
+        type="button"
+        disabled={importing || Boolean(busyKey)}
+        onClick={() => void importLevels()}
+        className="rounded border border-v2-ink/20 px-3 py-1.5 text-sm text-v2-action disabled:opacity-40"
+      >
+        {importing ? 'بيستورد…' : 'استورد المستويات'}
+      </button>
       {message ? (
         <p className="text-sm text-v2-ink-muted">{message}</p>
       ) : null}
@@ -1274,6 +1311,24 @@ function LevelsAdminPanel({
           {error}
         </p>
       ) : null}
+    </div>
+  );
+
+  if (!decks.length) {
+    return (
+      <section className="space-y-4" dir="rtl">
+        {toolbar}
+        <p className="text-sm text-v2-ink-muted">
+          مفيش مجموعات مستويات في قاعدة البيانات. اضغط «استورد المستويات»
+          مرة واحدة هتتسجل في Mongo ومش هتحتاج CLI كل مرة.
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="space-y-6" dir="rtl">
+      {toolbar}
       {(['A1', 'A2', 'B1'] as const).map((lv) => (
         <div key={lv} className="space-y-2">
           <h2 className="text-lg font-semibold text-v2-ink">
