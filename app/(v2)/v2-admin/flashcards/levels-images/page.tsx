@@ -45,9 +45,12 @@ export default function LevelsImagesAdminPage() {
       concept: string;
       status: string;
       url: string | null;
+      qa_note?: unknown;
       used_in: Array<{ deck: string; level: string | null }>;
     }>
   >([]);
+  const [reviewCount, setReviewCount] = useState(0);
+  const [reviewOnly, setReviewOnly] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -75,16 +78,50 @@ export default function LevelsImagesAdminPage() {
     return json;
   }, []);
 
-  const loadLibrary = useCallback(async () => {
-    const level =
-      scope === 'A1' || scope === 'A2' || scope === 'B1' ? scope : undefined;
-    const qs = new URLSearchParams({ view: 'library' });
-    if (level) qs.set('level', level);
-    const res = await fetch(`/api/v2/admin/levels/images?${qs}`);
-    if (!res.ok) return;
-    const body = (await res.json()) as { grid?: typeof library };
-    setLibrary(body.grid ?? []);
-  }, [scope]);
+  const loadLibrary = useCallback(
+    async (opts?: { review?: boolean }) => {
+      const review = opts?.review ?? reviewOnly;
+      const level =
+        scope === 'A1' || scope === 'A2' || scope === 'B1' ? scope : undefined;
+      const qs = new URLSearchParams({ view: 'library' });
+      if (level) qs.set('level', level);
+      if (review) qs.set('review', '1');
+      const res = await fetch(`/api/v2/admin/levels/images?${qs}`);
+      if (!res.ok) return;
+      const body = (await res.json()) as {
+        grid?: typeof library;
+        review_count?: number;
+      };
+      setLibrary(body.grid ?? []);
+      if (typeof body.review_count === 'number') {
+        setReviewCount(body.review_count);
+      }
+    },
+    [scope, reviewOnly],
+  );
+
+  async function addToFailures(key: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/v2/admin/levels/images', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'add_to_failures', key }),
+      });
+      const body = (await res.json()) as {
+        message_eg?: string;
+        error?: string;
+      };
+      if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
+      setMessage(body.message_eg ?? 'اتضافت للفاشلة');
+      await loadLibrary();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'failed');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function onPick(s: string) {
     setScope(s);
@@ -301,9 +338,12 @@ export default function LevelsImagesAdminPage() {
             key={s}
             type="button"
             disabled={busy}
-            onClick={() => void onPick(s)}
+            onClick={() => {
+              setReviewOnly(false);
+              void onPick(s);
+            }}
             className={`min-h-10 rounded-lg px-4 text-sm font-bold ${
-              scope === s
+              scope === s && !reviewOnly
                 ? 'bg-v2-primary text-white'
                 : 'bg-[#F2F5F4] text-v2-primary'
             }`}
@@ -311,6 +351,22 @@ export default function LevelsImagesAdminPage() {
             {s === 'all_missing' ? 'كل الناقص' : s}
           </button>
         ))}
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            setReviewOnly(true);
+            setBusy(true);
+            void loadLibrary({ review: true }).finally(() => setBusy(false));
+          }}
+          className={`min-h-10 rounded-lg px-4 text-sm font-bold ${
+            reviewOnly
+              ? 'bg-amber-700 text-white'
+              : 'border border-amber-300 bg-amber-50 text-amber-900'
+          }`}
+        >
+          راجعها ({reviewCount})
+        </button>
       </div>
 
       {data?.decks?.length ? (
@@ -379,15 +435,37 @@ export default function LevelsImagesAdminPage() {
                 <p className="text-v2-ink-muted">
                   مستخدمة في: {cell.used_in.length} ديك
                 </p>
-                {cell.url ? (
-                  <button
-                    type="button"
-                    className="mt-1 text-v2-primary"
-                    onClick={() => void navigator.clipboard.writeText(cell.url!)}
-                  >
-                    انسخ الرابط
-                  </button>
+                {cell.qa_note ? (
+                  <p className="mt-1 text-amber-800" dir="ltr">
+                    qa_note:{' '}
+                    {typeof cell.qa_note === 'object'
+                      ? JSON.stringify(cell.qa_note)
+                      : String(cell.qa_note)}
+                  </p>
                 ) : null}
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {cell.url ? (
+                    <button
+                      type="button"
+                      className="text-v2-primary"
+                      onClick={() =>
+                        void navigator.clipboard.writeText(cell.url!)
+                      }
+                    >
+                      انسخ الرابط
+                    </button>
+                  ) : null}
+                  {cell.qa_note ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className="text-amber-800 underline disabled:opacity-40"
+                      onClick={() => void addToFailures(cell.key)}
+                    >
+                      ضيفها للفاشلة
+                    </button>
+                  ) : null}
+                </div>
               </article>
             ))}
           </div>

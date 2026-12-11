@@ -23,17 +23,20 @@ import { sceneImageKey } from '../lib/v2/decks/sentenceCard';
 import { drainLevelsSceneStep } from '../lib/v2/decks/sentenceImages';
 
 describe('L5 · levels images', () => {
-  it('builds spec from style + palette + scene with no model call', () => {
+  it('builds scene spec with scene intent + sentence qa_context (22 §5.0 Q2)', () => {
     const spec = buildLevelsImageSpec({
       style: 'loose watercolour',
       palette: 'teal & sand',
       scene: 'a woman stepping onto a bus',
       person: 'ela',
+      meaning_en: 'She is getting on the bus.',
     });
+    assert.equal(spec.type, 'scene');
     assert.match(spec.subject, /woman/i);
-    assert.match(spec.intent, /loose watercolour/);
-    assert.match(spec.intent, /teal/);
-    assert.match(spec.intent, /bus/);
+    assert.match(spec.subject, /bus/);
+    assert.equal(spec.intent, 'a woman stepping onto a bus');
+    assert.equal(spec.qa_context, 'She is getting on the bus.');
+    assert.doesNotMatch(spec.intent ?? '', /loose watercolour/);
   });
 
   it('rotates palettes by item index', () => {
@@ -59,6 +62,7 @@ describe('L5 · levels images', () => {
           scene: 'scene a',
           person: 'eu',
           tl: 'a',
+          meaning_en: '',
         },
         {
           item_id: 'ugc.b',
@@ -67,6 +71,7 @@ describe('L5 · levels images', () => {
           scene: 'scene b',
           person: 'ela',
           tl: 'b',
+          meaning_en: '',
         },
       ],
       statusByKey: {
@@ -92,6 +97,7 @@ describe('L5 · levels images', () => {
           index: 0,
           scene: 'second bed scene',
           tl: 'cama',
+          meaning_en: '',
         },
       ],
       statusByKey: {},
@@ -113,6 +119,7 @@ describe('L5 · levels images', () => {
           index: 0,
           scene: 'one',
           tl: 'a',
+          meaning_en: '',
         },
         {
           item_id: 'b',
@@ -120,6 +127,7 @@ describe('L5 · levels images', () => {
           index: 1,
           scene: 'two',
           tl: 'b',
+          meaning_en: '',
         },
       ],
       statusByKey: {},
@@ -184,6 +192,7 @@ describe('L5 · per-level server batch (rev. 4)', () => {
           index: index++,
           scene: row.scene,
           tl: row.concept,
+          meaning_en: '',
         });
       }
     }
@@ -244,6 +253,7 @@ describe('L5 · per-level server batch (rev. 4)', () => {
           index: 0,
           scene: 's1',
           tl: 'a',
+          meaning_en: '',
         },
         {
           item_id: 'b',
@@ -251,6 +261,7 @@ describe('L5 · per-level server batch (rev. 4)', () => {
           index: 1,
           scene: 's2',
           tl: 'b',
+          meaning_en: '',
         },
       ],
       statusByKey: {

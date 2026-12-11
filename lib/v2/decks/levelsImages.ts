@@ -23,6 +23,8 @@ export type LevelsImageItem = {
   scene: string;
   person?: string | null;
   tl: string;
+  /** English example sentence for level-card meaning QA (22 §5.0). */
+  meaning_en: string;
 };
 
 const PERSON_GENDER: Record<string, 'man' | 'woman' | 'person'> = {
@@ -67,6 +69,8 @@ export function buildLevelsImageSpec(opts: {
   palette: string;
   scene: string;
   person?: string | null;
+  /** Card English sentence — context for meaning QA (22 §5.0 Q2). */
+  meaning_en?: string;
 }): ImageSpec {
   const gender = PERSON_GENDER[opts.person ?? ''] ?? 'person';
   const subject =
@@ -76,16 +80,31 @@ export function buildLevelsImageSpec(opts: {
         ? 'one anonymous adult woman'
         : 'one anonymous adult';
   const avoid = mergeMustAvoid(undefined);
+  const meaning = (opts.meaning_en ?? '').trim();
+  const scene = opts.scene.trim();
   return {
-    type: 'action',
-    subject: `${subject} in the scene: ${opts.scene.trim()}`,
-    setting: opts.scene.trim() || 'everyday place',
+    type: 'scene',
+    subject: `${subject} in the scene: ${scene}`,
+    setting: scene || 'everyday place',
     framing: 'medium 1:1',
-    intent: `${opts.style.trim()} · palette ${opts.palette.trim()} · ${opts.scene.trim()}`,
-    must_show: [subject, opts.scene.trim()].filter(Boolean),
+    // Meaning QA judges the scene; sentence is context only (22 §5.0 Q2).
+    intent: scene,
+    ...(meaning ? { qa_context: meaning } : {}),
+    must_show: [subject, scene].filter(Boolean),
     must_avoid: avoid,
     characters: [],
   };
+}
+
+/** Scenes that need the blank-text prompt line (22 §5.0). */
+const BLANK_TEXT_SCENE_RE =
+  /\b(clock|calendar|planner|book|sign|screen|phone|menu|ticket|note|banknote|page)s?\b/i;
+
+export const LEVEL_BLANK_TEXT_LINE =
+  'Any clock, calendar, book, sign, screen or paper is blank or has marks only, no numbers or letters.';
+
+export function sceneNeedsBlankTextLine(scene: string): boolean {
+  return BLANK_TEXT_SCENE_RE.test(scene);
 }
 
 export type LevelsImagePlan = {
@@ -167,6 +186,7 @@ export function planLevelsImages(opts: {
       palette,
       scene: item.scene,
       person: item.person,
+      meaning_en: item.meaning_en,
     });
     specs.set(key, spec);
     to_generate.push({

@@ -204,6 +204,7 @@ export async function processImageJob(job: JobView): Promise<void> {
         ratio: ratio === '16:9' ? '16:9' : ratio,
         scenePrompt,
         promptSource: scenePrompt ? 'override' : undefined,
+        levelCard: source === 'levels_scenes',
       });
       if (result.skipped) {
         const resolved = await resolveLockSkip({

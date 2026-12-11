@@ -1060,6 +1060,14 @@ type DeckImageProgress = {
 
 const LEVELS_POLL_MS = 2000;
 
+type LevelBatchRow = {
+  level: 'A1' | 'A2' | 'B1';
+  busy: boolean;
+  n_missing?: number;
+  estimate_usd?: number;
+  estimate_minutes?: number;
+};
+
 function LevelsAdminPanel({
   decks,
   onRefresh,
@@ -1068,53 +1076,22 @@ function LevelsAdminPanel({
   onRefresh: () => Promise<void>;
 }) {
   const [busyKey, setBusyKey] = useState<string | null>(null);
-  const [importing, setImporting] = useState(false);
   const [watchingKeys, setWatchingKeys] = useState<string[]>([]);
   const [progressByKey, setProgressByKey] = useState<
     Record<string, DeckImageProgress>
   >({});
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [allStartBusy, setAllStartBusy] = useState(false);
+  const [startingLevel, setStartingLevel] = useState<
+    'A1' | 'A2' | 'B1' | null
+  >(null);
   const [levelBusy, setLevelBusy] = useState<
     Partial<Record<'A1' | 'A2' | 'B1', boolean>>
   >({});
-
-  async function importLevels() {
-    const ok = window.confirm(
-      'استورد مجموعات المستويات من ملفات JSON؟\nهيتكتب / يتحدّث في Mongo (A1 + A2 + B1).',
-    );
-    if (!ok) return;
-    setImporting(true);
-    setError(null);
-    setMessage(null);
-    try {
-      const res = await fetch('/api/v2/admin/levels/import', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
-      });
-      const json = (await res.json()) as {
-        ok?: boolean;
-        message_eg?: string;
-        error?: string;
-        deck_count?: number;
-        item_count?: number;
-      };
-      if (!res.ok || !json.ok) {
-        setError(json.message_eg ?? json.error ?? `HTTP ${res.status}`);
-        return;
-      }
-      setMessage(
-        json.message_eg ??
-          `اتستوردت · ${json.deck_count ?? 0} مجموعة · ${json.item_count ?? 0} عنصر`,
-      );
-      await onRefresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setImporting(false);
-    }
-  }
+  const [batchByLevel, setBatchByLevel] = useState<
+    Partial<Record<'A1' | 'A2' | 'B1', LevelBatchRow>>
+  >({});
 
   const byLevel = useMemo(() => {
     const groups: Record<string, OfficialDeck[]> = {
@@ -1129,22 +1106,44 @@ function LevelsAdminPanel({
     return groups;
   }, [decks]);
 
+  const anyLevelBusy = Boolean(
+    levelBusy.A1 || levelBusy.A2 || levelBusy.B1,
+  );
+
   const loadLevelBatches = useCallback(async () => {
     const res = await fetch('/api/v2/admin/levels/images?view=batches');
-    if (!res.ok) return;
+    if (!res.ok) return null;
     const body = (await res.json()) as {
-      levels?: Array<{ level: 'A1' | 'A2' | 'B1'; busy: boolean }>;
+      levels?: LevelBatchRow[];
     };
-    const next: Partial<Record<'A1' | 'A2' | 'B1', boolean>> = {};
+    const nextBusy: Partial<Record<'A1' | 'A2' | 'B1', boolean>> = {};
+    const nextBatch: Partial<Record<'A1' | 'A2' | 'B1', LevelBatchRow>> = {};
     for (const row of body.levels ?? []) {
-      next[row.level] = row.busy;
+      nextBusy[row.level] = row.busy;
+      nextBatch[row.level] = row;
     }
-    setLevelBusy(next);
+    setLevelBusy(nextBusy);
+    setBatchByLevel(nextBatch);
+    return body.levels ?? [];
   }, []);
 
   useEffect(() => {
     void loadLevelBatches();
   }, [loadLevelBatches, decks]);
+
+  useEffect(() => {
+    if (!anyLevelBusy) return;
+    const id = window.setInterval(() => {
+      void (async () => {
+        const rows = await loadLevelBatches();
+        if (!rows) return;
+        if (!rows.some((r) => r.busy)) {
+          await onRefresh();
+        }
+      })();
+    }, LEVELS_POLL_MS);
+    return () => window.clearInterval(id);
+  }, [anyLevelBusy, loadLevelBatches, onRefresh]);
 
   const pollDeck = useCallback(async (deckKey: string) => {
     const res = await fetch(
@@ -1194,6 +1193,113 @@ function LevelsAdminPanel({
     }, LEVELS_POLL_MS);
     return () => window.clearInterval(id);
   }, [watchingKeys, pollDeck, onRefresh, loadLevelBatches]);
+
+  async function generateAllLevelImages() {
+    setError(null);
+    setMessage(null);
+    setAllStartBusy(true);
+    try {
+      const rows = await loadLevelBatches();
+      if (!rows) {
+        setError('مقدرناش نقرأ حالة المستويات');
+        return;
+      }
+      const idle = rows.filter((r) => !r.busy);
+      const n_missing = idle.reduce((s, r) => s + Number(r.n_missing ?? 0), 0);
+      const estimate_usd = idle.reduce(
+        (s, r) => s + Number(r.estimate_usd ?? 0),
+        0,
+      );
+      const estimate_minutes = idle.reduce(
+        (s, r) => s + Number(r.estimate_minutes ?? 0),
+        0,
+      );
+      if (n_missing <= 0) {
+        setMessage('مفيش صور ناقصة للمستويات');
+        return;
+      }
+      const ok = window.confirm(
+        `ولّد كل صور المستويات (A1 · A2 · B1) في الخلفية؟\nناقص ${n_missing} · تقريبًا $${estimate_usd.toFixed(2)} · ~${estimate_minutes} دقيقة`,
+      );
+      if (!ok) return;
+
+      const res = await fetch('/api/v2/admin/levels/images', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'start_all_levels' }),
+      });
+      const body = (await res.json()) as {
+        message_eg?: string;
+        error?: string;
+        refused?: boolean;
+      };
+      if (res.status === 409 || body.refused) {
+        setError(body.message_eg ?? body.error ?? 'فيه توليد شغال للمستويات');
+        await loadLevelBatches();
+        return;
+      }
+      if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
+      setMessage(body.message_eg ?? 'اتبدأ توليد كل المستويات');
+      await loadLevelBatches();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setAllStartBusy(false);
+    }
+  }
+
+  async function generateLevelImages(level: 'A1' | 'A2' | 'B1') {
+    setError(null);
+    setMessage(null);
+    setStartingLevel(level);
+    try {
+      const rows = await loadLevelBatches();
+      if (!rows) {
+        setError('مقدرناش نقرأ حالة المستويات');
+        return;
+      }
+      const snap =
+        rows.find((r) => r.level === level) ?? batchByLevel[level] ?? null;
+      if (snap?.busy) {
+        setError('فيه توليد شغال للمستوى ده');
+        return;
+      }
+      const n_missing = Number(snap?.n_missing ?? 0);
+      const estimate_usd = Number(snap?.estimate_usd ?? 0);
+      const estimate_minutes = Number(snap?.estimate_minutes ?? 0);
+      if (n_missing <= 0) {
+        setMessage(`مفيش صور ناقصة لـ ${level}`);
+        return;
+      }
+      const ok = window.confirm(
+        `ولّد كل صور ${level}؟\nناقص ${n_missing} · تقريبًا $${estimate_usd.toFixed(2)} · ~${estimate_minutes} دقيقة`,
+      );
+      if (!ok) return;
+
+      const res = await fetch('/api/v2/admin/levels/images', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'start_level', level }),
+      });
+      const body = (await res.json()) as {
+        message_eg?: string;
+        error?: string;
+        refused?: boolean;
+      };
+      if (res.status === 409 || body.refused) {
+        setError(body.message_eg ?? body.error ?? 'فيه توليد شغال للمستوى ده');
+        await loadLevelBatches();
+        return;
+      }
+      if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
+      setMessage(body.message_eg ?? `اتبدأ توليد ${level}`);
+      await loadLevelBatches();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setStartingLevel(null);
+    }
+  }
 
   async function generateDeckImages(d: OfficialDeck) {
     const deckKey = d.key?.trim();
@@ -1293,16 +1399,41 @@ function LevelsAdminPanel({
     }
   }
 
-  const toolbar = (
-    <div className="flex flex-wrap items-center gap-3" dir="rtl">
-      <button
-        type="button"
-        disabled={importing || Boolean(busyKey)}
-        onClick={() => void importLevels()}
-        className="rounded border border-v2-ink/20 px-3 py-1.5 text-sm text-v2-action disabled:opacity-40"
-      >
-        {importing ? 'بيستورد…' : 'استورد المستويات'}
-      </button>
+  if (!decks.length) {
+    return (
+      <p className="text-sm text-v2-ink-muted" dir="rtl">
+        مفيش مجموعات مستويات
+      </p>
+    );
+  }
+
+  return (
+    <section className="space-y-6" dir="rtl">
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          disabled={allStartBusy || anyLevelBusy}
+          onClick={() => void generateAllLevelImages()}
+          className="rounded-md bg-v2-action px-3 py-1.5 text-sm text-white disabled:opacity-40"
+        >
+          {allStartBusy
+            ? 'بيبدأ…'
+            : anyLevelBusy
+              ? 'توليد المستويات شغال…'
+              : 'ولّد كل صور المستويات (خلفية)'}
+        </button>
+        {anyLevelBusy ? (
+          <span className="text-sm text-v2-ink-muted">
+            {[
+              levelBusy.A1 ? 'A1' : null,
+              levelBusy.A2 ? 'A2' : null,
+              levelBusy.B1 ? 'B1' : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
+        ) : null}
+      </div>
       {message ? (
         <p className="text-sm text-v2-ink-muted">{message}</p>
       ) : null}
@@ -1311,33 +1442,37 @@ function LevelsAdminPanel({
           {error}
         </p>
       ) : null}
-    </div>
-  );
+      {(['A1', 'A2', 'B1'] as const).map((lv) => {
+        const snap = batchByLevel[lv];
+        const lvMissing = Number(snap?.n_missing ?? 0);
+        const lvStarting = startingLevel === lv;
+        const lvBusy = Boolean(levelBusy[lv]);
+        const canStartLevel =
+          !lvBusy && !lvStarting && !allStartBusy && lvMissing > 0;
 
-  if (!decks.length) {
-    return (
-      <section className="space-y-4" dir="rtl">
-        {toolbar}
-        <p className="text-sm text-v2-ink-muted">
-          مفيش مجموعات مستويات في قاعدة البيانات. اضغط «استورد المستويات»
-          مرة واحدة هتتسجل في Mongo ومش هتحتاج CLI كل مرة.
-        </p>
-      </section>
-    );
-  }
-
-  return (
-    <section className="space-y-6" dir="rtl">
-      {toolbar}
-      {(['A1', 'A2', 'B1'] as const).map((lv) => (
+        return (
         <div key={lv} className="space-y-2">
-          <h2 className="text-lg font-semibold text-v2-ink">
-            {lv}{' '}
-            <span className="text-sm font-normal text-v2-ink-muted">
-              ({byLevel[lv]!.length} decks)
-              {levelBusy[lv] ? ' · توليد مستوى شغال' : ''}
-            </span>
-          </h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-lg font-semibold text-v2-ink">
+              {lv}{' '}
+              <span className="text-sm font-normal text-v2-ink-muted">
+                ({byLevel[lv]!.length} decks)
+                {lvBusy ? ' · توليد مستوى شغال' : ''}
+              </span>
+            </h2>
+            <button
+              type="button"
+              disabled={!canStartLevel}
+              onClick={() => void generateLevelImages(lv)}
+              className="text-sm text-v2-action underline disabled:opacity-40"
+            >
+              {lvStarting
+                ? 'بيبدأ…'
+                : lvBusy
+                  ? 'شغال…'
+                  : `ولّد كل صور ${lv}`}
+            </button>
+          </div>
           <div className="overflow-x-auto rounded-lg border border-v2-ink/10">
             <table className="min-w-full text-left text-sm" dir="ltr">
               <thead className="bg-v2-card text-v2-ink-muted">
@@ -1415,7 +1550,8 @@ function LevelsAdminPanel({
             </table>
           </div>
         </div>
-      ))}
+        );
+      })}
     </section>
   );
 }

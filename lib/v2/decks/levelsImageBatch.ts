@@ -270,6 +270,147 @@ export async function startLevelImageBatch(level: LevelsBatchLevel): Promise<{
   };
 }
 
+export type StartAllLevelsSkipReason = 'busy' | 'nothing_missing' | 'error';
+
+export type StartAllLevelsLevelResult = {
+  level: LevelsBatchLevel;
+  ok: boolean;
+  refused?: boolean;
+  started: boolean;
+  skip_reason?: StartAllLevelsSkipReason;
+  message_eg?: string;
+  enqueued: number;
+  n_missing: number;
+  estimate_usd: number;
+  estimate_minutes: number;
+  batch_id?: string;
+};
+
+/**
+ * Start A1+A2+B1 batches. Skips busy / empty levels; does not refuse the whole call
+ * unless every level is busy and nothing starts (caller decides 409).
+ */
+export async function startAllLevelsImageBatches(): Promise<{
+  ok: boolean;
+  all_busy: boolean;
+  levels: StartAllLevelsLevelResult[];
+  started_levels: LevelsBatchLevel[];
+  skipped: Array<{ level: LevelsBatchLevel; reason: StartAllLevelsSkipReason }>;
+  enqueued: number;
+  n_missing: number;
+  estimate_usd: number;
+  estimate_minutes: number;
+  message_eg: string;
+}> {
+  const LEVELS: LevelsBatchLevel[] = ['A1', 'A2', 'B1'];
+  const levels: StartAllLevelsLevelResult[] = [];
+  const started_levels: LevelsBatchLevel[] = [];
+  const skipped: Array<{
+    level: LevelsBatchLevel;
+    reason: StartAllLevelsSkipReason;
+  }> = [];
+
+  for (const level of LEVELS) {
+    const r = await startLevelImageBatch(level);
+    if (r.refused) {
+      levels.push({
+        level,
+        ok: false,
+        refused: true,
+        started: false,
+        skip_reason: 'busy',
+        message_eg: r.message_eg,
+        enqueued: 0,
+        n_missing: 0,
+        estimate_usd: 0,
+        estimate_minutes: 0,
+      });
+      skipped.push({ level, reason: 'busy' });
+      continue;
+    }
+    if (!r.ok) {
+      levels.push({
+        level,
+        ok: false,
+        started: false,
+        skip_reason: 'error',
+        message_eg: r.message_eg,
+        enqueued: 0,
+        n_missing: 0,
+        estimate_usd: 0,
+        estimate_minutes: 0,
+      });
+      skipped.push({ level, reason: 'error' });
+      continue;
+    }
+    if (r.enqueued <= 0 || r.n_missing <= 0) {
+      levels.push({
+        level,
+        ok: true,
+        started: false,
+        skip_reason: 'nothing_missing',
+        message_eg: r.message_eg,
+        enqueued: 0,
+        n_missing: 0,
+        estimate_usd: 0,
+        estimate_minutes: 0,
+      });
+      skipped.push({ level, reason: 'nothing_missing' });
+      continue;
+    }
+    levels.push({
+      level,
+      ok: true,
+      started: true,
+      enqueued: r.enqueued,
+      n_missing: r.n_missing,
+      estimate_usd: r.estimate_usd,
+      estimate_minutes: r.estimate_minutes,
+      batch_id: r.batch_id,
+      message_eg: r.message_eg,
+    });
+    started_levels.push(level);
+  }
+
+  const startedRows = levels.filter((row) => row.started);
+  const enqueued = startedRows.reduce((s, row) => s + row.enqueued, 0);
+  const n_missing = startedRows.reduce((s, row) => s + row.n_missing, 0);
+  const estimate_usd = startedRows.reduce((s, row) => s + row.estimate_usd, 0);
+  const estimate_minutes = startedRows.reduce(
+    (s, row) => s + row.estimate_minutes,
+    0,
+  );
+  const all_busy =
+    started_levels.length === 0 &&
+    skipped.length > 0 &&
+    skipped.every((s) => s.reason === 'busy');
+
+  let message_eg: string;
+  if (all_busy) {
+    message_eg = LEVEL_BATCH_BUSY_EG;
+  } else if (started_levels.length === 0) {
+    message_eg = 'مفيش صور ناقصة للمستويات';
+  } else {
+    const parts = [`اتبدأ توليد ${started_levels.join(' · ')} (${n_missing})`];
+    const busy = skipped.filter((s) => s.reason === 'busy').map((s) => s.level);
+    if (busy.length) parts.push(`مشغول: ${busy.join(' · ')}`);
+    message_eg = parts.join(' · ');
+  }
+
+  return {
+    ok: started_levels.length > 0 || !all_busy,
+    all_busy,
+    levels,
+    started_levels,
+    skipped,
+    enqueued,
+    n_missing,
+    estimate_usd,
+    estimate_minutes,
+    message_eg,
+  };
+}
+
 export async function pauseLevelImageBatch(
   level: LevelsBatchLevel,
 ): Promise<{ ok: boolean; paused_jobs: number }> {

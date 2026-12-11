@@ -40,6 +40,7 @@ export async function GET(
     : undefined;
   const group = sp.get('group')?.trim() || undefined;
   const browseAll = sp.get('browse') === '1';
+  const earlyReview = sp.get('early') === '1';
 
   let newCardSource: NewCardSource = 'learner_picked';
   const bare = deckRef.startsWith('official:')
@@ -49,14 +50,13 @@ export async function GET(
       : /^[a-f0-9]{24}$/i.test(deckRef)
         ? deckRef
         : null;
-  if (bare) {
+  if (bare && !browseAll && !earlyReview) {
     await connectMongo();
     const official = await V2OfficialDeckModel()
       .findById(bare)
       .select({ key: 1, tab: 1, ladder: 1, intensive_until: 1 })
       .lean();
     if (
-      !browseAll &&
       official &&
       official.key === WORK_DECK_KEY &&
       official.tab === WORK_DECK_TAB &&
@@ -72,8 +72,9 @@ export async function GET(
     local_date,
     itemIds,
     group,
-    newCardSource: browseAll ? undefined : newCardSource,
+    newCardSource: browseAll || earlyReview ? undefined : newCardSource,
     browseAll,
+    earlyReview,
     timeZone: tz,
   });
   if (!session) {

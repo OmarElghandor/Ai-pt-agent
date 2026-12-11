@@ -40,6 +40,11 @@ export type ImageSpec = {
   must_avoid?: string | string[];
   /** One English line for vision meaning QA. */
   intent?: string;
+  /**
+   * Level cards only (22 §5.0): English sentence as context for meaning QA.
+   * `intent` is the scene; lessons ignore this field.
+   */
+  qa_context?: string;
   /** Colour theme id from image-themes.json (scene/action); persisted on regenerate. */
   theme?: string;
 };

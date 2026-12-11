@@ -11,7 +11,93 @@ import {
   imageKeyForConcept,
   posGetsImage,
 } from './images';
+import { LEGACY_VOCAB_MEGA_KEYS } from './importVocabLevels';
 import { sceneImageKey } from './sentenceCard';
+
+const LEGACY_MEGA_KEY_SET = new Set<string>(LEGACY_VOCAB_MEGA_KEYS);
+
+export type AdminImageReasonRow = {
+  status: string;
+  reason: string;
+  n: number;
+};
+
+export type AdminOfficialDeckRow = {
+  id: string;
+  title_tl: string;
+  title_ar: string;
+  status: string;
+  word_count: number;
+  source_deck: string | null;
+  tab: string | null;
+  key: string | null;
+  source: string | null;
+  level: string | null;
+  import_near_matches: number;
+  import_conj_flags: number;
+  groups: Array<{ id: string; title_ar: string }>;
+  missing_images: number;
+  images_ready: number;
+  images_total: number;
+  blocked_images: number;
+  failed_images: number;
+  top_reasons: AdminImageReasonRow[];
+  images_status: 'none' | 'partial' | 'ready';
+};
+
+function summarizeImageKeys(
+  keyList: string[],
+  statusByKey: Map<string, { status: string; reason?: string | null }>,
+): Pick<
+  AdminOfficialDeckRow,
+  | 'missing_images'
+  | 'images_ready'
+  | 'images_total'
+  | 'blocked_images'
+  | 'failed_images'
+  | 'top_reasons'
+  | 'images_status'
+> {
+  let ready = 0;
+  let blocked_images = 0;
+  let failed_images = 0;
+  const reasonCounts = new Map<string, AdminImageReasonRow>();
+  for (const key of keyList) {
+    const img = statusByKey.get(key);
+    const status = img ? String(img.status) : 'missing';
+    if (status === 'ready') ready += 1;
+    else if (status === 'blocked') blocked_images += 1;
+    else if (status === 'failed') failed_images += 1;
+    if (status === 'blocked' || status === 'failed') {
+      const reason = String(img?.reason ?? status).slice(0, 120);
+      const mapKey = `${status}|${reason}`;
+      const prev = reasonCounts.get(mapKey);
+      if (prev) prev.n += 1;
+      else reasonCounts.set(mapKey, { status, reason, n: 1 });
+    }
+  }
+  const missing_images = Math.max(0, keyList.length - ready);
+  const top_reasons = [...reasonCounts.values()]
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 5);
+  const images_status =
+    keyList.length === 0
+      ? 'none'
+      : missing_images === 0
+        ? 'ready'
+        : ready > 0
+          ? 'partial'
+          : 'none';
+  return {
+    missing_images,
+    images_ready: ready,
+    images_total: keyList.length,
+    blocked_images,
+    failed_images,
+    top_reasons,
+    images_status,
+  };
+}
 
 /** Scene keys for a vocab_levels deck from embedded items (21 §8 / scene.*). */
 export function sceneKeysFromVocabLevelsDeck(deck: {
@@ -119,149 +205,124 @@ export async function costPerDay(local_date: string): Promise<{
   return { jobs, quota_jobs };
 }
 
-export type AdminImageReasonRow = {
-  status: string;
-  reason: string;
-  n: number;
-};
-
 /**
  * Official themed decks for admin flashcards hub.
  * Themed/custom: missing_images from word.<concept_en>.
- * vocab_levels: missing_images from scene.<concept> on embedded items.
+ * vocab_levels: missing_images from scene.<concept> on embedded items
+ * (one batched image query — never N per-deck finds).
  */
 export async function listAdminOfficialDecks(opts?: {
   tab?: string;
-}): Promise<
-  {
-    id: string;
-    title_tl: string;
-    title_ar: string;
-    status: string;
-    word_count: number;
-    source_deck: string | null;
-    tab: string | null;
-    key: string | null;
-    source: string | null;
-    level: string | null;
-    import_near_matches: number;
-    import_conj_flags: number;
-    groups: Array<{ id: string; title_ar: string }>;
-    missing_images: number;
-    images_ready: number;
-    images_total: number;
-    blocked_images: number;
-    failed_images: number;
-    top_reasons: AdminImageReasonRow[];
-    images_status: 'none' | 'partial' | 'ready';
-  }[]
-> {
+}): Promise<AdminOfficialDeckRow[]> {
   if (!mongoConfigured()) return [];
   await connectMongo();
   const tabFilter = opts?.tab?.trim();
-  const query = tabFilter ? { tab: tabFilter } : {};
+  const isLevelsTab = tabFilter === 'levels';
+
+  const query: Record<string, unknown> = tabFilter ? { tab: tabFilter } : {};
+  if (isLevelsTab) {
+    query.status = 'published';
+    query.key = { $nin: [...LEGACY_VOCAB_MEGA_KEYS] };
+  }
+
   const docs = await V2OfficialDeckModel()
     .find(query)
-  .sort(
-      tabFilter === 'levels'
+    .sort(
+      isLevelsTab
         ? { level: 1, topic_order: 1, deck_order: 1 }
         : { updatedAt: -1 },
     )
-    .limit(tabFilter === 'levels' ? 400 : 200)
+    .limit(isLevelsTab ? 400 : 200)
     .lean();
 
-  const out: {
-    id: string;
-    title_tl: string;
-    title_ar: string;
-    status: string;
-    word_count: number;
-    source_deck: string | null;
-    tab: string | null;
-    key: string | null;
-    source: string | null;
-    groups: Array<{ id: string; title_ar: string }>;
-    missing_images: number;
-    images_ready: number;
-    images_total: number;
-    blocked_images: number;
-    failed_images: number;
-    top_reasons: AdminImageReasonRow[];
-    images_status: 'none' | 'partial' | 'ready';
-    level: string | null;
-    import_near_matches: number;
-    import_conj_flags: number;
-  }[] = [];
+  if (isLevelsTab) {
+    const deckKeys = docs.map((d) => ({
+      doc: d,
+      keyList: sceneKeysFromVocabLevelsDeck(d),
+    }));
+    const allKeys = [...new Set(deckKeys.flatMap((row) => row.keyList))];
+    const imgs = allKeys.length
+      ? await V2ImageModel()
+          .find({ key: { $in: allKeys } })
+          .select({ key: 1, status: 1, reason: 1 })
+          .lean()
+      : [];
+    const statusByKey = new Map(
+      imgs.map((img) => [
+        String(img.key),
+        { status: String(img.status), reason: img.reason as string | null },
+      ]),
+    );
 
+    return deckKeys.map(({ doc: d, keyList }) => {
+      const report = d.import_report as
+        | { near_matches?: unknown[]; conjugation_flags?: unknown[] }
+        | null
+        | undefined;
+      const image = summarizeImageKeys(keyList, statusByKey);
+      return {
+        id: String(d._id),
+        title_tl: d.title_tl,
+        title_ar: d.title_ar,
+        status: d.status,
+        word_count: (d.item_ids ?? []).length,
+        source_deck: d.source_deck ? String(d.source_deck) : null,
+        tab: d.tab ? String(d.tab) : null,
+        key: d.key ? String(d.key) : null,
+        source: d.source ? String(d.source) : null,
+        level: d.level ? String(d.level) : null,
+        import_near_matches: Array.isArray(report?.near_matches)
+          ? report!.near_matches!.length
+          : 0,
+        import_conj_flags: Array.isArray(report?.conjugation_flags)
+          ? report!.conjugation_flags!.length
+          : 0,
+        groups: Array.isArray(d.groups)
+          ? d.groups.map((g) => ({
+              id: String(g.id),
+              title_ar: String(g.title_ar),
+            }))
+          : [],
+        ...image,
+      };
+    });
+  }
+
+  const out: AdminOfficialDeckRow[] = [];
   for (const d of docs) {
+    if (d.key && LEGACY_MEGA_KEY_SET.has(String(d.key))) continue;
     const report = d.import_report as
       | { near_matches?: unknown[]; conjugation_flags?: unknown[] }
       | null
       | undefined;
-    const isVocabLevels =
-      String(d.source ?? '') === 'vocab_levels' ||
-      String(d.tab ?? '') === 'levels';
-
-    let keyList: string[];
-    if (isVocabLevels) {
-      keyList = sceneKeysFromVocabLevelsDeck(d);
-    } else {
-      const customIds = (d.item_ids ?? []).filter(isCustomItemId);
-      const items = customIds.length
-        ? await V2CustomItemModel()
-            .find({ id: { $in: customIds } })
-            .select({ id: 1, pos: 1, concept_en: 1 })
-            .lean()
-        : [];
-      const keys = new Set<string>();
-      for (const item of items) {
-        if (!posGetsImage(String(item.pos))) continue;
-        const concept = item.concept_en ? String(item.concept_en) : '';
-        if (!concept) continue;
-        keys.add(imageKeyForConcept(concept));
-      }
-      keyList = [...keys];
+    const customIds = (d.item_ids ?? []).filter(isCustomItemId);
+    const items = customIds.length
+      ? await V2CustomItemModel()
+          .find({ id: { $in: customIds } })
+          .select({ id: 1, pos: 1, concept_en: 1 })
+          .lean()
+      : [];
+    const keys = new Set<string>();
+    for (const item of items) {
+      if (!posGetsImage(String(item.pos))) continue;
+      const concept = item.concept_en ? String(item.concept_en) : '';
+      if (!concept) continue;
+      keys.add(imageKeyForConcept(concept));
     }
-
-    let ready = 0;
-    let blocked_images = 0;
-    let failed_images = 0;
-    const reasonCounts = new Map<string, AdminImageReasonRow>();
-    if (keyList.length) {
-      const imgs = await V2ImageModel()
-        .find({ key: { $in: keyList } })
-        .select({ key: 1, status: 1, reason: 1 })
-        .lean();
-      const byKey = new Map(
-        imgs.map((img) => [String(img.key), img] as const),
-      );
-      for (const key of keyList) {
-        const img = byKey.get(key);
-        const status = img ? String(img.status) : 'missing';
-        if (status === 'ready') ready += 1;
-        else if (status === 'blocked') blocked_images += 1;
-        else if (status === 'failed') failed_images += 1;
-        if (status === 'blocked' || status === 'failed') {
-          const reason = String(img?.reason ?? status).slice(0, 120);
-          const mapKey = `${status}|${reason}`;
-          const prev = reasonCounts.get(mapKey);
-          if (prev) prev.n += 1;
-          else reasonCounts.set(mapKey, { status, reason, n: 1 });
-        }
-      }
-    }
-    const missing_images = Math.max(0, keyList.length - ready);
-    const top_reasons = [...reasonCounts.values()]
-      .sort((a, b) => b.n - a.n)
-      .slice(0, 5);
-    const images_status =
-      keyList.length === 0
-        ? 'none'
-        : missing_images === 0
-          ? 'ready'
-          : ready > 0
-            ? 'partial'
-            : 'none';
+    const keyList = [...keys];
+    const imgs = keyList.length
+      ? await V2ImageModel()
+          .find({ key: { $in: keyList } })
+          .select({ key: 1, status: 1, reason: 1 })
+          .lean()
+      : [];
+    const statusByKey = new Map(
+      imgs.map((img) => [
+        String(img.key),
+        { status: String(img.status), reason: img.reason as string | null },
+      ]),
+    );
+    const image = summarizeImageKeys(keyList, statusByKey);
     out.push({
       id: String(d._id),
       title_tl: d.title_tl,
@@ -285,13 +346,7 @@ export async function listAdminOfficialDecks(opts?: {
             title_ar: String(g.title_ar),
           }))
         : [],
-      missing_images,
-      images_ready: ready,
-      images_total: keyList.length,
-      blocked_images,
-      failed_images,
-      top_reasons,
-      images_status,
+      ...image,
     });
   }
   return out;

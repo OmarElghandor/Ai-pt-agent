@@ -17,6 +17,10 @@ import {
   type ImageRefInput,
 } from '@/lib/v2/generation/images/openaiEdit';
 import { visionQa, type VisionQaResult } from '@/lib/v2/generation/images/visionQa';
+import {
+  LEVEL_BLANK_TEXT_LINE,
+  sceneNeedsBlankTextLine,
+} from '@/lib/v2/decks/levelsImages';
 import { V2ImageModel, type V2ImageDoc } from '@/lib/v2/mongo/models';
 import {
   CHARACTER_IDS,
@@ -97,6 +101,8 @@ type LeanImage = {
   public_id?: string | null;
   cloudinary_version?: number | null;
   qa?: unknown;
+  /** Level cards: failing QA checks while status stays ready (22 §11). */
+  qa_note?: unknown;
   cost_usd?: number | null;
   attempts?: ImageAttemptRecord[];
   version?: number | null;
@@ -104,6 +110,24 @@ type LeanImage = {
   reason?: string | null;
   generating_started_at?: Date | null;
 };
+
+/** Build qa_note from a failed level-card vision QA. */
+export function buildLevelCardQaNote(qa: VisionQaResult): {
+  failing: string[];
+  answers: VisionQaResult['answers'];
+  style_fail_reason?: string | null;
+} {
+  const failing = (
+    ['no_text', 'style_ok', 'meaning_ok'] as const
+  ).filter((k) => qa.answers[k] === false);
+  return {
+    failing,
+    answers: qa.answers,
+    ...(qa.answers.style_ok === false
+      ? { style_fail_reason: qa.style_fail_reason ?? null }
+      : {}),
+  };
+}
 
 function toLean(doc: V2ImageDoc | Record<string, unknown>): LeanImage {
   const d = doc as LeanImage;
@@ -120,6 +144,7 @@ function toLean(doc: V2ImageDoc | Record<string, unknown>): LeanImage {
     public_id: d.public_id,
     cloudinary_version: d.cloudinary_version,
     qa: d.qa,
+    qa_note: d.qa_note,
     cost_usd: d.cost_usd,
     attempts: d.attempts,
     version: d.version,
@@ -474,6 +499,17 @@ function shouldRetryWordQa(qa: VisionQaResult): boolean {
   return !a.no_text || !a.person_count_ok;
 }
 
+/** Whether to spend a second image call after QA fail (22 §5.0 / §11). */
+export function shouldRetryImageAfterQa(opts: {
+  levelCard?: boolean;
+  wordKind: boolean;
+  qa: VisionQaResult;
+}): boolean {
+  if (opts.levelCard) return false;
+  if (opts.qa.ok) return false;
+  return opts.wordKind ? shouldRetryWordQa(opts.qa) : true;
+}
+
 async function appendAttempts(
   key: string,
   records: ImageAttemptRecord[],
@@ -577,7 +613,7 @@ async function markStatus(
   key: string,
   status: V2ImageStatus,
   opts: {
-    reason?: string;
+    reason?: string | null;
     costAdd?: number;
     qa?: unknown;
     prompt?: string;
@@ -834,6 +870,8 @@ export async function generateContentImage(opts: {
   scenePrompt?: string;
   promptSource?: PromptSource;
   ratio?: '1:1' | '4:3' | '16:9';
+  /** Vocab-level flashcard: no second image call after QA fail (22 §5.0). */
+  levelCard?: boolean;
 }): Promise<GenerateOneResult> {
   const { key, spec } = opts;
   const promptSource: PromptSource =
@@ -922,7 +960,8 @@ export async function generateContentImage(opts: {
       references.push({ buffer: buf, filename: 'style_anchor.png' });
     }
 
-    const prompt = opts.scenePrompt?.trim()
+    const levelCard = Boolean(opts.levelCard);
+    let prompt = opts.scenePrompt?.trim()
       ? buildAuthoredImagePrompt({
           characters:
             spec.type === 'object'
@@ -943,11 +982,20 @@ export async function generateContentImage(opts: {
                 ? uniqueChars
                 : spec.characters,
         });
-    const size = opts.scenePrompt
-      ? sizeForRatio(opts.ratio ?? undefined)
-      : sizeForType(spec.type);
+    const sceneText = (spec.setting || spec.intent || '').trim();
+    if (levelCard && sceneNeedsBlankTextLine(sceneText)) {
+      prompt = `${prompt}\n${LEVEL_BLANK_TEXT_LINE}`;
+    }
+    // Level cards: keep 1:1 via ratio even when type is scene (22 §5.0).
+    // Lesson sizes: unchanged — only scenePrompt uses sizeForRatio.
+    const size = levelCard
+      ? sizeForRatio(opts.ratio ?? '1:1')
+      : opts.scenePrompt
+        ? sizeForRatio(opts.ratio ?? undefined)
+        : sizeForType(spec.type);
     const quality: ImageQuality =
       opts.quality ?? qualityForImageType(spec.type);
+    const qaOpts = levelCard ? { levelCard: true as const } : undefined;
 
     let attempt = await runModelAttempt({
       prompt,
@@ -957,18 +1005,21 @@ export async function generateContentImage(opts: {
       model,
     });
     costAdd += attempt.cost;
-    let qa = await visionQa(attempt.buffer, {
-      ...spec,
-      characters: uniqueChars,
-    });
+    let qa = await visionQa(
+      attempt.buffer,
+      {
+        ...spec,
+        characters: uniqueChars,
+      },
+      qaOpts,
+    );
     attempt.attempt.qa_cost_usd = qa.cost_usd;
     attempt.attempt.qa_ok = qa.ok;
     costAdd += qa.cost_usd;
     attemptRecords.push(attempt.attempt);
 
     const wordKind = isWordImageType(spec.type);
-    const retry =
-      !qa.ok && (wordKind ? shouldRetryWordQa(qa) : true);
+    const retry = shouldRetryImageAfterQa({ levelCard, wordKind, qa });
 
     if (retry) {
       attempt = await runModelAttempt({
@@ -979,10 +1030,14 @@ export async function generateContentImage(opts: {
         model,
       });
       costAdd += attempt.cost;
-      qa = await visionQa(attempt.buffer, {
-        ...spec,
-        characters: uniqueChars,
-      });
+      qa = await visionQa(
+        attempt.buffer,
+        {
+          ...spec,
+          characters: uniqueChars,
+        },
+        qaOpts,
+      );
       attempt.attempt.qa_cost_usd = qa.cost_usd;
       attempt.attempt.qa_ok = qa.ok;
       costAdd += qa.cost_usd;
@@ -991,6 +1046,46 @@ export async function generateContentImage(opts: {
 
     if (!qa.ok) {
       const uploaded = await uploadImage({ key, buffer: attempt.buffer });
+      if (levelCard) {
+        // 22 §11: QA fail stays ready with qa_note — never flagged / failures list.
+        const qa_note = buildLevelCardQaNote(qa);
+        const doc = await markStatus(key, 'ready', {
+          reason: null,
+          costAdd,
+          qa,
+          prompt,
+          promptSource,
+          attempts: attemptRecords,
+        });
+        await V2ImageModel().updateOne(
+          { key },
+          {
+            $set: {
+              url: uploaded.url,
+              public_id: uploaded.public_id,
+              cloudinary_version: uploaded.version,
+              qa_note,
+            },
+            ...(opts.usedBy?.length
+              ? { $addToSet: { used_by: { $each: opts.usedBy } } }
+              : {}),
+          },
+        );
+        await denormalizeReadyImage({
+          key,
+          url: uploaded.url,
+          extraUsedBy: opts.usedBy,
+        });
+        return {
+          doc: {
+            ...doc,
+            url: uploaded.url,
+            public_id: uploaded.public_id,
+            qa_note,
+          },
+          skipped: false,
+        };
+      }
       const doc = await markStatus(key, 'flagged', {
         reason: `vision QA failed: ${JSON.stringify(qa.answers)}`,
         costAdd,
@@ -1040,6 +1135,12 @@ export async function generateContentImage(opts: {
       usedByExtra: opts.usedBy,
       promptSource,
     });
+    if (levelCard) {
+      await V2ImageModel().updateOne(
+        { key },
+        { $unset: { qa_note: 1 } },
+      );
+    }
     return { doc, skipped: false };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);

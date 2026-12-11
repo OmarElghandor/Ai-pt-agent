@@ -23,6 +23,7 @@ import {
 } from './sessionRank';
 import { weightOrDefault } from '@/lib/v2/weights/lookup';
 import { costLinePastBudget } from './deckStudy';
+import { pickEarlyReviewIds } from './sessionEnd';
 import {
   baseNewPerDay,
   normalizePracticePace,
@@ -88,6 +89,10 @@ export type CustomDeckSession = {
   ratings_for_streak_threshold: 10;
   /** Quiet cost line when deck study is past today's pace budget (21 §6.3). */
   past_budget_line?: string | null;
+  /** 21 §6.2.1 early review one-pass session. */
+  early_review?: boolean;
+  /** Idle / summary: next review label (e.g. بكرة). */
+  next_review_label?: string;
 };
 
 function parseDeckRef(raw: string): {
@@ -188,6 +193,8 @@ export async function buildCustomDeckSession(opts: {
   timeZone?: string;
   /** §6.4 browse: full deck order, no SRS writes in this builder. */
   browseAll?: boolean;
+  /** §6.2.1 early review: learned not-due only; no introduce / budget. */
+  earlyReview?: boolean;
 }): Promise<CustomDeckSession | null> {
   const parsed = parseDeckRef(opts.deckRef);
   if (!parsed) return null;
@@ -379,6 +386,24 @@ export async function buildCustomDeckSession(opts: {
   let ordered: string[] = [];
   if (opts.browseAll) {
     ordered = [...item_ids];
+  } else if (opts.earlyReview) {
+    ordered = pickEarlyReviewIds({
+      item_ids,
+      stateById: new Map(
+        [...rankState.entries()].map(([id, st]) => [
+          id,
+          {
+            dueAt: st.dueAt,
+            lastCardReviewLocalDate: st.lastCardReviewLocalDate,
+            mastered: st.mastered,
+            hasProgress: stateById.has(id),
+          },
+        ]),
+      ),
+      local_date: opts.local_date,
+      now,
+    });
+    due = [...ordered];
   } else {
     const ranked = buildRankedSessionQueue({
       item_ids,
@@ -396,48 +421,56 @@ export async function buildCustomDeckSession(opts: {
   }
 
   // Ensure item state exists for new cards (introduced) without writing SRS ratings here.
-  if (!opts.browseAll) for (const id of newIds) {
-    if (stateById.has(id)) continue;
-    const blank = createItemState({
-      user_id: opts.user_id,
-      item_id: id,
-      target_lang: 'pt-PT',
-      introducedDay: 1,
-    });
-    blank.opt_in_card = true;
-    await V2ItemStateModel().updateOne(
-      { user_id: opts.user_id, item_id: id },
-      { $setOnInsert: blank },
-      { upsert: true },
-    );
-  }
-
-  if (!opts.browseAll && newIds.length > 0) {
-    if (opts.newCardSource) {
-      const ctx = await loadTodayNewBudgetContext({
-        userId: opts.user_id,
-        local_date: opts.local_date,
-        timeZone: opts.timeZone ?? 'UTC',
-        now,
+  // Early review never introduces or takes budget.
+  if (!opts.browseAll && !opts.earlyReview) {
+    for (const id of newIds) {
+      if (stateById.has(id)) continue;
+      const blank = createItemState({
+        user_id: opts.user_id,
+        item_id: id,
+        target_lang: 'pt-PT',
+        introducedDay: 1,
       });
-      await takeAutomaticSlots(opts.user_id, opts.newCardSource, newIds.length, {
-        local_date: opts.local_date,
-        effectiveAutomaticCap: ctx.effectiveAutomaticCap,
-      });
+      blank.opt_in_card = true;
+      await V2ItemStateModel().updateOne(
+        { user_id: opts.user_id, item_id: id },
+        { $setOnInsert: blank },
+        { upsert: true },
+      );
     }
-    await V2UserDeckModel().updateOne(
-      { user_id: opts.user_id, deck_id: parsed.id },
-      {
-        $setOnInsert: {
-          user_id: opts.user_id,
-          deck_id: parsed.id,
-          deck_kind: parsed.kind,
-          added_at: new Date(),
+
+    if (newIds.length > 0) {
+      if (opts.newCardSource) {
+        const ctx = await loadTodayNewBudgetContext({
+          userId: opts.user_id,
+          local_date: opts.local_date,
+          timeZone: opts.timeZone ?? 'UTC',
+          now,
+        });
+        await takeAutomaticSlots(
+          opts.user_id,
+          opts.newCardSource,
+          newIds.length,
+          {
+            local_date: opts.local_date,
+            effectiveAutomaticCap: ctx.effectiveAutomaticCap,
+          },
+        );
+      }
+      await V2UserDeckModel().updateOne(
+        { user_id: opts.user_id, deck_id: parsed.id },
+        {
+          $setOnInsert: {
+            user_id: opts.user_id,
+            deck_id: parsed.id,
+            deck_kind: parsed.kind,
+            added_at: new Date(),
+          },
+          $inc: { [`new_cards_by_day.${newDayKey}`]: newIds.length },
         },
-        $inc: { [`new_cards_by_day.${newDayKey}`]: newIds.length },
-      },
-      { upsert: true },
-    );
+        { upsert: true },
+      );
+    }
   }
 
   const faces = await hydrateCustomFaces(ordered);
@@ -602,7 +635,7 @@ export async function buildCustomDeckSession(opts: {
     item_id,
     kind: opts.browseAll
       ? ('new' as const)
-      : due.includes(item_id)
+      : opts.earlyReview || due.includes(item_id)
         ? ('due' as const)
         : ('new' as const),
     face: faces.get(item_id)!,
@@ -610,6 +643,7 @@ export async function buildCustomDeckSession(opts: {
 
   let past_budget_line: string | null = null;
   if (
+    !opts.earlyReview &&
     opts.newCardSource === 'learner_picked' &&
     cards.some((c) => c.kind === 'new')
   ) {
@@ -628,10 +662,14 @@ export async function buildCustomDeckSession(opts: {
     }
   }
 
+  const next_review_label = 'بكرة';
+
   return {
     ...sessionBase,
     cards,
     past_budget_line,
+    next_review_label,
+    ...(opts.earlyReview ? { early_review: true as const } : {}),
     ...(cards.length === 0
       ? { empty_reason: 'no_cards_today' as const }
       : {}),

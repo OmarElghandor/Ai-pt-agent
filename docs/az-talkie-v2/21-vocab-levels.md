@@ -1,6 +1,6 @@
 # 21 · Vocabulary levels tab «المستويات» + one card budget for all decks
 
-Status: plan, 2026-12-09 (rev. 4: small decks, one daily budget, free deck study, deck choice screen, English base + image library). App: **az-talkie** (A-Z Talkie). Author: Omar + Claude. Implementation: Cursor.
+Status: plan, 2026-12-09 (rev. 5, 2026-12-11: sessions end §6.2.1 + task U3; rev. 4: small decks, one daily budget, free deck study, deck choice screen, English base + image library). App: **az-talkie** (A-Z Talkie). Author: Omar + Claude. Implementation: Cursor.
 
 Read first: `20-work-deck-tab.md` (whole: tab field, sentence cards, image admin page), `17-item-weights.md` (§4 weight, §6 priority score, §7 cards), `16-practice-engine.md` (§2.2 time budget), `12-custom-decks.md` (§2.1 item lookup, §2.6 deck review, §6 official decks), `00-decisions.md` §2 (verified conjugation table) and §5, `AGENTS.md`.
 
@@ -60,7 +60,6 @@ Three files from Omar, placed in `content/v2/vocab/`: `pt-PT.vocab-groups.A1.jso
 
 - Stored on `v2_users.practice.pace` (default `normal`), values from env (`NEW_PER_DAY_LIGHT=5`, `NEW_PER_DAY_NORMAL=8`, `NEW_PER_DAY_INTENSE=12`).
 - The settings line shows minutes, never counts: «عادي · حوالي ٢٠ دقيقة كروت في اليوم».
-- **(replaced 2026-12-10 for pace numbers / session caps / two-session shape)** Study levels and daily session size are owned by **`21-daily-review.md` §3** (default عادي = 10 new / day, caps 20·30·40). This section keeps **source order**, shrink rules (§4.3) and return-after-break (§4.4).
 
 ### 4.2 Who takes the budget, in this order
 1. **Items the learner picked himself today** in deck study (§6): they come first, because he chose them.
@@ -121,14 +120,47 @@ Rules:
 - Stored per user × deck in `v2_user_decks`: `state`, `started_at`, `paused_at`.
 
 ### 6.1 «مراجعة النهارده» (the daily commitment)
-- One unified queue for **all due cards from every deck** (lessons, «الشغل», «المستويات», custom decks), ranked by the shared priority score (`17` §6), plus today's automatic new cards from §4.2.
-- **(replaced 2026-12-10 by `21-daily-review.md`)** That queue is split into **two sessions** (صبح / ليل) with a path-home card; streak = one finished session (+ extra mark for both). Detail: `21-daily-review.md`.
-- Replaces the separate daily review entries of each tab as the home commitment. Tabs keep their deck lists and per-deck review for study and browsing.
+- One session for **all due cards from every deck** (lessons, «الشغل», «المستويات», custom decks), ranked by the shared priority score (`17` §6), plus today's automatic new cards from §4.2.
+- Shown with its time: «مراجعة النهارده · ~١٨ دقيقة».
+- This is what counts for the streak. Due cap and the "drop from the bottom" rule of `17` §7.3 apply.
+- Replaces the separate daily review entries of each tab. Tabs keep their deck lists for study and browsing.
 
 ### 6.2 «ذاكر الديك ده» (free study of one deck)
 - From any deck (any tab), the learner can study it on its own: its due cards first, then its not-yet-learned cards in the deck's order.
 - He can review cards early here; an early correct answer counts as a review but moves the interval less (half the normal step).
 - New cards learned here go into the same SRS and **use the day's budget first** (§4.2.1).
+
+### 6.2.1 A study session ends (decided 2026-12-11)
+
+Bug seen by Omar: after the last card of a deck, the session starts the same cards again and never lets him out. A deck session must end, and the SRS takes over from there.
+
+**The session queue is built once, when the session starts:**
+- the deck's **due** cards (due today or overdue), then
+- its **not-yet-learned** cards in the deck's order.
+- Cards already learned and **not due** are **not** in the queue. They come back through «مراجعة النهارده» on their due date.
+
+**Inside the session:**
+- A card answered right **leaves** the session.
+- A card answered wrong comes back **once**, about 3–5 cards later (or at the end if fewer are left). If it's wrong again, it leaves the session and is due **tomorrow** in the daily review. A card is never shown more than **3 times** in one session.
+- Nothing is added to the queue while the session runs. The queue only gets shorter.
+
+**When the queue is empty, the session ends** on a summary screen:
+- «خلصت «العفش» النهارده» · new cards learned · cards reviewed · cards for tomorrow.
+- «المراجعة الجاية: بكرة» (or the next due date of this deck's cards).
+- Buttons: **«تمام»** (back to the deck list) and a small **«تصفّح الكروت»** (browse, §6.4, writes nothing).
+- No button that restarts the same cards.
+
+**Reopening the deck the same day:**
+- If it has due or unlearned cards → «كمّل المذاكرة · N كارت» (a new session with only those).
+- If not → «مفيش حاجة تتذاكر دلوقتي · المراجعة الجاية بكرة», with «تصفّح» and a small **«راجع بدري»**.
+
+**«راجع بدري» (early review) is the only way to see learned, not-due cards:**
+- Only when the learner taps it, never automatically.
+- One pass: each card at most once (no wrong-answer repeat), then the summary screen.
+- Correct = half the normal step (§6.2); wrong = due tomorrow.
+- Doesn't use the new-card budget and doesn't count for the streak.
+
+**Same rule for «مراجعة النهارده» (§6.1):** its queue is built once from today's due cards + today's new cards, wrong answers come back once, and it ends on its own summary screen. Finishing it shows «خلصت مراجعة النهارده 🔥».
 
 ### 6.3 Freedom with a clear cost, never a wall
 - When the learner is past today's budget in deck study, one quiet line appears above the next new card: «لو كمّلت، مراجعة بكرة هتزيد حوالي ٥ دقايق». He can continue.
@@ -189,9 +221,9 @@ Same screen as `20` §2.2b, with one sentence:
 
 ## 9. What the learner sees in «المستويات»
 
-- Header: current level, topic and deck («A1 · في البيت · العفش»), «بتقولها N · بتفهمها M» across all level decks, and the pace line. First open shows «أبدأ من فين؟» (A1/A2/B1); there is no persistent level switcher on the home grid.
-- Flat ordered 2-column **tiles** (image or green empty face, TL title, Arabic subtitle, progress). Current deck highlighted; locked decks show a lock (still openable). Tap opens `/cards/review?deck=…` **without** `mode`.
-- «ذاكر» · «تصفّح» live on the **in-deck choice screen** (§6.0), not on each home tile.
+- Header: current level, topic and deck («A1 · في البيت · العفش»), «بتقولها N · بتفهمها M» across all level decks, the pace line, and the level switch.
+- One section per level → topics in order → their decks as rows with title and «N من M»; the current deck highlighted; locked decks with a lock (still openable).
+- Each deck row: «ذاكر» · «تصفّح».
 - Milestone line (`17` §9.1). No CEFR promise beyond the level names.
 
 ---
@@ -265,6 +297,17 @@ One task per session, in order, tests included, stop at "Done when". Prompt for 
   - a path deck becomes `studying` without the screen;
   - the daily review ranks due cards from lessons, work and levels in one list; an early correct review moves the interval half a step; the cost line appears only past the budget and never blocks; «ضيفه للمذاكرة» adds one card only; the pinned card opens the last deck at the next unseen card.
 - Done when: Omar studies «العفش» on its own past his budget, sees the cost line, continues, and tomorrow's daily review shows those cards with fewer automatic new ones.
+
+**U3 · Sessions end (bug fix, urgent)**
+- §6.2.1 for deck study, «راجع بدري» and «مراجعة النهارده».
+- Tests:
+  - a deck of 10 new cards, all answered right → the session shows exactly 10 cards and ends on the summary screen;
+  - one card wrong twice → shown 2 times, then leaves the session and is due tomorrow; no card is shown more than 3 times;
+  - learned, not-due cards are never in a deck session unless «راجع بدري» is tapped;
+  - reopening a finished deck the same day shows «مفيش حاجة تتذاكر دلوقتي», not the cards;
+  - «راجع بدري» shows each card once, ends, uses no new-card budget;
+  - the daily review ends after its queue is empty.
+- Done when: Omar finishes a level deck on his phone, lands on the summary screen, taps «تمام», and reopening the deck doesn't restart it.
 
 **L4 · Card**
 - §7 on the existing sentence card.

@@ -92,6 +92,7 @@ export async function loadLevelsSceneItems(scope: LevelsImageScope): Promise<{
           image?: { scene?: string };
           person?: string;
           grammar?: { person?: string };
+          meaning?: { en?: string; ar?: string };
         }>;
       };
       const id = String(r.item_id ?? '');
@@ -107,6 +108,7 @@ export async function loadLevelsSceneItems(scope: LevelsImageScope): Promise<{
         scene,
         person: sent?.person ?? sent?.grammar?.person ?? null,
         tl: String(sent?.tl ?? r.tl ?? id),
+        meaning_en: String(sent?.meaning?.en ?? '').trim(),
       });
     }
   }

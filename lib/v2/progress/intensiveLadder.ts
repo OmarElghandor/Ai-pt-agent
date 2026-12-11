@@ -179,6 +179,13 @@ export const DEFAULT_RELEARN: RelearnPlan = {
   hardAtEnd: true,
 };
 
+/** Deck study (21 §6.2.1): wrong once → come back once; wrong again → leave. */
+export const DECK_SESSION_RELEARN: RelearnPlan = {
+  againAfter: 5,
+  againMax: 1,
+  hardAtEnd: true,
+};
+
 /**
  * Pure helper: given remaining queue + rating, return the next queue.
  */

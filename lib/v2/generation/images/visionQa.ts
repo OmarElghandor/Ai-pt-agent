@@ -24,6 +24,13 @@ export type VisionQaResult = {
     input_tokens: number;
     output_tokens: number;
   };
+  /** Set when levelCard QA fails style_ok — short English why. */
+  style_fail_reason?: string | null;
+};
+
+export type VisionQaOptions = {
+  /** Level flashcards (22 §5.0): no person_count gate; meaning on sentence. */
+  levelCard?: boolean;
 };
 
 function haikuModel(): string {
@@ -31,32 +38,78 @@ function haikuModel(): string {
 }
 
 /**
+ * Meaning question for level cards (22 §5.0 Q2).
+ * Judges the scene; English sentence is context only.
+ */
+export function levelCardMeaningQuestion(
+  scene: string,
+  sentence?: string,
+): string {
+  const sceneLine = scene.trim();
+  const sent = (sentence ?? '').trim();
+  if (sent) {
+    return `meaning_ok: This picture is for the sentence '${sent}'. Does it show: ${sceneLine}?`;
+  }
+  return `meaning_ok: Does this picture show: ${sceneLine}?`;
+}
+
+/**
+ * Apply level-card gates after Haiku parse (22 §5.0).
+ * ok = no_text && style_ok && meaning_ok only.
+ */
+export function applyLevelCardQaGates(
+  answers: VisionQaResult['answers'],
+  opts?: { intent?: string },
+): VisionQaResult['answers'] {
+  const next = { ...answers };
+  // Scene text decides people — never gate on person_count.
+  next.person_count_ok = true;
+  next.subject_clear = true;
+  next.interacting_ok = true;
+  next.object_frame_ok = true;
+  next.theme_ok = true;
+  if (!(opts?.intent ?? '').trim()) next.meaning_ok = true;
+  return next;
+}
+
+export function levelCardQaOk(answers: VisionQaResult['answers']): boolean {
+  return Boolean(answers.no_text && answers.style_ok && answers.meaning_ok);
+}
+
+/**
  * Haiku vision QA — style + meaning; branched by image kind (19 §6).
+ * Pass `{ levelCard: true }` for vocab-level flashcards (22 §5.0).
  */
 export async function visionQa(
   image: string | Buffer,
   spec: ImageSpec,
+  opts?: VisionQaOptions,
 ): Promise<VisionQaResult> {
   const apiKey = process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY;
   if (!apiKey) {
     throw new Error('ANTHROPIC_API_KEY or CLAUDE_API_KEY is not set');
   }
 
+  const levelCard = Boolean(opts?.levelCard);
   const isObject = spec.type === 'object';
   const expectedPeople = isObject ? 0 : (spec.characters?.length ?? 0);
   const needsInteraction =
+    !levelCard &&
     !isObject &&
     (expectedPeople >= 2 ||
       spec.type === 'scene' ||
       spec.type === 'story_panel');
   const intent = (spec.intent || spec.subject || '').trim();
-  const theme = !isObject ? getImageTheme(spec.theme) : null;
+  const theme = !isObject && !levelCard ? getImageTheme(spec.theme) : null;
   const buf = typeof image === 'string' ? readFileSync(image) : image;
   const b64 = buf.toString('base64');
 
-  const meaningQ = isObject
-    ? `meaning_ok: Without any label, would a learner clearly say this picture shows "${intent || spec.subject}"? (true only if the meaning is unmistakable)`
-    : `meaning_ok: Does this image clearly show this intended meaning (not a symbolic shortcut): "${intent}"?`;
+  const qaContext = (spec.qa_context ?? '').trim();
+  const meaningQ = levelCard
+    ? levelCardMeaningQuestion(intent, qaContext)
+    : isObject
+      ? `meaning_ok: Without any label, would a learner clearly say this picture shows "${intent || spec.subject}"? (true only if the meaning is unmistakable)`
+      : `meaning_ok: Does this image clearly show this intended meaning (not a symbolic shortcut): "${intent}"?`;
 
   const styleQ = isObject
     ? `style_ok: Is it ink linework with soft watercolour washes on textured white paper (not photorealistic, not 3D, not cartoon sticker)?`
@@ -74,6 +127,11 @@ export async function visionQa(
           : 'Set true (no theme assigned).'
       }`;
 
+  const levelExtra = levelCard
+    ? `
+Also include "style_fail_reason": null if style_ok is true, otherwise a short English phrase saying why the style failed.`
+    : '';
+
   const model = haikuModel();
   const client = new Anthropic({ apiKey });
   const msg = await client.messages.create({
@@ -89,7 +147,17 @@ export async function visionQa(
           },
           {
             type: 'text',
-            text: `Answer these questions about the illustration with YES or NO only, as JSON:
+            text: levelCard
+              ? `Answer these questions about the illustration with YES or NO only, as JSON:
+{"no_text":true/false,"style_ok":true/false,"meaning_ok":true/false,"style_fail_reason":null}
+
+1. no_text: Is there NO readable text, letters, or numbers in the image? (true = no text)
+2. ${styleQ}
+3. ${meaningQ}
+${levelExtra}
+
+Do NOT judge how many people appear. JSON only.`
+              : `Answer these questions about the illustration with YES or NO only, as JSON:
 {"no_text":true/false,"person_count_ok":true/false,"subject_clear":true/false,"style_ok":true/false,"meaning_ok":true/false,"interacting_ok":true/false,"object_frame_ok":true/false,"theme_ok":true/false}
 
 1. no_text: Is there NO readable text, letters, or numbers in the image? (true = no text)
@@ -98,10 +166,10 @@ export async function visionQa(
 4. ${styleQ}
 5. ${meaningQ}
 6. interacting_ok: ${
-              needsInteraction
-                ? 'Are the two people interacting with each other (eye contact or a gesture toward each other)? true only if yes — not side-by-side facing the camera, not one person walking past.'
-                : 'Set true (interaction not required for this image).'
-            }
+                  needsInteraction
+                    ? 'Are the two people interacting with each other (eye contact or a gesture toward each other)? true only if yes — not side-by-side facing the camera, not one person walking past.'
+                    : 'Set true (interaction not required for this image).'
+                }
 ${objectExtra}
 
 JSON only.`,
@@ -123,30 +191,49 @@ JSON only.`,
     object_frame_ok: false,
     theme_ok: false,
   };
+  let style_fail_reason: string | null = null;
   try {
     const start = raw.indexOf('{');
     const end = raw.lastIndexOf('}');
     if (start >= 0 && end > start) {
-      answers = { ...answers, ...JSON.parse(raw.slice(start, end + 1)) };
+      const parsed = JSON.parse(raw.slice(start, end + 1)) as Record<
+        string,
+        unknown
+      >;
+      const { style_fail_reason: sfr, ...rest } = parsed;
+      answers = { ...answers, ...rest };
+      if (typeof sfr === 'string' && sfr.trim()) {
+        style_fail_reason = sfr.trim();
+      }
     }
   } catch {
     // leave false
   }
 
-  if (!intent) answers.meaning_ok = true;
-  if (!needsInteraction) answers.interacting_ok = true;
-  if (!isObject) answers.object_frame_ok = true;
-  if (!theme) answers.theme_ok = true;
+  if (levelCard) {
+    answers = applyLevelCardQaGates(answers, { intent });
+  } else {
+    if (!intent) answers.meaning_ok = true;
+    if (!needsInteraction) answers.interacting_ok = true;
+    if (!isObject) answers.object_frame_ok = true;
+    if (!theme) answers.theme_ok = true;
+  }
 
-  const ok =
-    answers.no_text &&
-    answers.person_count_ok &&
-    answers.subject_clear &&
-    answers.style_ok &&
-    answers.meaning_ok &&
-    answers.interacting_ok &&
-    Boolean(answers.object_frame_ok) &&
-    Boolean(answers.theme_ok);
+  const ok = levelCard
+    ? levelCardQaOk(answers)
+    : answers.no_text &&
+      answers.person_count_ok &&
+      answers.subject_clear &&
+      answers.style_ok &&
+      answers.meaning_ok &&
+      answers.interacting_ok &&
+      Boolean(answers.object_frame_ok) &&
+      Boolean(answers.theme_ok);
+
+  if (levelCard && answers.style_ok) style_fail_reason = null;
+  if (levelCard && !answers.style_ok && !style_fail_reason) {
+    style_fail_reason = 'style_ok false (no detail from model)';
+  }
 
   const usage = {
     input_tokens: msg.usage?.input_tokens ?? 0,
@@ -159,5 +246,12 @@ JSON only.`,
     }),
   );
 
-  return { ok, answers, raw, cost_usd, usage };
+  return {
+    ok,
+    answers,
+    raw,
+    cost_usd,
+    usage,
+    ...(levelCard ? { style_fail_reason } : {}),
+  };
 }

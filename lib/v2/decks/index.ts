@@ -34,6 +34,20 @@ export {
   wasRatedToday,
   scoreForCard,
 } from './session';
+export {
+  DECK_SESSION_RELEARN,
+  EARLY_REVIEW_RELEARN,
+  MAX_SHOWS_PER_CARD,
+  advanceDeckSessionQueue,
+  runAllCorrectSession,
+  summarizeSessionCards,
+  deckSessionIdleLine,
+  deckSessionSummaryTitle,
+  deckSessionNextReviewLine,
+  dailyReviewSessionDoneLine,
+  pickEarlyReviewIds,
+  isDailyReviewQueueDone,
+} from './sessionEnd';
 export { skipInDailyCurriculum, isWorkDeckPoolItem } from './dailyExclusion';
 export {
   buildSentenceCardFace,

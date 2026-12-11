@@ -41,7 +41,9 @@ export default async function CardsReviewPage({ searchParams }: Props) {
   const group = sp.group ? decodeURIComponent(sp.group).trim() : undefined;
   const modeRaw = sp.mode ? decodeURIComponent(sp.mode).trim() : undefined;
   const mode =
-    modeRaw === 'study' || modeRaw === 'browse' ? modeRaw : undefined;
+    modeRaw === 'study' || modeRaw === 'browse' || modeRaw === 'early'
+      ? modeRaw
+      : undefined;
   const sessionRaw = sp.session
     ? decodeURIComponent(sp.session).trim()
     : undefined;

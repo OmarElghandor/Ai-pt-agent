@@ -12,9 +12,23 @@ import {
   RateBtn,
 } from '@/components/v2/cards/CardFaces';
 import { apiQuery, cardsHref } from '@/components/v2/cards/href';
-import { shouldShowCustomSessionDone } from '@/components/v2/cards/reviewSessionHelpers';
+import {
+  shouldShowCustomSessionDone,
+  shouldShowDeckSessionIdle,
+} from '@/components/v2/cards/reviewSessionHelpers';
 import type { CardFacePayload, DeckDetail } from '@/lib/v2/decks';
 import { costLinePastBudget } from '@/lib/v2/decks/deckStudy';
+import {
+  advanceDeckSessionQueue,
+  dailyReviewSessionDoneLine,
+  DECK_SESSION_RELEARN,
+  EARLY_REVIEW_RELEARN,
+  deckSessionIdleLine,
+  deckSessionNextReviewLine,
+  deckSessionSummaryTitle,
+  isDailyReviewQueueDone,
+  summarizeSessionCards,
+} from '@/lib/v2/decks/sessionEnd';
 import { toArDigits } from '@/lib/v2/formatAr';
 
 export { shouldShowCustomSessionDone } from '@/components/v2/cards/reviewSessionHelpers';
@@ -51,6 +65,8 @@ type CustomSessionPayload = {
   group_title_tl?: string;
   group_title_ar?: string;
   past_budget_line?: string | null;
+  early_review?: boolean;
+  next_review_label?: string;
 };
 
 type Face = 'front' | 'hint' | 'back';
@@ -130,8 +146,8 @@ export function ReviewSession({
   itemIds?: string[];
   /** Official/work deck group id (e.g. verbs). */
   group?: string;
-  /** 21 §6: study writes SRS; browse flips only. Deep-link override. */
-  mode?: 'study' | 'browse';
+  /** 21 §6: study writes SRS; browse flips only; early = راجع بدري. */
+  mode?: 'study' | 'browse' | 'early';
   /** Path-home morning/evening slot (21-daily-review). */
   dailySession?: 'morning' | 'evening';
 }) {
@@ -142,9 +158,9 @@ export function ReviewSession({
     isCustomOrOfficialDeck(deckId) &&
     !deckId.startsWith('day:');
 
-  const [activeMode, setActiveMode] = useState<'study' | 'browse' | null>(
-    () => mode ?? null,
-  );
+  const [activeMode, setActiveMode] = useState<
+    'study' | 'browse' | 'early' | null
+  >(() => mode ?? null);
   const [needsChoice, setNeedsChoice] = useState(false);
   const [choiceBusy, setChoiceBusy] = useState(false);
   const [choiceMeta, setChoiceMeta] = useState<{
@@ -155,10 +171,11 @@ export function ReviewSession({
   const [deckStudyState, setDeckStudyState] = useState<string>('none');
   const [deckStateReady, setDeckStateReady] = useState(() => {
     if (!needsGate) return true;
-    if (mode === 'study' || mode === 'browse') return false;
+    if (mode === 'study' || mode === 'browse' || mode === 'early') return false;
     return false;
   });
   const browseOnly = (activeMode ?? mode) === 'browse';
+  const earlyMode = (activeMode ?? mode) === 'early';
 
   const [data, setData] = useState<TodayPayload | null>(null);
   const [deckMeta, setDeckMeta] = useState<DeckDetail | null | undefined>(
@@ -170,9 +187,12 @@ export function ReviewSession({
   const [customIndex, setCustomIndex] = useState(0);
   const [customRated, setCustomRated] = useState(0);
   const [customDone, setCustomDone] = useState(false);
-  /** Remaining item ids for in-session relearn (20 §2.3b intensive). */
+  /** Remaining item ids for in-session relearn (21 §6.2.1). */
   const [customQueue, setCustomQueue] = useState<string[]>([]);
   const againCountsRef = useRef(new Map<string, number>());
+  const showCountsRef = useRef(new Map<string, number>());
+  /** Lock session after first load so effects don't reset mid-session. */
+  const sessionLockedRef = useRef(false);
   const [face, setFace] = useState<Face>('front');
   const [hintUsed, setHintUsed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -266,7 +286,9 @@ export function ReviewSession({
       sp.set('items', itemIds.join(','));
     }
     if (group) sp.set('group', group);
-    if ((activeMode ?? mode) === 'browse') sp.set('browse', '1');
+    const resolved = activeMode ?? mode;
+    if (resolved === 'browse') sp.set('browse', '1');
+    if (resolved === 'early') sp.set('early', '1');
     const qs = sp.toString() ? `?${sp.toString()}` : '';
     const res = await fetch(`${base}${qs}`);
     if (!res.ok) throw new Error(String(res.status));
@@ -306,7 +328,7 @@ export function ReviewSession({
     };
   }, [customMode, reloadToday]);
 
-  /** Resolve study/browse: deep-link mode, or GET state → choice / continue. */
+  /** Resolve study/browse/early: deep-link mode, or GET state → choice / continue. */
   useEffect(() => {
     if (!needsGate || !deckId) {
       setDeckStateReady(true);
@@ -314,6 +336,14 @@ export function ReviewSession({
     }
     let cancelled = false;
     (async () => {
+      if (mode === 'early') {
+        if (!cancelled) {
+          setActiveMode('early');
+          setNeedsChoice(false);
+          setDeckStateReady(true);
+        }
+        return;
+      }
       if (mode === 'study' || mode === 'browse') {
         try {
           await postDeckAction(mode);
@@ -424,6 +454,13 @@ export function ReviewSession({
     } catch {
       // Still open the session.
     }
+    sessionLockedRef.current = false;
+    setCustomSession(null);
+    setCustomQueue([]);
+    setCustomRated(0);
+    setCustomDone(false);
+    againCountsRef.current = new Map();
+    showCountsRef.current = new Map();
     setActiveMode(choice);
     setNeedsChoice(false);
     setDeckStateReady(true);
@@ -465,19 +502,23 @@ export function ReviewSession({
 
   useEffect(() => {
     if (!customMode || !deckId || !deckStateReady || needsChoice) return;
+    // U3: queue is built once; never reset mid-session or after done.
+    if (sessionLockedRef.current) return;
     let cancelled = false;
     (async () => {
       try {
         const session = await loadDeckSession();
-        if (cancelled) return;
+        if (cancelled || sessionLockedRef.current) return;
         const cards = session.cards.filter((row) => Boolean(row.face));
         setCustomSession({ ...session, cards });
         setCustomQueue(cards.map((c) => c.item_id));
         setCustomIndex(0);
         setCustomRated(0);
         againCountsRef.current = new Map();
-        // Empty queue → empty state, not a fake «خلّصت ٠».
+        showCountsRef.current = new Map();
+        // Empty queue → idle/empty, not a fake «خلّصت ٠».
         setCustomDone(false);
+        sessionLockedRef.current = true;
       } catch {
         if (!cancelled) setError('failed');
       }
@@ -486,6 +527,22 @@ export function ReviewSession({
       cancelled = true;
     };
   }, [customMode, deckId, loadDeckSession, deckStateReady, needsChoice, activeMode]);
+
+  function startEarlyReview() {
+    sessionLockedRef.current = false;
+    setCustomSession(null);
+    setCustomQueue([]);
+    setCustomIndex(0);
+    setCustomRated(0);
+    setCustomDone(false);
+    againCountsRef.current = new Map();
+    showCountsRef.current = new Map();
+    setActiveMode('early');
+    setNeedsChoice(false);
+    setDeckStateReady(true);
+    setFace('front');
+    setError(null);
+  }
 
   useEffect(() => {
     if (customMode || !deckId) {
@@ -525,13 +582,11 @@ export function ReviewSession({
   });
   const open = pool.filter((row) => !row.rating);
   const curriculumCard = open[0];
-  const customCardId = customMode
-    ? (customQueue[0] ?? customSession?.cards[customIndex]?.item_id)
-    : undefined;
+  // U3: never fall back to the original cards list when the queue is empty.
+  const customCardId = customMode ? customQueue[0] : undefined;
   const customCard = customCardId
-    ? customSession?.cards.find((c) => c.item_id === customCardId) ??
-      customSession?.cards[customIndex]
-    : customSession?.cards[customIndex];
+    ? customSession?.cards.find((c) => c.item_id === customCardId)
+    : undefined;
   const lookup =
     !customMode &&
     Boolean(itemId) &&
@@ -552,11 +607,15 @@ export function ReviewSession({
   const ratedInPool = customMode
     ? customRated
     : pool.filter((c) => c.rating).length;
+  const remainingUnrated = open.length;
   const fullDone =
     !customMode &&
     data != null &&
     (data.status === 'done' ||
-      (pool.length > 0 && pool.every((c) => c.rating)) ||
+      isDailyReviewQueueDone({
+        remainingUnrated,
+        totalPlayable: pool.length,
+      }) ||
       (data.cards.length > 0 && pool.length === 0 && !itemId));
   const deckMiss =
     !customMode &&
@@ -597,34 +656,24 @@ export function ReviewSession({
     if (customMode && deckId) {
       const prevRated = customRated;
       const prevQueue = customQueue;
+      const prevAgain = new Map(againCountsRef.current);
+      const prevShows = new Map(showCountsRef.current);
       const nextRated = customRated + 1;
-      // Intensive in-session relearn (20 §2.3b): again after ~5, hard at end.
-      const rest = customQueue.slice(1);
-      let nextQueue = rest;
-      if (rating === 'again' || rating === 'hard') {
-        // Dynamic import avoided — pure helper inlined via sync require path
-        // is awkward in client; duplicate tiny logic here matching applyInSessionRelearn.
-        if (rating === 'again') {
-          const n = (againCountsRef.current.get(itemIdRated) ?? 0) + 1;
-          againCountsRef.current.set(itemIdRated, n);
-          if (n <= 2) {
-            const at = Math.min(5, rest.length);
-            nextQueue = [
-              ...rest.slice(0, at),
-              itemIdRated,
-              ...rest.slice(at),
-            ];
-          }
-        } else if (rating === 'hard') {
-          if (rest[rest.length - 1] !== itemIdRated) {
-            nextQueue = [...rest, itemIdRated];
-          }
-        }
-      }
+      const advanced = advanceDeckSessionQueue({
+        queue: customQueue,
+        item_id: itemIdRated,
+        rating,
+        againCounts: againCountsRef.current,
+        showCounts: showCountsRef.current,
+        plan: earlyMode ? EARLY_REVIEW_RELEARN : DECK_SESSION_RELEARN,
+      });
+      againCountsRef.current = advanced.againCounts;
+      showCountsRef.current = advanced.showCounts;
+      const nextQueue = advanced.remaining;
       setCustomQueue(nextQueue);
       setCustomRated(nextRated);
       // Streak ≥10 is marked server-side in /api/v2/answers (deck_session_streak).
-      if (nextQueue.length === 0) {
+      if (advanced.done) {
         setCustomDone(true);
       } else {
         setCustomIndex((i) => i + 1);
@@ -653,7 +702,8 @@ export function ReviewSession({
           rating,
           deck_id: deckId,
           hint: hintUsed,
-          early_review: customCard?.kind === 'due',
+          early_review:
+            earlyMode || customCard?.kind === 'due',
         }),
       })
         .then((res) => {
@@ -662,6 +712,8 @@ export function ReviewSession({
         .catch(() => {
           setCustomRated(prevRated);
           setCustomQueue(prevQueue);
+          againCountsRef.current = prevAgain;
+          showCountsRef.current = prevShows;
           setCustomDone(false);
           setFace('back');
           setError('rate_failed');
@@ -820,34 +872,77 @@ export function ReviewSession({
   if (
     customMode &&
     customSession &&
+    shouldShowDeckSessionIdle({
+      cardsLength: customSession.cards.length,
+      customDone,
+      customRated,
+      browseOnly,
+      earlyMode,
+    })
+  ) {
+    const nextLabel = customSession.next_review_label ?? 'بكرة';
+    const idleMsg =
+      customSession.empty_reason === 'group_empty'
+        ? 'المجموعة دي فاضية.'
+        : deckSessionIdleLine(nextLabel);
+    return (
+      <main className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-12 text-center">
+        <p className="font-[family-name:var(--font-v2-arabic)] text-lg text-v2-primary">
+          {idleMsg}
+        </p>
+        <div className="flex flex-col items-center gap-3">
+          <PrimaryButton href={cardsHref('/cards', dayOverride)}>
+            تمام
+          </PrimaryButton>
+          {deckId ? (
+            <Link
+              href={cardsHref('/cards/review', dayOverride, {
+                deck: deckId,
+                mode: 'browse',
+                group: customSession.group ?? group,
+              })}
+              className="font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-primary"
+            >
+              تصفّح
+            </Link>
+          ) : null}
+          {customSession.empty_reason !== 'group_empty' ? (
+            <button
+              type="button"
+              onClick={startEarlyReview}
+              className="font-[family-name:var(--font-v2-arabic)] text-xs font-semibold text-v2-ink-muted underline-offset-2 hover:underline"
+            >
+              راجع بدري
+            </button>
+          ) : null}
+        </div>
+      </main>
+    );
+  }
+
+  if (
+    customMode &&
+    customSession &&
     customSession.cards.length === 0 &&
-    !customDone
+    !customDone &&
+    (browseOnly || earlyMode)
   ) {
     const emptyMsg =
       customSession.empty_reason === 'group_empty'
         ? 'المجموعة دي فاضية.'
-        : group
-          ? 'مفيش كروت للنهارده في المجموعة دي'
-          : 'مفيش كروت للنهارده';
+        : earlyMode
+          ? deckSessionIdleLine(customSession.next_review_label ?? 'بكرة')
+          : group
+            ? 'مفيش كروت للنهارده في المجموعة دي'
+            : 'مفيش كروت للنهارده';
     return (
       <main className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-12 text-center">
         <p className="font-[family-name:var(--font-v2-arabic)] text-lg text-v2-primary">
           {emptyMsg}
         </p>
-        <div className="flex flex-col gap-3">
-          {deckId ? (
-            <PrimaryButton
-              href={cardsHref(`/cards/deck/${deckId}`, dayOverride, {
-                group: customSession?.group ?? group,
-              })}
-            >
-              فتح المجموعة
-            </PrimaryButton>
-          ) : null}
-          <PrimaryButton href={cardsHref('/cards', dayOverride)}>
-            رجوع للكروت
-          </PrimaryButton>
-        </div>
+        <PrimaryButton href={cardsHref('/cards', dayOverride)}>
+          تمام
+        </PrimaryButton>
       </main>
     );
   }
@@ -858,17 +953,54 @@ export function ReviewSession({
       cardsLength: customSession?.cards.length ?? 0,
       customDone,
       customRated,
+      queueLength: customQueue.length,
     })
   ) {
+    const titleAr =
+      customSession?.title_ar?.trim() ||
+      choiceMeta?.title_ar ||
+      'الديك';
+    const counts = summarizeSessionCards(customSession?.cards ?? []);
+    const nextLabel = customSession?.next_review_label ?? 'بكرة';
+    const doneTitle = dailySession
+      ? 'خلصت مراجعة النهارده 🔥'
+      : deckSessionSummaryTitle(titleAr);
     return (
       <main className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-12 text-center">
         <Icon name="check_circle" size={32} className="text-v2-primary" />
         <h1 className="font-[family-name:var(--font-v2-display-ar)] text-3xl font-bold text-v2-primary">
-          خلّصت {toArDigits(customRated)}
+          {doneTitle}
         </h1>
-        <PrimaryButton href={cardsHref('/cards', dayOverride)}>
-          رجوع للكروت
-        </PrimaryButton>
+        <div className="space-y-1 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
+          <p>جديد: {toArDigits(counts.newCount)}</p>
+          <p>مراجعة: {toArDigits(counts.reviewCount)}</p>
+          <p>{deckSessionNextReviewLine(nextLabel)}</p>
+        </div>
+        <div className="flex flex-col items-center gap-3">
+          <PrimaryButton
+            href={
+              deckId
+                ? cardsHref(`/cards/deck/${deckId}`, dayOverride, {
+                    group: customSession?.group ?? group,
+                  })
+                : cardsHref('/cards', dayOverride)
+            }
+          >
+            تمام
+          </PrimaryButton>
+          {deckId ? (
+            <Link
+              href={cardsHref('/cards/review', dayOverride, {
+                deck: deckId,
+                mode: 'browse',
+                group: customSession?.group ?? group,
+              })}
+              className="font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-primary"
+            >
+              تصفّح الكروت
+            </Link>
+          ) : null}
+        </div>
       </main>
     );
   }
@@ -879,6 +1011,7 @@ export function ReviewSession({
         total={data!.progress.total}
         tomorrow={data!.tomorrow}
         dayOverride={dayOverride}
+        dailyDone={Boolean(dailySession)}
       />
     );
   }
@@ -1125,19 +1258,23 @@ function EndScreen({
   total,
   tomorrow,
   dayOverride,
+  dailyDone,
 }: {
   total: number;
   tomorrow: number;
   dayOverride: number | null;
+  dailyDone?: boolean;
 }) {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-12 text-center">
       <Icon name="check_circle" size={32} className="text-v2-primary" />
       <h1 className="font-[family-name:var(--font-v2-display-ar)] text-3xl font-bold text-v2-primary">
-        خلّصت {toArDigits(total)} · بكرة {toArDigits(tomorrow)}
+        {dailyDone
+          ? dailyReviewSessionDoneLine()
+          : `خلّصت ${toArDigits(total)} · بكرة ${toArDigits(tomorrow)}`}
       </h1>
       <PrimaryButton href={cardsHref('/cards', dayOverride)}>
-        رجوع للكروت
+        تمام
       </PrimaryButton>
     </main>
   );

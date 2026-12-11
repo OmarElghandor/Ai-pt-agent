@@ -1008,6 +1008,11 @@ const v2ImageSchema = new Schema(
     public_id: { type: String, required: false },
     cloudinary_version: { type: Number, required: false },
     qa: { type: Schema.Types.Mixed, required: false },
+    /**
+     * Level cards (22 §11): failing QA checks while status stays ready.
+     * Omar reviews via «راجعها»; may push to v2_image_failures manually.
+     */
+    qa_note: { type: Schema.Types.Mixed, required: false },
     cost_usd: { type: Number, required: false, default: 0 },
     /** Append-only paid attempts (image API + Haiku QA). */
     attempts: {
@@ -1040,6 +1045,7 @@ const v2ImageSchema = new Schema(
 );
 
 v2ImageSchema.index({ status: 1, kind: 1 });
+v2ImageSchema.index({ qa_note: 1 }, { sparse: true });
 
 export type V2ImageDoc = InferSchemaType<typeof v2ImageSchema> & {
   _id: mongoose.Types.ObjectId;
@@ -1049,6 +1055,42 @@ export function V2ImageModel(): Model<V2ImageDoc> {
   return (
     (mongoose.models.V2Image as Model<V2ImageDoc>) ||
     mongoose.model<V2ImageDoc>('V2Image', v2ImageSchema)
+  );
+}
+
+/**
+ * Manual / provider failures for level (and later lesson) images (22 §11).
+ * QA fails do not auto-insert here — only «ضيفها للفاشلة» or provider/upload errors.
+ */
+const v2ImageFailureSchema = new Schema(
+  {
+    key: { type: String, required: true, index: true },
+    reason: {
+      type: String,
+      required: true,
+      enum: ['provider_error', 'upload_error', 'qa_failed'],
+    },
+    qa_note: { type: Schema.Types.Mixed, required: false },
+    url: { type: String, required: false },
+    prompt: { type: String, required: false },
+    model: { type: String, required: false },
+    error_message: { type: String, required: false },
+    attempt_count: { type: Number, required: true, default: 1 },
+    item_ids: { type: [String], required: false, default: [] },
+  },
+  { timestamps: true, collection: 'v2_image_failures' },
+);
+
+v2ImageFailureSchema.index({ key: 1 }, { unique: true });
+
+export type V2ImageFailureDoc = InferSchemaType<typeof v2ImageFailureSchema> & {
+  _id: mongoose.Types.ObjectId;
+};
+
+export function V2ImageFailureModel(): Model<V2ImageFailureDoc> {
+  return (
+    (mongoose.models.V2ImageFailure as Model<V2ImageFailureDoc>) ||
+    mongoose.model<V2ImageFailureDoc>('V2ImageFailure', v2ImageFailureSchema)
   );
 }
 

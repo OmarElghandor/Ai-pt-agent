@@ -25,12 +25,17 @@ import {
   levelImagesConcurrency,
   pauseLevelImageBatch,
   retryFailedLevelImages,
+  startAllLevelsImageBatches,
   startDeckImageGeneration,
   startLevelImageBatch,
   type LevelsBatchLevel,
 } from '@/lib/v2/decks/levelsImageBatch';
 import { LEVELS_TAB } from '@/lib/v2/decks/importVocabLevels';
-import { V2ImageModel, V2OfficialDeckModel } from '@/lib/v2/mongo/models';
+import {
+  V2ImageFailureModel,
+  V2ImageModel,
+  V2OfficialDeckModel,
+} from '@/lib/v2/mongo/models';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -46,6 +51,8 @@ async function libraryGrid(opts: {
   deck_key?: string;
   status?: string;
   missing_only?: boolean;
+  /** Images with qa_note set — «راجعها» (22 §11). */
+  review?: boolean;
 }) {
   await connectMongo();
   const deckFilter: Record<string, unknown> = {
@@ -106,20 +113,26 @@ async function libraryGrid(opts: {
           cost_usd: 1,
           prompt_override: 1,
           spec: 1,
+          qa_note: 1,
           createdAt: 1,
         })
         .lean()
     : [];
   const byKey = new Map(imgs.map((d) => [String(d.key), d]));
 
+  let review_count = 0;
   const grid = keys
     .map((key) => {
       const doc = byKey.get(key);
       const status = String(doc?.status ?? 'missing');
+      const qa_note = doc?.qa_note ?? null;
+      const hasNote = qa_note != null && qa_note !== '';
+      if (hasNote) review_count += 1;
       const concept = key.replace(/^scene\./, '');
       const sample = items.find((i) => sceneImageKey(i.concept) === key);
       if (opts.status && status !== opts.status) return null;
       if (opts.missing_only && status === 'ready') return null;
+      if (opts.review && !hasNote) return null;
       const scene =
         (doc?.prompt_override as string | undefined)?.trim() ||
         String(
@@ -134,6 +147,7 @@ async function libraryGrid(opts: {
         status,
         url: doc?.url ? String(doc.url) : null,
         cost_usd: Number(doc?.cost_usd ?? 0),
+        qa_note,
         created_at: doc?.createdAt ?? null,
         used_in: (usages.get(key) ?? []).map((u) => ({
           deck: u.deck_key,
@@ -144,7 +158,7 @@ async function libraryGrid(opts: {
     })
     .filter(Boolean);
 
-  return { grid, keys };
+  return { grid, keys, review_count };
 }
 
 export async function GET(req: Request) {
@@ -163,6 +177,9 @@ export async function GET(req: Request) {
       deck_key: url.searchParams.get('deck_key') ?? undefined,
       status: url.searchParams.get('status') ?? undefined,
       missing_only: url.searchParams.get('missing_only') === '1',
+      review:
+        url.searchParams.get('review') === '1' ||
+        url.searchParams.get('qa_note') === '1',
     });
     return NextResponse.json(grid);
   }
@@ -276,17 +293,56 @@ export async function POST(req: Request) {
       | 'drain_step'
       | 'import_map'
       | 'start_level'
+      | 'start_all_levels'
       | 'start_deck'
       | 'stop'
       | 'continue'
-      | 'retry_failed';
+      | 'retry_failed'
+      | 'add_to_failures';
     scope?: string;
     level?: string;
+    key?: string;
     images?: Record<string, { url: string; scene?: string }>;
   };
 
   const levelRaw = body.level ?? body.scope ?? 'A1';
   const scope = parseScope(body.scope ?? levelRaw);
+
+  if (body.action === 'add_to_failures') {
+    const key = String(body.key ?? '').trim();
+    if (!key.startsWith('scene.')) {
+      return NextResponse.json(
+        { error: 'key must be a scene.* image key' },
+        { status: 400 },
+      );
+    }
+    const img = await V2ImageModel().findOne({ key }).lean();
+    if (!img) {
+      return NextResponse.json({ error: 'image not found' }, { status: 404 });
+    }
+    const existing = await V2ImageFailureModel().findOne({ key }).lean();
+    const attempt_count = Number(existing?.attempt_count ?? 0) + 1;
+    await V2ImageFailureModel().findOneAndUpdate(
+      { key },
+      {
+        $set: {
+          key,
+          reason: 'qa_failed',
+          qa_note: img.qa_note ?? img.qa ?? null,
+          url: img.url ? String(img.url) : null,
+          prompt: img.prompt ? String(img.prompt) : null,
+          attempt_count,
+        },
+      },
+      { upsert: true },
+    );
+    return NextResponse.json({
+      ok: true,
+      key,
+      attempt_count,
+      message_eg: 'اتضافت للفاشلة — الصورة لسه ظاهرة للمتعلم',
+    });
+  }
 
   if (body.action === 'start_deck') {
     const deckScope = String(body.scope ?? '').trim();
@@ -387,6 +443,47 @@ export async function POST(req: Request) {
       message_eg:
         started.message_eg ??
         `ولّد كل صور ${level} (${started.n_missing})`,
+    });
+  }
+
+  if (body.action === 'start_all_levels') {
+    const started = await startAllLevelsImageBatches();
+    if (started.all_busy) {
+      return NextResponse.json(
+        {
+          ok: false,
+          refused: true,
+          all_busy: true,
+          error: started.message_eg,
+          message_eg: started.message_eg,
+          levels: started.levels,
+          started_levels: started.started_levels,
+          skipped: started.skipped,
+        },
+        { status: 409 },
+      );
+    }
+    for (const level of started.started_levels) {
+      after(async () => {
+        try {
+          const r = await drainLevelsSceneUntilIdle({ level });
+          console.info(
+            '[v2-admin levels images] all-levels drain done',
+            level,
+            `processed=${r.processed} done=${r.done}`,
+          );
+        } catch (err) {
+          console.error(
+            '[v2-admin levels images] all-levels drain failed',
+            level,
+            err instanceof Error ? err.message : err,
+          );
+        }
+      });
+    }
+    return NextResponse.json({
+      ...started,
+      drain: 'server',
     });
   }
 
