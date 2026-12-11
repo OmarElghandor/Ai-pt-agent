@@ -19,6 +19,7 @@ import {
   formatLevelProgressLine,
   levelImagesConcurrency,
   levelImagesDrainDeadlineMs,
+  isLevelsBatchStalled,
   shouldKickLevelsContinue,
   startDeckImageGeneration,
 } from '../lib/v2/decks/levelsImageBatch';
@@ -698,5 +699,77 @@ describe('Q3 · levels image drain (22 §9)', () => {
     assert.equal(imageCalls, 1);
     assert.ok(r.keys.includes('scene.ready-one'));
     assert.ok(r.keys.includes('scene.need'));
+  });
+});
+
+describe('Stuck batch · واقف · كمّل', () => {
+  it('running + fresh lock is not stalled', () => {
+    const now = Date.parse('2026-12-11T12:00:00.000Z');
+    assert.equal(
+      isLevelsBatchStalled({
+        status: 'running',
+        draining_until: new Date(now + 60_000).toISOString(),
+        last_finished_at: null,
+        nowMs: now,
+      }),
+      false,
+    );
+  });
+
+  it('running + lock older than 2m + no recent finish is stalled', () => {
+    const now = Date.parse('2026-12-11T12:00:00.000Z');
+    assert.equal(
+      isLevelsBatchStalled({
+        status: 'running',
+        draining_until: new Date(now - 121_000).toISOString(),
+        last_finished_at: null,
+        nowMs: now,
+      }),
+      true,
+    );
+    assert.equal(
+      isLevelsBatchStalled({
+        status: 'running',
+        draining_until: null,
+        last_finished_at: new Date(now - 6 * 60_000).toISOString(),
+        nowMs: now,
+      }),
+      true,
+    );
+  });
+
+  it('running + lock older than 2m + finish within 5m is not stalled', () => {
+    const now = Date.parse('2026-12-11T12:00:00.000Z');
+    assert.equal(
+      isLevelsBatchStalled({
+        status: 'running',
+        draining_until: new Date(now - 121_000).toISOString(),
+        last_finished_at: new Date(now - 60_000).toISOString(),
+        nowMs: now,
+      }),
+      false,
+    );
+  });
+
+  it('paused or done is not stalled', () => {
+    const now = Date.parse('2026-12-11T12:00:00.000Z');
+    assert.equal(
+      isLevelsBatchStalled({
+        status: 'paused',
+        draining_until: null,
+        last_finished_at: null,
+        nowMs: now,
+      }),
+      false,
+    );
+    assert.equal(
+      isLevelsBatchStalled({
+        status: 'done',
+        draining_until: null,
+        last_finished_at: null,
+        nowMs: now,
+      }),
+      false,
+    );
   });
 });

@@ -499,21 +499,39 @@ export async function POST(req: Request) {
     if (!isLevelsBatchLevel(levelRaw)) {
       return NextResponse.json({ error: 'bad level' }, { status: 400 });
     }
-    const r = await continueLevelImageBatch(levelRaw);
-    if (r.ok) {
+    const level = levelRaw as LevelsBatchLevel;
+    // Paused → resume jobs then drain. Stuck running → kick drain only.
+    const resumed = await continueLevelImageBatch(level);
+    const snap = await getLevelBatchSnapshot(level);
+    const kickRunning =
+      !resumed.ok &&
+      snap.status === 'running' &&
+      (snap.stalled || snap.jobs_left > 0);
+    if (resumed.ok || kickRunning) {
       after(async () => {
         try {
-          await drainLevelsSceneUntilIdle({ level: levelRaw });
+          await drainLevelsSceneUntilIdle({ level });
         } catch (err) {
           console.error(
             '[v2-admin levels images] continue drain failed',
-            levelRaw,
+            level,
             err instanceof Error ? err.message : err,
           );
         }
       });
+      return NextResponse.json({
+        ok: true,
+        resumed_jobs: resumed.resumed_jobs,
+        kicked_running: kickRunning,
+        stalled: snap.stalled,
+        message_eg: snap.stalled ? 'واقف · كمّل — إعادة تشغيل التوليد' : undefined,
+      });
     }
-    return NextResponse.json({ ok: r.ok, resumed_jobs: r.resumed_jobs });
+    return NextResponse.json({
+      ok: false,
+      resumed_jobs: 0,
+      error: 'no paused or running batch to continue',
+    });
   }
 
   if (body.action === 'retry_failed') {

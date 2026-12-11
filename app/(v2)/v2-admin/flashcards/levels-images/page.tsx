@@ -19,6 +19,8 @@ type LevelBatch = {
   failed_keys: string[];
   jobs_left?: number;
   draining_until?: string | null;
+  stalled?: boolean;
+  stalled_message_eg?: string | null;
 };
 
 /** Page backup (22 §9): kick continue when lock is missing or older than 2 minutes. */
@@ -320,6 +322,11 @@ export default function LevelsImagesAdminPage() {
               {snap?.progress_line ? (
                 <p className="text-sm text-v2-ink">{snap.progress_line}</p>
               ) : null}
+              {snap?.stalled ? (
+                <p className="text-sm font-semibold text-amber-900">
+                  {snap.stalled_message_eg ?? 'واقف · كمّل'}
+                </p>
+              ) : null}
               {snap?.busy ? (
                 <div className="flex flex-wrap gap-2">
                   {snap.status === 'running' ? (
@@ -332,7 +339,7 @@ export default function LevelsImagesAdminPage() {
                       وقّف
                     </button>
                   ) : null}
-                  {snap.status === 'paused' ? (
+                  {snap.status === 'paused' || snap.stalled ? (
                     <button
                       type="button"
                       disabled={busy}

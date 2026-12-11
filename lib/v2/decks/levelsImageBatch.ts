@@ -80,6 +80,46 @@ export function levelImagesTimeoutMs(
 /** Page/cron backup: kick continue when lock is this old (22 §9). */
 export const LEVEL_IMAGES_STALE_LOCK_MS = 2 * 60 * 1000;
 
+/** No finished image job in this window → treat a stale-lock run as stalled. */
+export const LEVEL_IMAGES_NO_PROGRESS_MS = 5 * 60 * 1000;
+
+export const LEVEL_BATCH_STALLED_EG = 'واقف · كمّل';
+
+export function isDrainLockStale(
+  draining_until: Date | string | null | undefined,
+  nowMs = Date.now(),
+): boolean {
+  if (draining_until == null) return true;
+  const t =
+    typeof draining_until === 'string'
+      ? Date.parse(draining_until)
+      : draining_until.getTime();
+  if (!Number.isFinite(t)) return true;
+  return nowMs - t >= LEVEL_IMAGES_STALE_LOCK_MS;
+}
+
+/**
+ * Running batch whose drain died: lock older than 2m and no job finished in 5m.
+ */
+export function isLevelsBatchStalled(opts: {
+  status: LevelsBatchStatus | null | undefined;
+  draining_until: Date | string | null | undefined;
+  /** Latest finished_at of a real image job, or null if none. */
+  last_finished_at: Date | string | null | undefined;
+  nowMs?: number;
+}): boolean {
+  if (opts.status !== 'running') return false;
+  const now = opts.nowMs ?? Date.now();
+  if (!isDrainLockStale(opts.draining_until, now)) return false;
+  if (opts.last_finished_at == null) return true;
+  const fin =
+    typeof opts.last_finished_at === 'string'
+      ? Date.parse(opts.last_finished_at)
+      : opts.last_finished_at.getTime();
+  if (!Number.isFinite(fin)) return true;
+  return now - fin >= LEVEL_IMAGES_NO_PROGRESS_MS;
+}
+
 export function shouldKickLevelsContinue(opts: {
   status: LevelsBatchStatus | null | undefined;
   jobs_left: number;
@@ -88,14 +128,29 @@ export function shouldKickLevelsContinue(opts: {
 }): boolean {
   if (opts.status !== 'running') return false;
   if (opts.jobs_left <= 0) return false;
-  const now = opts.nowMs ?? Date.now();
-  if (opts.draining_until == null) return true;
-  const t =
-    typeof opts.draining_until === 'string'
-      ? Date.parse(opts.draining_until)
-      : opts.draining_until.getTime();
-  if (!Number.isFinite(t)) return true;
-  return now - t >= LEVEL_IMAGES_STALE_LOCK_MS;
+  return isDrainLockStale(opts.draining_until, opts.nowMs ?? Date.now());
+}
+
+/** Latest finished_at for a real levels_scenes job (excludes drain_lock sentinels). */
+export async function latestLevelsScopeJobFinishedAt(
+  scope: string,
+): Promise<Date | null> {
+  if (!mongoConfigured()) return null;
+  await connectMongo();
+  const doc = await V2JobModel()
+    .findOne({
+      kind: 'image',
+      status: { $in: ['done', 'failed'] },
+      'input.source': LEVELS_SCENE_JOB_SOURCE,
+      'input.scope': scope,
+      'input.drain_lock': { $ne: true },
+      finished_at: { $exists: true, $ne: null },
+    })
+    .sort({ finished_at: -1 })
+    .select({ finished_at: 1 })
+    .lean();
+  const raw = doc?.finished_at;
+  return raw ? new Date(raw as Date) : null;
 }
 
 export function estimateLevelImageCostUsd(n: number): number {
@@ -156,6 +211,9 @@ export type LevelsBatchSnapshot = {
   jobs_left: number;
   /** Drain lock expiry (ISO); null when no active drain. */
   draining_until: string | null;
+  /** Drain died while status stayed running — show «واقف · كمّل». */
+  stalled: boolean;
+  stalled_message_eg: string | null;
 };
 
 export async function getLevelBatchSnapshot(
@@ -184,6 +242,8 @@ export async function getLevelBatchSnapshot(
       busy_message_eg: null,
       jobs_left: 0,
       draining_until: null,
+      stalled: false,
+      stalled_message_eg: null,
     };
   }
 
@@ -216,6 +276,12 @@ export async function getLevelBatchSnapshot(
   const draining_until = drainingRaw
     ? new Date(drainingRaw).toISOString()
     : null;
+  const last_finished_at = await latestLevelsScopeJobFinishedAt(level);
+  const stalled = isLevelsBatchStalled({
+    status,
+    draining_until,
+    last_finished_at,
+  });
 
   return {
     level,
@@ -239,9 +305,15 @@ export async function getLevelBatchSnapshot(
     estimate_usd,
     estimate_minutes,
     busy,
-    busy_message_eg: busy ? LEVEL_BATCH_BUSY_EG : null,
+    busy_message_eg: busy
+      ? stalled
+        ? LEVEL_BATCH_STALLED_EG
+        : LEVEL_BATCH_BUSY_EG
+      : null,
     jobs_left,
     draining_until,
+    stalled,
+    stalled_message_eg: stalled ? LEVEL_BATCH_STALLED_EG : null,
   };
 }
 
