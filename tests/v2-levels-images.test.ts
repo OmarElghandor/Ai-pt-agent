@@ -12,13 +12,21 @@ import {
   DECK_LEVEL_BATCH_BUSY_EG,
   LEVEL_BATCH_BUSY_EG,
   canStartLevelBatch,
+  drainLevelsSceneUntilIdle,
   drainLevelsScopeUntilIdle,
   estimateLevelImageCostUsd,
   estimateLevelImageMinutes,
   formatLevelProgressLine,
   levelImagesConcurrency,
+  levelImagesDrainDeadlineMs,
+  shouldKickLevelsContinue,
   startDeckImageGeneration,
 } from '../lib/v2/decks/levelsImageBatch';
+import {
+  drainLevelsImageJobsRolling,
+  isRateLimitError,
+  reduceConcurrencyAfter429,
+} from '../lib/v2/decks/levelsImageDrain';
 import { sceneImageKey } from '../lib/v2/decks/sentenceCard';
 import { drainLevelsSceneStep } from '../lib/v2/decks/sentenceImages';
 
@@ -208,11 +216,13 @@ describe('L5 · per-level server batch (rev. 4)', () => {
     );
   });
 
-  it('LEVEL_IMAGES_CONCURRENCY defaults to 3 and clamps 2–4', () => {
-    assert.equal(levelImagesConcurrency({}), 3);
+  it('LEVEL_IMAGES_CONCURRENCY defaults to 5 and clamps 2–10', () => {
+    assert.equal(levelImagesConcurrency({}), 5);
     assert.equal(levelImagesConcurrency({ LEVEL_IMAGES_CONCURRENCY: '2' }), 2);
-    assert.equal(levelImagesConcurrency({ LEVEL_IMAGES_CONCURRENCY: '9' }), 4);
+    assert.equal(levelImagesConcurrency({ LEVEL_IMAGES_CONCURRENCY: '9' }), 9);
+    assert.equal(levelImagesConcurrency({ LEVEL_IMAGES_CONCURRENCY: '12' }), 10);
     assert.equal(levelImagesConcurrency({ LEVEL_IMAGES_CONCURRENCY: '1' }), 2);
+    assert.equal(levelImagesConcurrency({ LEVEL_IMAGE_CONCURRENCY: '7' }), 7);
   });
 
   it('estimates cost and time for N missing', () => {
@@ -364,5 +374,329 @@ describe('L5 · per-level server batch (rev. 4)', () => {
     // Without Mongo / with empty queue, idle immediately.
     assert.equal(r.done, true);
     assert.equal(r.processed, 0);
+  });
+});
+describe('Q3 · levels image drain (22 §9)', () => {
+  it('start queues only keys that are not ready and never the same key twice', () => {
+    const plan = planLevelsImages({
+      scope: 'A1',
+      meta: { style: 's', palettes: ['p'] },
+      items: [
+        {
+          item_id: 'a',
+          concept: 'hello',
+          index: 0,
+          scene: 's1',
+          tl: 'olá',
+          meaning_en: '',
+        },
+        {
+          item_id: 'b',
+          concept: 'hello',
+          index: 1,
+          scene: 's2',
+          tl: 'olá',
+          meaning_en: '',
+        },
+        {
+          item_id: 'c',
+          concept: 'bus',
+          index: 2,
+          scene: 's3',
+          tl: 'autocarro',
+          meaning_en: '',
+        },
+      ],
+      statusByKey: {
+        [sceneImageKey('hello')]: 'ready',
+        [sceneImageKey('bus')]: 'missing',
+      },
+    });
+    assert.equal(plan.ready, 1);
+    assert.equal(plan.n_missing, 1);
+    assert.deepEqual(
+      plan.to_generate.map((r) => r.key),
+      [sceneImageKey('bus')],
+    );
+    const keys = plan.to_generate.map((r) => r.key);
+    assert.equal(new Set(keys).size, keys.length);
+  });
+
+  it('LEVEL_IMAGES_DRAIN_DEADLINE_MS defaults to 200000', () => {
+    assert.equal(levelImagesDrainDeadlineMs({}), 200_000);
+    assert.equal(
+      levelImagesDrainDeadlineMs({ LEVEL_IMAGES_DRAIN_DEADLINE_MS: '180000' }),
+      180_000,
+    );
+  });
+
+  it('with N=5 and one slow image, other slots keep taking new jobs', async () => {
+    const queue = Array.from({ length: 8 }, (_, i) => ({
+      id: `job-${i}`,
+      key: `scene.k${i}`,
+    }));
+    let claimed = 0;
+    const finished: string[] = [];
+    let clock = 0;
+
+    const slowKey = 'scene.k0';
+    const r = await drainLevelsImageJobsRolling({
+      scope: 'A1',
+      concurrency: 5,
+      claimDeadlineMs: 60_000,
+      timeoutMs: 30_000,
+      now: () => clock,
+      claimNext: async () => {
+        const next = queue.shift() ?? null;
+        if (next) claimed += 1;
+        return next;
+      },
+      processJob: async (job) => {
+        if (job.key === slowKey) {
+          await new Promise<void>((resolve) => {
+            const check = () => {
+              if (finished.length >= 4) {
+                clock += 1;
+                resolve();
+              } else {
+                clock += 1;
+                setTimeout(check, 0);
+              }
+            };
+            setTimeout(check, 0);
+          });
+          return 'ready';
+        }
+        clock += 1;
+        finished.push(job.key);
+        return 'ready';
+      },
+    });
+
+    assert.ok(claimed >= 5);
+    assert.ok(finished.length >= 4);
+    assert.ok(r.processed >= 5);
+  });
+
+  it('429 requeues with not_before semantics, lowers N, no failure row', async () => {
+    assert.equal(reduceConcurrencyAfter429(5), 3);
+    assert.equal(reduceConcurrencyAfter429(3), 2);
+    assert.equal(reduceConcurrencyAfter429(2), 2);
+    assert.equal(isRateLimitError(new Error('HTTP 429 Too Many Requests')), true);
+    assert.equal(isRateLimitError({ status: 429 }), true);
+    assert.equal(isRateLimitError(new Error('timeout')), false);
+
+    const queue = [
+      { id: 'j1', key: 'scene.a' },
+      { id: 'j2', key: 'scene.b' },
+    ];
+    const outcomes: string[] = [];
+    let failureRows = 0;
+
+    const r = await drainLevelsImageJobsRolling({
+      scope: 'A1',
+      concurrency: 5,
+      claimDeadlineMs: Date.now() + 10_000,
+      timeoutMs: 5_000,
+      claimNext: async () => queue.shift() ?? null,
+      onSettled: (outcome) => {
+        outcomes.push(outcome);
+        if (outcome === 'failed') failureRows += 1;
+      },
+      processJob: async (job) => {
+        if (job.key === 'scene.a') {
+          throw Object.assign(new Error('rate limited'), { status: 429 });
+        }
+        return 'ready';
+      },
+    });
+
+    assert.ok(outcomes.includes('rate_limited'));
+    assert.equal(failureRows, 0);
+    assert.equal(r.rate_limited, 1);
+    assert.equal(r.concurrency, 3);
+    assert.equal(r.failed, 0);
+  });
+
+  it('drain stops claiming after the deadline and waits for in-flight', async () => {
+    let clock = 0;
+    const queue = [
+      { id: 'j1', key: 'scene.a' },
+      { id: 'j2', key: 'scene.b' },
+      { id: 'j3', key: 'scene.c' },
+    ];
+    let claims = 0;
+    const r = await drainLevelsImageJobsRolling({
+      scope: 'A1',
+      concurrency: 2,
+      claimDeadlineMs: 5,
+      timeoutMs: 10_000,
+      now: () => clock,
+      claimNext: async () => {
+        if (clock >= 5) return null;
+        const next = queue.shift() ?? null;
+        if (next) claims += 1;
+        return next;
+      },
+      processJob: async () => {
+        clock += 10;
+        return 'ready';
+      },
+    });
+
+    assert.equal(r.deadline_hit, true);
+    assert.ok(claims >= 1);
+    assert.ok(claims < 3);
+    assert.ok(r.processed >= 1);
+  });
+
+  it('drain ending with jobs left and status running starts exactly one continue', async () => {
+    let continues = 0;
+    const r = await drainLevelsSceneUntilIdle({
+      level: 'A1',
+      skipLock: true,
+      batchState: { status: 'running', jobs_left: 40 },
+      rollingDrain: async () => ({
+        processed: 2,
+        ready: 2,
+        failed: 0,
+        rate_limited: 0,
+        left: 40,
+        done: false,
+        keys: ['scene.a', 'scene.b'],
+        concurrency: 5,
+        deadline_hit: true,
+      }),
+      requestContinue: async () => {
+        continues += 1;
+        return { ok: true };
+      },
+    });
+    assert.equal(r.continued, true);
+    assert.equal(r.done, false);
+    assert.equal(continues, 1);
+  });
+
+  it('no continue when paused or done', async () => {
+    let continues = 0;
+    const req = async () => {
+      continues += 1;
+      return { ok: true };
+    };
+    const paused = await drainLevelsSceneUntilIdle({
+      level: 'A1',
+      skipLock: true,
+      batchState: { status: 'paused', jobs_left: 10 },
+      rollingDrain: async () => {
+        throw new Error('should not drain when paused');
+      },
+      requestContinue: req,
+    });
+    assert.equal(paused.done, false);
+    assert.equal(paused.continued, undefined);
+    assert.equal(continues, 0);
+
+    const done = await drainLevelsSceneUntilIdle({
+      level: 'A1',
+      skipLock: true,
+      batchState: { status: 'done', jobs_left: 0 },
+      rollingDrain: async () => {
+        throw new Error('should not drain when done');
+      },
+      requestContinue: req,
+    });
+    assert.equal(done.done, true);
+    assert.equal(continues, 0);
+  });
+
+  it('second drain with a fresh lock exits without claiming', async () => {
+    const r = await drainLevelsSceneUntilIdle({
+      level: 'A1',
+      skipLock: false,
+      tryAcquireLock: async () => false,
+      rollingDrain: async () => {
+        throw new Error('must not claim when lock held');
+      },
+      requestContinue: async () => ({ ok: true }),
+    });
+    assert.equal(r.locked, true);
+    assert.equal(r.processed, 0);
+    assert.equal(r.done, false);
+  });
+
+  it('page backup fires only when the lock is older than 2 minutes', () => {
+    const now = Date.parse('2026-12-11T12:00:00.000Z');
+    assert.equal(
+      shouldKickLevelsContinue({
+        status: 'running',
+        jobs_left: 10,
+        draining_until: null,
+        nowMs: now,
+      }),
+      true,
+    );
+    assert.equal(
+      shouldKickLevelsContinue({
+        status: 'running',
+        jobs_left: 10,
+        draining_until: new Date(now - 60_000).toISOString(),
+        nowMs: now,
+      }),
+      false,
+    );
+    assert.equal(
+      shouldKickLevelsContinue({
+        status: 'running',
+        jobs_left: 10,
+        draining_until: new Date(now - 121_000).toISOString(),
+        nowMs: now,
+      }),
+      true,
+    );
+    assert.equal(
+      shouldKickLevelsContinue({
+        status: 'paused',
+        jobs_left: 10,
+        draining_until: null,
+        nowMs: now,
+      }),
+      false,
+    );
+    assert.equal(
+      shouldKickLevelsContinue({
+        status: 'running',
+        jobs_left: 0,
+        draining_until: null,
+        nowMs: now,
+      }),
+      false,
+    );
+  });
+
+  it('resumed batch makes no image call for ready keys', async () => {
+    let imageCalls = 0;
+    const queue = [
+      { id: 'j1', key: 'scene.ready-one' },
+      { id: 'j2', key: 'scene.need' },
+    ];
+    const ready = new Set(['scene.ready-one']);
+
+    const r = await drainLevelsImageJobsRolling({
+      scope: 'A1',
+      concurrency: 2,
+      claimDeadlineMs: Date.now() + 5_000,
+      claimNext: async () => queue.shift() ?? null,
+      processJob: async (job) => {
+        if (ready.has(job.key)) {
+          return 'skipped';
+        }
+        imageCalls += 1;
+        return 'ready';
+      },
+    });
+
+    assert.equal(imageCalls, 1);
+    assert.ok(r.keys.includes('scene.ready-one'));
+    assert.ok(r.keys.includes('scene.need'));
   });
 });

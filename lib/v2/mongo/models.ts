@@ -1117,6 +1117,8 @@ const v2LevelsImageBatchSchema = new Schema(
     keys: { type: [String], required: false, default: [] },
     failed_keys: { type: [String], required: false, default: [] },
     worker_id: { type: String, required: false },
+    /** Drain lock — second drain exits while this is in the future (22 §9). */
+    draining_until: { type: Date, required: false },
     started_at: { type: Date, required: false },
     finished_at: { type: Date, required: false },
   },

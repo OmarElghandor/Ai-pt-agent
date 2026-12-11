@@ -17,11 +17,12 @@ import {
   planLevelsSceneImages,
   type LevelsImageScope,
 } from './levelsSceneEnqueue';
+import { WORK_DECK_SENTENCE_QUALITY } from './sentenceImages';
 import {
-  WORK_DECK_IMAGE_TIMEOUT_MS,
-  WORK_DECK_SENTENCE_QUALITY,
-  drainLevelsSceneStep,
-} from './sentenceImages';
+  LEVEL_IMAGES_DRAIN_LOCK_MS,
+  LEVEL_IMAGES_TIMEOUT_MS_DEFAULT,
+  drainLevelsImageJobsRolling,
+} from './levelsImageDrain';
 
 export type LevelsBatchLevel = 'A1' | 'A2' | 'B1';
 
@@ -29,21 +30,72 @@ export type LevelsBatchStatus = 'running' | 'paused' | 'done';
 
 export const LEVEL_BATCH_BUSY_EG = 'فيه توليد شغال للمستوى ده';
 
-const SECONDS_PER_IMAGE =
-  Math.max(5, Math.round(WORK_DECK_IMAGE_TIMEOUT_MS / 1000));
+/** Header for the internal continue route (22 §9). */
+export const LEVEL_IMAGES_CONTINUE_HEADER = 'x-level-images-continue-secret';
+
+const SECONDS_PER_IMAGE = Math.max(
+  5,
+  Math.round(LEVEL_IMAGES_TIMEOUT_MS_DEFAULT / 1000),
+);
 
 export function isLevelsBatchLevel(raw: unknown): raw is LevelsBatchLevel {
   return raw === 'A1' || raw === 'A2' || raw === 'B1';
 }
 
-/** Env `LEVEL_IMAGES_CONCURRENCY`, default 3 (clamped 2–4). */
+/**
+ * Env `LEVEL_IMAGES_CONCURRENCY` (or legacy `LEVEL_IMAGE_CONCURRENCY`),
+ * default 5 (clamped 2–10). 22 §9 Q3.
+ */
 export function levelImagesConcurrency(
   env: NodeJS.ProcessEnv = process.env,
 ): number {
-  const raw = env.LEVEL_IMAGES_CONCURRENCY?.trim();
-  const n = raw ? Number(raw) : 3;
-  if (!Number.isFinite(n)) return 3;
-  return Math.min(4, Math.max(2, Math.floor(n)));
+  const raw =
+    env.LEVEL_IMAGES_CONCURRENCY?.trim() ||
+    env.LEVEL_IMAGE_CONCURRENCY?.trim();
+  const n = raw ? Number(raw) : 5;
+  if (!Number.isFinite(n)) return 5;
+  return Math.min(10, Math.max(2, Math.floor(n)));
+}
+
+/** Env `LEVEL_IMAGES_DRAIN_DEADLINE_MS`, default 200000 (22 §9). */
+export function levelImagesDrainDeadlineMs(
+  env: NodeJS.ProcessEnv = process.env,
+): number {
+  const raw = env.LEVEL_IMAGES_DRAIN_DEADLINE_MS?.trim();
+  const n = raw ? Number(raw) : 200_000;
+  if (!Number.isFinite(n) || n < 30_000) return 200_000;
+  return Math.floor(n);
+}
+
+/** Env `LEVEL_IMAGES_TIMEOUT_MS`, default 60000 (level/deck only). */
+export function levelImagesTimeoutMs(
+  env: NodeJS.ProcessEnv = process.env,
+): number {
+  const raw = env.LEVEL_IMAGES_TIMEOUT_MS?.trim();
+  const n = raw ? Number(raw) : LEVEL_IMAGES_TIMEOUT_MS_DEFAULT;
+  if (!Number.isFinite(n) || n < 5_000) return LEVEL_IMAGES_TIMEOUT_MS_DEFAULT;
+  return Math.floor(n);
+}
+
+/** Page/cron backup: kick continue when lock is this old (22 §9). */
+export const LEVEL_IMAGES_STALE_LOCK_MS = 2 * 60 * 1000;
+
+export function shouldKickLevelsContinue(opts: {
+  status: LevelsBatchStatus | null | undefined;
+  jobs_left: number;
+  draining_until: Date | string | null | undefined;
+  nowMs?: number;
+}): boolean {
+  if (opts.status !== 'running') return false;
+  if (opts.jobs_left <= 0) return false;
+  const now = opts.nowMs ?? Date.now();
+  if (opts.draining_until == null) return true;
+  const t =
+    typeof opts.draining_until === 'string'
+      ? Date.parse(opts.draining_until)
+      : opts.draining_until.getTime();
+  if (!Number.isFinite(t)) return true;
+  return now - t >= LEVEL_IMAGES_STALE_LOCK_MS;
 }
 
 export function estimateLevelImageCostUsd(n: number): number {
@@ -100,6 +152,10 @@ export type LevelsBatchSnapshot = {
   estimate_minutes: number;
   busy: boolean;
   busy_message_eg: string | null;
+  /** Open queued+running jobs for this level scope. */
+  jobs_left: number;
+  /** Drain lock expiry (ISO); null when no active drain. */
+  draining_until: string | null;
 };
 
 export async function getLevelBatchSnapshot(
@@ -126,6 +182,8 @@ export async function getLevelBatchSnapshot(
       estimate_minutes,
       busy: false,
       busy_message_eg: null,
+      jobs_left: 0,
+      draining_until: null,
     };
   }
 
@@ -152,6 +210,12 @@ export async function getLevelBatchSnapshot(
     ? (active!.failed_keys as string[]).map(String)
     : [];
   const busy = status === 'running' || status === 'paused';
+  const jobs_left = await countLevelsScopeJobsLeft(level);
+  const drainingRaw = (active as { draining_until?: Date } | null)
+    ?.draining_until;
+  const draining_until = drainingRaw
+    ? new Date(drainingRaw).toISOString()
+    : null;
 
   return {
     level,
@@ -176,6 +240,8 @@ export async function getLevelBatchSnapshot(
     estimate_minutes,
     busy,
     busy_message_eg: busy ? LEVEL_BATCH_BUSY_EG : null,
+    jobs_left,
+    draining_until,
   };
 }
 
@@ -613,8 +679,208 @@ async function refreshBatchCounters(
   return { done, failed, cost_usd, left: leftJobs };
 }
 
+/** Absolute URL base for the continue self-kick (22 §9). */
+export function levelsImagesPublicBaseUrl(
+  env: NodeJS.ProcessEnv = process.env,
+): string {
+  const raw =
+    env.BETTER_AUTH_URL?.trim() ||
+    (env.VERCEL_URL?.trim() ? `https://${env.VERCEL_URL.trim()}` : '') ||
+    env.NEXT_PUBLIC_APP_URL?.trim() ||
+    '';
+  return raw.replace(/\/$/, '');
+}
+
+/**
+ * POST /api/v2/admin/levels/images/continue with the continue secret.
+ * Injectable `fetchImpl` for tests.
+ */
+export async function requestLevelsImagesContinue(opts: {
+  level?: LevelsBatchLevel;
+  scope?: string;
+  fetchImpl?: typeof fetch;
+  env?: NodeJS.ProcessEnv;
+}): Promise<{ ok: boolean; skipped?: boolean; status?: number }> {
+  const env = opts.env ?? process.env;
+  const secret = env.LEVEL_IMAGES_CONTINUE_SECRET?.trim();
+  const base = levelsImagesPublicBaseUrl(env);
+  if (!secret || !base) {
+    console.warn(
+      '[v2-levels-images] continue skipped: missing LEVEL_IMAGES_CONTINUE_SECRET or base URL',
+    );
+    return { ok: false, skipped: true };
+  }
+  const body: { level?: string; scope?: string } = {};
+  if (opts.level) body.level = opts.level;
+  if (opts.scope) body.scope = opts.scope;
+  const fetchFn = opts.fetchImpl ?? fetch;
+  try {
+    const res = await fetchFn(`${base}/api/v2/admin/levels/images/continue`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        [LEVEL_IMAGES_CONTINUE_HEADER]: secret,
+      },
+      body: JSON.stringify(body),
+    });
+    return { ok: res.ok, status: res.status };
+  } catch (err) {
+    console.error(
+      '[v2-levels-images] continue request failed',
+      err instanceof Error ? err.message : err,
+    );
+    return { ok: false };
+  }
+}
+
+export async function tryAcquireBatchDrainLock(
+  level: LevelsBatchLevel,
+  nowMs = Date.now(),
+): Promise<{ acquired: boolean; batchId?: string }> {
+  if (!mongoConfigured()) return { acquired: false };
+  await connectMongo();
+  const until = new Date(nowMs + LEVEL_IMAGES_DRAIN_LOCK_MS);
+  const now = new Date(nowMs);
+  const updated = await V2LevelsImageBatchModel().findOneAndUpdate(
+    {
+      level,
+      status: 'running',
+      $or: [
+        { draining_until: { $exists: false } },
+        { draining_until: null },
+        { draining_until: { $lte: now } },
+      ],
+    },
+    { $set: { draining_until: until } },
+    { sort: { updatedAt: -1 }, returnDocument: 'after' },
+  );
+  if (!updated) return { acquired: false };
+  return { acquired: true, batchId: String(updated._id) };
+}
+
+export async function renewBatchDrainLock(
+  level: LevelsBatchLevel,
+  nowMs = Date.now(),
+): Promise<boolean> {
+  if (!mongoConfigured()) return false;
+  await connectMongo();
+  const until = new Date(nowMs + LEVEL_IMAGES_DRAIN_LOCK_MS);
+  const res = await V2LevelsImageBatchModel().updateOne(
+    { level, status: 'running' },
+    { $set: { draining_until: until } },
+  );
+  return (res.modifiedCount ?? 0) > 0 || (res.matchedCount ?? 0) > 0;
+}
+
+export async function releaseBatchDrainLock(
+  level: LevelsBatchLevel,
+): Promise<void> {
+  if (!mongoConfigured()) return;
+  await connectMongo();
+  await V2LevelsImageBatchModel().updateOne(
+    { level, status: { $in: ['running', 'paused', 'done'] } },
+    { $unset: { draining_until: 1 } },
+  );
+}
+
+/** Deck-scope advisory lock via a sentinel v2_jobs row (no new table). */
+export async function tryAcquireScopeDrainLock(
+  scope: string,
+  nowMs = Date.now(),
+): Promise<boolean> {
+  if (!mongoConfigured()) return false;
+  await connectMongo();
+  const until = new Date(nowMs + LEVEL_IMAGES_DRAIN_LOCK_MS);
+  const now = new Date(nowMs);
+  const existing = await V2JobModel()
+    .findOne({
+      kind: 'image',
+      'input.source': LEVELS_SCENE_JOB_SOURCE,
+      'input.scope': scope,
+      'input.drain_lock': true,
+      status: 'running',
+      lease_expires_at: { $gt: now },
+    })
+    .select({ _id: 1 })
+    .lean();
+  if (existing) return false;
+
+  await V2JobModel().findOneAndUpdate(
+    {
+      kind: 'image',
+      'input.source': LEVELS_SCENE_JOB_SOURCE,
+      'input.scope': scope,
+      'input.drain_lock': true,
+    },
+    {
+      $set: {
+        kind: 'image',
+        status: 'running',
+        lesson_id: `levels.${scope}.drain_lock`,
+        day: 0,
+        target_lang: 'pt-PT',
+        version: 1,
+        worker_id: `drain-lock-${process.pid}`,
+        lease_expires_at: until,
+        input: {
+          source: LEVELS_SCENE_JOB_SOURCE,
+          scope,
+          drain_lock: true,
+          key: `__drain_lock__.${scope}`,
+        },
+        attempts: [],
+      },
+    },
+    { upsert: true, returnDocument: 'after' },
+  );
+  return true;
+}
+
+export async function renewScopeDrainLock(
+  scope: string,
+  nowMs = Date.now(),
+): Promise<void> {
+  if (!mongoConfigured()) return;
+  await connectMongo();
+  const until = new Date(nowMs + LEVEL_IMAGES_DRAIN_LOCK_MS);
+  await V2JobModel().updateOne(
+    {
+      kind: 'image',
+      'input.source': LEVELS_SCENE_JOB_SOURCE,
+      'input.scope': scope,
+      'input.drain_lock': true,
+    },
+    { $set: { lease_expires_at: until, status: 'running' } },
+  );
+}
+
+export async function releaseScopeDrainLock(scope: string): Promise<void> {
+  if (!mongoConfigured()) return;
+  await connectMongo();
+  await V2JobModel().updateOne(
+    {
+      kind: 'image',
+      'input.source': LEVELS_SCENE_JOB_SOURCE,
+      'input.scope': scope,
+      'input.drain_lock': true,
+    },
+    {
+      $set: { status: 'done', finished_at: new Date() },
+      $unset: { worker_id: 1, lease_expires_at: 1 },
+    },
+  );
+}
+
+export type DrainUntilIdleResult = {
+  processed: number;
+  done: boolean;
+  locked?: boolean;
+  continued?: boolean;
+};
+
 /**
  * Drain until idle or paused. Survives the HTTP response via `after()`.
+ * Rolling pool + claim deadline; self-continues when jobs remain (22 §9).
  */
 export async function drainLevelsSceneUntilIdle(opts: {
   level: LevelsBatchLevel;
@@ -624,69 +890,135 @@ export async function drainLevelsSceneUntilIdle(opts: {
     key: string;
     input: Record<string, unknown>;
   }) => Promise<'ready' | 'failed' | 'skipped'>;
-}): Promise<{ processed: number; done: boolean }> {
-  if (!mongoConfigured()) return { processed: 0, done: true };
-  await connectMongo();
+  now?: () => number;
+  requestContinue?: typeof requestLevelsImagesContinue;
+  /** Skip lock acquire (tests). */
+  skipLock?: boolean;
+  /** Test inject: return false to simulate a fresh lock held by another drain. */
+  tryAcquireLock?: () => Promise<boolean>;
+  /**
+   * Test / override: batch status + jobs left without Mongo.
+   * When set, skips Mongo batch reads and drives continue from these values.
+   */
+  batchState?: {
+    status: LevelsBatchStatus;
+    jobs_left: number;
+  };
+  /** Test inject for the rolling step. */
+  rollingDrain?: typeof drainLevelsImageJobsRolling;
+}): Promise<DrainUntilIdleResult> {
+  if (!mongoConfigured() && !opts.processJob && !opts.rollingDrain && !opts.batchState) {
+    return { processed: 0, done: true };
+  }
+  if (mongoConfigured() && !opts.batchState && !opts.tryAcquireLock) {
+    await connectMongo();
+  }
+
+  const nowFn = opts.now ?? Date.now;
+  if (!opts.skipLock && !opts.batchState) {
+    const acquired = opts.tryAcquireLock
+      ? await opts.tryAcquireLock()
+      : (await tryAcquireBatchDrainLock(opts.level, nowFn())).acquired;
+    if (!acquired) {
+      return { processed: 0, done: false, locked: true };
+    }
+  }
+
   const concurrency = levelImagesConcurrency();
-  const deadline = Date.now() + (opts.deadlineMs ?? 280_000);
+  const timeoutMs = levelImagesTimeoutMs();
+  const windowMs = opts.deadlineMs ?? levelImagesDrainDeadlineMs();
+  const claimDeadlineMs = nowFn() + windowMs;
   let processed = 0;
+  let shouldContinue = false;
 
-  while (Date.now() < deadline) {
-    const batch = await V2LevelsImageBatchModel()
-      .findOne({ level: opts.level })
-      .sort({ updatedAt: -1 })
-      .lean();
-    if (!batch || batch.status === 'paused') {
-      return { processed, done: false };
+  try {
+    const status =
+      opts.batchState?.status ??
+      (mongoConfigured()
+        ? ((
+            await V2LevelsImageBatchModel()
+              .findOne({ level: opts.level })
+              .sort({ updatedAt: -1 })
+              .lean()
+          )?.status as LevelsBatchStatus | undefined)
+        : undefined);
+
+    if (status === 'paused') {
+      return { processed: 0, done: false };
     }
-    if (batch.status === 'done') {
-      return { processed, done: true };
+    if (status === 'done') {
+      return { processed: 0, done: true };
     }
 
-    const step = await drainLevelsSceneStep({
+    if (mongoConfigured() && !opts.batchState) {
+      await renewBatchDrainLock(opts.level, nowFn());
+    }
+
+    const rolling = opts.rollingDrain ?? drainLevelsImageJobsRolling;
+    const step = await rolling({
       scope: opts.level,
-      max: concurrency,
+      concurrency,
+      claimDeadlineMs,
+      timeoutMs,
       processJob: opts.processJob,
+      now: nowFn,
     });
     processed += step.processed;
-    const counters = await refreshBatchCounters(opts.level);
 
-    if (step.done || (counters.left === 0 && step.left === 0)) {
-      await V2LevelsImageBatchModel().updateOne(
-        { _id: batch._id },
-        {
-          $set: {
-            status: 'done',
-            finished_at: new Date(),
-            done: counters.done,
-            failed: counters.failed,
-            cost_usd: counters.cost_usd,
-          },
-        },
-      );
-      return { processed, done: true };
-    }
-
-    if (step.processed === 0) {
-      // brief idle — avoid tight loop when jobs are still "running" elsewhere
-      await new Promise((r) => setTimeout(r, 800));
-      const again = await refreshBatchCounters(opts.level);
-      if (again.left === 0) {
+    if (opts.batchState) {
+      if (opts.batchState.jobs_left <= 0 && !step.deadline_hit) {
+        return { processed, done: true };
+      }
+      if (opts.batchState.status === 'running' && opts.batchState.jobs_left > 0) {
+        shouldContinue = true;
+      }
+    } else if (mongoConfigured()) {
+      const counters = await refreshBatchCounters(opts.level);
+      const left = counters.left;
+      if (left === 0) {
         await V2LevelsImageBatchModel().updateOne(
-          { _id: batch._id, status: 'running' },
+          { level: opts.level, status: 'running' },
           {
             $set: {
               status: 'done',
               finished_at: new Date(),
-              done: again.done,
-              failed: again.failed,
-              cost_usd: again.cost_usd,
+              done: counters.done,
+              failed: counters.failed,
+              cost_usd: counters.cost_usd,
             },
+            $unset: { draining_until: 1 },
           },
         );
         return { processed, done: true };
       }
+
+      const latest = await V2LevelsImageBatchModel()
+        .findOne({ level: opts.level })
+        .sort({ updatedAt: -1 })
+        .lean();
+      if (latest?.status === 'paused') {
+        return { processed, done: false };
+      }
+      if (latest?.status === 'running' && left > 0) {
+        shouldContinue = true;
+      }
+    } else if (!step.done) {
+      shouldContinue = true;
+    } else {
+      return { processed, done: true };
     }
+  } finally {
+    if (mongoConfigured() && !opts.skipLock && !opts.batchState) {
+      if (!shouldContinue) {
+        await renewBatchDrainLock(opts.level, nowFn());
+      }
+    }
+  }
+
+  if (shouldContinue) {
+    const req = opts.requestContinue ?? requestLevelsImagesContinue;
+    await req({ level: opts.level });
+    return { processed, done: false, continued: true };
   }
 
   return { processed, done: false };
@@ -697,7 +1029,7 @@ export function asLevelsImageScope(level: LevelsBatchLevel): LevelsImageScope {
   return level;
 }
 
-/** Open levels_scenes jobs for a scope (queued + running). */
+/** Open levels_scenes jobs for a scope (queued + running). Ignores drain_lock sentinels. */
 export async function countLevelsScopeJobsLeft(scope: string): Promise<number> {
   if (!mongoConfigured()) return 0;
   await connectMongo();
@@ -706,12 +1038,13 @@ export async function countLevelsScopeJobsLeft(scope: string): Promise<number> {
     status: { $in: ['queued', 'running'] },
     'input.source': LEVELS_SCENE_JOB_SOURCE,
     'input.scope': scope,
+    'input.drain_lock': { $ne: true },
   });
 }
 
 /**
  * Drain deck/topic/picker scopes until idle. No level-batch document required.
- * Survives the HTTP response via `after()`.
+ * Rolling pool + self-continue (22 §9).
  */
 export async function drainLevelsScopeUntilIdle(opts: {
   scope: string;
@@ -721,31 +1054,60 @@ export async function drainLevelsScopeUntilIdle(opts: {
     key: string;
     input: Record<string, unknown>;
   }) => Promise<'ready' | 'failed' | 'skipped'>;
-}): Promise<{ processed: number; done: boolean }> {
-  if (!mongoConfigured()) return { processed: 0, done: true };
-  await connectMongo();
-  const concurrency = levelImagesConcurrency();
-  const deadline = Date.now() + (opts.deadlineMs ?? 280_000);
-  let processed = 0;
+  now?: () => number;
+  requestContinue?: typeof requestLevelsImagesContinue;
+  skipLock?: boolean;
+}): Promise<DrainUntilIdleResult> {
+  if (!mongoConfigured() && !opts.processJob) {
+    return { processed: 0, done: true };
+  }
+  if (mongoConfigured()) await connectMongo();
 
-  while (Date.now() < deadline) {
-    const step = await drainLevelsSceneStep({
+  const nowFn = opts.now ?? Date.now;
+  if (!opts.skipLock && mongoConfigured()) {
+    const got = await tryAcquireScopeDrainLock(opts.scope, nowFn());
+    if (!got) {
+      return { processed: 0, done: false, locked: true };
+    }
+  }
+
+  const concurrency = levelImagesConcurrency();
+  const timeoutMs = levelImagesTimeoutMs();
+  const windowMs = opts.deadlineMs ?? levelImagesDrainDeadlineMs();
+  const claimDeadlineMs = nowFn() + windowMs;
+  let processed = 0;
+  let shouldContinue = false;
+
+  try {
+    if (mongoConfigured()) await renewScopeDrainLock(opts.scope, nowFn());
+
+    const step = await drainLevelsImageJobsRolling({
       scope: opts.scope,
-      max: concurrency,
+      concurrency,
+      claimDeadlineMs,
+      timeoutMs,
       processJob: opts.processJob,
+      now: nowFn,
     });
     processed += step.processed;
 
-    if (step.done || step.left === 0) {
-      const left = await countLevelsScopeJobsLeft(opts.scope);
-      if (left === 0) return { processed, done: true };
-    }
+    const left = mongoConfigured()
+      ? await countLevelsScopeJobsLeft(opts.scope)
+      : step.left;
 
-    if (step.processed === 0) {
-      await new Promise((r) => setTimeout(r, 800));
-      const left = await countLevelsScopeJobsLeft(opts.scope);
-      if (left === 0) return { processed, done: true };
+    if (left === 0) {
+      if (mongoConfigured()) await releaseScopeDrainLock(opts.scope);
+      return { processed, done: true };
     }
+    shouldContinue = true;
+  } finally {
+    /* lock lease left for stale detection */
+  }
+
+  if (shouldContinue) {
+    const req = opts.requestContinue ?? requestLevelsImagesContinue;
+    await req({ scope: opts.scope });
+    return { processed, done: false, continued: true };
   }
 
   return { processed, done: false };

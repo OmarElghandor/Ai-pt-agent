@@ -17,7 +17,21 @@ type LevelBatch = {
   busy: boolean;
   busy_message_eg: string | null;
   failed_keys: string[];
+  jobs_left?: number;
+  draining_until?: string | null;
 };
+
+/** Page backup (22 §9): kick continue when lock is missing or older than 2 minutes. */
+const STALE_LOCK_MS = 2 * 60 * 1000;
+
+function shouldKickContinue(b: LevelBatch, nowMs = Date.now()): boolean {
+  if (b.status !== 'running') return false;
+  if ((b.jobs_left ?? 0) <= 0) return false;
+  if (b.draining_until == null) return true;
+  const t = Date.parse(b.draining_until);
+  if (!Number.isFinite(t)) return true;
+  return nowMs - t >= STALE_LOCK_MS;
+}
 
 type StatusPayload = {
   scope: string;
@@ -55,12 +69,29 @@ export default function LevelsImagesAdminPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
+  const kickStaleContinues = useCallback(async (levels: LevelBatch[]) => {
+    for (const b of levels) {
+      if (!shouldKickContinue(b)) continue;
+      try {
+        await fetch('/api/v2/admin/levels/images/continue', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ level: b.level }),
+        });
+      } catch {
+        // best-effort backup
+      }
+    }
+  }, []);
+
   const loadBatches = useCallback(async () => {
     const res = await fetch('/api/v2/admin/levels/images?view=batches');
     if (!res.ok) return;
     const body = (await res.json()) as { levels?: LevelBatch[] };
-    setBatches(body.levels ?? []);
-  }, []);
+    const levels = body.levels ?? [];
+    setBatches(levels);
+    void kickStaleContinues(levels);
+  }, [kickStaleContinues]);
 
   const load = useCallback(async (s: string) => {
     setError(null);
