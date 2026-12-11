@@ -1060,13 +1060,29 @@ type DeckImageProgress = {
 
 const LEVELS_POLL_MS = 2000;
 
+type LevelBatchStatus = 'running' | 'paused' | 'done' | null;
+
 type LevelBatchRow = {
   level: 'A1' | 'A2' | 'B1';
   busy: boolean;
+  status?: LevelBatchStatus;
   n_missing?: number;
   estimate_usd?: number;
   estimate_minutes?: number;
 };
+
+function levelIsRunning(row: LevelBatchRow | undefined | null): boolean {
+  return Boolean(row?.busy) || row?.status === 'running';
+}
+
+function levelIsPaused(row: LevelBatchRow | undefined | null): boolean {
+  return row?.status === 'paused';
+}
+
+/** Running or paused — cannot start a new level/deck batch. */
+function levelIsHeld(row: LevelBatchRow | undefined | null): boolean {
+  return levelIsRunning(row) || levelIsPaused(row);
+}
 
 function LevelsAdminPanel({
   decks,
@@ -1086,9 +1102,9 @@ function LevelsAdminPanel({
   const [startingLevel, setStartingLevel] = useState<
     'A1' | 'A2' | 'B1' | null
   >(null);
-  const [levelBusy, setLevelBusy] = useState<
-    Partial<Record<'A1' | 'A2' | 'B1', boolean>>
-  >({});
+  const [continuingLevel, setContinuingLevel] = useState<
+    'A1' | 'A2' | 'B1' | null
+  >(null);
   const [batchByLevel, setBatchByLevel] = useState<
     Partial<Record<'A1' | 'A2' | 'B1', LevelBatchRow>>
   >({});
@@ -1106,8 +1122,15 @@ function LevelsAdminPanel({
     return groups;
   }, [decks]);
 
-  const anyLevelBusy = Boolean(
-    levelBusy.A1 || levelBusy.A2 || levelBusy.B1,
+  const anyLevelRunning = Boolean(
+    levelIsRunning(batchByLevel.A1) ||
+      levelIsRunning(batchByLevel.A2) ||
+      levelIsRunning(batchByLevel.B1),
+  );
+  const anyLevelHeld = Boolean(
+    levelIsHeld(batchByLevel.A1) ||
+      levelIsHeld(batchByLevel.A2) ||
+      levelIsHeld(batchByLevel.B1),
   );
 
   const loadLevelBatches = useCallback(async () => {
@@ -1116,13 +1139,10 @@ function LevelsAdminPanel({
     const body = (await res.json()) as {
       levels?: LevelBatchRow[];
     };
-    const nextBusy: Partial<Record<'A1' | 'A2' | 'B1', boolean>> = {};
     const nextBatch: Partial<Record<'A1' | 'A2' | 'B1', LevelBatchRow>> = {};
     for (const row of body.levels ?? []) {
-      nextBusy[row.level] = row.busy;
       nextBatch[row.level] = row;
     }
-    setLevelBusy(nextBusy);
     setBatchByLevel(nextBatch);
     return body.levels ?? [];
   }, []);
@@ -1132,18 +1152,18 @@ function LevelsAdminPanel({
   }, [loadLevelBatches, decks]);
 
   useEffect(() => {
-    if (!anyLevelBusy) return;
+    if (!anyLevelRunning) return;
     const id = window.setInterval(() => {
       void (async () => {
         const rows = await loadLevelBatches();
         if (!rows) return;
-        if (!rows.some((r) => r.busy)) {
+        if (!rows.some((r) => levelIsRunning(r))) {
           await onRefresh();
         }
       })();
     }, LEVELS_POLL_MS);
     return () => window.clearInterval(id);
-  }, [anyLevelBusy, loadLevelBatches, onRefresh]);
+  }, [anyLevelRunning, loadLevelBatches, onRefresh]);
 
   const pollDeck = useCallback(async (deckKey: string) => {
     const res = await fetch(
@@ -1204,7 +1224,7 @@ function LevelsAdminPanel({
         setError('مقدرناش نقرأ حالة المستويات');
         return;
       }
-      const idle = rows.filter((r) => !r.busy);
+      const idle = rows.filter((r) => !levelIsHeld(r));
       const n_missing = idle.reduce((s, r) => s + Number(r.n_missing ?? 0), 0);
       const estimate_usd = idle.reduce(
         (s, r) => s + Number(r.estimate_usd ?? 0),
@@ -1215,7 +1235,11 @@ function LevelsAdminPanel({
         0,
       );
       if (n_missing <= 0) {
-        setMessage('مفيش صور ناقصة للمستويات');
+        setMessage(
+          rows.some((r) => levelIsPaused(r))
+            ? 'فيه مستوى موقوف — كمّله الأول'
+            : 'مفيش صور ناقصة للمستويات',
+        );
         return;
       }
       const ok = window.confirm(
@@ -1260,8 +1284,12 @@ function LevelsAdminPanel({
       }
       const snap =
         rows.find((r) => r.level === level) ?? batchByLevel[level] ?? null;
-      if (snap?.busy) {
+      if (levelIsRunning(snap)) {
         setError('فيه توليد شغال للمستوى ده');
+        return;
+      }
+      if (levelIsPaused(snap)) {
+        setError('المستوى موقوف — كمّله الأول');
         return;
       }
       const n_missing = Number(snap?.n_missing ?? 0);
@@ -1301,6 +1329,35 @@ function LevelsAdminPanel({
     }
   }
 
+  async function continueLevelImages(level: 'A1' | 'A2' | 'B1') {
+    setError(null);
+    setMessage(null);
+    setContinuingLevel(level);
+    try {
+      const res = await fetch('/api/v2/admin/levels/images', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'continue', level }),
+      });
+      const body = (await res.json()) as {
+        ok?: boolean;
+        message_eg?: string;
+        error?: string;
+      };
+      if (!res.ok || body.ok === false) {
+        setError(body.message_eg ?? body.error ?? 'مقدرناش نكمّل');
+        await loadLevelBatches();
+        return;
+      }
+      setMessage(body.message_eg ?? `كمّلنا توليد ${level}`);
+      await loadLevelBatches();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setContinuingLevel(null);
+    }
+  }
+
   async function generateDeckImages(d: OfficialDeck) {
     const deckKey = d.key?.trim();
     if (!deckKey) {
@@ -1311,8 +1368,12 @@ function LevelsAdminPanel({
       | 'A1'
       | 'A2'
       | 'B1';
-    if (levelBusy[lv]) {
+    if (levelIsRunning(batchByLevel[lv])) {
       setError('فيه توليد شغال لكل المستوى ده — استنى يخلّص أو وقّفه من مكتبة الصور');
+      return;
+    }
+    if (levelIsPaused(batchByLevel[lv])) {
+      setError('توليد المستوى موقوف — كمّله الأول');
       return;
     }
 
@@ -1412,22 +1473,24 @@ function LevelsAdminPanel({
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
-          disabled={allStartBusy || anyLevelBusy}
+          disabled={allStartBusy || anyLevelHeld}
           onClick={() => void generateAllLevelImages()}
           className="rounded-md bg-v2-action px-3 py-1.5 text-sm text-white disabled:opacity-40"
         >
           {allStartBusy
             ? 'بيبدأ…'
-            : anyLevelBusy
+            : anyLevelRunning
               ? 'توليد المستويات شغال…'
-              : 'ولّد كل صور المستويات (خلفية)'}
+              : anyLevelHeld
+                ? 'فيه مستوى موقوف…'
+                : 'ولّد كل صور المستويات (خلفية)'}
         </button>
-        {anyLevelBusy ? (
+        {anyLevelRunning ? (
           <span className="text-sm text-v2-ink-muted">
             {[
-              levelBusy.A1 ? 'A1' : null,
-              levelBusy.A2 ? 'A2' : null,
-              levelBusy.B1 ? 'B1' : null,
+              levelIsRunning(batchByLevel.A1) ? 'A1' : null,
+              levelIsRunning(batchByLevel.A2) ? 'A2' : null,
+              levelIsRunning(batchByLevel.B1) ? 'B1' : null,
             ]
               .filter(Boolean)
               .join(' · ')}
@@ -1446,9 +1509,12 @@ function LevelsAdminPanel({
         const snap = batchByLevel[lv];
         const lvMissing = Number(snap?.n_missing ?? 0);
         const lvStarting = startingLevel === lv;
-        const lvBusy = Boolean(levelBusy[lv]);
+        const lvContinuing = continuingLevel === lv;
+        const lvRunning = levelIsRunning(snap);
+        const lvPaused = levelIsPaused(snap);
+        const lvHeld = levelIsHeld(snap);
         const canStartLevel =
-          !lvBusy && !lvStarting && !allStartBusy && lvMissing > 0;
+          !lvHeld && !lvStarting && !allStartBusy && lvMissing > 0;
 
         return (
         <div key={lv} className="space-y-2">
@@ -1457,21 +1523,33 @@ function LevelsAdminPanel({
               {lv}{' '}
               <span className="text-sm font-normal text-v2-ink-muted">
                 ({byLevel[lv]!.length} decks)
-                {lvBusy ? ' · توليد مستوى شغال' : ''}
+                {lvRunning ? ' · توليد مستوى شغال' : ''}
+                {lvPaused ? ' · موقوف' : ''}
               </span>
             </h2>
-            <button
-              type="button"
-              disabled={!canStartLevel}
-              onClick={() => void generateLevelImages(lv)}
-              className="text-sm text-v2-action underline disabled:opacity-40"
-            >
-              {lvStarting
-                ? 'بيبدأ…'
-                : lvBusy
-                  ? 'شغال…'
-                  : `ولّد كل صور ${lv}`}
-            </button>
+            {lvPaused ? (
+              <button
+                type="button"
+                disabled={lvContinuing || allStartBusy}
+                onClick={() => void continueLevelImages(lv)}
+                className="rounded-md bg-v2-primary px-2.5 py-1 text-sm text-white disabled:opacity-40"
+              >
+                {lvContinuing ? 'بيكمّل…' : 'كمّل'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={!canStartLevel}
+                onClick={() => void generateLevelImages(lv)}
+                className="text-sm text-v2-action underline disabled:opacity-40"
+              >
+                {lvStarting
+                  ? 'بيبدأ…'
+                  : lvRunning
+                    ? 'شغال…'
+                    : `ولّد كل صور ${lv}`}
+              </button>
+            )}
           </div>
           <div className="overflow-x-auto rounded-lg border border-v2-ink/10">
             <table className="min-w-full text-left text-sm" dir="ltr">
@@ -1503,9 +1581,8 @@ function LevelsAdminPanel({
                     : total > 0
                       ? `${d.images_status} · ${ready}/${total}`
                       : d.images_status;
-                  const levelBlocked = Boolean(levelBusy[lv]);
                   const canGenerate =
-                    Boolean(deckKey) && missing > 0 && !rowBusy && !levelBlocked;
+                    Boolean(deckKey) && missing > 0 && !rowBusy && !lvHeld;
 
                   return (
                     <tr key={d.id} className="border-t border-v2-ink/5">

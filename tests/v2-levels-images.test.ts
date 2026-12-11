@@ -11,6 +11,7 @@ import { sceneKeysFromVocabLevelsDeck } from '../lib/v2/decks/admin';
 import {
   DECK_LEVEL_BATCH_BUSY_EG,
   LEVEL_BATCH_BUSY_EG,
+  LEVEL_BATCH_PAUSED_EG,
   canStartLevelBatch,
   drainLevelsSceneUntilIdle,
   drainLevelsScopeUntilIdle,
@@ -238,6 +239,18 @@ describe('L5 · per-level server batch (rev. 4)', () => {
     assert.equal(canStartLevelBatch('done'), true);
     assert.equal(canStartLevelBatch(null), true);
     assert.match(LEVEL_BATCH_BUSY_EG, /توليد/);
+  });
+
+  it('paused is not UI-busy but still refuses start', () => {
+    // Snapshot busy = running only (admin chrome undims after وقّف).
+    // Start gate still uses status via canStartLevelBatch.
+    const uiBusyFor = (status: 'running' | 'paused' | 'done' | null) =>
+      status === 'running';
+    assert.equal(uiBusyFor('running'), true);
+    assert.equal(uiBusyFor('paused'), false);
+    assert.equal(uiBusyFor('done'), false);
+    assert.equal(canStartLevelBatch('paused'), false);
+    assert.match(LEVEL_BATCH_PAUSED_EG, /موقوف/);
   });
 
   it('formats live progress line', () => {

@@ -175,17 +175,19 @@ export default function LevelsImagesAdminPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- initial load once
   }, []);
 
-  const anyBusy = batches.some((b) => b.busy);
+  const anyRunning = batches.some(
+    (b) => b.busy || b.status === 'running',
+  );
 
   useEffect(() => {
-    if (!anyBusy) return;
+    if (!anyRunning) return;
     const id = window.setInterval(() => {
       void loadBatches();
       void load(scope).catch(() => undefined);
       void loadLibrary().catch(() => undefined);
     }, POLL_MS);
     return () => window.clearInterval(id);
-  }, [anyBusy, loadBatches, load, loadLibrary, scope]);
+  }, [anyRunning, loadBatches, load, loadLibrary, scope]);
 
   async function startLevel(level: 'A1' | 'A2' | 'B1', snap: LevelBatch) {
     const cost = snap.estimate_usd.toFixed(2);
@@ -299,6 +301,12 @@ export default function LevelsImagesAdminPage() {
           const n = snap?.n_missing ?? 0;
           const est = snap?.estimate_usd?.toFixed(2) ?? '…';
           const mins = snap?.estimate_minutes ?? '…';
+          const held =
+            snap?.status === 'running' ||
+            snap?.status === 'paused' ||
+            Boolean(snap?.busy);
+          const showControls =
+            held || Boolean(snap?.stalled);
           return (
             <div
               key={lv}
@@ -307,7 +315,7 @@ export default function LevelsImagesAdminPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  disabled={busy || Boolean(snap?.busy) || n === 0}
+                  disabled={busy || held || n === 0}
                   onClick={() =>
                     snap ? void startLevel(lv, snap) : undefined
                   }
@@ -322,14 +330,19 @@ export default function LevelsImagesAdminPage() {
               {snap?.progress_line ? (
                 <p className="text-sm text-v2-ink">{snap.progress_line}</p>
               ) : null}
+              {snap?.status === 'paused' && snap.busy_message_eg ? (
+                <p className="text-sm text-v2-ink-muted">
+                  {snap.busy_message_eg}
+                </p>
+              ) : null}
               {snap?.stalled ? (
                 <p className="text-sm font-semibold text-amber-900">
                   {snap.stalled_message_eg ?? 'واقف · كمّل'}
                 </p>
               ) : null}
-              {snap?.busy ? (
+              {showControls ? (
                 <div className="flex flex-wrap gap-2">
-                  {snap.status === 'running' ? (
+                  {snap?.status === 'running' ? (
                     <button
                       type="button"
                       disabled={busy}
@@ -339,7 +352,7 @@ export default function LevelsImagesAdminPage() {
                       وقّف
                     </button>
                   ) : null}
-                  {snap.status === 'paused' || snap.stalled ? (
+                  {snap?.status === 'paused' || snap?.stalled ? (
                     <button
                       type="button"
                       disabled={busy}

@@ -30,6 +30,10 @@ export type LevelsBatchStatus = 'running' | 'paused' | 'done';
 
 export const LEVEL_BATCH_BUSY_EG = 'فيه توليد شغال للمستوى ده';
 
+/** Paused batch — not actively generating; resume via كمّل. */
+export const LEVEL_BATCH_PAUSED_EG =
+  'موقوف — كمّل من مكتبة الصور';
+
 /** Header for the internal continue route (22 §9). */
 export const LEVEL_IMAGES_CONTINUE_HEADER = 'x-level-images-continue-secret';
 
@@ -269,7 +273,9 @@ export async function getLevelBatchSnapshot(
   const failed_keys = Array.isArray(active?.failed_keys)
     ? (active!.failed_keys as string[]).map(String)
     : [];
-  const busy = status === 'running' || status === 'paused';
+  // UI “busy / شغال” = actively running only. Paused still blocks new starts
+  // via canStartLevelBatch(status), but must not keep the admin chrome dimmed.
+  const busy = status === 'running';
   const jobs_left = await countLevelsScopeJobsLeft(level);
   const drainingRaw = (active as { draining_until?: Date } | null)
     ?.draining_until;
@@ -309,7 +315,9 @@ export async function getLevelBatchSnapshot(
       ? stalled
         ? LEVEL_BATCH_STALLED_EG
         : LEVEL_BATCH_BUSY_EG
-      : null,
+      : status === 'paused'
+        ? LEVEL_BATCH_PAUSED_EG
+        : null,
     jobs_left,
     draining_until,
     stalled,
