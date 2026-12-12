@@ -127,7 +127,9 @@ export default function LevelsImagesAdminPage() {
       `/api/v2/admin/levels/images?scope=${encodeURIComponent(s)}`,
     );
     if (!res.ok) {
-      const body = await readJsonBody<{ error?: string }>(res).catch(() => ({}));
+      const body = await readJsonBody<{ error?: string }>(res).catch(
+        (): { error?: string } => ({}),
+      );
       throw new Error(
         typeof body.error === 'string' ? body.error : `HTTP ${res.status}`,
       );
