@@ -1084,6 +1084,28 @@ function levelIsHeld(row: LevelBatchRow | undefined | null): boolean {
   return levelIsRunning(row) || levelIsPaused(row);
 }
 
+async function readLevelsImagesJson<T extends Record<string, unknown>>(
+  res: Response,
+): Promise<T> {
+  const text = await res.text();
+  if (!text.trim()) {
+    throw new Error(
+      res.ok
+        ? 'الرد فاضي من السيرفر — جرّب تاني'
+        : `HTTP ${res.status} · الرد فاضي`,
+    );
+  }
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error(
+      res.ok
+        ? 'الرد مش JSON صالح'
+        : `HTTP ${res.status} · الرد مش JSON`,
+    );
+  }
+}
+
 function LevelsAdminPanel({
   decks,
   onRefresh,
@@ -1136,15 +1158,17 @@ function LevelsAdminPanel({
   const loadLevelBatches = useCallback(async () => {
     const res = await fetch('/api/v2/admin/levels/images?view=batches');
     if (!res.ok) return null;
-    const body = (await res.json()) as {
-      levels?: LevelBatchRow[];
-    };
-    const nextBatch: Partial<Record<'A1' | 'A2' | 'B1', LevelBatchRow>> = {};
-    for (const row of body.levels ?? []) {
-      nextBatch[row.level] = row;
+    try {
+      const body = await readLevelsImagesJson<{ levels?: LevelBatchRow[] }>(res);
+      const nextBatch: Partial<Record<'A1' | 'A2' | 'B1', LevelBatchRow>> = {};
+      for (const row of body.levels ?? []) {
+        nextBatch[row.level] = row;
+      }
+      setBatchByLevel(nextBatch);
+      return body.levels ?? [];
+    } catch {
+      return null;
     }
-    setBatchByLevel(nextBatch);
-    return body.levels ?? [];
   }, []);
 
   useEffect(() => {
@@ -1252,11 +1276,11 @@ function LevelsAdminPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'start_all_levels' }),
       });
-      const body = (await res.json()) as {
+      const body = await readLevelsImagesJson<{
         message_eg?: string;
         error?: string;
         refused?: boolean;
-      };
+      }>(res);
       if (res.status === 409 || body.refused) {
         setError(body.message_eg ?? body.error ?? 'فيه توليد شغال للمستويات');
         await loadLevelBatches();
@@ -1309,11 +1333,11 @@ function LevelsAdminPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'start_level', level }),
       });
-      const body = (await res.json()) as {
+      const body = await readLevelsImagesJson<{
         message_eg?: string;
         error?: string;
         refused?: boolean;
-      };
+      }>(res);
       if (res.status === 409 || body.refused) {
         setError(body.message_eg ?? body.error ?? 'فيه توليد شغال للمستوى ده');
         await loadLevelBatches();
@@ -1339,11 +1363,11 @@ function LevelsAdminPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'continue', level }),
       });
-      const body = (await res.json()) as {
+      const body = await readLevelsImagesJson<{
         ok?: boolean;
         message_eg?: string;
         error?: string;
-      };
+      }>(res);
       if (!res.ok || body.ok === false) {
         setError(body.message_eg ?? body.error ?? 'مقدرناش نكمّل');
         await loadLevelBatches();
@@ -1417,7 +1441,7 @@ function LevelsAdminPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'start_deck', scope: deckKey }),
       });
-      const json = (await res.json()) as {
+      const json = await readLevelsImagesJson<{
         ok?: boolean;
         refused?: boolean;
         message_eg?: string;
@@ -1425,9 +1449,9 @@ function LevelsAdminPanel({
         n_missing?: number;
         enqueued?: number;
         jobs_left?: number;
-      };
+      }>(res);
       if (!res.ok || json.refused) {
-        setError(json.message_eg ?? json.error ?? (await res.text()));
+        setError(json.message_eg ?? json.error ?? `HTTP ${res.status}`);
         setBusyKey(null);
         return;
       }

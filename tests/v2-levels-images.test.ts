@@ -13,6 +13,7 @@ import {
   LEVEL_BATCH_BUSY_EG,
   LEVEL_BATCH_PAUSED_EG,
   canStartLevelBatch,
+  collectLevelImageFailures,
   drainLevelsSceneUntilIdle,
   drainLevelsScopeUntilIdle,
   estimateLevelImageCostUsd,
@@ -23,6 +24,7 @@ import {
   isLevelsBatchStalled,
   shouldKickLevelsContinue,
   startDeckImageGeneration,
+  startLevelImageBatch,
 } from '../lib/v2/decks/levelsImageBatch';
 import {
   drainLevelsImageJobsRolling,
@@ -375,8 +377,42 @@ describe('L5 · per-level server batch (rev. 4)', () => {
     const r = await startDeckImageGeneration('A1');
     assert.equal(r.ok, false);
     assert.equal(r.refused, true);
+    assert.equal(r.pending_enqueue, false);
     assert.match(String(r.message_eg), /start_level/);
     assert.match(DECK_LEVEL_BATCH_BUSY_EG, /المستوى/);
+  });
+
+  it('start_level returns fast: pending_enqueue gates after() (no sync enqueue count)', async () => {
+    // Contract for the route: create batch → respond → after() enqueue+drain.
+    // Without Mongo, start refuses work but still exposes the deferred-enqueue flag shape.
+    const r = await startLevelImageBatch('A2');
+    assert.equal(typeof r.pending_enqueue, 'boolean');
+    assert.equal(r.enqueued, 0);
+    if (r.pending_enqueue) {
+      assert.ok(r.batch_id);
+      assert.ok(r.n_missing > 0);
+    } else {
+      // Mongo off or nothing missing / busy — still must not claim sync enqueues.
+      assert.equal(r.enqueued, 0);
+    }
+  });
+
+  it('failures export shape is empty without work (or mongo)', async () => {
+    const r = await collectLevelImageFailures('A1');
+    assert.equal(r.level, 'A1');
+    assert.equal(typeof r.count, 'number');
+    assert.ok(Array.isArray(r.failures));
+    assert.equal(r.count, r.failures.length);
+    for (const row of r.failures) {
+      assert.ok(row.key.startsWith('scene.'));
+      assert.equal(typeof row.attempt_count, 'number');
+      assert.ok('status' in row);
+      assert.ok('reason' in row);
+      assert.ok('error_message' in row);
+      assert.ok('url' in row);
+      assert.ok('prompt' in row);
+      assert.ok('qa_note' in row);
+    }
   });
 
   it('drainLevelsScopeUntilIdle stops when scope has no jobs left', async () => {

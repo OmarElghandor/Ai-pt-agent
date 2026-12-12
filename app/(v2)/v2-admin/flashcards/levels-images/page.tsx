@@ -51,6 +51,28 @@ const PICKER_SCOPES = ['A1', 'A2', 'B1', 'all_missing'] as const;
 const LEVELS = ['A1', 'A2', 'B1'] as const;
 const POLL_MS = 2000;
 
+async function readJsonBody<T extends Record<string, unknown>>(
+  res: Response,
+): Promise<T> {
+  const text = await res.text();
+  if (!text.trim()) {
+    throw new Error(
+      res.ok
+        ? 'الرد فاضي من السيرفر — جرّب تاني'
+        : `HTTP ${res.status} · الرد فاضي`,
+    );
+  }
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error(
+      res.ok
+        ? 'الرد مش JSON صالح'
+        : `HTTP ${res.status} · الرد مش JSON`,
+    );
+  }
+}
+
 export default function LevelsImagesAdminPage() {
   const [scope, setScope] = useState<string>('A1');
   const [data, setData] = useState<StatusPayload | null>(null);
@@ -89,10 +111,14 @@ export default function LevelsImagesAdminPage() {
   const loadBatches = useCallback(async () => {
     const res = await fetch('/api/v2/admin/levels/images?view=batches');
     if (!res.ok) return;
-    const body = (await res.json()) as { levels?: LevelBatch[] };
-    const levels = body.levels ?? [];
-    setBatches(levels);
-    void kickStaleContinues(levels);
+    try {
+      const body = await readJsonBody<{ levels?: LevelBatch[] }>(res);
+      const levels = body.levels ?? [];
+      setBatches(levels);
+      void kickStaleContinues(levels);
+    } catch {
+      // best-effort poll
+    }
   }, [kickStaleContinues]);
 
   const load = useCallback(async (s: string) => {
@@ -101,12 +127,14 @@ export default function LevelsImagesAdminPage() {
       `/api/v2/admin/levels/images?scope=${encodeURIComponent(s)}`,
     );
     if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
+      const body = await readJsonBody<{ error?: string }>(res).catch(() => ({}));
       throw new Error(
         typeof body.error === 'string' ? body.error : `HTTP ${res.status}`,
       );
     }
-    const json = (await res.json()) as StatusPayload;
+    const json = await readJsonBody<StatusPayload & Record<string, unknown>>(
+      res,
+    );
     setData(json);
     return json;
   }, []);
@@ -121,13 +149,17 @@ export default function LevelsImagesAdminPage() {
       if (review) qs.set('review', '1');
       const res = await fetch(`/api/v2/admin/levels/images?${qs}`);
       if (!res.ok) return;
-      const body = (await res.json()) as {
-        grid?: typeof library;
-        review_count?: number;
-      };
-      setLibrary(body.grid ?? []);
-      if (typeof body.review_count === 'number') {
-        setReviewCount(body.review_count);
+      try {
+        const body = await readJsonBody<{
+          grid?: typeof library;
+          review_count?: number;
+        }>(res);
+        setLibrary(body.grid ?? []);
+        if (typeof body.review_count === 'number') {
+          setReviewCount(body.review_count);
+        }
+      } catch {
+        // best-effort
       }
     },
     [scope, reviewOnly],
@@ -142,10 +174,10 @@ export default function LevelsImagesAdminPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'add_to_failures', key }),
       });
-      const body = (await res.json()) as {
+      const body = await readJsonBody<{
         message_eg?: string;
         error?: string;
-      };
+      }>(res);
       if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
       setMessage(body.message_eg ?? 'اتضافت للفاشلة');
       await loadLibrary();
@@ -204,11 +236,11 @@ export default function LevelsImagesAdminPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'start_level', level }),
       });
-      const body = (await res.json()) as {
+      const body = await readJsonBody<{
         message_eg?: string;
         error?: string;
         refused?: boolean;
-      };
+      }>(res);
       if (res.status === 409 || body.refused) {
         setError(body.message_eg ?? body.error ?? 'فيه توليد شغال للمستوى ده');
         return;
@@ -236,12 +268,12 @@ export default function LevelsImagesAdminPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, level }),
       });
-      const body = (await res.json()) as {
+      const body = await readJsonBody<{
         message_eg?: string;
         error?: string;
         listed_only?: boolean;
         failed_keys?: string[];
-      };
+      }>(res);
       if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
       if (body.message_eg) setMessage(body.message_eg);
       if (body.listed_only && body.failed_keys?.length) {
@@ -258,16 +290,50 @@ export default function LevelsImagesAdminPage() {
   async function downloadMap() {
     const res = await fetch('/api/v2/admin/levels/images?view=export');
     if (!res.ok) return;
-    const json = await res.json();
-    const blob = new Blob([JSON.stringify(json.images ?? {}, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'scene-images.json';
-    a.click();
-    URL.revokeObjectURL(url);
+    try {
+      const json = await readJsonBody<{ images?: Record<string, unknown> }>(res);
+      const blob = new Blob([JSON.stringify(json.images ?? {}, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'scene-images.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'failed');
+    }
+  }
+
+  async function downloadFailures(level: 'A1' | 'A2' | 'B1' | 'all' = 'all') {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/v2/admin/levels/images?view=failures&level=${encodeURIComponent(level)}`,
+      );
+      const json = await readJsonBody<{
+        count?: number;
+        failures?: unknown[];
+        error?: string;
+      }>(res);
+      if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
+      const blob = new Blob([JSON.stringify(json, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `scene-image-failures-${level}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setMessage(`اتنزّلت الفاشلة (${json.count ?? 0})`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'failed');
+    } finally {
+      setBusy(false);
+    }
   }
 
   function batchFor(level: (typeof LEVELS)[number]): LevelBatch | undefined {
@@ -373,10 +439,20 @@ export default function LevelsImagesAdminPage() {
                 </div>
               ) : null}
               {snap?.failed_keys?.length && snap.status === 'done' ? (
-                <p className="text-xs text-amber-800">
-                  فاشلة: {snap.failed_keys.slice(0, 8).join(' · ')}
-                  {snap.failed_keys.length > 8 ? '…' : ''}
-                </p>
+                <div className="space-y-1">
+                  <p className="text-xs text-amber-800">
+                    فاشلة: {snap.failed_keys.slice(0, 8).join(' · ')}
+                    {snap.failed_keys.length > 8 ? '…' : ''}
+                  </p>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void downloadFailures(lv)}
+                    className="text-xs font-semibold text-amber-900 underline disabled:opacity-40"
+                  >
+                    نزّل الفاشلة ({snap.failed_keys.length})
+                  </button>
+                </div>
               ) : null}
             </div>
           );
@@ -448,14 +524,30 @@ export default function LevelsImagesAdminPage() {
             جاهزة: {data.ready} · ناقصة: {data.n_missing}
             {typeof data.reused === 'number' ? ` · أعاد استخدام ${data.reused}` : ''}
           </p>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void downloadMap()}
-            className="min-h-10 w-full rounded-xl border border-v2-rule text-sm font-semibold text-v2-primary"
-          >
-            نزّل الخريطة (JSON)
-          </button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void downloadMap()}
+              className="min-h-10 flex-1 rounded-xl border border-v2-rule text-sm font-semibold text-v2-primary"
+            >
+              نزّل الخريطة (JSON)
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                void downloadFailures(
+                  scope === 'A1' || scope === 'A2' || scope === 'B1'
+                    ? scope
+                    : 'all',
+                )
+              }
+              className="min-h-10 flex-1 rounded-xl border border-amber-300 text-sm font-semibold text-amber-900"
+            >
+              نزّل الفاشلة (JSON)
+            </button>
+          </div>
         </section>
       ) : null}
 

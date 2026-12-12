@@ -6,6 +6,7 @@
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
 import { estimateImageCostUsd } from '@/lib/v2/images/pricing';
 import {
+  V2ImageFailureModel,
   V2ImageModel,
   V2JobModel,
   V2LevelsImageBatchModel,
@@ -337,16 +338,21 @@ export async function getAllLevelBatchSnapshots(): Promise<
 
 /**
  * Start a server-side level job. Refuses if running/paused for that level.
+ * Creates the batch immediately and returns; caller must enqueue in `after()`
+ * via `pending_enqueue` so large levels (A2/B1) do not time out the HTTP response.
  */
 export async function startLevelImageBatch(level: LevelsBatchLevel): Promise<{
   ok: boolean;
   refused?: boolean;
   message_eg?: string;
+  /** Always 0 here — enqueue runs after the HTTP response. */
   enqueued: number;
   n_missing: number;
   estimate_usd: number;
   estimate_minutes: number;
   batch_id?: string;
+  /** Caller should `enqueueLevelsSceneImages` then drain in `after()`. */
+  pending_enqueue: boolean;
 }> {
   if (!mongoConfigured()) {
     return {
@@ -355,6 +361,7 @@ export async function startLevelImageBatch(level: LevelsBatchLevel): Promise<{
       n_missing: 0,
       estimate_usd: 0,
       estimate_minutes: 0,
+      pending_enqueue: false,
       message_eg: 'MongoDB not configured',
     };
   }
@@ -372,6 +379,7 @@ export async function startLevelImageBatch(level: LevelsBatchLevel): Promise<{
       n_missing: 0,
       estimate_usd: 0,
       estimate_minutes: 0,
+      pending_enqueue: false,
     };
   }
 
@@ -387,12 +395,18 @@ export async function startLevelImageBatch(level: LevelsBatchLevel): Promise<{
       n_missing: 0,
       estimate_usd: 0,
       estimate_minutes: 0,
+      pending_enqueue: false,
       message_eg: 'مفيش صور ناقصة للمستوى ده',
     };
   }
 
-  const enq = await enqueueLevelsSceneImages(level);
-  const totalKeys = planned?.plan.keys.length ?? enq.keys.length;
+  const keys = planned?.plan.keys ?? [];
+  const totalKeys = keys.length;
+  // Hold the drain lock while after() enqueues large levels (A2/B1 can take
+  // minutes) — avoids false «واقف» before the first jobs exist.
+  const draining_until = new Date(
+    Date.now() + Math.max(LEVEL_IMAGES_DRAIN_LOCK_MS, 30 * 60 * 1000),
+  );
   const batch = await V2LevelsImageBatchModel().create({
     level,
     status: 'running',
@@ -401,18 +415,20 @@ export async function startLevelImageBatch(level: LevelsBatchLevel): Promise<{
     failed: 0,
     cost_usd: 0,
     retry_pass: 0,
-    keys: planned?.plan.keys ?? enq.keys,
+    keys,
     failed_keys: [],
+    draining_until,
     started_at: new Date(),
   });
 
   return {
     ok: true,
-    enqueued: enq.enqueued,
+    enqueued: 0,
     n_missing,
     estimate_usd,
     estimate_minutes,
     batch_id: String(batch._id),
+    pending_enqueue: true,
   };
 }
 
@@ -430,6 +446,7 @@ export type StartAllLevelsLevelResult = {
   estimate_usd: number;
   estimate_minutes: number;
   batch_id?: string;
+  pending_enqueue?: boolean;
 };
 
 /**
@@ -489,7 +506,7 @@ export async function startAllLevelsImageBatches(): Promise<{
       skipped.push({ level, reason: 'error' });
       continue;
     }
-    if (r.enqueued <= 0 || r.n_missing <= 0) {
+    if (!r.pending_enqueue || r.n_missing <= 0 || !r.batch_id) {
       levels.push({
         level,
         ok: true,
@@ -500,6 +517,7 @@ export async function startAllLevelsImageBatches(): Promise<{
         n_missing: 0,
         estimate_usd: 0,
         estimate_minutes: 0,
+        pending_enqueue: false,
       });
       skipped.push({ level, reason: 'nothing_missing' });
       continue;
@@ -513,6 +531,7 @@ export async function startAllLevelsImageBatches(): Promise<{
       estimate_usd: r.estimate_usd,
       estimate_minutes: r.estimate_minutes,
       batch_id: r.batch_id,
+      pending_enqueue: true,
       message_eg: r.message_eg,
     });
     started_levels.push(level);
@@ -1056,6 +1075,16 @@ export async function drainLevelsSceneUntilIdle(opts: {
       const counters = await refreshBatchCounters(opts.level);
       const left = counters.left;
       if (left === 0) {
+        const batchDoc = await V2LevelsImageBatchModel()
+          .findOne({ level: opts.level, status: 'running' })
+          .select({ total: 1 })
+          .lean();
+        const total = Number(batchDoc?.total ?? 0);
+        // Enqueue may still be creating jobs after a fast start — do not
+        // finalize while done+failed is below the planned key total.
+        if (total > 0 && counters.done + counters.failed < total) {
+          return { processed, done: false };
+        }
         await V2LevelsImageBatchModel().updateOne(
           { level: opts.level, status: 'running' },
           {
@@ -1107,6 +1136,123 @@ export async function drainLevelsSceneUntilIdle(opts: {
 /** Keep picker scopes working; levels batch uses A1|A2|B1 only. */
 export function asLevelsImageScope(level: LevelsBatchLevel): LevelsImageScope {
   return level;
+}
+
+export type LevelImageFailureRow = {
+  key: string;
+  status: string | null;
+  reason: string | null;
+  error_message: string | null;
+  url: string | null;
+  prompt: string | null;
+  qa_note: unknown;
+  attempt_count: number;
+};
+
+/**
+ * Union failed keys from the latest batch, v2_images status=failed, and
+ * v2_image_failures — for the admin «نزّل الفاشلة» download.
+ */
+export async function collectLevelImageFailures(
+  level: LevelsBatchLevel | 'all',
+): Promise<{
+  level: LevelsBatchLevel | 'all';
+  count: number;
+  failures: LevelImageFailureRow[];
+}> {
+  if (!mongoConfigured()) {
+    return { level, count: 0, failures: [] };
+  }
+  await connectMongo();
+
+  const levels: LevelsBatchLevel[] =
+    level === 'all' ? ['A1', 'A2', 'B1'] : [level];
+
+  const keySet = new Set<string>();
+  const levelKeySet = new Set<string>();
+
+  for (const lv of levels) {
+    const batch = await V2LevelsImageBatchModel()
+      .findOne({ level: lv })
+      .sort({ updatedAt: -1 })
+      .select({ failed_keys: 1, keys: 1 })
+      .lean();
+    for (const k of Array.isArray(batch?.failed_keys) ? batch!.failed_keys : []) {
+      if (k) keySet.add(String(k));
+    }
+    let scopeKeys = Array.isArray(batch?.keys)
+      ? (batch!.keys as string[]).map(String)
+      : [];
+    if (!scopeKeys.length) {
+      const planned = await planLevelsSceneImages(lv);
+      scopeKeys = planned?.plan.keys ?? [];
+    }
+    for (const k of scopeKeys) levelKeySet.add(k);
+    if (scopeKeys.length) {
+      const failedImgs = await V2ImageModel()
+        .find({ key: { $in: scopeKeys }, status: 'failed' })
+        .select({ key: 1 })
+        .lean();
+      for (const d of failedImgs) keySet.add(String(d.key));
+    }
+  }
+
+  const failureDocs = await V2ImageFailureModel()
+    .find({ key: { $regex: /^scene\./ } })
+    .select({ key: 1 })
+    .lean();
+  for (const d of failureDocs) {
+    const k = String(d.key ?? '');
+    if (!k) continue;
+    if (level === 'all' || levelKeySet.has(k)) keySet.add(k);
+  }
+
+  const keys = [...keySet].sort();
+  if (!keys.length) {
+    return { level, count: 0, failures: [] };
+  }
+
+  const imgs = await V2ImageModel()
+    .find({ key: { $in: keys } })
+    .select({ key: 1, status: 1, url: 1, prompt: 1, qa_note: 1, reason: 1 })
+    .lean();
+  const imgByKey = new Map(imgs.map((d) => [String(d.key), d]));
+
+  const failRows = await V2ImageFailureModel()
+    .find({ key: { $in: keys } })
+    .lean();
+  const failByKey = new Map(failRows.map((d) => [String(d.key), d]));
+
+  const failures: LevelImageFailureRow[] = keys.map((key) => {
+    const img = imgByKey.get(key);
+    const fail = failByKey.get(key);
+    return {
+      key,
+      status: img?.status != null ? String(img.status) : null,
+      reason:
+        fail?.reason != null
+          ? String(fail.reason)
+          : img?.reason != null
+            ? String(img.reason)
+            : null,
+      error_message:
+        fail?.error_message != null ? String(fail.error_message) : null,
+      url: img?.url
+        ? String(img.url)
+        : fail?.url
+          ? String(fail.url)
+          : null,
+      prompt: img?.prompt
+        ? String(img.prompt)
+        : fail?.prompt
+          ? String(fail.prompt)
+          : null,
+      qa_note: fail?.qa_note ?? img?.qa_note ?? null,
+      attempt_count: Number(fail?.attempt_count ?? 0),
+    };
+  });
+
+  return { level, count: failures.length, failures };
 }
 
 /** Open levels_scenes jobs for a scope (queued + running). Ignores drain_lock sentinels. */
@@ -1197,9 +1343,9 @@ export const DECK_LEVEL_BATCH_BUSY_EG =
   'فيه توليد شغال لكل المستوى ده — استنى يخلّص أو وقّفه من مكتبة الصور';
 
 /**
- * Enqueue missing scene images for one deck (or topic) and return estimates.
- * Caller starts `after(drainLevelsScopeUntilIdle)`. Refuses if that deck's
- * A1/A2/B1 level batch is running/paused.
+ * Plan missing scene images for one deck (or topic) and return estimates.
+ * Does not enqueue — caller runs enqueue + `drainLevelsScopeUntilIdle` in `after()`.
+ * Refuses if that deck's A1/A2/B1 level batch is running/paused.
  */
 export async function startDeckImageGeneration(scope: string): Promise<{
   ok: boolean;
@@ -1213,6 +1359,7 @@ export async function startDeckImageGeneration(scope: string): Promise<{
   estimate_usd: number;
   estimate_minutes: number;
   keys: string[];
+  pending_enqueue: boolean;
 }> {
   const trimmed = scope.trim();
   if (!trimmed || isLevelsBatchLevel(trimmed)) {
@@ -1228,6 +1375,7 @@ export async function startDeckImageGeneration(scope: string): Promise<{
       estimate_usd: 0,
       estimate_minutes: 0,
       keys: [],
+      pending_enqueue: false,
     };
   }
 
@@ -1244,6 +1392,7 @@ export async function startDeckImageGeneration(scope: string): Promise<{
       estimate_usd: 0,
       estimate_minutes: 0,
       keys: [],
+      pending_enqueue: false,
     };
   }
 
@@ -1273,22 +1422,23 @@ export async function startDeckImageGeneration(scope: string): Promise<{
         estimate_usd: estimateLevelImageCostUsd(planned.plan.n_missing),
         estimate_minutes: estimateLevelImageMinutes(planned.plan.n_missing),
         keys: [],
+        pending_enqueue: false,
       };
     }
   }
 
-  const enqueued = await enqueueLevelsSceneImages(trimmed);
-  const n_missing = enqueued.n_missing;
+  const n_missing = planned.plan.n_missing;
   return {
-    ok: enqueued.ok,
-    scope: enqueued.scope,
+    ok: true,
+    scope: planned.loaded.scope,
     level,
-    enqueued: enqueued.enqueued,
-    reused: enqueued.reused,
+    enqueued: 0,
+    reused: planned.plan.reused,
     n_missing,
     estimate_usd: estimateLevelImageCostUsd(n_missing),
     estimate_minutes: estimateLevelImageMinutes(n_missing),
-    keys: enqueued.keys,
+    keys: planned.plan.keys,
+    pending_enqueue: n_missing > 0,
     message_eg:
       n_missing === 0
         ? 'مفيش صور ناقصة'

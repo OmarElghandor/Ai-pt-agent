@@ -13,6 +13,7 @@ import {
   drainLevelsSceneStep,
 } from '@/lib/v2/decks/sentenceImages';
 import {
+  collectLevelImageFailures,
   continueLevelImageBatch,
   countLevelsScopeJobsLeft,
   drainLevelsSceneUntilIdle,
@@ -201,6 +202,24 @@ export async function GET(req: Request) {
     return NextResponse.json({ images: map });
   }
 
+  if (view === 'failures') {
+    const levelParam = (url.searchParams.get('level') ?? 'all').trim();
+    const level =
+      levelParam === 'all'
+        ? 'all'
+        : isLevelsBatchLevel(levelParam)
+          ? levelParam
+          : null;
+    if (!level) {
+      return NextResponse.json(
+        { error: 'level must be A1, A2, B1, or all' },
+        { status: 400 },
+      );
+    }
+    const payload = await collectLevelImageFailures(level);
+    return NextResponse.json(payload);
+  }
+
   if (view === 'batches') {
     const levels = await getAllLevelBatchSnapshots();
     return NextResponse.json({
@@ -368,10 +387,10 @@ export async function POST(req: Request) {
         { status: 409 },
       );
     }
-    const jobsLeft = await countLevelsScopeJobsLeft(started.scope);
-    if (started.enqueued > 0 || jobsLeft > 0) {
+    if (started.pending_enqueue) {
       after(async () => {
         try {
+          await enqueueLevelsSceneImages(started.scope);
           const r = await drainLevelsScopeUntilIdle({
             scope: started.scope,
           });
@@ -389,6 +408,7 @@ export async function POST(req: Request) {
         }
       });
     }
+    const jobsLeft = await countLevelsScopeJobsLeft(started.scope);
     return NextResponse.json({
       ...started,
       jobs_left: jobsLeft,
@@ -419,9 +439,10 @@ export async function POST(req: Request) {
         { status: 409 },
       );
     }
-    if (started.enqueued > 0) {
+    if (started.pending_enqueue) {
       after(async () => {
         try {
+          await enqueueLevelsSceneImages(level);
           const r = await drainLevelsSceneUntilIdle({ level });
           console.info(
             '[v2-admin levels images] level drain done',
@@ -466,6 +487,7 @@ export async function POST(req: Request) {
     for (const level of started.started_levels) {
       after(async () => {
         try {
+          await enqueueLevelsSceneImages(level);
           const r = await drainLevelsSceneUntilIdle({ level });
           console.info(
             '[v2-admin levels images] all-levels drain done',
