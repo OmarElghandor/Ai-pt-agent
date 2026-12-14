@@ -68,7 +68,7 @@
     {
       "id": "word.busy",
       "kind": "word",
-      "tl": "ocupado / ocupada",
+      "tl": "ocupado",
       "eg": "مشغول / مشغولة",
       "image": {
         "kind": "scene",
@@ -79,7 +79,8 @@
         "theme": "mint_blossom",
         "prompt": "Inês juggles a phone at her ear, a laptop open, sticky notes everywhere and a colleague's folder being handed to her, clearly overloaded but coping."
       },
-      "priority": "situational"
+      "priority": "situational",
+      "tl_f": "ocupada"
     },
     {
       "id": "phrase.my_head_hurts",
@@ -123,51 +124,47 @@
       "priority": "useful"
     },
     {
-      "id": "word.good_bad",
-      "kind": "word",
-      "tl": "bom · mau",
-      "eg": "كويس · وحش",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "manuel",
-          "tiago"
-        ],
-        "theme": "plum_ivory",
-        "prompt": "Manuel tastes from two pots in a kitchen: the spoon from the left pot makes him smile and give a thumbs up, while Tiago, tasting from the right pot, makes a face and a thumbs down."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.new_old",
-      "kind": "word",
-      "tl": "novo · velho",
-      "eg": "جديد · قديم",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "Two pairs of shoes side by side: on the left, shiny new white sneakers with clean laces in a fresh box; on the right, very worn old sneakers with scuffed toes and a hole near the sole."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.easy_hard",
-      "kind": "word",
-      "tl": "fácil · difícil",
-      "eg": "سهل · صعب",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "yassin",
-          "tiago"
-        ],
-        "theme": "coral_lilac",
-        "prompt": "Two desks: Tiago leans back relaxed beside a tiny finished jigsaw puzzle, while Yassin, at the next desk, frowns hard over a huge thousand-piece puzzle with pieces everywhere."
-      },
-      "priority": "situational"
+      "id": "set.adj_basic",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "bom · mau · novo · velho · fácil · difícil",
+      "eg": "صفات وعكسها",
+      "priority": "situational",
+      "ordered": false,
+      "values": [
+        {
+          "tl": "bom",
+          "ar": "جيد",
+          "tl_f": "boa"
+        },
+        {
+          "tl": "mau",
+          "ar": "سيئ",
+          "tl_f": "má"
+        },
+        {
+          "tl": "novo",
+          "ar": "جديد",
+          "tl_f": "nova"
+        },
+        {
+          "tl": "velho",
+          "ar": "قديم",
+          "tl_f": "velha"
+        },
+        {
+          "tl": "fácil",
+          "ar": "سهل"
+        },
+        {
+          "tl": "difícil",
+          "ar": "صعب"
+        }
+      ],
+      "teach_eg": [
+        "كل صفة وعكسها: bom / mau، novo / velho، fácil / difícil.",
+        "اللي بيخلص بـ o بيبقى a مع المؤنث (boa، nova، velha)، وfácil وdifícil زي ما هم."
+      ]
     },
     {
       "id": "phrase.portuguese_is_hard",
@@ -205,7 +202,16 @@
     }
   ],
   "real_world": null,
-  "flow": null,
+  "flow": [
+    "word.glad",
+    "word.sad",
+    "word.busy",
+    "phrase.my_head_hurts",
+    "phrase.are_you_ok",
+    "set.adj_basic",
+    "phrase.portuguese_is_hard",
+    "phrase.good_idea"
+  ],
   "recycle_ids": [
     "pattern.estar_conj",
     "phrase.im_tired",
@@ -230,7 +236,7 @@
     ]
   },
   "questions": {
-    "count": 15
+    "count": 13
   },
   "prompt_notes": {},
   "tomorrow": {

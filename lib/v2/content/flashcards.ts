@@ -110,7 +110,12 @@ export function shouldForceNoCard(
   item: Item,
   opts?: { recycleIds?: Set<string> },
 ): boolean {
-  if (item.type === 'pattern' || item.type === 'form' || item.type === 'sentence') {
+  if (
+    item.type === 'pattern' ||
+    item.type === 'form' ||
+    item.type === 'sentence' ||
+    item.type === 'set'
+  ) {
     return true;
   }
   if ((item as { derived?: boolean }).derived) return true;

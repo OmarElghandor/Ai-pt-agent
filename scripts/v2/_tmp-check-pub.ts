@@ -26,8 +26,8 @@ async function main() {
   } else {
     const pat = pub.pack.items.find((i) => i.type === 'pattern');
     console.log('pattern', pat?.id, 'slots', (pat as any)?.slots?.length, 'mistakes', (pat as any)?.common_mistakes?.length);
-    const ns = pub.pack.items.filter((i) => i.type === 'number_set');
-    console.log('number_sets', ns.map((s: any) => s.id));
+    const ns = pub.pack.items.filter((i) => i.type === 'set');
+    console.log('sets', ns.map((s: any) => s.id));
   }
   process.exit(0);
 }

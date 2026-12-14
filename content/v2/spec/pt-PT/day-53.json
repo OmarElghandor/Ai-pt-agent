@@ -34,69 +34,58 @@
   ],
   "items": [
     {
-      "id": "word.all_everything",
-      "kind": "word",
-      "tl": "todos · tudo",
-      "eg": "كلهم · كل حاجة",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A tray where every single cupcake has been eaten, only empty paper cases left, next to a fork."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.every",
-      "kind": "word",
-      "tl": "cada",
-      "eg": "كل (واحد لوحده)",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A row of identical small gift bags, each with a single red ribbon tied on top."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.someone_noone",
-      "kind": "word",
-      "tl": "alguém · ninguém",
-      "eg": "حد · مفيش حد",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "Two chairs side by side: one with a coat and a bag on it as if someone is there, the other completely empty."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.something_nothing",
-      "kind": "word",
-      "tl": "alguma coisa · nada",
-      "eg": "حاجة · ولا حاجة",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "Two open cardboard boxes side by side: one with a small wrapped gift inside, the other completely empty."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.some_none",
-      "kind": "word",
-      "tl": "algum · nenhum",
-      "eg": "أي · ولا واحد",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "Two fruit bowls: one with a few apples in it, the other completely empty."
-      },
-      "priority": "situational"
+      "id": "set.quantifiers",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "todos · tudo · cada · alguém · ninguém · alguma coisa · nada · algum · nenhum",
+      "eg": "الكل وولا حاجة",
+      "priority": "situational",
+      "ordered": false,
+      "values": [
+        {
+          "tl": "todos",
+          "ar": "الجميع",
+          "tl_f": "todas"
+        },
+        {
+          "tl": "tudo",
+          "ar": "كل شيء"
+        },
+        {
+          "tl": "cada",
+          "ar": "كل (واحد)"
+        },
+        {
+          "tl": "alguém",
+          "ar": "أحد ما"
+        },
+        {
+          "tl": "ninguém",
+          "ar": "لا أحد"
+        },
+        {
+          "tl": "alguma coisa",
+          "ar": "شيء ما"
+        },
+        {
+          "tl": "nada",
+          "ar": "لا شيء"
+        },
+        {
+          "tl": "algum",
+          "ar": "بعض / أيّ",
+          "tl_f": "alguma"
+        },
+        {
+          "tl": "nenhum",
+          "ar": "لا أيّ",
+          "tl_f": "nenhuma"
+        }
+      ],
+      "teach_eg": [
+        "كل كلمة وعكسها: alguém / ninguém (حد / ولا حد)، alguma coisa / nada (حاجة / ولا حاجة)، algum / nenhum.",
+        "todos للناس أو الحاجات، tudo لكل حاجة: Está tudo bem."
+      ]
     },
     {
       "id": "word.people",
@@ -224,7 +213,16 @@
     }
   ],
   "real_world": null,
-  "flow": null,
+  "flow": [
+    "set.quantifiers",
+    "word.people",
+    "phrase.nobody_here",
+    "phrase.anyone_there",
+    "phrase.i_have_nothing",
+    "phrase.all_good",
+    "phrase.all_at_lunch",
+    "phrase.each_pays"
+  ],
   "recycle_ids": [
     "pattern.nao_verb",
     "pattern.estar_a_inf",
@@ -251,7 +249,7 @@
     ]
   },
   "questions": {
-    "count": 15
+    "count": 13
   },
   "prompt_notes": {},
   "tomorrow": {

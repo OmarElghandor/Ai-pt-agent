@@ -176,7 +176,7 @@
   "real_world": null,
   "flow": null,
   "recycle_ids": [
-    "word.today_tomorrow",
+    "set.relative_days",
     "word.supermarket",
     "word.bread",
     "pattern.contractions",

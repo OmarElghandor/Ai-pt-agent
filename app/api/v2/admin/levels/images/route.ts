@@ -26,8 +26,10 @@ import {
   getAllLevelBatchSnapshots,
   getLevelBatchSnapshot,
   isLevelsBatchLevel,
+  isOrphanedIncompleteBatch,
   levelImagesConcurrency,
   pauseLevelImageBatch,
+  releaseBatchDrainLock,
   retryFailedLevelImages,
   startAllLevelsImageBatches,
   startDeckImageGeneration,
@@ -592,6 +594,9 @@ export async function POST(req: Request) {
       after(async () => {
         try {
           await enqueueLevelsSceneImages(level, { force });
+          // Start held draining_until for ~30m so enqueue does not look «واقف»;
+          // release so this same after() drain can acquire the lock.
+          await releaseBatchDrainLock(level);
           const r = await drainLevelsSceneUntilIdle({ level });
           console.info(
             '[v2-admin levels images] level drain done',
@@ -640,6 +645,7 @@ export async function POST(req: Request) {
       after(async () => {
         try {
           await enqueueLevelsSceneImages(level);
+          await releaseBatchDrainLock(level);
           const r = await drainLevelsSceneUntilIdle({ level });
           console.info(
             '[v2-admin levels images] all-levels drain done',
@@ -674,16 +680,33 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'bad level' }, { status: 400 });
     }
     const level = levelRaw as LevelsBatchLevel;
-    // Paused → resume jobs then drain. Stuck running → kick drain only.
+    // Paused → resume jobs then drain. Stuck running → kick drain;
+    // orphaned (no jobs, incomplete) → re-enqueue then drain.
     const resumed = await continueLevelImageBatch(level);
     const snap = await getLevelBatchSnapshot(level);
+    const orphaned =
+      !resumed.ok &&
+      isOrphanedIncompleteBatch({
+        status: snap.status,
+        jobs_left: snap.jobs_left,
+        done: snap.done,
+        failed: snap.failed,
+        total: snap.total,
+        draining_until: snap.draining_until,
+        // Admin «كمّل» may run even before the 2m stale window once UI shows stalled.
+        requireStaleLock: false,
+      });
     const kickRunning =
       !resumed.ok &&
       snap.status === 'running' &&
-      (snap.stalled || snap.jobs_left > 0);
+      (snap.stalled || snap.jobs_left > 0 || orphaned);
     if (resumed.ok || kickRunning) {
       after(async () => {
         try {
+          if (orphaned) {
+            await enqueueLevelsSceneImages(level);
+            await releaseBatchDrainLock(level);
+          }
           await drainLevelsSceneUntilIdle({ level });
         } catch (err) {
           console.error(
@@ -697,8 +720,13 @@ export async function POST(req: Request) {
         ok: true,
         resumed_jobs: resumed.resumed_jobs,
         kicked_running: kickRunning,
+        re_enqueued: orphaned,
         stalled: snap.stalled,
-        message_eg: snap.stalled ? 'واقف · كمّل — إعادة تشغيل التوليد' : undefined,
+        message_eg: snap.stalled
+          ? 'واقف · كمّل — إعادة تشغيل التوليد'
+          : orphaned
+            ? 'واقف · كمّل — إعادة طابور الصور'
+            : undefined,
       });
     }
     return NextResponse.json({

@@ -119,7 +119,7 @@ export function formatQuestionsDaySlice(daySpec: DaySpec): string {
   );
   const words =
     daySpec.items
-      .filter((i) => i.kind === 'word' || i.kind === 'number_set')
+      .filter((i) => i.kind === 'word' || i.kind === 'set')
       .map((i) => i.tl)
       .join(', ') || '(none)';
   const recycle = daySpec.recycle_ids.join(', ') || '(none)';
@@ -151,7 +151,7 @@ export function buildDayRequest(opts: BuildRequestOptions): string {
     (daySpec.early_chunks_tl ?? []).join(' · ') || '(none)';
 
   const newWords = daySpec.items
-    .filter((i) => i.kind === 'word' || i.kind === 'number_set' || i.kind === 'verb')
+    .filter((i) => i.kind === 'word' || i.kind === 'set' || i.kind === 'verb')
     .map((i) => i.tl)
     .join(', ');
   const mergedPhrases = mergePhrasesWithEarlyChunks(

@@ -52,7 +52,7 @@
     {
       "id": "word.tired",
       "kind": "word",
-      "tl": "cansado / cansada",
+      "tl": "cansado",
       "eg": "تعبان",
       "image": {
         "kind": "scene",
@@ -63,7 +63,8 @@
         "theme": "coral_lilac",
         "prompt": "Yassin slumps on the sofa after work, tie loosened, shoes kicked off, head back and eyes half-closed, his bag dropped on the floor."
       },
-      "priority": "situational"
+      "priority": "situational",
+      "tl_f": "cansada"
     },
     {
       "id": "word.sick",
@@ -100,7 +101,7 @@
     {
       "id": "word.nervous",
       "kind": "word",
-      "tl": "nervoso / nervosa",
+      "tl": "nervoso",
       "eg": "متوتر",
       "image": {
         "kind": "scene",
@@ -111,7 +112,8 @@
         "theme": "sage_woolred",
         "prompt": "Yassin waits in a corridor outside a closed office door, fiddling with his hands, bouncing one knee, a folder on his lap, a nervous swallow."
       },
-      "priority": "situational"
+      "priority": "situational",
+      "tl_f": "nervosa"
     },
     {
       "id": "phrase.im_tired",

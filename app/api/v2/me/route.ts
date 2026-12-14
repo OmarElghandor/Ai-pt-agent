@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@/lib/v2/auth';
+import { getAuth } from '@/lib/v2/auth';
 import { getCurrentV2User, requireV2User } from '@/lib/v2/auth/session';
 import { getAuthDb } from '@/lib/v2/auth/getAuthDb';
 import { findV2UserDoc, updateV2UserDoc } from '@/lib/v2/auth/v2UserDoc';
@@ -268,7 +268,7 @@ export async function PATCH(req: Request) {
   }
 
   if (Object.keys(betterAuthBody).length > 0) {
-    await auth.api.updateUser({
+    await getAuth().api.updateUser({
       body: betterAuthBody,
       headers: await headers(),
     });

@@ -104,22 +104,26 @@
       "priority": "useful"
     },
     {
-      "id": "word.you_o_senhor",
-      "kind": "word",
-      "tl": "o senhor / a senhora",
+      "id": "set.you_formal",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "o senhor · a senhora",
       "eg": "حضرتك",
-      "plural_tl": null,
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "yassin",
-          "graca"
-        ],
-        "theme": "denim_apricot",
-        "prompt": "In the stairwell, Yassin holds the door open for Dona Graça and gestures respectfully with an open hand for her to go first, a small bow of the head; she smiles graciously."
-      },
-      "priority": "situational"
+      "priority": "situational",
+      "ordered": false,
+      "values": [
+        {
+          "tl": "o senhor",
+          "ar": "حضرتك (لرجل)"
+        },
+        {
+          "tl": "a senhora",
+          "ar": "حضرتك (لسيدة)"
+        }
+      ],
+      "teach_eg": [
+        "لراجل أكبر منك o senhor، ولست a senhora: O senhor fala inglês?"
+      ]
     },
     {
       "id": "phrase.see_you_later",
@@ -182,7 +186,16 @@
     }
   ],
   "real_world": null,
-  "flow": null,
+  "flow": [
+    "word.neighbour_m",
+    "word.neighbour_f",
+    "word.you_tu",
+    "word.you_voce",
+    "set.you_formal",
+    "phrase.see_you_later",
+    "phrase.welcome",
+    "phrase.no_problem"
+  ],
   "recycle_ids": [
     "pattern.nao_verb",
     "phrase.excuse_me",

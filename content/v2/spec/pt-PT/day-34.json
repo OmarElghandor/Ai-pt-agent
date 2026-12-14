@@ -168,6 +168,51 @@
       "priority": "useful"
     },
     {
+      "id": "set.ordinals",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "primeiro · segundo · terceiro · quarto · quinto",
+      "eg": "الأول لحد الخامس",
+      "priority": "useful",
+      "ordered": true,
+      "values": [
+        {
+          "tl": "primeiro",
+          "ar": "الأول",
+          "tl_f": "primeira",
+          "n": 1
+        },
+        {
+          "tl": "segundo",
+          "ar": "الثاني",
+          "tl_f": "segunda",
+          "n": 2
+        },
+        {
+          "tl": "terceiro",
+          "ar": "الثالث",
+          "tl_f": "terceira",
+          "n": 3
+        },
+        {
+          "tl": "quarto",
+          "ar": "الرابع",
+          "tl_f": "quarta",
+          "n": 4
+        },
+        {
+          "tl": "quinto",
+          "ar": "الخامس",
+          "tl_f": "quinta",
+          "n": 5
+        }
+      ],
+      "teach_eg": [
+        "الترتيب بيتغير مع المؤنث: o primeiro andar بس a primeira rua.",
+        "في الاتجاهات بتسمعها كتير: É a segunda à esquerda."
+      ]
+    },
+    {
       "id": "phrase.first_right",
       "kind": "phrase",
       "tl": "É a primeira à direita.",
@@ -187,7 +232,19 @@
     }
   ],
   "real_world": null,
-  "flow": null,
+  "flow": [
+    "word.hospital",
+    "word.corner",
+    "word.square",
+    "phrase.turn_left",
+    "phrase.go_straight",
+    "word.bank",
+    "phrase.next_to",
+    "phrase.far_from_here",
+    "phrase.right_there",
+    "set.ordinals",
+    "phrase.first_right"
+  ],
   "recycle_ids": [
     "pattern.onde_fica",
     "phrase.where_is_station",
@@ -215,7 +272,7 @@
     ]
   },
   "questions": {
-    "count": 13
+    "count": 14
   },
   "prompt_notes": {
     "story": "Use one ordinal direction: É a primeira / segunda à direita (feminine, a rua)."

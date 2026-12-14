@@ -1,0 +1,110 @@
+# Sets 2026-12-14
+
+- day 39: set.time_parts (5 values) replaces ['word.half_quarter', 'word.noon_midnight']
+- day 34: set.ordinals (5 values) replaces nothing (new)
+- day 35: set.weekdays (7 values) replaces ['word.monday', 'word.tuesday', 'word.wednesday', 'word.thursday', 'word.friday', 'word.saturday', 'word.sunday']
+- day 35: set.day_periods (3 values) replaces ['word.day_periods']
+- day 36: set.relative_days (5 values) replaces ['word.today_tomorrow']
+- day 36: set.months (12 values) replaces ['word.months']
+- day 36: set.before_after (2 values) replaces ['word.before_after']
+- day 26: set.frequency (3 values) replaces ['word.always_sometimes']
+- day 26: set.seasons (4 values) replaces nothing (new)
+- day 9: set.price_adj (2 values) replaces ['word.expensive_cheap']
+- day 11: set.you_formal (2 values) replaces ['word.you_o_senhor']
+- day 12: set.pronouns (7 values) replaces ['word.pron_eu', 'word.pron_ele_ela', 'word.pron_nos', 'word.pron_eles_elas']
+- day 12: word.colleague -> tl 'o colega' + tl_f 'a colega'
+- day 12: word.boss -> tl 'o chefe' + tl_f 'a chefe'
+- day 19: word.egyptian -> tl 'egípcio' + tl_f 'egípcia'
+- day 19: word.portuguese -> tl 'português' + tl_f 'portuguesa'
+- day 19: word.engineer -> tl 'engenheiro' + tl_f 'engenheira'
+- day 20: word.teacher -> tl 'professor' + tl_f 'professora'
+- day 20: word.doctor -> tl 'médico' + tl_f 'médica'
+- day 22: word.tired -> tl 'cansado' + tl_f 'cansada'
+- day 22: word.nervous -> tl 'nervoso' + tl_f 'nervosa'
+- day 23: word.busy -> tl 'ocupado' + tl_f 'ocupada'
+- day 50: word.landlord -> tl 'o senhorio' + tl_f 'a senhoria'
+- day 23: set.adj_basic (6 values) replaces ['word.good_bad', 'word.new_old', 'word.easy_hard']
+- day 24: phrase.phone_hello -> 'Estou?' + variant 'Sim?'
+- day 30: set.question_words (8 values) replaces ['word.q_where', 'word.q_when', 'word.q_why', 'word.q_who', 'word.q_which', 'word.q_how', 'word.q_how_much']
+- day 42: set.family (13 values) replaces ['word.mother', 'word.father', 'word.brother', 'word.sister', 'word.children', 'word.husband_wife', 'word.grandparents', 'word.uncle_aunt', 'word.cousin']
+- day 43: set.colours (10 values) replaces ['word.colours']
+- day 43: set.size_adj (2 values) replaces ['word.big_small']
+- day 45: set.place_adj (6 values) replaces ['word.pretty_ugly', 'word.clean_dirty', 'word.quiet_noisy']
+- day 45: set.degree (4 values) replaces ['word.degree']
+- day 45: set.similarity (3 values) replaces ['word.same_different', 'word.similar']
+- day 47: set.demonstratives (6 values) replaces ['word.this_that_neutral', 'word.this_m_f', 'word.that_m_f', 'word.that_far_m_f']
+- day 48: set.here_there (4 values) replaces ['word.here_there']
+- day 48: set.place_preps (8 values) replaces ['word.on_under', 'word.in_out', 'word.behind_front', 'word.between']
+- day 49: set.comparatives (4 values) replaces ['word.better_worse', 'word.bigger_smaller']
+- day 49: set.other (2 values) replaces ['word.other']
+- day 49: word.more_less_than removed (pattern.comparative), as_as and the_most become patterns
+- day 53: set.quantifiers (9 values) replaces ['word.all_everything', 'word.every', 'word.someone_noone', 'word.something_nothing', 'word.some_none']
+
+Renamed ids (recycle/flow/uses/must_cover updated):
+- word.half_quarter → set.time_parts
+- word.noon_midnight → set.time_parts
+- word.monday → set.weekdays
+- word.tuesday → set.weekdays
+- word.wednesday → set.weekdays
+- word.thursday → set.weekdays
+- word.friday → set.weekdays
+- word.saturday → set.weekdays
+- word.sunday → set.weekdays
+- word.day_periods → set.day_periods
+- word.today_tomorrow → set.relative_days
+- word.months → set.months
+- word.before_after → set.before_after
+- word.always_sometimes → set.frequency
+- word.expensive_cheap → set.price_adj
+- word.you_o_senhor → set.you_formal
+- word.pron_eu → set.pronouns
+- word.pron_ele_ela → set.pronouns
+- word.pron_nos → set.pronouns
+- word.pron_eles_elas → set.pronouns
+- word.good_bad → set.adj_basic
+- word.new_old → set.adj_basic
+- word.easy_hard → set.adj_basic
+- word.q_where → set.question_words
+- word.q_when → set.question_words
+- word.q_why → set.question_words
+- word.q_who → set.question_words
+- word.q_which → set.question_words
+- word.q_how → set.question_words
+- word.q_how_much → set.question_words
+- word.mother → set.family
+- word.father → set.family
+- word.brother → set.family
+- word.sister → set.family
+- word.children → set.family
+- word.husband_wife → set.family
+- word.grandparents → set.family
+- word.uncle_aunt → set.family
+- word.cousin → set.family
+- word.colours → set.colours
+- word.big_small → set.size_adj
+- word.pretty_ugly → set.place_adj
+- word.clean_dirty → set.place_adj
+- word.quiet_noisy → set.place_adj
+- word.degree → set.degree
+- word.same_different → set.similarity
+- word.similar → set.similarity
+- word.this_that_neutral → set.demonstratives
+- word.this_m_f → set.demonstratives
+- word.that_m_f → set.demonstratives
+- word.that_far_m_f → set.demonstratives
+- word.here_there → set.here_there
+- word.on_under → set.place_preps
+- word.in_out → set.place_preps
+- word.behind_front → set.place_preps
+- word.between → set.place_preps
+- word.better_worse → set.comparatives
+- word.bigger_smaller → set.comparatives
+- word.other → set.other
+- word.more_less_than → pattern.comparative
+- word.as_as → pattern.comparative
+- word.the_most → pattern.comparative
+- word.all_everything → set.quantifiers
+- word.every → set.quantifiers
+- word.someone_noone → set.quantifiers
+- word.something_nothing → set.quantifiers
+- word.some_none → set.quantifiers

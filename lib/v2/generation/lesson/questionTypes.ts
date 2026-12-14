@@ -22,6 +22,9 @@ export const QUESTION_TYPES = [
   'digit_to_word',
   'dictation_digits',
   'number_feminine',
+  'listen_pick_ar',
+  'cue_ar_to_tl',
+  'set_next',
 ] as const;
 
 export type QuestionType = (typeof QUESTION_TYPES)[number];
@@ -53,6 +56,9 @@ const SKILL_BY_TYPE: Record<QuestionType, Skill> = {
   digit_to_word: 'reading',
   dictation_digits: 'listening',
   number_feminine: 'grammar',
+  listen_pick_ar: 'listening',
+  cue_ar_to_tl: 'reading',
+  set_next: 'reading',
 };
 
 export function skillForQuestionType(type: QuestionType): Skill {
@@ -105,7 +111,10 @@ export function isClosedQuestionType(type: string): boolean {
     type === 'choose_article' ||
     type === 'listen_digit' ||
     type === 'digit_to_word' ||
-    type === 'number_feminine'
+    type === 'number_feminine' ||
+    type === 'listen_pick_ar' ||
+    type === 'cue_ar_to_tl' ||
+    type === 'set_next'
   );
 }
 

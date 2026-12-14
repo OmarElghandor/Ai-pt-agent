@@ -105,30 +105,88 @@
       "priority": "situational"
     },
     {
-      "id": "word.colours",
-      "kind": "word",
-      "tl": "azul · vermelho · preto · branco · verde",
+      "id": "set.colours",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "as cores",
       "eg": "الألوان",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A row of round watercolour paint swatches on white paper: blue, red, black, white (outlined) and green, with a paintbrush lying below them."
-      },
-      "priority": "situational"
+      "priority": "situational",
+      "ordered": false,
+      "values": [
+        {
+          "tl": "branco",
+          "ar": "أبيض",
+          "tl_f": "branca"
+        },
+        {
+          "tl": "preto",
+          "ar": "أسود",
+          "tl_f": "preta"
+        },
+        {
+          "tl": "cinzento",
+          "ar": "رمادي",
+          "tl_f": "cinzenta"
+        },
+        {
+          "tl": "azul",
+          "ar": "أزرق"
+        },
+        {
+          "tl": "vermelho",
+          "ar": "أحمر",
+          "tl_f": "vermelha"
+        },
+        {
+          "tl": "verde",
+          "ar": "أخضر"
+        },
+        {
+          "tl": "amarelo",
+          "ar": "أصفر",
+          "tl_f": "amarela"
+        },
+        {
+          "tl": "castanho",
+          "ar": "بني",
+          "tl_f": "castanha"
+        },
+        {
+          "tl": "cor-de-rosa",
+          "ar": "وردي"
+        },
+        {
+          "tl": "cor de laranja",
+          "ar": "برتقالي"
+        }
+      ],
+      "teach_eg": [
+        "اللون بييجي بعد الحاجة: a camisola azul، o casaco preto.",
+        "اللي بيخلص بـ o بيبقى a مع المؤنث (a camisa branca)، وazul وverde وcor-de-rosa مبيتغيروش."
+      ]
     },
     {
-      "id": "word.big_small",
-      "kind": "word",
+      "id": "set.size_adj",
+      "kind": "set",
+      "set_type": "words",
       "tl": "grande · pequeno",
-      "eg": "كبير · صغير",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "Two cardboard boxes side by side: one huge box towering over a tiny box, both closed with tape."
-      },
-      "priority": "situational"
+      "eg": "كبير وصغير",
+      "priority": "situational",
+      "ordered": false,
+      "values": [
+        {
+          "tl": "grande",
+          "ar": "كبير"
+        },
+        {
+          "tl": "pequeno",
+          "ar": "صغير",
+          "tl_f": "pequena"
+        }
+      ],
+      "teach_eg": [
+        "grande زي ما هي، وpequeno بتبقى pequena مع المؤنث."
+      ]
     },
     {
       "id": "phrase.blue_sweater_big",
@@ -156,7 +214,16 @@
     }
   ],
   "real_world": null,
-  "flow": null,
+  "flow": [
+    "word.sweater",
+    "word.trousers",
+    "word.shirt",
+    "word.shoes",
+    "word.jacket",
+    "set.colours",
+    "set.size_adj",
+    "phrase.blue_sweater_big"
+  ],
   "recycle_ids": [
     "pattern.plural_s",
     "pattern.article_gender",

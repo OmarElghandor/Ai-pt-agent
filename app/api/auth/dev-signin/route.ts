@@ -28,8 +28,8 @@ export async function POST(req: Request) {
   const role = body?.role === 'admin' ? 'admin' : 'learner';
 
   try {
-    const { auth } = await import('@/lib/v2/auth');
-    const ctx = await auth.$context;
+    const { getAuth } = await import('@/lib/v2/auth');
+    const ctx = await getAuth().$context;
 
     let userRecord = await ctx.internalAdapter.findUserByEmail(email);
     let user = userRecord?.user ?? null;

@@ -139,21 +139,30 @@
       "priority": "useful"
     },
     {
-      "id": "word.always_sometimes",
-      "kind": "word",
-      "tl": "sempre · às vezes",
-      "eg": "دايماً · ساعات",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "manuel",
-          "tiago"
-        ],
-        "theme": "cobalt_lemon",
-        "prompt": "At the café counter, Manuel pours the same espresso for a regular customer like every morning, while Tiago, an occasional visitor, peeks in the door, deciding."
-      },
-      "priority": "situational"
+      "id": "set.frequency",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "sempre · muitas vezes · às vezes",
+      "eg": "قد إيه بتعمل الحاجة",
+      "priority": "situational",
+      "ordered": true,
+      "values": [
+        {
+          "tl": "sempre",
+          "ar": "دائمًا"
+        },
+        {
+          "tl": "muitas vezes",
+          "ar": "كثيرًا"
+        },
+        {
+          "tl": "às vezes",
+          "ar": "أحيانًا"
+        }
+      ],
+      "teach_eg": [
+        "من الأكتر للأقل: sempre (دايمًا)، muitas vezes (كتير)، às vezes (ساعات). وnunca (أبدًا) اتعلمناها قبل كده."
+      ]
     },
     {
       "id": "phrase.every_day",
@@ -188,10 +197,53 @@
         "prompt": "On a hilly street of generic old buildings, Nour, in her trench coat, rubs her hands against a chilly wind while Inês, in a light jacket, shrugs; grey clouds over sunshine."
       },
       "priority": "useful"
+    },
+    {
+      "id": "set.seasons",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "a primavera · o verão · o outono · o inverno",
+      "eg": "فصول السنة",
+      "priority": "useful",
+      "ordered": true,
+      "values": [
+        {
+          "tl": "a primavera",
+          "ar": "الربيع"
+        },
+        {
+          "tl": "o verão",
+          "ar": "الصيف"
+        },
+        {
+          "tl": "o outono",
+          "ar": "الخريف"
+        },
+        {
+          "tl": "o inverno",
+          "ar": "الشتاء"
+        }
+      ],
+      "teach_eg": [
+        "الفصول الأربعة: a primavera، o verão، o outono، o inverno.",
+        "في الفصل بنقول na primavera / no verão / no outono / no inverno: No verão está calor."
+      ]
     }
   ],
   "real_world": null,
-  "flow": null,
+  "flow": [
+    "word.book",
+    "word.tv",
+    "phrase.i_love",
+    "phrase.i_prefer",
+    "phrase.its_hot",
+    "phrase.its_cold",
+    "phrase.its_raining",
+    "phrase.every_day",
+    "set.frequency",
+    "phrase.sometimes_cold",
+    "set.seasons"
+  ],
   "recycle_ids": [
     "pattern.gostar_de",
     "phrase.i_like_x",
@@ -219,7 +271,7 @@
     ]
   },
   "questions": {
-    "count": 13
+    "count": 14
   },
   "prompt_notes": {},
   "tomorrow": {

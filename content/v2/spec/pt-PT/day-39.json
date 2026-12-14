@@ -25,7 +25,8 @@
     "rule_eg": "الساعة (مؤنث: uma · duas horas) + الأرقام فوق 100 (Números 2)",
     "layout": "formula",
     "pattern_ids": [
-      "pattern.horas"
+      "pattern.horas",
+      "pattern.big_numbers"
     ]
   },
   "pages": [
@@ -36,43 +37,80 @@
   "items": [
     {
       "id": "numbers.100_plus",
-      "kind": "number_set",
+      "kind": "set",
       "tl": "100+",
       "eg": "الأرقام فوق 100",
       "priority": "useful",
       "values": [
         {
-          "n": 100,
-          "tl": "cem"
+          "tl": "cem",
+          "ar": "مئة",
+          "n": 100
         },
         {
-          "n": 101,
           "tl": "cento e um",
-          "tl_f": "cento e uma"
+          "ar": "مئة وواحد",
+          "tl_f": "cento e uma",
+          "n": 101
         },
         {
-          "n": 200,
           "tl": "duzentos",
-          "tl_f": "duzentas"
+          "ar": "مئتان",
+          "tl_f": "duzentas",
+          "n": 200
         },
         {
-          "n": 300,
           "tl": "trezentos",
-          "tl_f": "trezentas"
+          "ar": "ثلاثمئة",
+          "tl_f": "trezentas",
+          "n": 300
         },
         {
-          "n": 500,
+          "tl": "quatrocentos",
+          "ar": "أربعمئة",
+          "tl_f": "quatrocentas",
+          "n": 400
+        },
+        {
           "tl": "quinhentos",
-          "tl_f": "quinhentas"
+          "ar": "خمسمئة",
+          "tl_f": "quinhentas",
+          "n": 500
         },
         {
-          "n": 1000,
-          "tl": "mil"
+          "tl": "seiscentos",
+          "ar": "ستمئة",
+          "tl_f": "seiscentas",
+          "n": 600
         },
         {
-          "n": 2000,
+          "tl": "setecentos",
+          "ar": "سبعمئة",
+          "tl_f": "setecentas",
+          "n": 700
+        },
+        {
+          "tl": "oitocentos",
+          "ar": "ثمانمئة",
+          "tl_f": "oitocentas",
+          "n": 800
+        },
+        {
+          "tl": "novecentos",
+          "ar": "تسعمئة",
+          "tl_f": "novecentas",
+          "n": 900
+        },
+        {
+          "tl": "mil",
+          "ar": "ألف",
+          "n": 1000
+        },
+        {
           "tl": "dois mil",
-          "tl_f": "duas mil"
+          "ar": "ألفان",
+          "tl_f": "duas mil",
+          "n": 2000
         }
       ],
       "note_eg": "100 لوحدها cem، وبعدها cento e…: cento e vinte.",
@@ -84,34 +122,47 @@
       },
       "teach_eg": [
         "100 لوحدها cem، ولو بعدها رقم تبقى cento e…: cento e vinte (120).",
-        "المئات بتتغير مع المؤنث: duzentos euros بس duzentas pessoas. وmil يعني 1000."
+        "المئات من 200 لـ 900 بتتغير مع المؤنث: duzentos euros بس duzentas pessoas.",
+        "mil يعني 1000 ومبيتغيرش: mil euros، dois mil euros."
+      ],
+      "set_type": "number",
+      "ordered": true
+    },
+    {
+      "id": "set.time_parts",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "e um quarto · e meia · menos um quarto · meio-dia · meia-noite",
+      "eg": "أجزاء الساعة",
+      "priority": "situational",
+      "ordered": false,
+      "values": [
+        {
+          "tl": "e um quarto",
+          "ar": "والربع"
+        },
+        {
+          "tl": "e meia",
+          "ar": "والنصف"
+        },
+        {
+          "tl": "menos um quarto",
+          "ar": "إلا ربعًا"
+        },
+        {
+          "tl": "meio-dia",
+          "ar": "الظهر (الساعة 12)"
+        },
+        {
+          "tl": "meia-noite",
+          "ar": "منتصف الليل"
+        }
+      ],
+      "teach_eg": [
+        "بعد الساعة تقول e um quarto (والربع) أو e meia (ونص).",
+        "قبل الساعة الجاية تقول menos um quarto (إلا ربع): São três menos um quarto = اتنين وتلت ربع.",
+        "12 الضهر meio-dia و12 بالليل meia-noite: É meio-dia."
       ]
-    },
-    {
-      "id": "word.half_quarter",
-      "kind": "word",
-      "tl": "e meia · e um quarto · menos um quarto",
-      "eg": "ونص · وربع · إلا ربع",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A round pie seen from above, cut into four equal slices: one quarter slice pulled slightly away, and half of the pie washed in a warmer colour than the other half. A cake server beside it."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.noon_midnight",
-      "kind": "word",
-      "tl": "meio-dia · meia-noite",
-      "eg": "الضهر · نص الليل",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A single round clock face split down the middle: the left half painted as a bright blue sky with a high sun, the right half as deep indigo with a moon and stars, both clock hands pointing straight up. No numbers."
-      },
-      "priority": "situational"
     },
     {
       "id": "phrase.what_time",
@@ -325,15 +376,45 @@
           "why_eg": "الساعة واحدة بـ É، والباقي بـ São."
         }
       ]
+    },
+    {
+      "id": "pattern.big_numbers",
+      "kind": "pattern",
+      "tl": "cento e vinte e cinco · mil e quinhentos",
+      "eg": "تركيب الأرقام الكبيرة بـ e",
+      "priority": "useful",
+      "examples_tl": [
+        "cento e vinte e cinco",
+        "duzentos e cinquenta",
+        "mil e quinhentos",
+        "dois mil e vinte e seis"
+      ],
+      "examples_ar": [
+        "مئة وخمسة وعشرون",
+        "مئتان وخمسون",
+        "ألف وخمسمئة",
+        "ألفان وستة وعشرون"
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "cem e vinte",
+          "right": "cento e vinte",
+          "why_eg": "cem لوحدها بس، ولو بعدها رقم تبقى cento."
+        },
+        {
+          "wrong": "dois mil vinte e seis",
+          "right": "dois mil e vinte e seis",
+          "why_eg": "بين الألف والباقي بنحط e."
+        }
+      ]
     }
   ],
   "real_world": null,
   "flow": [
     "phrase.what_time",
     "phrase.its_one",
-    "word.half_quarter",
+    "set.time_parts",
     "phrase.its_nine_thirty",
-    "word.noon_midnight",
     "phrase.what_time_open",
     "phrase.at_nine",
     "phrase.closed",
@@ -345,9 +426,9 @@
   ],
   "recycle_ids": [
     "numbers.tens",
-    "word.day_periods",
+    "set.day_periods",
     "verb.abrir",
-    "word.q_when",
+    "set.question_words",
     "phrase.how_long"
   ],
   "early_chunks_tl": [],
@@ -366,14 +447,15 @@
       "phrase.closed",
       "phrase.when_arrive",
       "phrase.when_leave",
-      "pattern.horas"
+      "pattern.horas",
+      "pattern.big_numbers"
     ]
   },
   "questions": {
     "count": 15
   },
   "prompt_notes": {
-    "items": "Hours are feminine: É uma hora, São duas horas. 100 = cem; 101+ = cento e …",
+    "items": "Hours are feminine: É uma hora, São duas horas. 100 = cem; 101+ = cento e … Years are said as numbers: dois mil e vinte e seis.",
     "story": "Use at least one time with duas.",
     "real_world": "At most 3 phrases."
   },

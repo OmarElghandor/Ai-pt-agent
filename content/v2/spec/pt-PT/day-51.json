@@ -255,7 +255,7 @@
   "recycle_ids": [
     "phrase.i_dont_know",
     "phrase.do_you_know_where",
-    "word.q_where",
+    "set.question_words",
     "pattern.onde_fica"
   ],
   "early_chunks_tl": [],

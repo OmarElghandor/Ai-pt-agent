@@ -99,11 +99,11 @@ function questionSource(
     numberIds: Set<string>;
     patternIds: Set<string>;
   },
-): 'core' | 'real_world' | 'number_set' | 'pattern' | 'other' {
+): 'core' | 'real_world' | 'set' | 'pattern' | 'other' {
   const tests = primaryTestsId(testsRaw);
   if (!tests) return 'other';
   if (opts.numberIds.has(tests) || tests.startsWith('numbers.')) {
-    return 'number_set';
+    return 'set';
   }
   if (opts.rwIds.has(tests) || tests.startsWith('phrase.rw.')) {
     return 'real_world';
@@ -174,7 +174,7 @@ async function reportDay(day: number) {
   const coreIds = new Set(spec.items.map((i) => i.id));
   const recycleIds = [...spec.recycle_ids];
   const numberIds = new Set(
-    spec.items.filter((i) => i.kind === 'number_set').map((i) => i.id),
+    spec.items.filter((i) => i.kind === 'set').map((i) => i.id),
   );
   const patternIds = new Set(
     spec.items.filter((i) => i.kind === 'pattern').map((i) => i.id),
@@ -218,9 +218,9 @@ async function reportDay(day: number) {
           Boolean((item as { real_world?: boolean } | undefined)?.real_world) ||
           s.itemId.startsWith('phrase.rw.');
         const isNumber =
-          item?.type === 'number_set' || s.itemId.startsWith('numbers.');
+          item?.type === 'set' || s.itemId.startsWith('numbers.');
         return {
-          kind: isNumber ? 'number_set' : isRw ? 'rw' : 'item',
+          kind: isNumber ? 'set' : isRw ? 'rw' : 'item',
           id: s.itemId,
         };
       }
@@ -235,7 +235,7 @@ async function reportDay(day: number) {
     });
 
   const contentOrder = flowSteps
-    .filter((s) => s.kind === 'item' || s.kind === 'rw' || s.kind === 'number_set')
+    .filter((s) => s.kind === 'item' || s.kind === 'rw' || s.kind === 'set')
     .map((s) => s.id)
     .filter((id): id is string => Boolean(id));
 
@@ -247,7 +247,7 @@ async function reportDay(day: number) {
   > = {
     core: [],
     real_world: [],
-    number_set: [],
+    set: [],
     pattern: [],
     other: [],
   };
@@ -274,7 +274,7 @@ async function reportDay(day: number) {
       (i) =>
         i.has_card !== false &&
         i.type !== 'pattern' &&
-        i.type !== 'number_set' &&
+        i.type !== 'set' &&
         !i.id.startsWith('pattern.') &&
         !i.id.startsWith('numbers.'),
     )
@@ -303,7 +303,7 @@ async function reportDay(day: number) {
     }
   }
   const testableCore = spec.items.filter(
-    (i) => i.kind !== 'pattern' && i.kind !== 'number_set',
+    (i) => i.kind !== 'pattern' && i.kind !== 'set',
   );
   const untestedCoreIds = testableCore
     .map((i) => i.id)
@@ -357,13 +357,13 @@ async function reportDay(day: number) {
     questions_by_source: {
       core: grouped.core,
       real_world: grouped.real_world,
-      number_set: grouped.number_set,
+      set: grouped.set,
       pattern: grouped.pattern,
       other: grouped.other,
       counts: {
         core: grouped.core!.length,
         real_world: grouped.real_world!.length,
-        number_set: grouped.number_set!.length,
+        set: grouped.set!.length,
         pattern: grouped.pattern!.length,
         other: grouped.other!.length,
       },
