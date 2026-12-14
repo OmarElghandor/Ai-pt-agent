@@ -301,7 +301,7 @@ export function processRealWorldPhrases(opts: {
   /** When false, tip is cleared (failed situation gate). */
   keepTip?: boolean;
   /**
-   * Number-word tokens allowed in model phrases (from number_set values on
+   * Number-word tokens allowed in model phrases (from set values on
    * this day or earlier). Tokens in `numberLexicon` outside this set drop
    * the phrase.
    */

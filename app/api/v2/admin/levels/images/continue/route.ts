@@ -6,12 +6,15 @@
 import { NextResponse, after } from 'next/server';
 import { denyUnlessV2Admin } from '@/lib/v2/generation/adminGate';
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
+import { enqueueLevelsSceneImages } from '@/lib/v2/decks/levelsSceneEnqueue';
 import {
   LEVEL_IMAGES_CONTINUE_HEADER,
   countLevelsScopeJobsLeft,
   drainLevelsSceneUntilIdle,
   drainLevelsScopeUntilIdle,
   isLevelsBatchLevel,
+  isOrphanedIncompleteBatch,
+  releaseBatchDrainLock,
   type LevelsBatchLevel,
 } from '@/lib/v2/decks/levelsImageBatch';
 import { V2LevelsImageBatchModel } from '@/lib/v2/mongo/models';
@@ -60,7 +63,19 @@ export async function POST(req: Request) {
       });
     }
     const left = await countLevelsScopeJobsLeft(level);
-    if (left <= 0) {
+    const done = Number(batch.done ?? 0);
+    const failed = Number(batch.failed ?? 0);
+    const total = Number(batch.total ?? 0);
+    const drainingRaw = (batch as { draining_until?: Date }).draining_until;
+    const orphaned = isOrphanedIncompleteBatch({
+      status: 'running',
+      jobs_left: left,
+      done,
+      failed,
+      total,
+      draining_until: drainingRaw ?? null,
+    });
+    if (left <= 0 && !orphaned) {
       return NextResponse.json({
         ok: true,
         started: false,
@@ -69,11 +84,15 @@ export async function POST(req: Request) {
     }
     after(async () => {
       try {
+        if (orphaned) {
+          await enqueueLevelsSceneImages(level);
+          await releaseBatchDrainLock(level);
+        }
         const r = await drainLevelsSceneUntilIdle({ level });
         console.info(
           '[v2-admin levels images] continue drain',
           level,
-          `processed=${r.processed} done=${r.done} locked=${r.locked ?? false} continued=${r.continued ?? false}`,
+          `orphaned=${orphaned} processed=${r.processed} done=${r.done} locked=${r.locked ?? false} continued=${r.continued ?? false}`,
         );
       } catch (err) {
         console.error(
@@ -88,6 +107,7 @@ export async function POST(req: Request) {
       started: true,
       level,
       jobs_left: left,
+      re_enqueued: orphaned,
       drain: 'server',
     });
   }

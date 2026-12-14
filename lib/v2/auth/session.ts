@@ -1,6 +1,6 @@
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { auth } from './index';
+import { getAuth } from './index';
 import { isAdminEmail } from './env';
 import {
   normalizeCoachDialect,
@@ -54,7 +54,7 @@ function toV2User(raw: Record<string, unknown>): V2User {
  * Returns null when unsigned.
  */
 export async function getCurrentV2User(): Promise<V2User | null> {
-  const session = await auth.api.getSession({
+  const session = await getAuth().api.getSession({
     headers: await headers(),
   });
   if (!session?.user) return null;

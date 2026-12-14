@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { headers } from 'next/headers';
-import { auth } from '@/lib/v2/auth';
+import { getAuth } from '@/lib/v2/auth';
 import { getCurrentV2User, requireV2User } from '@/lib/v2/auth/session';
 import { isV2Enabled } from '@/lib/v2/flags';
 import { uploadImage } from '@/lib/v2/images/storage';
@@ -57,7 +57,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'upload failed' }, { status: 500 });
   }
 
-  await auth.api.updateUser({
+  await getAuth().api.updateUser({
     body: { image: uploaded.url },
     headers: await headers(),
   });

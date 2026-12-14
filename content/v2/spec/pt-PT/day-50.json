@@ -36,7 +36,7 @@
     {
       "id": "word.landlord",
       "kind": "word",
-      "tl": "o senhorio · a senhoria",
+      "tl": "o senhorio",
       "eg": "صاحب الشقة",
       "image": {
         "kind": "scene",
@@ -49,7 +49,8 @@
         "prompt": "Carlos stands in a flat doorway holding a ring of keys and a folder, the owner, explaining something to Yassin, the tenant."
       },
       "priority": "situational",
-      "plural_tl": "os senhorios · as senhorias"
+      "plural_tl": "os senhorios · as senhorias",
+      "tl_f": "a senhoria"
     },
     {
       "id": "word.bill",

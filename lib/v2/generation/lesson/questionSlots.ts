@@ -4,7 +4,7 @@ import { findImageTargetIds } from '@/lib/v2/findImage/buildRounds';
 import type { CoreItem } from './coreItems';
 import { resolveGrammarFocusPatternIds } from './grammarFocus';
 import type { OutlinePagePlan, OutlineResult } from './stages/types';
-import { parseNumberValueRef } from './numberQuestions';
+import { parseNumberValueRef, planTypesForSet, setQuestionBudget, type SetBankItem } from './setQuestions';
 import {
   IMAGE_QUESTION_TYPES,
   imageFallbackType,
@@ -39,14 +39,14 @@ export type ImageReadyFn = (itemId: string) => boolean;
 
 /**
  * Day-spec `questions.count` is the TOTAL seat budget (2026-12-09 cutover):
- * number_set (2–3/set) + real_world (1/phrase) + 2/pattern + rest core.
+ * set (budget per day; see setQuestionBudget) + real_world (1/phrase) + 2/pattern + rest core.
  * Never exceed count; use fewer if a seat cannot be filled.
  */
 const MIN_SLOTS = 8;
 const MAX_SLOTS = 15;
 /** @deprecated Alias of MAX_SLOTS — count already includes RW. */
 const MAX_WITH_RW = 15;
-const NUMBER_SET_PER = { min: 2, max: 3 } as const;
+const SET_PER_MAX = 3 as const;
 /** Real-world seats are last inside the day total — never more than 3. */
 const RW_SLOT_MAX = 3;
 
@@ -110,6 +110,20 @@ export function coverageAliases(testId: string, bank: Item[]): Set<string> {
   // Concrete number value refs (numbers.0_10#8) cover the parent set.
   const numberRef = parseNumberValueRef(testId);
   if (numberRef) out.add(numberRef.setId);
+  // Word-set value ids cover the parent set.
+  for (const other of bank) {
+    if (other.type !== 'set' || other.set_type === 'number') continue;
+    for (const v of other.values) {
+      const vid =
+        (typeof v.id === 'string' && v.id.trim()) ||
+        `${other.id}.${v.tl}`;
+      // Exact match handled via wordSetValueId in rebuild; also check authored id.
+      if (v.id === testId || vid === testId) {
+        out.add(other.id);
+        break;
+      }
+    }
+  }
   const item = bank.find((i) => i.id === testId || i.id === numberRef?.setId);
   const tl = item ? normalizeTl(itemTl(item)) : '';
   if (!tl) return out;
@@ -543,26 +557,15 @@ export function planRealWorldSlots(opts: {
 }
 
 /**
- * Code-owned number_set seats: 2–3 per set.
- * Types: listen_digit / digit_to_word / dictation_digits (or number_feminine when tl_f).
+ * Code-owned set seats. Budget: 1 set→≤3; ≥2 sets→2 each; 2 values→1.
+ * Types from planTypesForSet (numbers vs words).
  */
-export function planNumberSetSlots(opts: {
-  sets: Array<{ id: string; has_tl_f?: boolean }>;
+export function planSetSlots(opts: {
+  sets: SetBankItem[];
   outlinePages: OutlinePagePlan[];
   maxSlots: number;
-  /** Prefer 3 when room allows, else 2, else fewer. */
-  perSet?: number;
 }): PlannedSlot[] {
   if (!opts.sets.length || opts.maxSlots < 1) return [];
-  const per =
-    opts.perSet ??
-    Math.min(
-      NUMBER_SET_PER.max,
-      Math.max(
-        1,
-        Math.floor(opts.maxSlots / opts.sets.length),
-      ),
-    );
   const page =
     opts.outlinePages.find((p) => p.preset === 'vocab_flow') ??
     opts.outlinePages.filter((p) => p.role !== 'intro' && p.role !== 'test').at(-1) ??
@@ -570,14 +573,14 @@ export function planNumberSetSlots(opts: {
   const page_index = page?.index ?? 0;
   const page_id = page?.page_id ?? 'p0_story';
   const slots: PlannedSlot[] = [];
+  const setCount = opts.sets.length;
   for (const set of opts.sets) {
-    const baseTypes: QuestionType[] = set.has_tl_f
-      ? ['listen_digit', 'digit_to_word', 'number_feminine']
-      : ['listen_digit', 'digit_to_word', 'dictation_digits'];
-    const n = Math.min(per, baseTypes.length, opts.maxSlots - slots.length);
-    for (let i = 0; i < n; i++) {
+    const budget = setQuestionBudget(setCount, set.values.length);
+    const types = planTypesForSet(set, budget);
+    for (const type of types) {
+      if (slots.length >= opts.maxSlots) break;
       pushSlot(slots, {
-        type: baseTypes[i]!,
+        type: type as QuestionType,
         tests: set.id,
         page_index,
         page_id,
@@ -587,6 +590,52 @@ export function planNumberSetSlots(opts: {
     if (slots.length >= opts.maxSlots) break;
   }
   return slots;
+}
+
+/** @deprecated */
+export function planNumberSetSlots(opts: {
+  sets: Array<{ id: string; has_tl_f?: boolean }>;
+  outlinePages: OutlinePagePlan[];
+  maxSlots: number;
+  perSet?: number;
+}): PlannedSlot[] {
+  // Legacy shim — prefer planSetSlots with full SetBankItem[].
+  const fakeSets: SetBankItem[] = opts.sets.map((s) => ({
+    type: 'set',
+    id: s.id,
+    set_type: 'number',
+    ordered: true,
+    tl: s.id,
+    values: s.has_tl_f
+      ? [
+          { tl: 'um', ar: '١', n: 1, tl_f: 'uma' },
+          { tl: 'dois', ar: '٢', n: 2 },
+          { tl: 'três', ar: '٣', n: 3 },
+        ]
+      : [
+          { tl: 'um', ar: '١', n: 1 },
+          { tl: 'dois', ar: '٢', n: 2 },
+          { tl: 'três', ar: '٣', n: 3 },
+        ],
+  }));
+  const all = planSetSlots({
+    sets: fakeSets,
+    outlinePages: opts.outlinePages,
+    maxSlots: opts.maxSlots,
+  });
+  if (opts.perSet != null) {
+    // Truncate per set to perSet
+    const out: PlannedSlot[] = [];
+    const by = new Map<string, number>();
+    for (const s of all) {
+      const n = by.get(s.tests) ?? 0;
+      if (n >= opts.perSet) continue;
+      by.set(s.tests, n + 1);
+      out.push(s);
+    }
+    return out;
+  }
+  return all;
 }
 
 export function planQuestionSlots(opts: {
@@ -615,7 +664,7 @@ export function planQuestionSlots(opts: {
   /** When true, skip rw seats (job skipped / hide). */
   rwHide?: boolean;
   /**
-   * Day-spec `questions.count` — hard TOTAL for number_set + RW + pattern + core.
+   * Day-spec `questions.count` — hard TOTAL for set + RW + pattern + core.
    * Never exceed; use fewer if a seat cannot be filled.
    */
   targetCount?: number | null;
@@ -675,9 +724,16 @@ export function planQuestionSlots(opts: {
   const coverIds = [...coverIdsRaw].sort(
     (a, b) => coverRank(a) - coverRank(b) || coverIdsRaw.indexOf(a) - coverIdsRaw.indexOf(b),
   );
-  // Without an authored cap, raise seats to fit coverage; with a cap, never exceed.
+  // Without an authored cap, raise seats to fit coverage + RW room; with a cap, never exceed.
   if (todayOnly && authoredCap == null) {
-    maxTotal = Math.min(MAX_SLOTS, Math.max(maxTotal, coverIds.length));
+    const rwRoom =
+      opts.rwHide || !(opts.rwPhrases?.length)
+        ? 0
+        : Math.min(RW_SLOT_MAX, opts.rwPhrases.length);
+    maxTotal = Math.min(
+      MAX_SLOTS,
+      Math.max(maxTotal, coverIds.length + rwRoom),
+    );
   }
   const essentialIds = new Set(
     (opts.coreItems ?? [])
@@ -739,53 +795,33 @@ export function planQuestionSlots(opts: {
 
   const slots: PlannedSlot[] = [];
   const findImageIds = new Set(findImageTargetIds(bank));
-  const numberSets = bank.filter(
-    (i) =>
-      i.type === 'number_set' &&
-      (!todayOnly || prioritySet.has(i.id)),
+  const daySets = bank.filter(
+    (i): i is SetBankItem =>
+      i.type === 'set' && (!todayOnly || prioritySet.has(i.id)),
   );
-  // Fill order: number_set → 2/pattern → core (essential first) → RW last ≤3.
-  // Prefer 2/set; bump to 3 only when pattern + every core still fit.
+  // Fill order: set → 2/pattern → core (essential first) → RW last ≤3.
+  // Budget: 1 set→≤3; ≥2→2 each; 2 values→1. Trim if pattern+essential need room.
   const patternSeatNeed = todayPatterns.length * perPatternTarget;
-  const coreOnceNeed = coverIds.length;
   const essentialOnceNeed = coverIds.filter((id) =>
     essentialIdsEarly.has(id),
   ).length;
-  const reservedAfterMinNs =
-    patternSeatNeed + Math.max(essentialOnceNeed, Math.min(coreOnceNeed, essentialOnceNeed || coreOnceNeed));
-  const afterMinNumbers = maxTotal - numberSets.length * NUMBER_SET_PER.min;
-  const canAffordMin =
-    numberSets.length === 0 ||
-    afterMinNumbers >= patternSeatNeed + essentialOnceNeed;
-  const roomForMax =
-    maxTotal - (patternSeatNeed + coreOnceNeed) >=
-    numberSets.length * NUMBER_SET_PER.max;
-  const perSetCap =
-    numberSets.length === 0
-      ? 0
-      : Math.min(
-          NUMBER_SET_PER.max,
-          Math.max(
-            canAffordMin ? NUMBER_SET_PER.min : 1,
-            roomForMax ? NUMBER_SET_PER.max : NUMBER_SET_PER.min,
-          ),
-        );
-  void reservedAfterMinNs;
+  const idealSetSeats = daySets.reduce(
+    (n, s) => n + setQuestionBudget(daySets.length, s.values.length),
+    0,
+  );
+  const roomForSets = Math.max(
+    0,
+    maxTotal - patternSeatNeed - essentialOnceNeed,
+  );
+  const setSeatCap = Math.min(idealSetSeats, roomForSets, maxTotal);
 
-  // 1) number_set seats (code-owned, 2–3 per set when room)
-  const numberSlots = planNumberSetSlots({
-    sets: numberSets.map((s) => {
-      const values = (s as { values?: Array<{ tl_f?: string }> }).values ?? [];
-      const has_tl_f = values.some(
-        (v) => typeof v.tl_f === 'string' && v.tl_f.trim().length > 0,
-      );
-      return { id: s.id, has_tl_f };
-    }),
+  // 1) set seats (code-owned)
+  const setSlots = planSetSlots({
+    sets: daySets,
     outlinePages,
-    maxSlots: maxTotal,
-    perSet: perSetCap > 0 ? perSetCap : undefined,
+    maxSlots: setSeatCap,
   });
-  for (const s of numberSlots) {
+  for (const s of setSlots) {
     pushSlot(slots, {
       type: s.type,
       tests: s.tests,
@@ -794,8 +830,8 @@ export function planQuestionSlots(opts: {
       use: s.use,
     });
   }
-  if (numberSlots.length) {
-    warnings.push(`number_set_slots +${numberSlots.length}`);
+  if (setSlots.length) {
+    warnings.push(`set_slots +${setSlots.length}`);
   }
 
   const addOpts = { maxTotal, bank, findImageIds };
@@ -1165,7 +1201,7 @@ export function validateDayQuestionQuotas(
   const total = counts.total;
   const scaledMin = (base: number) =>
     total >= 12 ? base : Math.max(1, Math.floor((base * total) / 12));
-  // Day-spec count is a hard seat budget (number_set + RW + pattern + core).
+  // Day-spec count is a hard seat budget (set + RW + pattern + core).
   // Skill mins stay planner targets — warn when under, don't fail the day.
   const skillMiss = (skill: string, n: number, min: number) => {
     const msg = `${skill} ${n} < ${min}`;
@@ -1215,13 +1251,10 @@ export function validateDayQuestionQuotas(
       Boolean(bankItem && (bankItem as { real_world?: boolean }).real_world)
     ) {
       if (n > 1) fatals.push(`rw item ${id} tested ${n} times (>1)`);
-    } else if (
-      bankItem?.type === 'number_set' ||
-      id.startsWith('numbers.')
-    ) {
-      // Code-owned number_set may take 2–3 seats (00 §4).
-      if (n > NUMBER_SET_PER.max) {
-        fatals.push(`number_set ${id} tested ${n} times (>${NUMBER_SET_PER.max})`);
+    } else if (bankItem?.type === 'set' || id.startsWith('numbers.') || id.startsWith('set.')) {
+      // Code-owned set may take up to 3 seats.
+      if (n > SET_PER_MAX) {
+        fatals.push(`set ${id} tested ${n} times (>${SET_PER_MAX})`);
       }
     } else if (n > 2) {
       fatals.push(`item ${id} tested ${n} times (>2)`);
@@ -1238,8 +1271,8 @@ export function validateDayQuestionQuotas(
   for (const id of coreItemIds) {
     if (tested.has(id)) continue;
     const item = bank.find((i) => i.id === id);
-    // number_set is covered by its dedicated seats (may be 0 if no room).
-    if (item?.type === 'number_set' || id.startsWith('numbers.')) continue;
+    // set is covered by its dedicated seats (may be 0 if no room).
+    if (item?.type === 'set' || id.startsWith('numbers.') || id.startsWith('set.')) continue;
     const msg =
       item?.type === 'word' || item?.type === 'verb'
         ? `untested word ${id}`

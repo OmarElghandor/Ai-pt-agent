@@ -5,6 +5,9 @@ import { V2Unavailable } from '@/components/v2/V2Unavailable';
 import { isV2Enabled } from '@/lib/v2/flags';
 import './v2.css';
 
+/** Session pages call getAuth() at request time — never prerender without auth env. */
+export const dynamic = 'force-dynamic';
+
 const MATERIAL_SYMBOLS_HREF =
   'https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block';
 const MATERIAL_SYMBOLS_OUTLINED_HREF =

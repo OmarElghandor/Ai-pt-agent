@@ -52,7 +52,7 @@
     {
       "id": "word.egyptian",
       "kind": "word",
-      "tl": "egípcio / egípcia",
+      "tl": "egípcio",
       "eg": "مصري / مصرية",
       "image": {
         "kind": "scene",
@@ -64,12 +64,13 @@
         "theme": "coral_lilac",
         "prompt": "At a friend's dinner, Nour and Yassin share a plate of homemade Egyptian-style food (falafel, bread and dips) and laugh together, both relaxed, clearly from the same background."
       },
-      "priority": "situational"
+      "priority": "situational",
+      "tl_f": "egípcia"
     },
     {
       "id": "word.portuguese",
       "kind": "word",
-      "tl": "português / portuguesa",
+      "tl": "português",
       "eg": "برتغالي / برتغالية",
       "image": {
         "kind": "scene",
@@ -81,12 +82,13 @@
         "theme": "plum_ivory",
         "prompt": "At a neighbourhood café, Manuel and Dona Graça chat like old locals, Graça with her coffee and a custard tart, Manuel leaning on the counter, both at home."
       },
-      "priority": "situational"
+      "priority": "situational",
+      "tl_f": "portuguesa"
     },
     {
       "id": "word.engineer",
       "kind": "word",
-      "tl": "engenheiro / engenheira",
+      "tl": "engenheiro",
       "eg": "مهندس / مهندسة",
       "image": {
         "kind": "scene",
@@ -97,7 +99,8 @@
         "theme": "denim_apricot",
         "prompt": "Yassin in a hard hat and safety vest studies a large technical drawing spread on a table at a building site, pencil behind his ear."
       },
-      "priority": "situational"
+      "priority": "situational",
+      "tl_f": "engenheira"
     },
     {
       "id": "word.egypt",
@@ -175,7 +178,7 @@
   "real_world": null,
   "flow": null,
   "recycle_ids": [
-    "word.you_o_senhor",
+    "set.you_formal",
     "phrase.my_name_is",
     "verb.morar",
     "verb.pedir",

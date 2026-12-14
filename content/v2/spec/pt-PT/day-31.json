@@ -150,8 +150,7 @@
   "recycle_ids": [
     "verb.ir",
     "phrase.shall_we_go",
-    "word.q_where",
-    "word.q_when",
+    "set.question_words",
     "verb.achar",
     "phrase.its_settled"
   ],

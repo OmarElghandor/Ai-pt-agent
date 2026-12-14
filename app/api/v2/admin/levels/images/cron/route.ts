@@ -5,11 +5,14 @@
 import { NextResponse, after } from 'next/server';
 import { denyUnlessV2Admin } from '@/lib/v2/generation/adminGate';
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
+import { enqueueLevelsSceneImages } from '@/lib/v2/decks/levelsSceneEnqueue';
 import {
   LEVEL_IMAGES_CONTINUE_HEADER,
   countLevelsScopeJobsLeft,
   drainLevelsSceneUntilIdle,
   isLevelsBatchLevel,
+  isOrphanedIncompleteBatch,
+  releaseBatchDrainLock,
   type LevelsBatchLevel,
 } from '@/lib/v2/decks/levelsImageBatch';
 import { V2LevelsImageBatchModel } from '@/lib/v2/mongo/models';
@@ -66,18 +69,34 @@ async function kickRunningBatches() {
     if (!isLevelsBatchLevel(levelRaw)) continue;
     const level = levelRaw as LevelsBatchLevel;
     const left = await countLevelsScopeJobsLeft(level);
-    if (left <= 0) {
+    const done = Number(b.done ?? 0);
+    const failed = Number(b.failed ?? 0);
+    const total = Number(b.total ?? 0);
+    const drainingRaw = (b as { draining_until?: Date }).draining_until;
+    const orphaned = isOrphanedIncompleteBatch({
+      status: 'running',
+      jobs_left: left,
+      done,
+      failed,
+      total,
+      draining_until: drainingRaw ?? null,
+    });
+    if (left <= 0 && !orphaned) {
       skipped.push({ level, reason: 'no_jobs' });
       continue;
     }
     started.push(level);
     after(async () => {
       try {
+        if (orphaned) {
+          await enqueueLevelsSceneImages(level);
+          await releaseBatchDrainLock(level);
+        }
         const r = await drainLevelsSceneUntilIdle({ level });
         console.info(
           '[v2-admin levels images] cron drain',
           level,
-          `processed=${r.processed} done=${r.done} locked=${r.locked ?? false}`,
+          `orphaned=${orphaned} processed=${r.processed} done=${r.done} locked=${r.locked ?? false}`,
         );
       } catch (err) {
         console.error(

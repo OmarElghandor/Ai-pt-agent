@@ -1,6 +1,7 @@
 import type { Item } from '@/lib/v2/content/items';
 import type { Page } from '@/lib/v2/content/page';
 import type { Rt } from '@/lib/v2/content/rt';
+import { resolveSetSpeech } from '@/lib/v2/generation/lesson/setQuestions';
 import type { FormView } from './forms';
 import { parseTarget } from './target';
 
@@ -19,22 +20,12 @@ export function itemTargetText(item: Item | undefined): string | null {
   return item.tl;
 }
 
-/** Resolve `numbers.set#14` → that value's tl; else item id. */
+/** Resolve `<set_id>#<n>` or word-set value id → that value's tl. */
 export function numberValueSpeech(
   ref: string,
   items: ReadonlyMap<string, Item> | Item[],
 ): string | null {
-  const m = /^(numbers\.[^#]+)#(-?\d+)$/.exec(ref.trim());
-  if (!m) return null;
-  const setId = m[1]!;
-  const n = Number(m[2]);
-  const set =
-    items instanceof Map
-      ? items.get(setId)
-      : (items as Item[]).find((i) => i.id === setId);
-  if (!set || set.type !== 'number_set') return null;
-  const v = set.values.find((x: { n: number; tl: string }) => x.n === n);
-  return v?.tl ?? null;
+  return resolveSetSpeech(ref, items);
 }
 
 export function itemMeaning(item: Item | undefined): string | null {

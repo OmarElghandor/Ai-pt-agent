@@ -125,7 +125,7 @@ function collectAllLessonTl(lesson: SpecCheckLesson): string[] {
     const tlF = itemFieldTlF(item);
     if (tlF) out.push(tlF);
     if (
-      item.type === 'number_set' &&
+      item.type === 'set' &&
       Array.isArray((item as { values?: Array<{ tl?: string; tl_f?: string }> }).values)
     ) {
       for (const v of (item as { values: Array<{ tl?: string; tl_f?: string }> })

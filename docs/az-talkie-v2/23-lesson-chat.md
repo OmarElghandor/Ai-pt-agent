@@ -267,7 +267,7 @@ The first build rendered the whole lesson as one long page at once, with its own
   - word → 1:1 picture, Portuguese big, play button, meaning;
   - phrase → 4:3 picture, the «من القصة» line when it adds something, meaning;
   - phrase in use → the story line with the speaker's avatar and play;
-  - `number_set` → the existing number card with its values (not a "10–0" text row);
+  - `set` → SetCard (number digit grid or words grid; teach_eg as Nour bubbles in chat);
   - a missing image shows the same placeholder as page mode.
 - The card shrinks to the compact row only after the learner is 2 turns past it (§4.4), never when it first appears.
 

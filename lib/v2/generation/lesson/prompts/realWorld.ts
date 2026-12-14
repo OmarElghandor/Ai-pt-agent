@@ -27,7 +27,7 @@ Rules:
 - At most 2 content words that are not in CORE/KNOWN/FUNCTION_WORDS; if you use them, gloss them in eg_note.
 - Do not duplicate a core item's tl.
 - Every phrase must have uses citing ≥1 of today's item ids.
-- Number words only from today's number_set values (and earlier days). Never invent later numbers.
+- Number words only from today's set values (and earlier days). Never invent later numbers.
 - 1–3 phrases. Tags must fit the situation (no café "طلب/order" tags on an office day; help requests are سؤال/مساعدة not طلب).
 
 REQUIRED OUTPUT via submit_real_world:

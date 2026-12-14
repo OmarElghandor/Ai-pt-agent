@@ -44,15 +44,19 @@ function idPrefixed(prefix: string) {
     });
 }
 
-/** word.* or verb lemma card (verb.falar) — not a conjugated form id. */
+/** word.* , verb lemma (verb.falar), or generated set value card (set.months.janeiro). */
 const WORD_OR_VERB_LEMMA_ID = z
   .string()
   .min(1)
   .refine(
     (id) =>
       id.startsWith('word.') ||
-      (/^verb\.[a-z_]+$/i.test(id) && !id.includes(':')),
-    { message: 'id must be word.* or verb.<lemma> (no tense:person)' },
+      (/^verb\.[a-z_]+$/i.test(id) && !id.includes(':')) ||
+      /^set\.[^.]+\.[^.]+/.test(id),
+    {
+      message:
+        'id must be word.*, verb.<lemma> (no tense:person), or set.<name>.<slug>',
+    },
   );
 
 const ExtraFlag = z.boolean().optional();
@@ -77,6 +81,8 @@ const WordItemSchema = z.object({
   type: z.literal('word'),
   id: WORD_OR_VERB_LEMMA_ID,
   tl: z.string(),
+  /** Feminine TL variant (set value cards / gendered adjectives). */
+  tl_f: z.string().optional(),
   lemma: z.string().optional(),
   gender: z.enum(['m', 'f', 'n']).optional(),
   /** Legacy plural field; prefer plural_tl. */
@@ -236,7 +242,7 @@ export const PatternSlotSchema = z.union([
     kind: PatternSlotKindSchema.optional().default('word'),
     /** Word item ids that can fill this hole — code-owned for kind=word. */
     fills: z.array(z.string().min(1)).optional(),
-    /** number hole: number_set ids to draw values from. */
+    /** number hole: set ids to draw values from. */
     from: z.array(z.string().min(1)).optional(),
     /** number hole: minimum n when picking from sets. */
     min: z.number().optional(),
@@ -265,35 +271,38 @@ const PatternItemSchema = z.object({
   introduced_on_page: IntroducedOnPage,
 });
 
-/** Code-owned number grid — values authored in the day spec. */
-const NumberSetItemSchema = z.object({
-  type: z.literal('number_set'),
-  id: z
-    .string()
-    .min(1)
-    .refine((id) => id.startsWith('numbers.'), {
-      message: 'number_set id must start with numbers.',
-    }),
+const SetValueSchema = z.object({
+  tl: z.string().min(1),
+  ar: z.string().min(1),
+  tl_f: z.string().optional(),
+  n: z.number().optional(),
+  /** Word-set value id (flashcard); numbers omit. */
+  id: z.string().min(1).optional(),
+  /** Ready image link when generated; optional on pack. */
+  image: ItemImageLinkSchema.optional(),
+});
+
+/** Code-owned related-words set (numbers | words) — values authored in the day spec. */
+const SetItemSchema = z.object({
+  type: z.literal('set'),
+  id: z.string().min(1),
+  set_type: z.enum(['number', 'words']),
+  ordered: z.boolean().optional().default(false),
   tl: z.string().min(1),
   ar: z.string().min(1).optional(),
   eg: z.string().optional(),
   note_eg: z.string().optional(),
   teach_eg: z.array(z.string().min(1)).optional(),
-  values: z
-    .array(
-      z.object({
-        n: z.number(),
-        tl: z.string().min(1),
-        tl_f: z.string().optional(),
-      }),
-    )
-    .min(1),
+  values: z.array(SetValueSchema).min(1).max(13),
+  image: ItemImageLinkSchema.optional(),
   extra: ExtraFlag,
   has_card: HasCardFlag,
   introduced_on_page: IntroducedOnPage,
 });
 
 export type PatternKind = z.infer<typeof PatternKindSchema>;
+export type SetValue = z.infer<typeof SetValueSchema>;
+export type SetItem = z.infer<typeof SetItemSchema>;
 
 export const ItemSchema = z.discriminatedUnion('type', [
   WordItemSchema,
@@ -302,7 +311,7 @@ export const ItemSchema = z.discriminatedUnion('type', [
   FormItemSchema,
   PatternItemSchema,
   VerbItemSchema,
-  NumberSetItemSchema,
+  SetItemSchema,
 ]);
 
 export type Item = z.infer<typeof ItemSchema>;

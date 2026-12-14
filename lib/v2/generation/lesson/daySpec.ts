@@ -31,14 +31,17 @@ export type DayCoreItemKind =
   | 'phrase'
   | 'pattern'
   | 'verb'
-  | 'number_set';
+  | 'set';
 
 export type DayKind = 'lesson' | 'story' | 'test';
 
-export type NumberSetValue = {
-  n: number;
+export type DaySetValue = {
   tl: string;
+  ar: string;
   tl_f?: string;
+  n?: number;
+  id?: string;
+  image?: DayAuthoredImage;
 };
 
 export type DayGrammar = {
@@ -98,10 +101,12 @@ export type DaySpecItem = {
   image?: DayAuthoredImage;
   uses?: string[];
   forms_tl?: string[];
-  values?: NumberSetValue[];
+  values?: DaySetValue[];
   note_eg?: string;
-  /** number_set: Egyptian teach lines shown above the grid. */
+  /** set: Egyptian teach lines shown above the grid. */
   teach_eg?: string[];
+  set_type?: 'number' | 'words';
+  ordered?: boolean;
   examples_tl?: string[];
   /** Pattern: MSA glosses matching examples_tl (same order/length). */
   examples_ar?: string[];
@@ -378,7 +383,7 @@ export function appendPromptNote(
 }
 
 /**
- * CoreItem-shaped rows for consumers that don't need number_set values /
+ * CoreItem-shaped rows for consumers that don't need set values /
  * pattern slot machinery (singular_tl stays stripped).
  */
 export function specItemsAsCore(spec: DaySpec): Array<Record<string, unknown>> {

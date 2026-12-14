@@ -47,7 +47,8 @@ export function isAdminEmail(email: string | null | undefined): boolean {
 
 /**
  * Read and validate auth env. Throws a clear Error if any required var is missing.
- * Call once when creating the Better Auth instance.
+ * Call only from getAuth() at request time — never at module load — so `next build`
+ * can collect `/api/auth/[...all]` without deploy secrets.
  */
 export function assertAuthEnv(): AuthEnv {
   const missing: string[] = REQUIRED.filter((name) => !read(name));

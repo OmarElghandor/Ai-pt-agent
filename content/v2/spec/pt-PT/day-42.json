@@ -35,161 +35,168 @@
   ],
   "items": [
     {
-      "id": "word.mother",
-      "kind": "word",
-      "tl": "a mãe",
-      "eg": "الأم",
-      "plural_tl": "as mães",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "nour"
-        ],
-        "theme": "leaf_tomato",
-        "prompt": "Nour, as a young mother, hugs her small child tightly in a kitchen, both laughing, flour on the table."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.father",
-      "kind": "word",
-      "tl": "o pai",
-      "eg": "الأب",
-      "plural_tl": "os pais",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "carlos"
-        ],
-        "theme": "rust_mustard",
-        "prompt": "Carlos carries his young son on his shoulders in a park, both laughing, the boy holding a balloon."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.brother",
-      "kind": "word",
-      "tl": "o irmão",
-      "eg": "الأخ",
-      "plural_tl": "os irmãos",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "tiago"
-        ],
-        "theme": "denim_apricot",
-        "prompt": "Tiago and his look-alike younger brother wrestle playfully on a sofa, grinning, with a game controller dropped on the floor."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.sister",
-      "kind": "word",
-      "tl": "a irmã",
-      "eg": "الأخت",
-      "plural_tl": "as irmãs",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "ines"
-        ],
-        "theme": "sage_woolred",
-        "prompt": "Inês and her look-alike younger sister brush each other's hair, sitting on a bed, laughing."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.children",
-      "kind": "word",
-      "tl": "os filhos",
-      "eg": "الولاد",
-      "singular_tl": "o filho",
-      "plural_tl": null,
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "carlos"
-        ],
-        "theme": "mint_blossom",
-        "prompt": "Carlos sits on a park bench with his three young children around him eating ice creams, one on his lap."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.husband_wife",
-      "kind": "word",
-      "tl": "o marido · a mulher",
-      "eg": "الجوز · المراة",
-      "plural_tl": null,
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "manuel",
-          "graca"
-        ],
-        "theme": "cobalt_lemon",
-        "prompt": "Manuel and Dona Graça, as an older married couple, walk arm in arm along a quiet street, wedding rings visible, smiling at each other."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.grandparents",
-      "kind": "word",
-      "tl": "o avô · a avó",
-      "eg": "الجد · الجدة",
-      "plural_tl": null,
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "graca"
-        ],
-        "theme": "terracotta_espresso",
-        "prompt": "Dona Graça and her white-haired husband sit on a sofa with a little grandchild between them, reading a picture book together."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.uncle_aunt",
-      "kind": "word",
-      "tl": "o tio · a tia",
-      "eg": "العم/الخال · العمة/الخالة",
-      "plural_tl": null,
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "carlos",
-          "sofia"
-        ],
-        "theme": "plum_ivory",
-        "prompt": "Carlos and Sofia, as uncle and aunt, arrive at a family door with gifts, greeted by a jumping little niece."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.cousin",
-      "kind": "word",
-      "tl": "o primo · a prima",
-      "eg": "ابن العم · بنت العم",
-      "plural_tl": null,
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "tiago",
-          "nour"
-        ],
-        "theme": "olive_lavender",
-        "prompt": "At a big family lunch, Tiago and Nour, as cousins, sit side by side, sharing a plate and a joke."
-      },
-      "priority": "situational"
+      "id": "set.family",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "a família",
+      "eg": "العيلة",
+      "priority": "situational",
+      "ordered": false,
+      "values": [
+        {
+          "tl": "a mãe",
+          "ar": "الأم",
+          "id": "word.mother",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [
+              "nour"
+            ],
+            "theme": "leaf_tomato",
+            "prompt": "Nour, as a young mother, hugs her small child tightly in a kitchen, both laughing, flour on the table."
+          }
+        },
+        {
+          "tl": "o pai",
+          "ar": "الأب",
+          "id": "word.father",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [
+              "carlos"
+            ],
+            "theme": "rust_mustard",
+            "prompt": "Carlos carries his young son on his shoulders in a park, both laughing, the boy holding a balloon."
+          }
+        },
+        {
+          "tl": "o irmão",
+          "ar": "الأخ",
+          "id": "word.brother",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [
+              "tiago"
+            ],
+            "theme": "denim_apricot",
+            "prompt": "Tiago and his look-alike younger brother wrestle playfully on a sofa, grinning, with a game controller dropped on the floor."
+          }
+        },
+        {
+          "tl": "a irmã",
+          "ar": "الأخت",
+          "id": "word.sister",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [
+              "ines"
+            ],
+            "theme": "sage_woolred",
+            "prompt": "Inês and her look-alike younger sister brush each other's hair, sitting on a bed, laughing."
+          }
+        },
+        {
+          "tl": "os filhos",
+          "ar": "الأبناء",
+          "id": "word.children",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [
+              "carlos"
+            ],
+            "theme": "mint_blossom",
+            "prompt": "Carlos sits on a park bench with his three young children around him eating ice creams, one on his lap."
+          }
+        },
+        {
+          "tl": "o marido",
+          "ar": "الزوج",
+          "id": "word.husband_wife",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [
+              "manuel",
+              "graca"
+            ],
+            "theme": "cobalt_lemon",
+            "prompt": "Manuel and Dona Graça, as an older married couple, walk arm in arm along a quiet street, wedding rings visible, smiling at each other."
+          }
+        },
+        {
+          "tl": "a mulher",
+          "ar": "الزوجة",
+          "id": "word.wife"
+        },
+        {
+          "tl": "o avô",
+          "ar": "الجد",
+          "id": "word.grandparents",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [
+              "graca"
+            ],
+            "theme": "terracotta_espresso",
+            "prompt": "Dona Graça and her white-haired husband sit on a sofa with a little grandchild between them, reading a picture book together."
+          }
+        },
+        {
+          "tl": "a avó",
+          "ar": "الجدة",
+          "id": "word.grandmother"
+        },
+        {
+          "tl": "o tio",
+          "ar": "العم / الخال",
+          "id": "word.uncle_aunt",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [
+              "carlos",
+              "sofia"
+            ],
+            "theme": "plum_ivory",
+            "prompt": "Carlos and Sofia, as uncle and aunt, arrive at a family door with gifts, greeted by a jumping little niece."
+          }
+        },
+        {
+          "tl": "a tia",
+          "ar": "العمة / الخالة",
+          "id": "word.aunt"
+        },
+        {
+          "tl": "o primo",
+          "ar": "ابن العم",
+          "id": "word.cousin",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [
+              "tiago",
+              "nour"
+            ],
+            "theme": "olive_lavender",
+            "prompt": "At a big family lunch, Tiago and Nour, as cousins, sit side by side, sharing a plate and a joke."
+          }
+        },
+        {
+          "tl": "a prima",
+          "ar": "بنت العم",
+          "id": "word.cousin_f"
+        }
+      ],
+      "teach_eg": [
+        "أغلب كلمات العيلة الراجل بـ o والست بـ a: o irmão / a irmã، o tio / a tia، o primo / a prima.",
+        "o pai والأم a mãe، والجمع os pais يعني الأب والأم مع بعض."
+      ]
     },
     {
       "id": "phrase.i_have_two_brothers",
@@ -258,7 +265,12 @@
     }
   ],
   "real_world": null,
-  "flow": null,
+  "flow": [
+    "set.family",
+    "phrase.i_have_two_brothers",
+    "phrase.my_mother_lives",
+    "phrase.do_you_have_kids"
+  ],
   "recycle_ids": [
     "verb.ter",
     "verb.morar",
@@ -283,7 +295,7 @@
     ]
   },
   "questions": {
-    "count": 15
+    "count": 11
   },
   "prompt_notes": {},
   "tomorrow": {

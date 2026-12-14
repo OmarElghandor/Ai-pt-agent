@@ -1,6 +1,5 @@
 {
   "spec_version": 1,
-  "forbidden_tl": [],
   "lesson": {
     "max_core_items": 14,
     "cards": "today core items + today real_world only; recycled items never get a card or an introduces entry",
@@ -32,14 +31,22 @@
     "min_to_show": 1,
     "generated": "per-phrase checks only; no set-level coverage rule"
   },
-  "numbers": {
-    "kind": "number_set",
-    "owner": "code",
-    "intro_day": 8,
-    "rule": "values are authored; the model never writes number examples or number questions"
-  },
   "micro": {
     "tool": "only when micro_step is set; split days never copy the first half's step"
   },
-  "prompt_notes": "appended verbatim to the named job's prompt for that day only; global prompts stay in code"
+  "prompt_notes": "appended verbatim to the named job's prompt for that day only; global prompts stay in code",
+  "sets": {
+    "kind": "set",
+    "set_type": [
+      "number",
+      "words"
+    ],
+    "owner": "code",
+    "rule": "Related words are taught together as one set (numbers, weekdays, months, seasons, colours, family, pronouns, question words, place words, opposites). A word or verb tl never lists several words ('·', '/', '…', commas); gender forms use tl_f.",
+    "values": "each value: tl, ar, optional tl_f, n (numbers), id + image (word sets, one flashcard per value id)",
+    "max_values": 13,
+    "lesson": "a set is one step in the vocab flow: teach_eg lines, then a grid of all values (tap to hear). Questions on sets are built by code from the values.",
+    "counts_as": "one core item"
+  },
+  "forbidden_tl": []
 }
