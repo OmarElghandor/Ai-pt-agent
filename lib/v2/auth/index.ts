@@ -266,14 +266,18 @@ async function retryLangifyLinkOnSignIn(userId: string): Promise<void> {
   }
 }
 
+type AuthInstance = ReturnType<typeof createAuth>;
+
 /**
- * Better Auth instance. Eager so `toNextJsHandler` sees a real `.handler`.
- * Recreate on every module evaluation so HMR / env edits pick up new config
- * (a sticky global with stale cookie/baseURL settings caused state_mismatch).
+ * Lazy Better Auth. Never call createAuth at module load — `next build` imports
+ * route modules while collecting page data, often without deploy secrets.
+ * First use creates the instance and caches it on globalThis.
  */
-export const auth: ReturnType<typeof createAuth> = (() => {
-  globalForAuth.__v2BetterAuth = createAuth();
+export function getAuth(): AuthInstance {
+  if (!globalForAuth.__v2BetterAuth) {
+    globalForAuth.__v2BetterAuth = createAuth();
+  }
   return globalForAuth.__v2BetterAuth;
-})();
+}
 
 export type { V2User, V2UserGender, V2UserRole } from './types';

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@/lib/v2/auth';
+import { getAuth } from '@/lib/v2/auth';
 import { deleteV2UserData } from '@/lib/v2/auth/deleteAccount';
 import { requireV2User } from '@/lib/v2/auth/session';
 import { isV2Enabled } from '@/lib/v2/flags';
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
 
   // Sign out everywhere (best-effort; user row may already be gone).
   try {
-    await auth.api.signOut({ headers: await headers() });
+    await getAuth().api.signOut({ headers: await headers() });
   } catch {
     // ignore
   }
