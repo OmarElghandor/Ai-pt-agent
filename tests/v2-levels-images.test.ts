@@ -26,6 +26,7 @@ import {
   levelImagesConcurrency,
   levelImagesDrainDeadlineMs,
   isLevelsBatchStalled,
+  isOrphanedIncompleteBatch,
   shouldKickLevelsContinue,
   startDeckImageGeneration,
   startLevelImageBatch,
@@ -557,6 +558,31 @@ describe('L5 · per-level server batch (rev. 4)', () => {
     }
   });
 
+  it('start_level after() releases drain lock before drain (handoff)', () => {
+    const route = readFileSync(
+      path.join(process.cwd(), 'app/api/v2/admin/levels/images/route.ts'),
+      'utf8',
+    );
+    // start_level and start_all_levels must unlock after enqueue so the same
+    // after() drain can acquire (create sets draining_until ~30m ahead).
+    assert.match(
+      route,
+      /enqueueLevelsSceneImages\(level,\s*\{\s*force\s*\}\)[\s\S]*?releaseBatchDrainLock\(level\)[\s\S]*?drainLevelsSceneUntilIdle\(\{\s*level\s*\}\)/,
+    );
+    assert.match(
+      route,
+      /enqueueLevelsSceneImages\(level\)[\s\S]*?releaseBatchDrainLock\(level\)[\s\S]*?drainLevelsSceneUntilIdle\(\{\s*level\s*\}\)/,
+    );
+    const batch = readFileSync(
+      path.join(process.cwd(), 'lib/v2/decks/levelsImageBatch.ts'),
+      'utf8',
+    );
+    assert.match(
+      batch,
+      /draining_until = new Date\(\s*Date\.now\(\) \+ Math\.max\(LEVEL_IMAGES_DRAIN_LOCK_MS,\s*30 \* 60 \* 1000\)/,
+    );
+  });
+
   it('failures export shape is empty without work (or mongo)', async () => {
     const r = await collectLevelImageFailures('A1');
     assert.equal(r.level, 'A1');
@@ -881,6 +907,30 @@ describe('Q3 · levels image drain (22 §9)', () => {
       }),
       false,
     );
+    assert.equal(
+      shouldKickLevelsContinue({
+        status: 'running',
+        jobs_left: 0,
+        done: 0,
+        failed: 0,
+        total: 153,
+        draining_until: null,
+        nowMs: now,
+      }),
+      true,
+    );
+    assert.equal(
+      shouldKickLevelsContinue({
+        status: 'running',
+        jobs_left: 0,
+        done: 0,
+        failed: 0,
+        total: 153,
+        draining_until: new Date(now + 30 * 60_000).toISOString(),
+        nowMs: now,
+      }),
+      false,
+    );
   });
 
   it('resumed batch makes no image call for ready keys', async () => {
@@ -980,5 +1030,93 @@ describe('Stuck batch · واقف · كمّل', () => {
       }),
       false,
     );
+  });
+
+  it('orphaned running batch (0 jobs, incomplete) is kickable when lock stale', () => {
+    const now = Date.parse('2026-12-11T12:00:00.000Z');
+    assert.equal(
+      isOrphanedIncompleteBatch({
+        status: 'running',
+        jobs_left: 0,
+        done: 0,
+        failed: 0,
+        total: 153,
+        draining_until: null,
+        nowMs: now,
+      }),
+      true,
+    );
+    assert.equal(
+      isOrphanedIncompleteBatch({
+        status: 'running',
+        jobs_left: 0,
+        done: 0,
+        failed: 0,
+        total: 153,
+        draining_until: new Date(now + 30 * 60_000).toISOString(),
+        nowMs: now,
+      }),
+      false,
+    );
+    assert.equal(
+      isOrphanedIncompleteBatch({
+        status: 'running',
+        jobs_left: 0,
+        done: 0,
+        failed: 0,
+        total: 153,
+        draining_until: new Date(now + 30 * 60_000).toISOString(),
+        nowMs: now,
+        requireStaleLock: false,
+      }),
+      true,
+    );
+    assert.equal(
+      isOrphanedIncompleteBatch({
+        status: 'running',
+        jobs_left: 12,
+        done: 0,
+        failed: 0,
+        total: 153,
+        draining_until: null,
+        nowMs: now,
+      }),
+      false,
+    );
+    assert.equal(
+      isOrphanedIncompleteBatch({
+        status: 'running',
+        jobs_left: 0,
+        done: 150,
+        failed: 3,
+        total: 153,
+        draining_until: null,
+        nowMs: now,
+      }),
+      false,
+    );
+  });
+
+  it('continue/cron re-enqueue orphaned batches (source contract)', () => {
+    const continueSrc = readFileSync(
+      path.join(
+        process.cwd(),
+        'app/api/v2/admin/levels/images/continue/route.ts',
+      ),
+      'utf8',
+    );
+    const cronSrc = readFileSync(
+      path.join(process.cwd(), 'app/api/v2/admin/levels/images/cron/route.ts'),
+      'utf8',
+    );
+    const mainSrc = readFileSync(
+      path.join(process.cwd(), 'app/api/v2/admin/levels/images/route.ts'),
+      'utf8',
+    );
+    for (const src of [continueSrc, cronSrc, mainSrc]) {
+      assert.match(src, /isOrphanedIncompleteBatch/);
+      assert.match(src, /enqueueLevelsSceneImages/);
+      assert.match(src, /releaseBatchDrainLock/);
+    }
   });
 });

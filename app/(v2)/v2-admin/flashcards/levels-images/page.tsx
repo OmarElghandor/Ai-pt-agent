@@ -36,11 +36,20 @@ const STALE_LOCK_MS = 2 * 60 * 1000;
 
 function shouldKickContinue(b: LevelBatch, nowMs = Date.now()): boolean {
   if (b.status !== 'running') return false;
-  if ((b.jobs_left ?? 0) <= 0) return false;
-  if (b.draining_until == null) return true;
-  const t = Date.parse(b.draining_until);
-  if (!Number.isFinite(t)) return true;
-  return nowMs - t >= STALE_LOCK_MS;
+  const jobsLeft = b.jobs_left ?? 0;
+  const done = b.done ?? 0;
+  const failed = b.failed ?? 0;
+  const total = b.total ?? 0;
+  const lockStale = (() => {
+    if (b.draining_until == null) return true;
+    const t = Date.parse(b.draining_until);
+    if (!Number.isFinite(t)) return true;
+    return nowMs - t >= STALE_LOCK_MS;
+  })();
+  if (!lockStale) return false;
+  if (jobsLeft > 0) return true;
+  // Orphaned: enqueue never created jobs — continue re-enqueues then drains.
+  return total > 0 && done + failed < total;
 }
 
 type StatusPayload = {

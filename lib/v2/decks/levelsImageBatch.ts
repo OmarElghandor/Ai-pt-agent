@@ -141,15 +141,54 @@ export function isLevelsBatchStalled(opts: {
   return now - fin >= LEVEL_IMAGES_NO_PROGRESS_MS;
 }
 
+/**
+ * Running batch with no open jobs but unfinished counters — enqueue never ran
+ * (or was killed). Needs re-enqueue + drain, not drain-only continue.
+ */
+export function isOrphanedIncompleteBatch(opts: {
+  status: LevelsBatchStatus | null | undefined;
+  jobs_left: number;
+  done: number;
+  failed: number;
+  total: number;
+  draining_until?: Date | string | null | undefined;
+  nowMs?: number;
+  /** Default true: only after drain lock is stale (or missing). */
+  requireStaleLock?: boolean;
+}): boolean {
+  if (opts.status !== 'running') return false;
+  if (opts.jobs_left > 0) return false;
+  if (opts.total <= 0) return false;
+  if (opts.done + opts.failed >= opts.total) return false;
+  if (opts.requireStaleLock === false) return true;
+  return isDrainLockStale(opts.draining_until, opts.nowMs ?? Date.now());
+}
+
 export function shouldKickLevelsContinue(opts: {
   status: LevelsBatchStatus | null | undefined;
   jobs_left: number;
   draining_until: Date | string | null | undefined;
+  /** When jobs_left is 0, pass counters so orphaned batches can be kicked. */
+  done?: number;
+  failed?: number;
+  total?: number;
   nowMs?: number;
 }): boolean {
   if (opts.status !== 'running') return false;
-  if (opts.jobs_left <= 0) return false;
-  return isDrainLockStale(opts.draining_until, opts.nowMs ?? Date.now());
+  if (!isDrainLockStale(opts.draining_until, opts.nowMs ?? Date.now())) {
+    return false;
+  }
+  if (opts.jobs_left > 0) return true;
+  return isOrphanedIncompleteBatch({
+    status: opts.status,
+    jobs_left: opts.jobs_left,
+    done: opts.done ?? 0,
+    failed: opts.failed ?? 0,
+    total: opts.total ?? 0,
+    draining_until: opts.draining_until,
+    nowMs: opts.nowMs,
+    requireStaleLock: false,
+  });
 }
 
 /** Latest finished_at for a real levels_scenes job (excludes drain_lock sentinels). */
@@ -312,11 +351,20 @@ export async function getLevelBatchSnapshot(
     ? new Date(drainingRaw).toISOString()
     : null;
   const last_finished_at = await latestLevelsScopeJobFinishedAt(level);
-  const stalled = isLevelsBatchStalled({
+  const drainStalled = isLevelsBatchStalled({
     status,
     draining_until,
     last_finished_at,
   });
+  const orphaned = isOrphanedIncompleteBatch({
+    status,
+    jobs_left,
+    done,
+    failed,
+    total,
+    draining_until,
+  });
+  const stalled = drainStalled || orphaned;
 
   return {
     level,
