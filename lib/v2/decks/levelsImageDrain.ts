@@ -310,24 +310,34 @@ export async function drainLevelsImageJobsRolling(opts: {
     }
 
     // Skip ready keys without calling the image API (resume / reuse).
+    // Force regen must overwrite ready images — never take this shortcut.
     if (!opts.processJob && !opts.claimNext) {
-      const img = await V2ImageModel()
-        .findOne({ key: ref.key })
-        .select({ status: 1 })
+      const jobDoc = await V2JobModel()
+        .findById(ref.id)
+        .select({ input: 1 })
         .lean();
-      if (img?.status === 'ready') {
-        await V2JobModel().updateOne(
-          { _id: ref.id },
-          {
-            $set: {
-              status: 'done',
-              finished_at: new Date(),
-              output: { key: ref.key, status: 'ready', reused: true },
+      const force = Boolean(
+        (jobDoc?.input as { force?: boolean } | undefined)?.force,
+      );
+      if (!force) {
+        const img = await V2ImageModel()
+          .findOne({ key: ref.key })
+          .select({ status: 1 })
+          .lean();
+        if (img?.status === 'ready') {
+          await V2JobModel().updateOne(
+            { _id: ref.id },
+            {
+              $set: {
+                status: 'done',
+                finished_at: new Date(),
+                output: { key: ref.key, status: 'ready', reused: true },
+              },
+              $unset: { worker_id: 1, lease_expires_at: 1 },
             },
-            $unset: { worker_id: 1, lease_expires_at: 1 },
-          },
-        );
-        return 'skipped';
+          );
+          return 'skipped';
+        }
       }
     }
 

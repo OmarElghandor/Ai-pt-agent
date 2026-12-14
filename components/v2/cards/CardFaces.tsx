@@ -364,7 +364,21 @@ export function BackFace({
         <div className="flex flex-col items-center gap-3">
           <div className="relative w-full">
             <ImageSlot variant="flashcard" src={imgSrc} />
-            {day != null ? (
+            {isAdmin && sentence.image_key?.startsWith('scene.') ? (
+              <SceneImageRegenerate
+                enabled
+                imageKey={sentence.image_key}
+                scene={mainTl}
+                previousUrl={imgSrc}
+                meaning_en={
+                  sentence.image_key
+                    .replace(/^scene\./, '')
+                    .replace(/_/g, ' ') || undefined
+                }
+                person={sentence.person ?? null}
+                onReady={(url) => setImgSrc(url)}
+              />
+            ) : day != null ? (
               <DemoImageGenerate
                 body={{ kind: 'item', day, item_id: face.item_id }}
                 label={imgSrc ? 'Regenerate' : 'Generate'}
@@ -373,22 +387,6 @@ export function BackFace({
                     cloudinaryDisplayUrl(url, { aspect: '4:3', width: 600 }),
                   )
                 }
-              />
-            ) : null}
-            {day == null &&
-            isAdmin &&
-            sentence.image_key?.startsWith('scene.') ? (
-              <SceneImageRegenerate
-                enabled
-                imageKey={sentence.image_key}
-                scene={mainTl}
-                meaning_en={
-                  sentence.image_key
-                    .replace(/^scene\./, '')
-                    .replace(/_/g, ' ') || undefined
-                }
-                person={sentence.person ?? null}
-                onReady={(url) => setImgSrc(url)}
               />
             ) : null}
           </div>

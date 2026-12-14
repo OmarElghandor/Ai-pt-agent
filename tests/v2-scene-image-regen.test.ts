@@ -57,14 +57,22 @@ describe('admin scene image regenerate_one', () => {
     assert.match(route, /drainLevelsScopeUntilIdle/);
   });
 
-  it('BackFace shows SceneImageRegenerate only for admin scene keys', () => {
+  it('BackFace prefers SceneImageRegenerate for scene.* even when day is set', () => {
     const faces = readFileSync(
       path.join(process.cwd(), 'components/v2/cards/CardFaces.tsx'),
       'utf8',
     );
     assert.match(faces, /SceneImageRegenerate/);
-    assert.match(faces, /isAdmin/);
-    assert.match(faces, /scene\./);
+    assert.match(faces, /isAdmin && sentence\.image_key\?\.startsWith\('scene\.'\)/);
+    assert.match(faces, /previousUrl=\{imgSrc\}/);
+    // DemoImageGenerate only as else-branch when day != null (not for scene.*).
+    const sceneBlock = faces.match(
+      /isAdmin && sentence\.image_key\?\.startsWith\('scene\.'\) \? \([\s\S]*?\) : day != null \? \([\s\S]*?DemoImageGenerate/,
+    );
+    assert.ok(
+      sceneBlock,
+      'expected SceneImageRegenerate before DemoImageGenerate when scene.*',
+    );
 
     const review = readFileSync(
       path.join(process.cwd(), 'app/(v2)/(flow)/cards/review/page.tsx'),
@@ -82,6 +90,24 @@ describe('admin scene image regenerate_one', () => {
     );
     assert.match(overlay, /action: 'regenerate_one'/);
     assert.match(overlay, /view=one/);
+    assert.match(overlay, /previousUrl/);
+    assert.match(overlay, /bustUrl/);
+    assert.doesNotMatch(
+      overlay,
+      /if \(\s*\/res\\.cloudinary\\.com/,
+    );
     assert.equal(SCENE_REGEN_SCOPE, 'regen');
+  });
+
+  it('levels drain skips ready reuse only when force is false', () => {
+    const drain = readFileSync(
+      path.join(process.cwd(), 'lib/v2/decks/levelsImageDrain.ts'),
+      'utf8',
+    );
+    assert.match(drain, /Force regen must overwrite ready images/);
+    assert.match(drain, /const force = Boolean\(/);
+    assert.match(drain, /if \(!force\) \{/);
+    assert.match(drain, /status === 'ready'/);
+    assert.match(drain, /reused: true/);
   });
 });

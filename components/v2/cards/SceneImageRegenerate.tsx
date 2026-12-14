@@ -8,6 +8,8 @@ type Props = {
   imageKey: string;
   /** Currently displayed main sentence (filled PT line). */
   scene: string;
+  /** URL shown before regen — poll must see in-flight or a different ready URL. */
+  previousUrl?: string | null;
   meaning_en?: string;
   person?: string | null;
   onReady?: (url: string) => void;
@@ -18,13 +20,14 @@ const POLL_MS = 1500;
 const POLL_CAP_MS = 15 * 60 * 1000;
 
 function bustUrl(url: string): string {
-  if (
-    /res\.cloudinary\.com\//.test(url) ||
-    /cloudinary\.com\/.*\/upload\//.test(url)
-  ) {
-    return url;
-  }
-  return `${url}${url.includes('?') ? '&' : '?'}_=${Date.now()}`;
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}_=${Date.now()}`;
+}
+
+function urlsMatch(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a || !b) return false;
+  const strip = (u: string) => u.replace(/[?&]_=\d+/g, '').replace(/[?&]$/, '');
+  return strip(a) === strip(b);
 }
 
 function sleep(ms: number): Promise<void> {
@@ -33,6 +36,7 @@ function sleep(ms: number): Promise<void> {
 
 async function pollUntilReady(
   key: string,
+  previousUrl?: string | null,
 ): Promise<{ url?: string; error?: string }> {
   const started = Date.now();
   let sawInFlight = false;
@@ -59,9 +63,13 @@ async function pollUntilReady(
       return { error: json?.reason || status };
     }
     if (status === 'ready' && json?.url) {
-      if (!sawInFlight && Date.now() - started < 8_000) {
+      const sameAsBefore = urlsMatch(json.url, previousUrl);
+      if (!sawInFlight && sameAsBefore && Date.now() - started < 8_000) {
         await sleep(POLL_MS);
         continue;
+      }
+      if (!sawInFlight && sameAsBefore) {
+        return { error: 'regenerate did not replace the image' };
       }
       return { url: json.url };
     }
@@ -75,6 +83,7 @@ export function SceneImageRegenerate({
   enabled = true,
   imageKey,
   scene,
+  previousUrl,
   meaning_en,
   person,
   onReady,
@@ -88,6 +97,7 @@ export function SceneImageRegenerate({
   async function run() {
     setBusy(true);
     setError(null);
+    const beforeUrl = previousUrl ?? null;
     try {
       const res = await fetch('/api/v2/admin/levels/images', {
         method: 'POST',
@@ -112,7 +122,7 @@ export function SceneImageRegenerate({
         return;
       }
       const key = typeof json.key === 'string' ? json.key : imageKey;
-      const result = await pollUntilReady(key);
+      const result = await pollUntilReady(key, beforeUrl);
       const displayUrl = result.url
         ? cloudinaryDisplayUrl(result.url, { aspect: '1:1', width: 600 })
         : null;
