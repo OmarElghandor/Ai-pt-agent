@@ -43,8 +43,11 @@ export function resumeHref(
   day: number,
   resume: LessonProgressRecord['resume'],
   status: LessonProgressRecord['status'],
+  playMode: 'chat' | 'pages' = 'chat',
 ): string | null {
   if (status !== 'in_progress' || !resume?.step_id) return null;
+  // Chat is the default lesson mode (00 §3d / 23-lesson-chat).
+  if (playMode !== 'pages') return `/day/${day}/chat`;
   const id = resume.step_id;
   if (id === 'day_questions') return `/day/${day}/questions`;
   if (id === 'find_image') return `/day/${day}/find-image`;

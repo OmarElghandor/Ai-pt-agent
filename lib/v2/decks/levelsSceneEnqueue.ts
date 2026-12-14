@@ -1,5 +1,5 @@
 /**
- * Enqueue levels scene image jobs — reuses sentence image drain (21 L5).
+ * Enqueue levels / work-deck scene image jobs — reuses sentence image drain (21 L5).
  */
 
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
@@ -10,6 +10,8 @@ import {
 } from '@/lib/v2/mongo/models';
 import { sceneImageKey } from './sentenceCard';
 import {
+  buildLevelsImageSpec,
+  paletteForIndex,
   planLevelsImages,
   sortLevelsDecksForImages,
   type LevelsImageItem,
@@ -20,15 +22,116 @@ import {
 } from './images';
 import { WORK_DECK_SENTENCE_QUALITY } from './sentenceImages';
 import { LEVELS_TAB } from './importVocabLevels';
+import {
+  WORK_DECK_KEY,
+  WORK_DECK_TAB,
+  ensureWorkDeckForSceneImages,
+} from './importWorkDeck';
 
 export const LEVELS_SCENE_JOB_SOURCE = 'levels_scenes';
+
+/** Scope for admin single-key force regen from the study card UI. */
+export const SCENE_REGEN_SCOPE = 'regen';
 
 export type LevelsImageScope =
   | 'A1'
   | 'A2'
   | 'B1'
+  | 'work'
   | 'all_missing'
   | string;
+
+type SceneSentenceRow = {
+  tl?: string;
+  image?: true | 'after_stage_2' | { scene?: string; key?: string } | null;
+  person?: string;
+  grammar?: { person?: string };
+  meaning?: { en?: string; ar?: string };
+};
+
+type SceneDeckItemRow = {
+  item_id?: string;
+  concept?: string;
+  concept_en?: string;
+  tl?: string;
+  meaning?: { en?: string };
+  sentences?: SceneSentenceRow[];
+};
+
+function sentenceScene(image: SceneSentenceRow['image']): string {
+  if (image && typeof image === 'object' && image !== null) {
+    return String(image.scene ?? '').trim();
+  }
+  return '';
+}
+
+/**
+ * الشغل images illustrate the visible main card sentence (`sentences[0].tl`),
+ * never the authored English `image.scene` (same source as admin regenerate).
+ */
+export function workDeckMainScenePrompt(item: {
+  tl?: string;
+  sentences?: Array<{ tl?: string } | null | undefined> | null;
+}): string {
+  const s0 = item.sentences?.[0];
+  return String(s0?.tl ?? item.tl ?? '').trim();
+}
+
+function metaFromDeckImage(image: unknown): LevelsImageMeta {
+  const img = (image ?? {}) as { style?: string; palettes?: string[] };
+  return {
+    style: String(img.style ?? 'loose watercolour illustration'),
+    palettes: Array.isArray(img.palettes)
+      ? img.palettes.map(String)
+      : ['teal', 'sand', 'coral'],
+  };
+}
+
+function collectSceneItems(
+  decks: Array<{ items?: unknown; image?: unknown; target_lang?: unknown }>,
+  opts?: { sceneFrom?: 'authored_en' | 'main_tl' },
+): {
+  meta: LevelsImageMeta;
+  items: LevelsImageItem[];
+  target_lang: string;
+} {
+  const sceneFrom = opts?.sceneFrom ?? 'authored_en';
+  const first = decks[0]!;
+  const meta = metaFromDeckImage(first.image);
+  const items: LevelsImageItem[] = [];
+  let index = 0;
+  for (const d of decks) {
+    for (const row of Array.isArray(d.items) ? d.items : []) {
+      const r = row as SceneDeckItemRow;
+      const id = String(r.item_id ?? '');
+      const concept = String(r.concept ?? r.concept_en ?? '').trim();
+      if (!id || !concept) continue;
+      const sent = r.sentences?.[0];
+      const tl = String(sent?.tl ?? r.tl ?? id).trim();
+      const scene =
+        sceneFrom === 'main_tl'
+          ? workDeckMainScenePrompt(r)
+          : sentenceScene(sent?.image);
+      if (!scene) continue;
+      items.push({
+        item_id: id,
+        concept,
+        index: index++,
+        scene,
+        person: sent?.person ?? sent?.grammar?.person ?? null,
+        tl: tl || id,
+        meaning_en: String(
+          r.meaning?.en ?? sent?.meaning?.en ?? '',
+        ).trim(),
+      });
+    }
+  }
+  return {
+    meta,
+    items,
+    target_lang: String(first.target_lang ?? 'pt-PT'),
+  };
+}
 
 export async function loadLevelsSceneItems(scope: LevelsImageScope): Promise<{
   scope: string;
@@ -37,6 +140,26 @@ export async function loadLevelsSceneItems(scope: LevelsImageScope): Promise<{
   target_lang: string;
 } | null> {
   await connectMongo();
+
+  if (scope === 'work') {
+    // UI ↔ DB only: auto-sync bundled v3 scenes into Mongo when missing/legacy.
+    await ensureWorkDeckForSceneImages();
+    const decksRaw = await V2OfficialDeckModel()
+      .find({
+        tab: WORK_DECK_TAB,
+        status: 'published',
+        source: 'work_deck',
+        key: WORK_DECK_KEY,
+      })
+      .lean();
+    if (!decksRaw.length) return null;
+    const collected = collectSceneItems(decksRaw, { sceneFrom: 'main_tl' });
+    return {
+      scope: 'work',
+      ...collected,
+    };
+  }
+
   const filter: Record<string, unknown> = {
     tab: LEVELS_TAB,
     status: 'published',
@@ -65,63 +188,18 @@ export async function loadLevelsSceneItems(scope: LevelsImageScope): Promise<{
   if (!decksRaw.length) return null;
 
   const decks = sortLevelsDecksForImages(decksRaw);
-
-  const first = decks[0]!;
-  const image = (first.image ?? {}) as {
-    style?: string;
-    palettes?: string[];
-  };
-  const meta: LevelsImageMeta = {
-    style: String(image.style ?? 'loose watercolour illustration'),
-    palettes: Array.isArray(image.palettes)
-      ? image.palettes.map(String)
-      : ['teal', 'sand', 'coral'],
-  };
-
-  const items: LevelsImageItem[] = [];
-  let index = 0;
-  for (const d of decks) {
-    for (const row of Array.isArray(d.items) ? d.items : []) {
-      const r = row as {
-        item_id?: string;
-        concept?: string;
-        concept_en?: string;
-        tl?: string;
-        sentences?: Array<{
-          tl?: string;
-          image?: { scene?: string };
-          person?: string;
-          grammar?: { person?: string };
-          meaning?: { en?: string; ar?: string };
-        }>;
-      };
-      const id = String(r.item_id ?? '');
-      const concept = String(r.concept ?? r.concept_en ?? '').trim();
-      if (!id || !concept) continue;
-      const sent = r.sentences?.[0];
-      const scene = String(sent?.image?.scene ?? '').trim();
-      if (!scene) continue;
-      items.push({
-        item_id: id,
-        concept,
-        index: index++,
-        scene,
-        person: sent?.person ?? sent?.grammar?.person ?? null,
-        tl: String(sent?.tl ?? r.tl ?? id),
-        meaning_en: String(sent?.meaning?.en ?? '').trim(),
-      });
-    }
-  }
+  const collected = collectSceneItems(decks);
 
   return {
     scope: scopeLabel,
-    meta,
-    items,
-    target_lang: String(first.target_lang ?? 'pt-PT'),
+    ...collected,
   };
 }
 
-export async function planLevelsSceneImages(scope: LevelsImageScope) {
+export async function planLevelsSceneImages(
+  scope: LevelsImageScope,
+  opts?: { force?: boolean },
+) {
   const loaded = await loadLevelsSceneItems(scope);
   if (!loaded) return null;
   const keys = [
@@ -154,29 +232,51 @@ export async function planLevelsSceneImages(scope: LevelsImageScope) {
     statusByKey,
     generatingStartedAtByKey: started,
     globalReadyKeys: globalReady,
+    force: Boolean(opts?.force),
   });
   return { loaded, plan };
 }
 
-export async function enqueueLevelsSceneImages(scope: LevelsImageScope): Promise<{
+export async function enqueueLevelsSceneImages(
+  scope: LevelsImageScope,
+  opts?: { force?: boolean },
+): Promise<{
   ok: boolean;
   scope: string;
   enqueued: number;
   reused: number;
   keys: string[];
   n_missing: number;
+  force: boolean;
 }> {
+  const force = Boolean(opts?.force);
   if (!mongoConfigured()) {
-    return { ok: false, scope, enqueued: 0, reused: 0, keys: [], n_missing: 0 };
+    return {
+      ok: false,
+      scope,
+      enqueued: 0,
+      reused: 0,
+      keys: [],
+      n_missing: 0,
+      force,
+    };
   }
-  const planned = await planLevelsSceneImages(scope);
+  const planned = await planLevelsSceneImages(scope, { force });
   if (!planned) {
-    return { ok: false, scope, enqueued: 0, reused: 0, keys: [], n_missing: 0 };
+    return {
+      ok: false,
+      scope,
+      enqueued: 0,
+      reused: 0,
+      keys: [],
+      n_missing: 0,
+      force,
+    };
   }
   const { loaded, plan } = planned;
   await connectMongo();
 
-  if (plan.reused_keys.length) {
+  if (!force && plan.reused_keys.length) {
     await V2ImageModel().updateMany(
       { key: { $in: plan.reused_keys } },
       { $addToSet: { used_by: `levels:${loaded.scope}` } },
@@ -191,17 +291,40 @@ export async function enqueueLevelsSceneImages(scope: LevelsImageScope): Promise
   for (const row of plan.to_generate) {
     const spec = plan.specs.get(row.key);
     if (!spec) continue;
-    const openJob = await V2JobModel()
-      .findOne({
-        kind: 'image',
-        status: { $in: ['queued', 'running'] },
-        'input.key': row.key,
-        'input.source': LEVELS_SCENE_JOB_SOURCE,
-      })
-      .select({ _id: 1 })
-      .lean();
-    if (openJob) continue;
 
+    if (force) {
+      await V2JobModel().updateMany(
+        {
+          kind: 'image',
+          status: { $in: ['queued', 'running', 'paused'] },
+          'input.key': row.key,
+          'input.source': LEVELS_SCENE_JOB_SOURCE,
+        },
+        {
+          $set: { status: 'failed', error: 'superseded by force regenerate' },
+          $unset: { worker_id: 1, lease_expires_at: 1 },
+        },
+      );
+    } else {
+      const openJob = await V2JobModel()
+        .findOne({
+          kind: 'image',
+          status: { $in: ['queued', 'running'] },
+          'input.key': row.key,
+          'input.source': LEVELS_SCENE_JOB_SOURCE,
+        })
+        .select({ _id: 1 })
+        .lean();
+      if (openJob) continue;
+    }
+
+    const scenePrompt = String(spec.intent ?? '').trim();
+    // الشغل: always pin prompt_override to the main card sentence so a stale
+    // English authored scene never wins. Levels force-regen: authored scene.
+    const pinPrompt =
+      force || loaded.scope === 'work'
+        ? { prompt_override: scenePrompt || null, qa_note: null }
+        : {};
     await V2ImageModel().findOneAndUpdate(
       { key: row.key },
       {
@@ -212,9 +335,11 @@ export async function enqueueLevelsSceneImages(scope: LevelsImageScope): Promise
           type: spec.type,
           kind: 'content',
           prompt: spec.intent,
+          ...pinPrompt,
         },
         $addToSet: { used_by: `levels:${loaded.scope}` },
         $setOnInsert: { key: row.key, cost_usd: 0, version: 1 },
+        ...(force ? { $unset: { generating_started_at: 1 } } : {}),
       },
       { upsert: true },
     );
@@ -237,6 +362,12 @@ export async function enqueueLevelsSceneImages(scope: LevelsImageScope): Promise
         quality,
         model,
         sentence_slot: 1,
+        ...(force ? { force: true } : {}),
+        ...(force || loaded.scope === 'work'
+          ? scenePrompt
+            ? { prompt_override: scenePrompt }
+            : {}
+          : {}),
       },
     });
     job_ids.push(String(job._id));
@@ -247,8 +378,141 @@ export async function enqueueLevelsSceneImages(scope: LevelsImageScope): Promise
     ok: true,
     scope: loaded.scope,
     enqueued: keys.length,
-    reused: plan.reused_keys.length,
+    reused: force ? 0 : plan.reused_keys.length,
     keys,
     n_missing: plan.n_missing,
+    force,
   };
+}
+
+async function loadSceneImageMetaForKey(key: string): Promise<LevelsImageMeta> {
+  const concept = key.replace(/^scene\./, '').trim();
+  const defaults = metaFromDeckImage(null);
+  if (!concept || !mongoConfigured()) return defaults;
+
+  await connectMongo();
+  // Prefer the work deck when it owns this concept; else any levels deck.
+  const work = await V2OfficialDeckModel()
+    .findOne({
+      tab: WORK_DECK_TAB,
+      status: 'published',
+      source: 'work_deck',
+      key: WORK_DECK_KEY,
+      'items.concept_en': concept,
+    })
+    .select({ image: 1 })
+    .lean();
+  if (work) return metaFromDeckImage(work.image);
+
+  const levels = await V2OfficialDeckModel()
+    .findOne({
+      tab: LEVELS_TAB,
+      status: 'published',
+      source: 'vocab_levels',
+      $or: [{ 'items.concept': concept }, { 'items.concept_en': concept }],
+    })
+    .select({ image: 1 })
+    .lean();
+  if (levels) return metaFromDeckImage(levels.image);
+  return defaults;
+}
+
+/**
+ * Force-regenerate one `scene.*` key from an admin-supplied scene (visible card
+ * sentence). Rebuilds spec, queues a levels_scenes job with force:true.
+ */
+export async function regenerateOneSceneImage(opts: {
+  key: string;
+  scene: string;
+  meaning_en?: string;
+  person?: string | null;
+}): Promise<{
+  ok: boolean;
+  key: string;
+  job_id: string | null;
+  error?: string;
+}> {
+  const key = opts.key.trim();
+  const scene = opts.scene.trim();
+  if (!key.startsWith('scene.')) {
+    return { ok: false, key, job_id: null, error: 'key must be a scene.* image key' };
+  }
+  if (!scene) {
+    return { ok: false, key, job_id: null, error: 'scene required' };
+  }
+  if (!mongoConfigured()) {
+    return { ok: false, key, job_id: null, error: 'MongoDB not configured' };
+  }
+
+  await connectMongo();
+  const meta = await loadSceneImageMetaForKey(key);
+  const palette = paletteForIndex(meta.palettes, 0) || meta.palettes[0] || 'teal';
+  const spec = buildLevelsImageSpec({
+    style: meta.style,
+    palette,
+    scene,
+    person: opts.person ?? null,
+    meaning_en: opts.meaning_en?.trim() || undefined,
+  });
+
+  const model = customDeckImageModelId();
+  const quality = WORK_DECK_SENTENCE_QUALITY;
+
+  // Cancel any open job for this key so force regen is not blocked.
+  await V2JobModel().updateMany(
+    {
+      kind: 'image',
+      status: { $in: ['queued', 'running', 'paused'] },
+      'input.key': key,
+      'input.source': LEVELS_SCENE_JOB_SOURCE,
+    },
+    {
+      $set: { status: 'failed', error: 'superseded by regenerate_one' },
+      $unset: { worker_id: 1, lease_expires_at: 1 },
+    },
+  );
+
+  await V2ImageModel().findOneAndUpdate(
+    { key },
+    {
+      $set: {
+        status: 'queued',
+        reason: null,
+        spec,
+        type: spec.type,
+        kind: 'content',
+        prompt: spec.intent,
+        prompt_override: scene,
+        qa_note: null,
+      },
+      $addToSet: { used_by: `levels:${SCENE_REGEN_SCOPE}` },
+      $setOnInsert: { key, cost_usd: 0, version: 1 },
+      $unset: { generating_started_at: 1 },
+    },
+    { upsert: true },
+  );
+
+  const job = await V2JobModel().create({
+    kind: 'image',
+    status: 'queued',
+    lesson_id: `levels.${SCENE_REGEN_SCOPE}`,
+    day: 0,
+    target_lang: 'pt-PT',
+    version: 1,
+    attempts: [],
+    input: {
+      key,
+      scope: SCENE_REGEN_SCOPE,
+      source: LEVELS_SCENE_JOB_SOURCE,
+      manifest_source: 'scene',
+      aspect: '1:1',
+      quality,
+      model,
+      force: true,
+      prompt_override: scene,
+      sentence_slot: 1,
+    },
+  });
+
+  return { ok: true, key, job_id: String(job._id) };
 }

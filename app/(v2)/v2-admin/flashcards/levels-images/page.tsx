@@ -1,18 +1,26 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { cloudinaryDisplayUrl } from '@/lib/v2/images/cloudinaryUrl';
+
+const LIBRARY_PREVIEW_LIMIT = 40;
+
+type BatchLevel = 'A1' | 'A2' | 'B1' | 'work';
 
 type LevelBatch = {
-  level: 'A1' | 'A2' | 'B1';
+  level: BatchLevel;
   status: 'running' | 'paused' | 'done' | null;
   total: number;
   done: number;
   failed: number;
   cost_usd: number;
   n_missing: number;
+  n_total?: number;
   estimate_usd: number;
   estimate_minutes: number;
+  force_estimate_usd?: number;
+  force_estimate_minutes?: number;
   progress_line: string | null;
   busy: boolean;
   busy_message_eg: string | null;
@@ -47,9 +55,14 @@ type StatusPayload = {
   batch?: LevelBatch | null;
 };
 
-const PICKER_SCOPES = ['A1', 'A2', 'B1', 'all_missing'] as const;
+const PICKER_SCOPES = ['A1', 'A2', 'B1', 'work', 'all_missing'] as const;
 const LEVELS = ['A1', 'A2', 'B1'] as const;
-const POLL_MS = 2000;
+/** Status refresh while a batch runs — once a minute, not every few seconds. */
+const POLL_MS = 60_000;
+
+function batchLabel(level: BatchLevel): string {
+  return level === 'work' ? 'الشغل' : level;
+}
 
 async function readJsonBody<T extends Record<string, unknown>>(
   res: Response,
@@ -87,11 +100,14 @@ export default function LevelsImagesAdminPage() {
       used_in: Array<{ deck: string; level: string | null }>;
     }>
   >([]);
+  const [libraryTotal, setLibraryTotal] = useState(0);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [reviewCount, setReviewCount] = useState(0);
   const [reviewOnly, setReviewOnly] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const batchesInflight = useRef(false);
 
   const kickStaleContinues = useCallback(async (levels: LevelBatch[]) => {
     for (const b of levels) {
@@ -109,15 +125,21 @@ export default function LevelsImagesAdminPage() {
   }, []);
 
   const loadBatches = useCallback(async () => {
-    const res = await fetch('/api/v2/admin/levels/images?view=batches');
-    if (!res.ok) return;
+    if (batchesInflight.current) return;
+    batchesInflight.current = true;
     try {
-      const body = await readJsonBody<{ levels?: LevelBatch[] }>(res);
-      const levels = body.levels ?? [];
-      setBatches(levels);
-      void kickStaleContinues(levels);
-    } catch {
-      // best-effort poll
+      const res = await fetch('/api/v2/admin/levels/images?view=batches');
+      if (!res.ok) return;
+      try {
+        const body = await readJsonBody<{ levels?: LevelBatch[] }>(res);
+        const levels = body.levels ?? [];
+        setBatches(levels);
+        void kickStaleContinues(levels);
+      } catch {
+        // best-effort
+      }
+    } finally {
+      batchesInflight.current = false;
     }
   }, [kickStaleContinues]);
 
@@ -145,8 +167,16 @@ export default function LevelsImagesAdminPage() {
     async (opts?: { review?: boolean }) => {
       const review = opts?.review ?? reviewOnly;
       const level =
-        scope === 'A1' || scope === 'A2' || scope === 'B1' ? scope : undefined;
-      const qs = new URLSearchParams({ view: 'library' });
+        scope === 'A1' ||
+        scope === 'A2' ||
+        scope === 'B1' ||
+        scope === 'work'
+          ? scope
+          : undefined;
+      const qs = new URLSearchParams({
+        view: 'library',
+        limit: String(LIBRARY_PREVIEW_LIMIT),
+      });
       if (level) qs.set('level', level);
       if (review) qs.set('review', '1');
       const res = await fetch(`/api/v2/admin/levels/images?${qs}`);
@@ -155,8 +185,10 @@ export default function LevelsImagesAdminPage() {
         const body = await readJsonBody<{
           grid?: typeof library;
           review_count?: number;
+          total?: number;
         }>(res);
         setLibrary(body.grid ?? []);
+        if (typeof body.total === 'number') setLibraryTotal(body.total);
         if (typeof body.review_count === 'number') {
           setReviewCount(body.review_count);
         }
@@ -182,7 +214,7 @@ export default function LevelsImagesAdminPage() {
       }>(res);
       if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
       setMessage(body.message_eg ?? 'اتضافت للفاشلة');
-      await loadLibrary();
+      if (libraryOpen) await loadLibrary();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'failed');
     } finally {
@@ -195,10 +227,27 @@ export default function LevelsImagesAdminPage() {
     setBusy(true);
     try {
       await load(s);
-      await loadLibrary();
       await loadBatches();
+      // Don't auto-fetch image thumbnails — only when الشبكة is opened.
+      if (libraryOpen) await loadLibrary();
+      else {
+        setLibrary([]);
+        setLibraryTotal(0);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openLibrary(opts?: { review?: boolean }) {
+    const review = Boolean(opts?.review);
+    setLibraryOpen(true);
+    setReviewOnly(review);
+    setBusy(true);
+    try {
+      await loadLibrary({ review });
     } finally {
       setBusy(false);
     }
@@ -213,20 +262,47 @@ export default function LevelsImagesAdminPage() {
     (b) => b.busy || b.status === 'running',
   );
 
+  // Once a minute while a batch runs — batches only (no scope/library flood).
+  // In-flight guard on loadBatches skips overlapping ticks.
   useEffect(() => {
     if (!anyRunning) return;
     const id = window.setInterval(() => {
       void loadBatches();
-      void load(scope).catch(() => undefined);
-      void loadLibrary().catch(() => undefined);
     }, POLL_MS);
     return () => window.clearInterval(id);
-  }, [anyRunning, loadBatches, load, loadLibrary, scope]);
+  }, [anyRunning, loadBatches]);
 
-  async function startLevel(level: 'A1' | 'A2' | 'B1', snap: LevelBatch) {
-    const cost = snap.estimate_usd.toFixed(2);
+  async function refreshStatus() {
+    setBusy(true);
+    setError(null);
+    try {
+      await loadBatches();
+      await load(scope).catch(() => undefined);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function startLevel(
+    level: BatchLevel,
+    snap: LevelBatch,
+    opts?: { force?: boolean },
+  ) {
+    const force = Boolean(opts?.force);
+    const label = batchLabel(level);
+    const n = force ? (snap.n_total ?? snap.total ?? 0) : snap.n_missing;
+    const cost = (
+      force
+        ? (snap.force_estimate_usd ?? snap.estimate_usd)
+        : snap.estimate_usd
+    ).toFixed(2);
+    const mins = force
+      ? (snap.force_estimate_minutes ?? snap.estimate_minutes)
+      : snap.estimate_minutes;
     const ok = window.confirm(
-      `ولّد كل صور ${level}؟\nناقص ${snap.n_missing} · تقريبًا $${cost} · ~${snap.estimate_minutes} دقيقة`,
+      force
+        ? `أعد توليد كل صور ${label}؟\nهيتمسح الجاهز ويتولّد تاني · ${n} صورة · تقريبًا $${cost} · ~${mins} دقيقة`
+        : `ولّد كل صور ${label}؟\nناقص ${n} · تقريبًا $${cost} · ~${mins} دقيقة`,
     );
     if (!ok) return;
     setBusy(true);
@@ -236,7 +312,11 @@ export default function LevelsImagesAdminPage() {
       const res = await fetch('/api/v2/admin/levels/images', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'start_level', level }),
+        body: JSON.stringify({
+          action: 'start_level',
+          level,
+          ...(force ? { force: true } : {}),
+        }),
       });
       const body = await readJsonBody<{
         message_eg?: string;
@@ -244,11 +324,20 @@ export default function LevelsImagesAdminPage() {
         refused?: boolean;
       }>(res);
       if (res.status === 409 || body.refused) {
-        setError(body.message_eg ?? body.error ?? 'فيه توليد شغال للمستوى ده');
+        setError(
+          body.message_eg ??
+            body.error ??
+            (level === 'work'
+              ? 'فيه توليد شغال لكروت الشغل'
+              : 'فيه توليد شغال للمستوى ده'),
+        );
         return;
       }
       if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
-      setMessage(body.message_eg ?? `اتبدأ توليد ${level}`);
+      setMessage(
+        body.message_eg ??
+          (force ? `اتبدأ إعادة توليد ${label}` : `اتبدأ توليد ${label}`),
+      );
       await loadBatches();
       await load(level);
     } catch (e) {
@@ -259,7 +348,7 @@ export default function LevelsImagesAdminPage() {
   }
 
   async function levelAction(
-    level: 'A1' | 'A2' | 'B1',
+    level: BatchLevel,
     action: 'stop' | 'continue' | 'retry_failed',
   ) {
     setBusy(true);
@@ -308,7 +397,9 @@ export default function LevelsImagesAdminPage() {
     }
   }
 
-  async function downloadFailures(level: 'A1' | 'A2' | 'B1' | 'all' = 'all') {
+  async function downloadFailures(
+    level: BatchLevel | 'all' = 'all',
+  ) {
     setBusy(true);
     setError(null);
     try {
@@ -338,8 +429,118 @@ export default function LevelsImagesAdminPage() {
     }
   }
 
-  function batchFor(level: (typeof LEVELS)[number]): LevelBatch | undefined {
+  function batchFor(level: BatchLevel): LevelBatch | undefined {
     return batches.find((b) => b.level === level);
+  }
+
+  function renderBatchCard(lv: BatchLevel) {
+    const snap = batchFor(lv);
+    const n = snap?.n_missing ?? 0;
+    const nTotal = snap?.n_total ?? 0;
+    const est = snap?.estimate_usd?.toFixed(2) ?? '…';
+    const mins = snap?.estimate_minutes ?? '…';
+    const forceEst = snap?.force_estimate_usd?.toFixed(2) ?? '…';
+    const forceMins = snap?.force_estimate_minutes ?? '…';
+    const label = batchLabel(lv);
+    const held =
+      snap?.status === 'running' ||
+      snap?.status === 'paused' ||
+      Boolean(snap?.busy);
+    const showControls = held || Boolean(snap?.stalled);
+    return (
+      <div
+        key={lv}
+        className="space-y-2 rounded-lg border border-v2-rule bg-v2-paper-deep/40 p-3"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={busy || held || n === 0}
+            onClick={() => (snap ? void startLevel(lv, snap) : undefined)}
+            className="min-h-11 flex-1 rounded-xl bg-v2-primary px-3 font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-white disabled:opacity-50"
+          >
+            ولّد كل صور {label} ({n})
+          </button>
+          <span className="text-xs text-v2-ink-muted">
+            ~${est} · ~{mins} د
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={busy || held || nTotal === 0}
+            onClick={() =>
+              snap ? void startLevel(lv, snap, { force: true }) : undefined
+            }
+            className="min-h-10 flex-1 rounded-xl border border-amber-300 bg-amber-50 px-3 font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-amber-900 disabled:opacity-50"
+          >
+            أعد توليد الكل ({nTotal})
+          </button>
+          <span className="text-xs text-v2-ink-muted">
+            ~${forceEst} · ~{forceMins} د
+          </span>
+        </div>
+        {snap?.progress_line ? (
+          <p className="text-sm text-v2-ink">{snap.progress_line}</p>
+        ) : null}
+        {snap?.status === 'paused' && snap.busy_message_eg ? (
+          <p className="text-sm text-v2-ink-muted">{snap.busy_message_eg}</p>
+        ) : null}
+        {snap?.stalled ? (
+          <p className="text-sm font-semibold text-amber-900">
+            {snap.stalled_message_eg ?? 'واقف · كمّل'}
+          </p>
+        ) : null}
+        {showControls ? (
+          <div className="flex flex-wrap gap-2">
+            {snap?.status === 'running' ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void levelAction(lv, 'stop')}
+                className="min-h-9 rounded-lg border border-v2-rule px-3 text-xs font-semibold"
+              >
+                وقّف
+              </button>
+            ) : null}
+            {snap?.status === 'paused' || snap?.stalled ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void levelAction(lv, 'continue')}
+                className="min-h-9 rounded-lg bg-v2-primary px-3 text-xs font-semibold text-white"
+              >
+                كمّل
+              </button>
+            ) : null}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void levelAction(lv, 'retry_failed')}
+              className="min-h-9 rounded-lg border border-amber-300 px-3 text-xs font-semibold text-amber-900"
+            >
+              جرّب الفاشلة تاني
+            </button>
+          </div>
+        ) : null}
+        {snap?.failed_keys?.length && snap.status === 'done' ? (
+          <div className="space-y-1">
+            <p className="text-xs text-amber-800">
+              فاشلة: {snap.failed_keys.slice(0, 8).join(' · ')}
+              {snap.failed_keys.length > 8 ? '…' : ''}
+            </p>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void downloadFailures(lv)}
+              className="text-xs font-semibold text-amber-900 underline disabled:opacity-40"
+            >
+              نزّل الفاشلة ({snap.failed_keys.length})
+            </button>
+          </div>
+        ) : null}
+      </div>
+    );
   }
 
   return (
@@ -352,113 +553,34 @@ export default function LevelsImagesAdminPage() {
           ← الكروت
         </Link>
         <h1 className="font-[family-name:var(--font-v2-arabic)] text-xl font-bold text-v2-ink">
-          مكتبة صور المستويات
+          مكتبة صور المستويات والشغل
         </h1>
         <p className="text-sm text-v2-ink-muted">
-          مفاتيح scene.&lt;concept&gt; · توليد المستوى شغل على السيرفر (إغلاق الصفحة
-          ما يوقفش)
+          مفاتيح scene.&lt;concept&gt; · التوليد شغل على السيرفر (إغلاق الصفحة
+          ما يوقفش) · تحديث أوتوماتيك كل دقيقة وأنت بتولّد
         </p>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void refreshStatus()}
+          className="min-h-10 rounded-lg border border-v2-rule px-4 text-sm font-bold text-v2-primary disabled:opacity-40"
+        >
+          حدّث الحالة
+        </button>
       </header>
 
       <section className="space-y-3 rounded-xl border border-v2-rule bg-v2-card p-4">
         <h2 className="font-[family-name:var(--font-v2-arabic)] text-base font-bold">
           ولّد كل صور المستوى
         </h2>
-        {LEVELS.map((lv) => {
-          const snap = batchFor(lv);
-          const n = snap?.n_missing ?? 0;
-          const est = snap?.estimate_usd?.toFixed(2) ?? '…';
-          const mins = snap?.estimate_minutes ?? '…';
-          const held =
-            snap?.status === 'running' ||
-            snap?.status === 'paused' ||
-            Boolean(snap?.busy);
-          const showControls =
-            held || Boolean(snap?.stalled);
-          return (
-            <div
-              key={lv}
-              className="space-y-2 rounded-lg border border-v2-rule bg-v2-paper-deep/40 p-3"
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  disabled={busy || held || n === 0}
-                  onClick={() =>
-                    snap ? void startLevel(lv, snap) : undefined
-                  }
-                  className="min-h-11 flex-1 rounded-xl bg-v2-primary px-3 font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-white disabled:opacity-50"
-                >
-                  ولّد كل صور {lv} ({n})
-                </button>
-                <span className="text-xs text-v2-ink-muted">
-                  ~${est} · ~{mins} د
-                </span>
-              </div>
-              {snap?.progress_line ? (
-                <p className="text-sm text-v2-ink">{snap.progress_line}</p>
-              ) : null}
-              {snap?.status === 'paused' && snap.busy_message_eg ? (
-                <p className="text-sm text-v2-ink-muted">
-                  {snap.busy_message_eg}
-                </p>
-              ) : null}
-              {snap?.stalled ? (
-                <p className="text-sm font-semibold text-amber-900">
-                  {snap.stalled_message_eg ?? 'واقف · كمّل'}
-                </p>
-              ) : null}
-              {showControls ? (
-                <div className="flex flex-wrap gap-2">
-                  {snap?.status === 'running' ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void levelAction(lv, 'stop')}
-                      className="min-h-9 rounded-lg border border-v2-rule px-3 text-xs font-semibold"
-                    >
-                      وقّف
-                    </button>
-                  ) : null}
-                  {snap?.status === 'paused' || snap?.stalled ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void levelAction(lv, 'continue')}
-                      className="min-h-9 rounded-lg bg-v2-primary px-3 text-xs font-semibold text-white"
-                    >
-                      كمّل
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void levelAction(lv, 'retry_failed')}
-                    className="min-h-9 rounded-lg border border-amber-300 px-3 text-xs font-semibold text-amber-900"
-                  >
-                    جرّب الفاشلة تاني
-                  </button>
-                </div>
-              ) : null}
-              {snap?.failed_keys?.length && snap.status === 'done' ? (
-                <div className="space-y-1">
-                  <p className="text-xs text-amber-800">
-                    فاشلة: {snap.failed_keys.slice(0, 8).join(' · ')}
-                    {snap.failed_keys.length > 8 ? '…' : ''}
-                  </p>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void downloadFailures(lv)}
-                    className="text-xs font-semibold text-amber-900 underline disabled:opacity-40"
-                  >
-                    نزّل الفاشلة ({snap.failed_keys.length})
-                  </button>
-                </div>
-              ) : null}
-            </div>
-          );
-        })}
+        {LEVELS.map((lv) => renderBatchCard(lv))}
+      </section>
+
+      <section className="space-y-3 rounded-xl border border-v2-rule bg-v2-card p-4">
+        <h2 className="font-[family-name:var(--font-v2-arabic)] text-base font-bold">
+          صور كروت الشغل
+        </h2>
+        {renderBatchCard('work')}
       </section>
 
       <div className="flex flex-wrap gap-2">
@@ -477,24 +599,32 @@ export default function LevelsImagesAdminPage() {
                 : 'bg-[#F2F5F4] text-v2-primary'
             }`}
           >
-            {s === 'all_missing' ? 'كل الناقص' : s}
+            {s === 'all_missing' ? 'كل الناقص' : s === 'work' ? 'الشغل' : s}
           </button>
         ))}
         <button
           type="button"
           disabled={busy}
-          onClick={() => {
-            setReviewOnly(true);
-            setBusy(true);
-            void loadLibrary({ review: true }).finally(() => setBusy(false));
-          }}
+          onClick={() => void openLibrary()}
+          className={`min-h-10 rounded-lg px-4 text-sm font-bold ${
+            libraryOpen && !reviewOnly
+              ? 'bg-v2-primary text-white'
+              : 'border border-v2-rule bg-v2-card text-v2-primary'
+          }`}
+        >
+          اعرض الشبكة
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void openLibrary({ review: true })}
           className={`min-h-10 rounded-lg px-4 text-sm font-bold ${
             reviewOnly
               ? 'bg-amber-700 text-white'
               : 'border border-amber-300 bg-amber-50 text-amber-900'
           }`}
         >
-          راجعها ({reviewCount})
+          راجعها{reviewCount ? ` (${reviewCount})` : ''}
         </button>
       </div>
 
@@ -540,7 +670,10 @@ export default function LevelsImagesAdminPage() {
               disabled={busy}
               onClick={() =>
                 void downloadFailures(
-                  scope === 'A1' || scope === 'A2' || scope === 'B1'
+                  scope === 'A1' ||
+                    scope === 'A2' ||
+                    scope === 'B1' ||
+                    scope === 'work'
                     ? scope
                     : 'all',
                 )
@@ -553,67 +686,98 @@ export default function LevelsImagesAdminPage() {
         </section>
       ) : null}
 
-      {library.length ? (
+      {libraryOpen ? (
         <section className="space-y-2">
-          <h2 className="font-[family-name:var(--font-v2-arabic)] text-lg font-bold">
-            الشبكة
-          </h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {library.slice(0, 40).map((cell) => (
-              <article
-                key={cell.key}
-                className="rounded-xl border border-v2-rule bg-v2-card p-3 text-xs"
-              >
-                {cell.url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={cell.url}
-                    alt=""
-                    className="mb-2 aspect-square w-full rounded-lg object-cover"
-                  />
-                ) : (
-                  <div className="mb-2 flex aspect-square w-full items-center justify-center rounded-lg bg-v2-paper-deep text-v2-ink-muted">
-                    {cell.status}
-                  </div>
-                )}
-                <p className="font-mono text-[11px]">{cell.key}</p>
-                <p className="text-v2-ink-muted">
-                  مستخدمة في: {cell.used_in.length} ديك
-                </p>
-                {cell.qa_note ? (
-                  <p className="mt-1 text-amber-800" dir="ltr">
-                    qa_note:{' '}
-                    {typeof cell.qa_note === 'object'
-                      ? JSON.stringify(cell.qa_note)
-                      : String(cell.qa_note)}
-                  </p>
-                ) : null}
-                <div className="mt-1 flex flex-wrap gap-2">
-                  {cell.url ? (
-                    <button
-                      type="button"
-                      className="text-v2-primary"
-                      onClick={() =>
-                        void navigator.clipboard.writeText(cell.url!)
-                      }
-                    >
-                      انسخ الرابط
-                    </button>
-                  ) : null}
-                  {cell.qa_note ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      className="text-amber-800 underline disabled:opacity-40"
-                      onClick={() => void addToFailures(cell.key)}
-                    >
-                      ضيفها للفاشلة
-                    </button>
-                  ) : null}
-                </div>
-              </article>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-[family-name:var(--font-v2-arabic)] text-lg font-bold">
+              الشبكة
+              {libraryTotal
+                ? ` · ${Math.min(library.length, LIBRARY_PREVIEW_LIMIT)} من ${libraryTotal}`
+                : ''}
+            </h2>
+            <button
+              type="button"
+              className="text-sm text-v2-ink-muted underline"
+              onClick={() => {
+                setLibraryOpen(false);
+                setLibrary([]);
+                setReviewOnly(false);
+              }}
+            >
+              اخفيها
+            </button>
           </div>
+          {library.length ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {library.map((cell) => {
+                const thumb =
+                  cloudinaryDisplayUrl(cell.url, {
+                    aspect: '1:1',
+                    width: 320,
+                  }) ?? cell.url;
+                return (
+                  <article
+                    key={cell.key}
+                    className="rounded-xl border border-v2-rule bg-v2-card p-3 text-xs"
+                  >
+                    {thumb ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={thumb}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="mb-2 aspect-square w-full rounded-lg object-cover"
+                      />
+                    ) : (
+                      <div className="mb-2 flex aspect-square w-full items-center justify-center rounded-lg bg-v2-paper-deep text-v2-ink-muted">
+                        {cell.status}
+                      </div>
+                    )}
+                    <p className="font-mono text-[11px]">{cell.key}</p>
+                    <p className="text-v2-ink-muted">
+                      مستخدمة في: {cell.used_in.length} ديك
+                    </p>
+                    {cell.qa_note ? (
+                      <p className="mt-1 text-amber-800" dir="ltr">
+                        qa_note:{' '}
+                        {typeof cell.qa_note === 'object'
+                          ? JSON.stringify(cell.qa_note)
+                          : String(cell.qa_note)}
+                      </p>
+                    ) : null}
+                    <div className="mt-1 flex flex-wrap gap-2">
+                      {cell.url ? (
+                        <button
+                          type="button"
+                          className="text-v2-primary"
+                          onClick={() =>
+                            void navigator.clipboard.writeText(cell.url!)
+                          }
+                        >
+                          انسخ الرابط
+                        </button>
+                      ) : null}
+                      {cell.qa_note ? (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          className="text-amber-800 underline disabled:opacity-40"
+                          onClick={() => void addToFailures(cell.key)}
+                        >
+                          ضيفها للفاشلة
+                        </button>
+                      ) : null}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-sm text-v2-ink-muted">
+              {busy ? 'بتحمّل…' : 'مفيش صور في المعاينة دي'}
+            </p>
+          )}
         </section>
       ) : null}
     </main>

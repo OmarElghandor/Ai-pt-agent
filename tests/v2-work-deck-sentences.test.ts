@@ -5,9 +5,11 @@ import { describe, it } from 'node:test';
 import type { Item } from '../lib/v2/content/items';
 import {
   WORK_DECK_KEY,
+  deckMissingAuthoredScenes,
   importWorkDeck,
   loadWorkDeckFile,
   parseWorkDeckJson,
+  sentenceHasAuthoredScene,
   validateWorkDeckItemSentences,
   validateWorkDeckSentences,
   type WorkDeckJson,
@@ -233,15 +235,22 @@ describe('T1b · import stores sentences on deck list only', () => {
     assert.equal(result.diff.changed.length, 1);
   });
 
-  it('real content file validates and loads 153×2 sentences', async () => {
+  it('real content file validates and loads 153×2 sentences with scenes', async () => {
     const file = path.join(
       process.cwd(),
       'content/v2/plan/pt-PT.deck.everyday-actions.json',
     );
     const json = loadWorkDeckFile(file);
-    assert.equal(json.deck.version, 2);
+    assert.equal(json.deck.version, 3);
+    assert.ok(json.deck.image?.style);
+    assert.ok((json.deck.image?.palettes?.length ?? 0) > 0);
     assert.doesNotThrow(() => validateWorkDeckSentences(json));
     assert.equal(json.items.length, 153);
+    for (const row of json.items) {
+      assert.ok(String(row.meaning?.en ?? '').trim(), row.tl);
+      const img = row.sentences?.[0]?.image;
+      assert.ok(img && typeof img === 'object' && String(img.scene).trim(), row.tl);
+    }
 
     const known = new Map<string, Item>();
     const pool = new Map<string, CustomItemFields>();
@@ -260,9 +269,17 @@ describe('T1b · import stores sentences on deck list only', () => {
     const deck = decks.get(`pt-PT::${WORK_DECK_KEY}`);
     assert.equal(deck.ladder, 'intensive');
     assert.ok(deck.intensive_until instanceof Date);
+    assert.ok(deck.image?.style);
+    const first = result.items[0]!;
+    assert.ok(first.meaning?.en);
+    assert.ok(
+      first.sentences?.[0]?.image &&
+        typeof first.sentences[0].image === 'object' &&
+        String(first.sentences[0].image.scene).trim(),
+    );
   });
 
-  it('parse smoke keeps version 2 shape', () => {
+  it('parse smoke keeps v3 scene shape', () => {
     const raw = readFileSync(
       path.join(
         process.cwd(),
@@ -272,5 +289,27 @@ describe('T1b · import stores sentences on deck list only', () => {
     );
     const json = parseWorkDeckJson(raw);
     assert.equal(json.items.filter((i) => i.pos === 'verb' && i.conj).length > 0, true);
+    assert.equal(json.deck.version, 3);
+  });
+
+  it('detects legacy decks missing authored scenes (auto-import gate)', () => {
+    assert.equal(sentenceHasAuthoredScene(true), false);
+    assert.equal(sentenceHasAuthoredScene({ scene: 'a man at a bench' }), true);
+    assert.equal(
+      deckMissingAuthoredScenes({
+        items: [
+          {
+            sentences: [{ image: true }, { image: 'after_stage_2' }],
+          },
+        ],
+      }),
+      true,
+    );
+    const file = path.join(
+      process.cwd(),
+      'content/v2/plan/pt-PT.deck.everyday-actions.json',
+    );
+    const json = loadWorkDeckFile(file);
+    assert.equal(deckMissingAuthoredScenes({ items: json.items }), false);
   });
 });

@@ -219,6 +219,8 @@ export async function buildCustomDeckSession(opts: {
   let officialIntensiveUntil: Date | null = null;
   let officialCodes: import('./sentenceCard').VocabCodes | null = null;
   let officialIsLevels = false;
+  /** Levels + work deck share `scene.<concept>` image keys. */
+  let officialUsesSceneImages = false;
   let deckTargetLang = 'pt-PT';
 
   if (parsed.kind === 'custom') {
@@ -248,6 +250,10 @@ export async function buildCustomDeckSession(opts: {
     officialCodes = (deck.codes as import('./sentenceCard').VocabCodes) ?? null;
     officialIsLevels =
       deck.tab === 'levels' || deck.source === 'vocab_levels';
+    officialUsesSceneImages =
+      officialIsLevels ||
+      deck.tab === 'work' ||
+      deck.source === 'work_deck';
     deckTargetLang = String(deck.target_lang ?? 'pt-PT');
   }
 
@@ -560,7 +566,7 @@ export async function buildCustomDeckSession(opts: {
           stage: st?.stage ?? 1,
           review_count: st?.card_review_count ?? 0,
           item_id: id,
-          image_key_mode: officialIsLevels ? 'scene' : 'concept',
+          image_key_mode: officialUsesSceneImages ? 'scene' : 'concept',
           codes: officialIsLevels ? officialCodes : null,
           uiLang: 'ar',
           sentence_meaning: sentenceMeaning ?? null,

@@ -55,7 +55,7 @@ New collection `v2_lesson_progress`, one document per user × language × day:
 - `opens_on`: the local date a `scheduled` day becomes `available`.
 - `lesson_version` played on.
 - `steps`: one entry per step of the day, in the day's order (story, vocab_flow, real_world, grammar pages, find_image, story_test, day_questions). Each step has `status` (not_started | done | skipped) and `done_at`. Steps the day doesn't have (no story, real-world page hidden, find_image skipped) are set to `skipped` by code when the lesson opens.
-- `resume`: the step id and the page or item index inside it where the learner left.
+- `resume`: the step id and the page or item index inside it where the learner left. Chat mode also stores `turn_index` (23-lesson-chat §7); reopening shows a short recap, not a faded full thread. A `resume_set` progress event updates the cursor without marking a step done.
 - `story_test`: score on the after-story questions (first tries only).
 - `day_questions`: total, answered count, first-try correct count, per-skill first-try counts.
 - `started_at`, `completed_at`, `last_opened_at`, `times_completed` (replays add to it).

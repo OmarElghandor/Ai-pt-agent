@@ -20,6 +20,7 @@ import {
   collectVocabCardIds,
   type VocabFlowSlide,
 } from '@/lib/v2/vocabFlow';
+import { LessonModeToggle } from '@/components/v2/lesson-chat/LessonModeToggle';
 import { markPageDone } from './session';
 import { playSpeech } from './speech';
 
@@ -125,6 +126,13 @@ type Props = {
   titleTl?: string;
   nextHref?: string | null;
   story?: StoryDoc | null;
+  /** Chat embed: one slide only, no full-page chrome. */
+  mode?: 'flow' | 'singleSlide';
+  /** When mode=singleSlide, render this slide (same object as buildVocabFlow). */
+  forcedSlide?: VocabFlowSlide | null;
+  embedded?: boolean;
+  /** First answer attempt on a micro_check (wrong still counts). */
+  onCheckAnswered?: (correct: boolean) => void;
 };
 
 export function VocabFlowPlayer({
@@ -135,14 +143,21 @@ export function VocabFlowPlayer({
   titleTl,
   nextHref = null,
   story = null,
+  mode = 'flow',
+  forcedSlide = null,
+  embedded = false,
+  onCheckAnswered,
 }: Props) {
   const tipBlocks = page.blocks.filter((b) => b.type === 'tip');
   const cardIds = useMemo(
     () => collectVocabCardIds(page.blocks),
     [page.blocks],
   );
+  const singleSlide = mode === 'singleSlide' && forcedSlide != null;
+  const hideChrome = embedded || singleSlide;
 
   const slides = useMemo(() => {
+    if (singleSlide && forcedSlide) return [forcedSlide];
     const storyLines =
       story?.lines?.map((line, index) => ({
         index,
@@ -171,7 +186,7 @@ export function VocabFlowPlayer({
             : undefined,
       })),
     });
-  }, [cardIds, items, story, tipBlocks]);
+  }, [cardIds, items, story, tipBlocks, singleSlide, forcedSlide]);
 
   const checkIndexes = useMemo(
     () =>
@@ -292,6 +307,7 @@ export function VocabFlowPlayer({
     if (!scoredCheck) {
       setScoredCheck(true);
       rememberCheck({ scored: true, picked: optionIndex });
+      onCheckAnswered?.(correct);
       if (!correct) {
         setWrongFirstIds((prev) =>
           prev.includes(slide.itemId) ? prev : [...prev, slide.itemId].slice(0, 8),
@@ -370,6 +386,7 @@ export function VocabFlowPlayer({
       if (!scoredCheck) {
         setScoredCheck(true);
         rememberCheck({ scored: true, picked: 0 });
+        onCheckAnswered?.(pass);
         if (!pass) {
           setWrongFirstIds((prev) =>
             prev.includes(slide.itemId)
@@ -400,6 +417,7 @@ export function VocabFlowPlayer({
 
   function onSkipCheck() {
     if (!slide || slide.kind !== 'micro_check') return;
+    if (!scoredCheck) onCheckAnswered?.(false);
     rememberCheck({
       picked: picked,
       solved: true,
@@ -407,7 +425,7 @@ export function VocabFlowPlayer({
       readOnly: true,
     });
     setCheckSolved(true);
-    go(1);
+    if (!singleSlide) go(1);
   }
 
   async function onAddCard(id: string) {
@@ -504,92 +522,117 @@ export function VocabFlowPlayer({
   return (
     <main
       dir="rtl"
-      className="relative mx-auto flex min-h-dvh w-full max-w-[390px] flex-col bg-v2-paper text-v2-ink"
+      className={
+        hideChrome
+          ? 'relative mx-auto flex min-w-0 w-full flex-col bg-transparent text-v2-ink'
+          : 'relative mx-auto flex min-h-dvh w-full max-w-[390px] flex-col bg-v2-paper text-v2-ink'
+      }
     >
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-v2-line/60 bg-v2-paper/90 px-3 backdrop-blur">
-        <Link
-          href={`/day/${day}`}
-          aria-label="إغلاق"
-          className="flex h-10 w-10 items-center justify-center rounded-full text-v2-ink hover:bg-v2-paper-deep"
-        >
-          <Icon name="close" size={24} />
-        </Link>
-        <span className="rounded-full bg-v2-primary px-3 py-1 font-[family-name:var(--font-v2-arabic)] text-[11px] font-medium text-white">
-          Dia {day} · الكلمات والجمل
-        </span>
-      </header>
+      {!hideChrome ? (
+        <>
+          <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-v2-line/60 bg-v2-paper/90 px-3 backdrop-blur">
+            <Link
+              href={`/day/${day}`}
+              aria-label="إغلاق"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-v2-ink hover:bg-v2-paper-deep"
+            >
+              <Icon name="close" size={24} />
+            </Link>
+            <span className="rounded-full bg-v2-primary px-3 py-1 font-[family-name:var(--font-v2-arabic)] text-[11px] font-medium text-white">
+              Dia {day} · الكلمات والجمل
+            </span>
+            <div className="ms-auto">
+              <LessonModeToggle day={day} mode="pages" />
+            </div>
+          </header>
 
-      <div className="px-4 pb-2 pt-3">
-        <div className="mb-1.5 flex items-center justify-between gap-2">
-          <p className="font-[family-name:var(--font-v2-arabic)] text-xs text-v2-ink-muted">
-            {progressLabel}
-          </p>
-        </div>
-        <div className="relative h-1.5 w-full overflow-visible rounded-full bg-v2-paper-deep">
-          <div
-            className="absolute inset-y-0 right-0 rounded-full bg-v2-action transition-[width] duration-300"
-            style={{ width: `${progressFill}%` }}
-          />
-          {checkIndexes.map((ci) => {
-            const leftPct =
-              slides.length > 1 ? (ci / (slides.length - 1)) * 100 : 0;
-            const reached = index >= ci;
-            return (
-              <span
-                key={ci}
-                aria-hidden
-                className={[
-                  'absolute top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full border-2 border-v2-paper',
-                  reached ? 'bg-v2-action' : 'bg-v2-sand',
-                ].join(' ')}
-                style={{ right: `calc(${leftPct}% - 5px)` }}
+          <div className="px-4 pb-2 pt-3">
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <p className="font-[family-name:var(--font-v2-arabic)] text-xs text-v2-ink-muted">
+                {progressLabel}
+              </p>
+            </div>
+            <div className="relative h-1.5 w-full overflow-visible rounded-full bg-v2-paper-deep">
+              <div
+                className="absolute inset-y-0 right-0 rounded-full bg-v2-action transition-[width] duration-300"
+                style={{ width: `${progressFill}%` }}
               />
-            );
-          })}
-        </div>
-      </div>
+              {checkIndexes.map((ci) => {
+                const leftPct =
+                  slides.length > 1 ? (ci / (slides.length - 1)) * 100 : 0;
+                const reached = index >= ci;
+                return (
+                  <span
+                    key={ci}
+                    aria-hidden
+                    className={[
+                      'absolute top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full border-2 border-v2-paper',
+                      reached ? 'bg-v2-action' : 'bg-v2-sand',
+                    ].join(' ')}
+                    style={{ right: `calc(${leftPct}% - 5px)` }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        </>
+      ) : null}
 
       {showHeroShell ? (
-        <div className="relative mx-4 mt-1 h-[36vh] min-h-[180px] overflow-hidden rounded-v2-card bg-v2-paper-deep shadow-[var(--shadow-v2-soft)]">
-          {showingHeroImage ? (
-            <ImageSlot
-              variant={isPhrase ? 'flashcard' : 'thumb'}
-              src={coverSrc}
-              fill
-              fit="cover"
-            />
-          ) : (
-            <div className="h-full w-full bg-v2-paper-deep" />
-          )}
-          {isPhrase && showingHeroImage ? (
-            <>
-              <div
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[color:var(--color-v2-hero-scrim)]/70 via-transparent to-transparent"
-                aria-hidden
+        <div className={hideChrome ? 'px-3 pt-1' : undefined}>
+          <div
+            className={
+              hideChrome
+                ? 'relative aspect-[4/3] max-h-[40vh] w-full overflow-hidden rounded-v2-card bg-v2-paper-deep shadow-[var(--shadow-v2-soft)]'
+                : 'relative mx-4 mt-1 h-[36vh] min-h-[180px] overflow-hidden rounded-v2-card bg-v2-paper-deep shadow-[var(--shadow-v2-soft)]'
+            }
+          >
+            {showingHeroImage ? (
+              <ImageSlot
+                variant={isPhrase ? 'flashcard' : 'thumb'}
+                src={coverSrc}
+                fill
+                fit={hideChrome ? 'contain' : 'cover'}
               />
-              <span className="absolute bottom-3 right-3 rounded-full bg-[color:var(--color-v2-hero-scrim)]/80 px-2.5 py-0.5 font-[family-name:var(--font-v2-arabic)] text-[10px] text-white">
-                جملة
-              </span>
-            </>
-          ) : null}
-          {slide?.kind === 'item' && itemId ? (
-            <DemoImageGenerate
-              body={{ kind: 'item', day, item_id: itemId }}
-              label={coverSrc ? 'Regenerate' : 'Generate'}
-              onReady={(url) =>
-                setCoverSrc(
-                  cloudinaryDisplayUrl(url, {
-                    aspect: itemAspect(item),
-                    width: 900,
-                  }),
-                )
-              }
-            />
-          ) : null}
+            ) : (
+              <div className="h-full w-full bg-v2-paper-deep" />
+            )}
+            {isPhrase && showingHeroImage && !hideChrome ? (
+              <>
+                <div
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[color:var(--color-v2-hero-scrim)]/70 via-transparent to-transparent"
+                  aria-hidden
+                />
+                <span className="absolute bottom-3 right-3 rounded-full bg-[color:var(--color-v2-hero-scrim)]/80 px-2.5 py-0.5 font-[family-name:var(--font-v2-arabic)] text-[10px] text-white">
+                  جملة
+                </span>
+              </>
+            ) : null}
+            {slide?.kind === 'item' && itemId ? (
+              <DemoImageGenerate
+                body={{ kind: 'item', day, item_id: itemId }}
+                label={coverSrc ? 'Regenerate' : 'Generate'}
+                onReady={(url) =>
+                  setCoverSrc(
+                    cloudinaryDisplayUrl(url, {
+                      aspect: itemAspect(item),
+                      width: 900,
+                    }),
+                  )
+                }
+              />
+            ) : null}
+          </div>
         </div>
       ) : null}
 
-      <section className="relative z-10 flex flex-1 flex-col px-4 pb-28 pt-4">
+      <section
+        className={
+          hideChrome
+            ? 'relative z-10 flex flex-1 flex-col gap-2 px-3 pb-3 pt-2'
+            : 'relative z-10 flex flex-1 flex-col px-4 pb-28 pt-4'
+        }
+      >
         {slide?.kind === 'tip' && tipBlock && tipBlock.type === 'tip' ? (
           <div className="space-y-3">
             <NoteCard>
@@ -621,9 +664,9 @@ export function VocabFlowPlayer({
         ) : null}
 
         {isBreather && slide?.kind === 'breather' ? (
-          <div className="flex flex-col gap-5">
+          <div className={hideChrome ? 'flex min-w-0 w-full flex-col gap-3' : 'flex flex-col gap-5'}>
             {breatherWords.length > 0 ? (
-              <div>
+              <div className="min-w-0 w-full">
                 <div className="mb-2.5 flex items-center justify-between gap-2 px-0.5">
                   <div className="flex min-w-0 items-center gap-1.5">
                     {titleTl ? (
@@ -647,13 +690,29 @@ export function VocabFlowPlayer({
                     {eastern(breatherWords.length)} مفردات
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div
+                  className={
+                    hideChrome
+                      ? 'grid min-w-0 w-full grid-cols-2 gap-2'
+                      : 'grid grid-cols-2 gap-2.5'
+                  }
+                >
                   {breatherWords.map((w) => (
                     <div
                       key={w.id}
-                      className="flex flex-col justify-between rounded-v2-card border border-v2-line bg-white p-2.5 shadow-[var(--shadow-v2-soft)]"
+                      className={
+                        hideChrome
+                          ? 'flex min-w-0 flex-col justify-between rounded-v2-card border border-v2-line bg-white p-2 shadow-[var(--shadow-v2-soft)]'
+                          : 'flex flex-col justify-between rounded-v2-card border border-v2-line bg-white p-2.5 shadow-[var(--shadow-v2-soft)]'
+                      }
                     >
-                      <div className="relative mb-2 aspect-[4/3] w-full overflow-hidden rounded-[12px] bg-v2-paper-deep">
+                      <div
+                        className={
+                          hideChrome
+                            ? 'relative mb-1.5 aspect-square w-full overflow-hidden rounded-[10px] bg-v2-paper-deep'
+                            : 'relative mb-2 aspect-[4/3] w-full overflow-hidden rounded-[12px] bg-v2-paper-deep'
+                        }
+                      >
                         <ImageSlot
                           variant="thumb"
                           src={w.imageUrl}
@@ -690,34 +749,36 @@ export function VocabFlowPlayer({
               </div>
             ) : null}
 
-            <div className="flex flex-col items-center pt-1 text-center">
-              <div className="mb-2.5 flex h-16 w-16 items-center justify-center rounded-full border-2 border-v2-action bg-v2-action-tint shadow-[var(--shadow-v2-soft)]">
-                <p className="flex flex-col items-center leading-tight font-[family-name:var(--font-v2-arabic)]">
-                  <span className="text-base font-bold text-v2-primary">
-                    {eastern(slide.seen)}
-                  </span>
-                  <span className="text-[10px] font-medium text-v2-primary">
-                    من {eastern(slide.total)}
-                  </span>
-                </p>
+            {!hideChrome ? (
+              <div className="flex flex-col items-center pt-1 text-center">
+                <div className="mb-2.5 flex h-16 w-16 items-center justify-center rounded-full border-2 border-v2-action bg-v2-action-tint shadow-[var(--shadow-v2-soft)]">
+                  <p className="flex flex-col items-center leading-tight font-[family-name:var(--font-v2-arabic)]">
+                    <span className="text-base font-bold text-v2-primary">
+                      {eastern(slide.seen)}
+                    </span>
+                    <span className="text-[10px] font-medium text-v2-primary">
+                      من {eastern(slide.total)}
+                    </span>
+                  </p>
+                </div>
+                <h2 className="font-[family-name:var(--font-v2-arabic)] text-base font-bold text-v2-ink">
+                  شفت دول · كمّل
+                </h2>
+                {situationEg ? (
+                  <p className="mt-0.5 max-w-[260px] font-[family-name:var(--font-v2-arabic)] text-xs text-v2-ink-muted">
+                    {situationEg}
+                  </p>
+                ) : null}
               </div>
-              <h2 className="font-[family-name:var(--font-v2-arabic)] text-base font-bold text-v2-ink">
-                شفت دول · كمّل
-              </h2>
-              {situationEg ? (
-                <p className="mt-0.5 max-w-[260px] font-[family-name:var(--font-v2-arabic)] text-xs text-v2-ink-muted">
-                  {situationEg}
-                </p>
-              ) : null}
-            </div>
+            ) : null}
 
             {breatherPhrases.length > 0 ? (
-              <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <div className="flex min-w-0 flex-wrap items-center justify-center gap-2.5">
                 {breatherPhrases.map((p) => (
                   <button
                     key={p.id}
                     type="button"
-                    className="flex items-center gap-2 rounded-v2-card border border-v2-line bg-white px-3.5 py-2.5 text-right shadow-[var(--shadow-v2-soft)] transition-colors hover:border-v2-primary/40 hover:bg-v2-primary-tint/40 active:scale-[0.98]"
+                    className="flex min-w-0 items-center gap-2 rounded-v2-card border border-v2-line bg-white px-3.5 py-2.5 text-right shadow-[var(--shadow-v2-soft)] transition-colors hover:border-v2-primary/40 hover:bg-v2-primary-tint/40 active:scale-[0.98]"
                     onClick={() =>
                       void playSpeech(p.tl, 'pt', new AbortController().signal)
                     }
@@ -781,6 +842,28 @@ export function VocabFlowPlayer({
         ) : null}
 
         {slide?.kind === 'item' && item && 'tl' in item ? (
+          hideChrome ? (
+            <div className="space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <TargetWord
+                  tl={String(item.tl)}
+                  gender={itemGender(item)}
+                  size="md"
+                />
+                <AudioButton
+                  text={String(item.tl)}
+                  lang="pt"
+                  showSlow
+                  label="اسمع"
+                />
+              </div>
+              {'ar' in item && item.ar ? (
+                <p className="font-[family-name:var(--font-v2-arabic)] text-base text-v2-ink">
+                  {item.ar}
+                </p>
+              ) : null}
+            </div>
+          ) : (
           <div className="space-y-3">
             {isRw ? (
               <div className="flex flex-wrap items-center gap-1.5">
@@ -918,6 +1001,7 @@ export function VocabFlowPlayer({
               </div>
             ) : null}
           </div>
+          )
         ) : null}
 
         {slide?.kind === 'micro_check' ? (
@@ -1109,61 +1193,73 @@ export function VocabFlowPlayer({
         ) : null}
       </section>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[390px] border-t border-v2-tab-border bg-v2-tab-bar/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
-        {slide?.kind === 'micro_check' && !checkSolved && !checkReadOnly ? (
-          <div className="mb-2 flex justify-center">
+      {!hideChrome ? (
+        <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[390px] border-t border-v2-tab-border bg-v2-tab-bar/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+          {slide?.kind === 'micro_check' && !checkSolved && !checkReadOnly ? (
+            <div className="mb-2 flex justify-center">
+              <button
+                type="button"
+                onClick={onSkipCheck}
+                className="font-[family-name:var(--font-v2-arabic)] text-xs text-v2-chrome-muted underline-offset-2 hover:underline"
+              >
+                تخطّى
+              </button>
+            </div>
+          ) : null}
+          <div className="flex items-center gap-2">
+            {slide?.kind === 'end' && nextHref ? (
+              <Link
+                href={nextHref}
+                onClick={() => markPageDone(day, page.id)}
+                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-v2-chip bg-v2-action px-5 py-2.5 font-[family-name:var(--font-v2-arabic)] text-base font-semibold text-white shadow-[var(--shadow-v2-soft)]"
+              >
+                كمّل للقاعدة
+              </Link>
+            ) : slide?.kind === 'end' ? (
+              <button
+                type="button"
+                onClick={() => markPageDone(day, page.id)}
+                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-v2-chip bg-v2-action px-5 py-2.5 font-[family-name:var(--font-v2-arabic)] text-base font-semibold text-white"
+              >
+                كمّل للقاعدة
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={finishedLast || !canAdvanceCheck}
+                onClick={() => {
+                  if (!canAdvanceCheck || finishedLast) return;
+                  go(1);
+                }}
+                className={[
+                  'inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-v2-chip bg-v2-action px-5 py-2.5 font-[family-name:var(--font-v2-arabic)] text-base font-semibold text-white shadow-[var(--shadow-v2-soft)] disabled:opacity-40',
+                  pulseNext ? 'v2-next-pulse-once' : '',
+                ].join(' ')}
+              >
+                التالي
+              </button>
+            )}
             <button
               type="button"
-              onClick={onSkipCheck}
-              className="font-[family-name:var(--font-v2-arabic)] text-xs text-v2-chrome-muted underline-offset-2 hover:underline"
+              disabled={index === 0}
+              onClick={() => go(-1)}
+              className="inline-flex min-h-11 min-w-[5.5rem] items-center justify-center rounded-v2-chip border border-v2-primary bg-white px-4 py-2.5 font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-primary disabled:opacity-40"
             >
-              تخطّى
+              السابق
             </button>
           </div>
-        ) : null}
-        <div className="flex items-center gap-2">
-          {slide?.kind === 'end' && nextHref ? (
-            <Link
-              href={nextHref}
-              onClick={() => markPageDone(day, page.id)}
-              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-v2-chip bg-v2-action px-5 py-2.5 font-[family-name:var(--font-v2-arabic)] text-base font-semibold text-white shadow-[var(--shadow-v2-soft)]"
-            >
-              كمّل للقاعدة
-            </Link>
-          ) : slide?.kind === 'end' ? (
-            <button
-              type="button"
-              onClick={() => markPageDone(day, page.id)}
-              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-v2-chip bg-v2-action px-5 py-2.5 font-[family-name:var(--font-v2-arabic)] text-base font-semibold text-white"
-            >
-              كمّل للقاعدة
-            </button>
-          ) : (
-            <button
-              type="button"
-              disabled={finishedLast || !canAdvanceCheck}
-              onClick={() => {
-                if (!canAdvanceCheck || finishedLast) return;
-                go(1);
-              }}
-              className={[
-                'inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-v2-chip bg-v2-action px-5 py-2.5 font-[family-name:var(--font-v2-arabic)] text-base font-semibold text-white shadow-[var(--shadow-v2-soft)] disabled:opacity-40',
-                pulseNext ? 'v2-next-pulse-once' : '',
-              ].join(' ')}
-            >
-              التالي
-            </button>
-          )}
+        </nav>
+      ) : slide?.kind === 'micro_check' && !checkSolved && !checkReadOnly ? (
+        <div className="px-3 pb-2 text-center">
           <button
             type="button"
-            disabled={index === 0}
-            onClick={() => go(-1)}
-            className="inline-flex min-h-11 min-w-[5.5rem] items-center justify-center rounded-v2-chip border border-v2-primary bg-white px-4 py-2.5 font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-primary disabled:opacity-40"
+            onClick={onSkipCheck}
+            className="font-[family-name:var(--font-v2-arabic)] text-xs text-v2-chrome-muted underline-offset-2 hover:underline"
           >
-            السابق
+            تخطّى
           </button>
         </div>
-      </nav>
+      ) : null}
     </main>
   );
 }

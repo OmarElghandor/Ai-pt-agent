@@ -64,6 +64,11 @@ export type GenerationMeta = {
   auto_published_checked?: boolean;
   /** Egyptian error shown on the preparing / needs_review screen. */
   prepare_error_eg?: string;
+  /** Soft chat_script job outcome (source + dropped lines). */
+  chat_script?: {
+    source: 'authored' | 'model' | 'template' | 'failed_templates';
+    dropped: Array<{ key: string; reason: string; eg?: string }>;
+  };
 };
 
 export type SavedLesson = {

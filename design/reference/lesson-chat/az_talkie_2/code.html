@@ -1,0 +1,257 @@
+<!DOCTYPE html><html class="light" dir="rtl" lang="ar"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
+<title>az-talkie — في الكافيه</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&amp;family=Noto+Sans+Arabic:wght@400;500;600;700&amp;family=Noto+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-fixed-variant": "#005049",
+            "on-secondary": "#ffffff",
+            "on-secondary-fixed-variant": "#5c420e",
+            "on-tertiary": "#ffffff",
+            "tertiary-fixed-dim": "#82d7b4",
+            "surface-container-high": "#d3eee8",
+            "tertiary": "#004f39",
+            "on-primary": "#ffffff",
+            "surface": "#e4fff9",
+            "surface-dim": "#c5e0da",
+            "secondary-fixed": "#ffdeaa",
+            "inverse-on-surface": "#dbf6f1",
+            "error-container": "#ffdad6",
+            "on-secondary-fixed": "#271900",
+            "on-error": "#ffffff",
+            "inverse-primary": "#85d5c9",
+            "surface-container-low": "#def9f4",
+            "secondary-container": "#ffd796",
+            "on-primary-fixed": "#00201d",
+            "outline-variant": "#bec9c6",
+            "secondary-fixed-dim": "#e7c182",
+            "on-tertiary-container": "#90e6c1",
+            "background": "#e4fff9",
+            "error": "#ba1a1a",
+            "tertiary-fixed": "#9df4cf",
+            "on-error-container": "#93000a",
+            "on-surface": "#061f1c",
+            "surface-bright": "#e4fff9",
+            "primary-container": "#00685f",
+            "outline": "#6e7977",
+            "tertiary-container": "#00694d",
+            "secondary": "#775a25",
+            "on-tertiary-fixed-variant": "#00513b",
+            "surface-tint": "#066a61",
+            "surface-variant": "#cde8e3",
+            "on-background": "#061f1c",
+            "primary-fixed-dim": "#85d5c9",
+            "primary-fixed": "#a1f1e5",
+            "surface-container-highest": "#cde8e3",
+            "on-primary-container": "#93e4d8",
+            "on-secondary-container": "#795c27",
+            "surface-container": "#d8f4ee",
+            "on-tertiary-fixed": "#002116",
+            "primary": "#004e47",
+            "surface-container-lowest": "#ffffff",
+            "on-surface-variant": "#3e4947",
+            "inverse-surface": "#1d3531"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "16px",
+            "space-sm": "8px",
+            "space-lg": "16px",
+            "gutter": "12px",
+            "space-xs": "4px",
+            "space-md": "12px",
+            "space-xl": "24px",
+            "space-2xl": "32px"
+          },
+          "fontFamily": {
+            "headline-md": ["Noto Sans Arabic", "Noto Sans", "sans-serif"],
+            "portuguese-inline": ["Newsreader", "serif"],
+            "body-md": ["Noto Sans Arabic", "Noto Sans", "sans-serif"],
+            "label-lg": ["Manrope", "Noto Sans Arabic", "sans-serif"],
+            "label-sm": ["Manrope", "Noto Sans Arabic", "sans-serif"],
+            "body-lg": ["Noto Sans Arabic", "Noto Sans", "sans-serif"],
+            "label-md": ["Manrope", "Noto Sans Arabic", "sans-serif"],
+            "portuguese-card": ["Newsreader", "serif"],
+            "body-sm": ["Noto Sans Arabic", "Noto Sans", "sans-serif"],
+            "portuguese-hero": ["Newsreader", "serif"],
+            "title-sm": ["Noto Sans Arabic", "Noto Sans", "sans-serif"]
+          },
+          "fontSize": {
+            "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "portuguese-inline": ["17px", { "lineHeight": "24px", "fontWeight": "500" }],
+            "body-md": ["15px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "fontWeight": "500" }],
+            "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "portuguese-card": ["24px", { "lineHeight": "32px", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "portuguese-hero": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "500" }],
+            "title-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      background-color: #F8FAF9;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .ambient-orb-1 {
+      background: radial-gradient(circle, rgba(137, 245, 231, 0.28) 0%, rgba(248, 250, 249, 0) 70%);
+    }
+    .ambient-orb-2 {
+      background: radial-gradient(circle, rgba(123, 249, 202, 0.22) 0%, rgba(248, 250, 249, 0) 70%);
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .material-symbols-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-on-surface font-body-md antialiased relative overflow-x-hidden flex flex-col" jf-observer-attached="true" data-new-gr-c-s-check-loaded="14.1355.0" data-gr-ext-installed="">
+<!-- Ambient Soft Mint Orbs -->
+
+
+<!-- TopAppBar (Shared Component) -->
+<header class="sticky top-0 z-30 w-full bg-surface/90 backdrop-blur-md">
+<div class="max-w-md mx-auto flex justify-between items-center w-full px-4 py-2">
+<!-- Leading: Back Arrow + Title -->
+<div class="flex items-center gap-2.5">
+<button aria-label="رجوع" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-transform duration-150" type="button" jf-ext-button-ct="arrow_forward">
+<span class="material-symbols-outlined text-[22px]">arrow_forward</span>
+</button>
+<div class="flex flex-col">
+<div class="flex items-baseline gap-2">
+<h1 class="text-title-sm font-title-sm font-bold tracking-tight text-on-surface">في الكافيه</h1>
+<span class="text-label-sm font-label-sm text-on-surface-variant" dir="ltr">Dia 3</span>
+</div>
+</div>
+</div>
+<!-- Trailing: Segmented Toggle & Speaker -->
+<div class="flex items-center gap-2">
+<!-- Segmented Toggle: شات | صفحات -->
+<div aria-label="وضع العرض" class="inline-flex items-center p-0.5 rounded-full bg-surface-container" role="tablist">
+<button aria-selected="true" class="px-3 py-1 rounded-full bg-surface-container-lowest text-primary text-label-md font-label-md shadow-sm transition-all duration-150" id="tab-chat" role="tab" type="button" jf-ext-button-ct="شات">
+            شات
+          </button>
+<button aria-selected="false" class="px-3 py-1 rounded-full text-on-surface-variant text-label-md font-label-md hover:text-on-surface transition-all duration-150" id="tab-pages" role="tab" type="button" jf-ext-button-ct="صفحات">
+            صفحات
+          </button>
+</div>
+<!-- Speaker Icon -->
+<button aria-label="الصوت" class="w-9 h-9 rounded-full flex items-center justify-center text-primary hover:bg-surface-container-low active:scale-95 transition-transform duration-150" id="btn-mute" type="button" jf-ext-button-ct="volume_up">
+<span class="material-symbols-outlined text-[22px]">volume_up</span>
+</button>
+</div>
+</div>
+<!-- Segmented Progress Bar (6 segments, الكلمات/القاعدة completed = 3/6) -->
+<div class="max-w-md mx-auto px-4 pb-2.5 pt-0.5">
+<div aria-label="تقدم الدرس: ٣ من ٦" class="grid grid-cols-6 gap-1.5 w-full">
+<div class="h-1 rounded-full bg-primary-container"></div>
+<div class="h-1 rounded-full bg-primary-container"></div>
+<div class="h-1 rounded-full bg-primary-container"></div>
+<div class="h-1 rounded-full bg-surface-variant"></div>
+<div class="h-1 rounded-full bg-surface-variant"></div>
+<div class="h-1 rounded-full bg-surface-variant"></div>
+</div>
+</div>
+</header>
+<!-- Main Chat Thread -->
+<main class="relative z-10 flex-1 w-full max-w-md mx-auto px-margin pt-space-lg pb-space-2xl flex flex-col overflow-y-auto" style="scrollbar-width: thin; scrollbar-color: rgba(0, 78, 71, 0.25) transparent;">
+<!-- Nour's Bubble (RTL Start / Right) with Watercolour Avatar -->
+<div class="flex items-start gap-2.5 self-start max-w-[90%]">
+<img alt="نور" class="w-8 h-8 rounded-full object-cover shrink-0 mt-1 ring-1 ring-outline-variant/40" data-alt="A soft, minimalist watercolour portrait avatar of a warm, friendly Egyptian language tutor named Nour, painted in gentle mint green, teal, and warm sand-gold washes on a clean off-white paper background, serene and encouraging expression, modern editorial illustration style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB7VGKgBRzqz-qmRMo07R7e7ep4cZeYbn0h_qacQgI6O6Kl7oJKxbrqEDTV_LuOZ56fNFPOV2K6J_DEZF7Cj8mfdJUUcpEiLlJxpj4l3PI7y4lw_cSnzG0uhdtaK6gji5mPuDvz9ATr7onpLZjlMqcDb6uuPUuJqsCXo1AIzab73ZeoTqtYv9I4v9ggNYf-ywej3A8r4SX4NAqjPK5nhjRbHF3Pfs4s4vWAbyjmYZev">
+<div class="bg-surface-container-low text-on-surface rounded-[20px] px-4 py-3 text-body-md font-body-md leading-relaxed">
+        شفنا ٦ من ١٢. خد نفسك، الباقي أسهل 🙂
+      </div>
+</div>
+<!-- 6 Rounded White Chips for Words Seen So Far -->
+<div class="flex flex-wrap gap-space-sm pr-[42px] mt-2.5" dir="ltr">
+<button class="word-chip group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant/50 text-on-surface hover:border-primary-container/50 active:scale-95 transition-all duration-150" type="button" jf-ext-button-ct="play_arrow
+bom dia">
+<span class="material-symbols-outlined material-symbols-filled text-[15px] text-primary-container">play_arrow</span>
+<span class="font-portuguese-inline text-portuguese-inline text-[15px] leading-none">Bom dia</span>
+</button>
+<button class="word-chip group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant/50 text-on-surface hover:border-primary-container/50 active:scale-95 transition-all duration-150" type="button" jf-ext-button-ct="play_arrow
+diga">
+<span class="material-symbols-outlined material-symbols-filled text-[15px] text-primary-container">play_arrow</span>
+<span class="font-portuguese-inline text-portuguese-inline text-[15px] leading-none">Diga</span>
+</button>
+<button class="word-chip group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant/50 text-on-surface hover:border-primary-container/50 active:scale-95 transition-all duration-150" type="button" jf-ext-button-ct="play_arrow
+um café">
+<span class="material-symbols-outlined material-symbols-filled text-[15px] text-primary-container">play_arrow</span>
+<span class="font-portuguese-inline text-portuguese-inline text-[15px] leading-none">um café</span>
+</button>
+<button class="word-chip group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant/50 text-on-surface hover:border-primary-container/50 active:scale-95 transition-all duration-150" type="button" jf-ext-button-ct="play_arrow
+uma água">
+<span class="material-symbols-outlined material-symbols-filled text-[15px] text-primary-container">play_arrow</span>
+<span class="font-portuguese-inline text-portuguese-inline text-[15px] leading-none">uma água</span>
+</button>
+<button class="word-chip group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant/50 text-on-surface hover:border-primary-container/50 active:scale-95 transition-all duration-150" type="button" jf-ext-button-ct="play_arrow
+por favor">
+<span class="material-symbols-outlined material-symbols-filled text-[15px] text-primary-container">play_arrow</span>
+<span class="font-portuguese-inline text-portuguese-inline text-[15px] leading-none">por favor</span>
+</button>
+<button class="word-chip group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant/50 text-on-surface hover:border-primary-container/50 active:scale-95 transition-all duration-150" type="button" jf-ext-button-ct="play_arrow
+obrigado">
+<span class="material-symbols-outlined material-symbols-filled text-[15px] text-primary-container">play_arrow</span>
+<span class="font-portuguese-inline text-portuguese-inline text-[15px] leading-none">obrigado</span>
+</button>
+</div>
+<!-- Primary Filled Teal Chip/Button: كمّل -->
+<div class="pr-[42px] flex items-center mt-3">
+<button class="inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-primary-container text-on-primary text-label-lg font-label-lg hover:bg-primary active:scale-95 transition-all duration-150" type="button" jf-ext-button-ct="كمّل">
+        كمّل
+      </button>
+</div>
+</main>
+<script>
+    // Subtle interactive toggle for شات | صفحات
+    const tabChat = document.getElementById('tab-chat');
+    const tabPages = document.getElementById('tab-pages');
+
+    function setActiveTab(active, inactive) {
+      active.setAttribute('aria-selected', 'true');
+      active.classList.add('bg-surface-container-lowest', 'text-primary', 'shadow-sm');
+      active.classList.remove('text-on-surface-variant');
+
+      inactive.setAttribute('aria-selected', 'false');
+      inactive.classList.remove('bg-surface-container-lowest', 'text-primary', 'shadow-sm');
+      inactive.classList.add('text-on-surface-variant');
+    }
+
+    tabChat.addEventListener('click', () => setActiveTab(tabChat, tabPages));
+    tabPages.addEventListener('click', () => setActiveTab(tabPages, tabChat));
+
+    // Subtle audio feedback state on word chips
+    document.querySelectorAll('.word-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        chip.classList.add('bg-surface-container-low', 'border-primary-container');
+        setTimeout(() => {
+          chip.classList.remove('bg-surface-container-low', 'border-primary-container');
+        }, 450);
+      });
+    });
+  </script>
+
+
+</body><grammarly-desktop-integration data-grammarly-shadow-root="true" style="visibility: visible !important;"></grammarly-desktop-integration></html>

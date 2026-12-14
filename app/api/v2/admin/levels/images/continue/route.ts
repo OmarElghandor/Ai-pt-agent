@@ -128,7 +128,7 @@ export async function POST(req: Request) {
   }
 
   return NextResponse.json(
-    { error: 'level (A1|A2|B1) or deck scope required' },
+    { error: 'level (A1|A2|B1|work) or deck scope required' },
     { status: 400 },
   );
 }

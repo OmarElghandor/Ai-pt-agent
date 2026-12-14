@@ -8,6 +8,7 @@ import {
   LessonImagesAdmin,
   type LessonImagesAdminHandle,
 } from '@/components/v2/admin/LessonImagesAdmin';
+import { ChatScriptAdmin } from '@/components/v2/admin/ChatScriptAdmin';
 import { isRolePlayDay } from '@/lib/v2/convo/topics/rolePlay';
 
 type JobRow = {
@@ -522,6 +523,10 @@ export default function V2AdminLessonPage() {
           Player
         </Link>
         {' · '}
+        <Link href={`/day/${day}/chat`} className="underline">
+          Chat
+        </Link>
+        {' · '}
         <Link href={`/practice/${day}?dev=1`} className="underline">
           Practice
         </Link>
@@ -763,6 +768,10 @@ export default function V2AdminLessonPage() {
           onMessage={setMessage}
           onError={setError}
         />
+      ) : null}
+
+      {Number.isFinite(day) && day > 0 ? (
+        <ChatScriptAdmin day={day} />
       ) : null}
 
       {/* Job graph */}

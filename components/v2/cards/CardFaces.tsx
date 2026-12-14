@@ -12,6 +12,7 @@ import {
   sameText,
   shouldShowCardExample,
 } from '@/components/v2/cards/cardFacesHelpers';
+import { SceneImageRegenerate } from '@/components/v2/cards/SceneImageRegenerate';
 import { TargetWord } from '@/components/v2/cards/TargetWord';
 import { VerbPoster } from '@/components/v2/cards/VerbPoster';
 import { cloudinaryDisplayUrl } from '@/lib/v2/images/cloudinaryUrl';
@@ -292,6 +293,7 @@ export function BackFace({
   hintUsed,
   day,
   deckId,
+  isAdmin = false,
 }: {
   face: CardFacePayload | null;
   hintUsed: boolean;
@@ -299,6 +301,8 @@ export function BackFace({
   day: number | null;
   /** Custom/official deck id for wrong-picture reports. */
   deckId?: string;
+  /** Admin-only scene.* regenerate on work/levels cards. */
+  isAdmin?: boolean;
 }) {
   const [imgSrc, setImgSrc] = useState<string | null>(null);
   const [picMsg, setPicMsg] = useState<string | null>(null);
@@ -369,6 +373,22 @@ export function BackFace({
                     cloudinaryDisplayUrl(url, { aspect: '4:3', width: 600 }),
                   )
                 }
+              />
+            ) : null}
+            {day == null &&
+            isAdmin &&
+            sentence.image_key?.startsWith('scene.') ? (
+              <SceneImageRegenerate
+                enabled
+                imageKey={sentence.image_key}
+                scene={mainTl}
+                meaning_en={
+                  sentence.image_key
+                    .replace(/^scene\./, '')
+                    .replace(/_/g, ' ') || undefined
+                }
+                person={sentence.person ?? null}
+                onReady={(url) => setImgSrc(url)}
               />
             ) : null}
           </div>

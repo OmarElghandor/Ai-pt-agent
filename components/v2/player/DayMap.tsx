@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '@/components/v2/Icon';
+import type { PlayMode } from '@/lib/v2/lessonChat/modeMap';
+import { readPlayMode } from '@/lib/v2/lessonChat/prefs';
 import { readDonePages } from './session';
 
 export type DayMapStep = {
@@ -63,9 +65,18 @@ export function DayMap({
   nextStepId?: string | null;
 }) {
   const [localDone, setLocalDone] = useState<string[]>([]);
+  const [playMode, setPlayMode] = useState<PlayMode>('chat');
   useEffect(() => {
     setLocalDone(readDonePages(day));
+    setPlayMode(readPlayMode());
   }, [day]);
+
+  /** Chat is default: step cards open the chat session (§3d / C1.2). */
+  function hrefForStep(step: DayMapStep): string | null {
+    if (!step.href) return null;
+    if (playMode === 'pages') return step.href;
+    return `/day/${day}/chat`;
+  }
 
   // Server is truth on load; local echo only adds ticks from this tab's finishes.
   const done = useMemo(() => {
@@ -151,13 +162,18 @@ export function DayMap({
       <header className="sticky top-0 z-30 border-b border-v2-line/60 bg-v2-paper/85 px-4 py-3 backdrop-blur-xl">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Link
+            {/* Hard navigate: App Router soft nav from (flow)→(tabs) often stalls. */}
+            <a
               href="/path"
               aria-label="رجوع للمسار"
-              className="flex h-11 w-11 items-center justify-center rounded-full text-v2-ink hover:bg-v2-paper-deep"
+              className="relative z-50 flex h-11 w-11 items-center justify-center rounded-full text-v2-ink hover:bg-v2-paper-deep"
+              onClick={(e) => {
+                e.preventDefault();
+                window.location.assign('/path');
+              }}
             >
               <Icon name="arrow_forward" size={24} />
-            </Link>
+            </a>
             <h1 className="font-[family-name:var(--font-v2-arabic)] text-lg font-semibold text-v2-primary">
               محطات اليوم
             </h1>
@@ -320,7 +336,7 @@ export function DayMap({
                     <p className="mt-2 font-[family-name:var(--font-v2-arabic)] text-xs text-v2-ink-muted">
                       {step.minutes} دقيقة
                     </p>
-                    {status === 'current' && step.href ? (
+                    {status === 'current' && hrefForStep(step) ? (
                       <span className="mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-v2-action py-3 px-4 font-[family-name:var(--font-v2-arabic)] text-sm font-bold text-white shadow-md">
                         كمّل الخطوة ({step.minutes} د)
                         <Icon name="arrow_back" size={20} />
@@ -330,7 +346,8 @@ export function DayMap({
                 </div>
               );
 
-              if (status === 'locked' || !step.href) {
+              const href = hrefForStep(step);
+              if (status === 'locked' || !href) {
                 return (
                   <li key={step.id} aria-disabled="true">
                     {body}
@@ -340,7 +357,7 @@ export function DayMap({
 
               return (
                 <li key={step.id}>
-                  <Link href={step.href} className="block">
+                  <Link href={href} className="block">
                     {body}
                   </Link>
                 </li>
@@ -350,7 +367,7 @@ export function DayMap({
         </section>
       </div>
 
-      {currentRow?.step.href ? (
+      {currentRow && hrefForStep(currentRow.step) ? (
         <div className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[480px] border-t border-v2-line/50 bg-v2-card/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur-md">
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 flex-col">
@@ -362,10 +379,10 @@ export function DayMap({
               </span>
             </div>
             <Link
-              href={currentRow.step.href}
+              href={hrefForStep(currentRow.step)!}
               className="flex flex-1 items-center justify-center gap-2 rounded-full bg-v2-action py-3 px-4 font-[family-name:var(--font-v2-arabic)] text-sm font-bold text-white shadow-md active:scale-95"
             >
-              كمّل من المحطة {currentIndex + 1}
+              {playMode === 'pages' ? 'كمّل الخطوة' : 'ابدأ الدرس كشات'}
               <Icon name="arrow_back" size={20} />
             </Link>
           </div>

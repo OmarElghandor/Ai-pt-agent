@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>az-talkie · في الكافيه · Dia 3</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&amp;family=Noto+Sans+Arabic:wght@400;500;600;700&amp;family=Noto+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-container": "#93e4d8",
+            "surface-variant": "#cde8e3",
+            "primary-fixed": "#a1f1e5",
+            "error": "#ba1a1a",
+            "on-primary-fixed-variant": "#005049",
+            "inverse-on-surface": "#dbf6f1",
+            "primary": "#004e47",
+            "tertiary-fixed-dim": "#82d7b4",
+            "surface": "#e4fff9",
+            "on-secondary-fixed-variant": "#5c420e",
+            "background": "#e4fff9",
+            "on-tertiary-container": "#90e6c1",
+            "on-primary-fixed": "#00201d",
+            "primary-fixed-dim": "#85d5c9",
+            "on-tertiary-fixed-variant": "#00513b",
+            "on-secondary-fixed": "#271900",
+            "surface-container-lowest": "#ffffff",
+            "secondary-container": "#ffd796",
+            "on-error": "#ffffff",
+            "secondary-fixed-dim": "#e7c182",
+            "surface-bright": "#e4fff9",
+            "tertiary-container": "#00694d",
+            "primary-container": "#00685f",
+            "surface-container-high": "#d3eee8",
+            "on-primary": "#ffffff",
+            "inverse-surface": "#1d3531",
+            "surface-tint": "#066a61",
+            "surface-dim": "#c5e0da",
+            "outline": "#6e7977",
+            "on-error-container": "#93000a",
+            "outline-variant": "#bec9c6",
+            "on-secondary-container": "#795c27",
+            "tertiary": "#004f39",
+            "surface-container-low": "#def9f4",
+            "on-tertiary-fixed": "#002116",
+            "secondary-fixed": "#ffdeaa",
+            "on-surface-variant": "#3e4947",
+            "on-surface": "#061f1c",
+            "surface-container": "#d8f4ee",
+            "on-secondary": "#ffffff",
+            "on-background": "#061f1c",
+            "on-tertiary": "#ffffff",
+            "surface-container-highest": "#cde8e3",
+            "inverse-primary": "#85d5c9",
+            "secondary": "#775a25",
+            "tertiary-fixed": "#9df4cf",
+            "error-container": "#ffdad6"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-2xl": "32px",
+            "space-xs": "4px",
+            "space-md": "12px",
+            "space-sm": "8px",
+            "space-lg": "16px",
+            "space-xl": "24px",
+            "gutter": "12px",
+            "margin": "16px"
+          },
+          "fontFamily": {
+            "body-lg": ["Noto Sans Arabic", "Noto Sans"],
+            "headline-md": ["Noto Sans Arabic", "Noto Sans"],
+            "body-md": ["Noto Sans Arabic", "Noto Sans"],
+            "portuguese-hero": ["Newsreader"],
+            "portuguese-inline": ["Newsreader"],
+            "body-sm": ["Noto Sans Arabic", "Noto Sans"],
+            "label-md": ["Manrope", "Noto Sans Arabic"],
+            "label-lg": ["Manrope", "Noto Sans Arabic"],
+            "title-sm": ["Noto Sans Arabic", "Noto Sans"],
+            "portuguese-card": ["Newsreader"],
+            "label-sm": ["Manrope", "Noto Sans Arabic"]
+          },
+          "fontSize": {
+            "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }],
+            "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "portuguese-hero": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "500" }],
+            "portuguese-inline": ["17px", { "lineHeight": "24px", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "title-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "portuguese-card": ["24px", { "lineHeight": "32px", "fontWeight": "500" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    /* Visible thin vertical scrollbar */
+    .chat-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .chat-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .chat-scroll::-webkit-scrollbar-thumb {
+      background-color: #bec9c6;
+      border-radius: 9999px;
+    }
+    .chat-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: #bec9c6 transparent;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface-container-high min-h-screen flex items-center justify-center p-0 sm:p-4 font-body-md text-on-surface">
+<!-- 390px Mobile App Frame -->
+<div class="w-full max-w-[390px] h-[844px] max-h-screen flex flex-col overflow-hidden relative shadow-xl sm:rounded-3xl" style="background-color: #F8FAF9;">
+<!-- TopAppBar (No border-b per Shell Border Ban) -->
+<header class="bg-surface dark:bg-inverse-surface docked full-width top-0 shrink-0 z-10">
+<div class="flex justify-between items-center w-full px-4 py-2">
+<!-- Right (RTL Start): Back Arrow + Title -->
+<div class="flex items-center gap-space-sm">
+<button aria-label="رجوع" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined text-[22px]">arrow_forward</span>
+</button>
+<div class="flex flex-col">
+<h1 class="text-title-sm font-title-sm font-bold tracking-tight text-on-surface dark:text-inverse-on-surface">
+              في الكافيه <span class="text-on-surface-variant font-normal">·</span> <span class="font-label-lg text-label-lg text-primary-container" dir="ltr">Dia 3</span>
+</h1>
+</div>
+</div>
+<!-- Left (RTL End): Muted Speaker + Caption -->
+<button aria-label="صوت نور مقفول" class="flex flex-col items-center justify-center px-2 py-1 rounded-xl hover:bg-surface-container-low active:scale-95 transition-transform duration-150" id="mute-toggle" type="button">
+<span class="material-symbols-outlined text-[20px] text-outline" id="mute-icon">volume_off</span>
+<span class="font-label-sm text-label-sm text-outline leading-none mt-0.5" id="mute-caption">صوت نور مقفول</span>
+</button>
+</div>
+<!-- Segmented Progress Bar (Stage 3 of 6 active) & Mode Toggle -->
+<div class="px-4 pb-3 pt-1 flex items-center justify-between gap-space-md">
+<!-- 6-Segment Progress Bar -->
+<div aria-valuemax="6" aria-valuemin="1" aria-valuenow="3" class="flex-1 flex items-center gap-1" role="progressbar">
+<div class="h-1 flex-1 rounded-full bg-primary-container"></div>
+<div class="h-1 flex-1 rounded-full bg-primary-container"></div>
+<div class="h-1 flex-1 rounded-full bg-primary-container"></div>
+<div class="h-1 flex-1 rounded-full bg-surface-variant"></div>
+<div class="h-1 flex-1 rounded-full bg-surface-variant"></div>
+<div class="h-1 flex-1 rounded-full bg-surface-variant"></div>
+</div>
+<!-- Segmented Toggle: شات | صفحات -->
+<div class="bg-surface-container p-0.5 rounded-full flex items-center shrink-0">
+<button class="px-3 py-1 rounded-full bg-surface-container-lowest text-primary font-label-md text-label-md shadow-sm transition-all" type="button">
+            شات
+          </button>
+<button class="px-3 py-1 rounded-full text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-all" type="button">
+            صفحات
+          </button>
+</div>
+</div>
+</header>
+<!-- Chat Stream (Vertical, visible thin scrollbar, tight 12px spacing) -->
+<main class="flex-1 overflow-y-auto chat-scroll px-margin py-space-lg flex flex-col gap-space-md">
+<!-- 1. Subtle Divider Pill Centered -->
+<div class="flex justify-center my-1">
+<span class="px-3 py-1 rounded-full bg-surface-container-high/70 text-on-surface-variant font-label-sm text-label-sm">
+          رجعت للدرس · من مكان ما وقفت
+        </span>
+</div>
+<!-- 2. Coach Nour Bubble (Avatar on Right / RTL Start) -->
+<div class="flex items-end gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center shrink-0 font-label-md text-label-md shadow-sm">
+          نور
+        </div>
+<div class="bg-surface-container-low text-on-surface px-space-lg py-space-md rounded-[20px] max-w-[82%]">
+<p class="font-body-md text-body-md">
+            أهلاً بيك تاني! كنا واقفين عند جملة الطلب في الكافيه.
+          </p>
+</div>
+</div>
+<!-- 3. Compact Resume Card -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-2xl p-space-lg shadow-[0_8px_24px_rgba(6,31,28,0.06)]">
+<div class="flex items-start justify-between gap-space-md">
+<div class="flex-1">
+<!-- Portuguese Phrase (LTR) -->
+<p class="font-portuguese-card text-portuguese-card text-primary-container text-left" dir="ltr">
+              Queria um café, por favor.
+            </p>
+<!-- Arabic Meaning -->
+<p class="font-body-md text-body-md text-on-surface-variant mt-space-sm">
+              كنت عايز قهوة، لو سمحت.
+            </p>
+</div>
+<!-- Manual Speaker Button -->
+<button aria-label="تشغيل الصوت" class="w-10 h-10 rounded-full bg-surface-container-low text-primary-container hover:bg-surface-container flex items-center justify-center shrink-0 active:scale-95 transition-all duration-150" id="play-phrase-btn" type="button">
+<span class="material-symbols-outlined text-[22px]">volume_up</span>
+</button>
+</div>
+</div>
+<!-- 4. Bottom Reply Chips -->
+<div class="flex flex-wrap items-center gap-space-sm pt-1">
+<button class="px-4 py-2.5 rounded-full bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg active:scale-95 transition-all duration-150" type="button">
+          كمّل الدرس
+        </button>
+<button class="px-4 py-2.5 rounded-full border border-outline-variant bg-transparent hover:bg-surface-container-low text-on-surface font-label-lg text-label-lg active:scale-95 transition-all duration-150" type="button">
+          اسمع القصة من الأول
+        </button>
+</div>
+</main>
+</div>
+<script>
+    // Subtle micro-interaction for mute toggle
+    const muteBtn = document.getElementById('mute-toggle');
+    const muteIcon = document.getElementById('mute-icon');
+    const muteCaption = document.getElementById('mute-caption');
+    let isMuted = true;
+
+    muteBtn.addEventListener('click', () => {
+      isMuted = !isMuted;
+      if (isMuted) {
+        muteIcon.textContent = 'volume_off';
+        muteIcon.classList.remove('text-primary-container');
+        muteIcon.classList.add('text-outline');
+        muteCaption.textContent = 'صوت نور مقفول';
+        muteCaption.classList.remove('text-primary-container');
+        muteCaption.classList.add('text-outline');
+      } else {
+        muteIcon.textContent = 'volume_up';
+        muteIcon.classList.remove('text-outline');
+        muteIcon.classList.add('text-primary-container');
+        muteCaption.textContent = 'صوت نور شغال';
+        muteCaption.classList.remove('text-outline');
+        muteCaption.classList.add('text-primary-container');
+      }
+    });
+
+    // Subtle micro-interaction for manual phrase audio button
+    const playBtn = document.getElementById('play-phrase-btn');
+    playBtn.addEventListener('click', () => {
+      playBtn.classList.add('bg-primary-container', 'text-on-primary');
+      playBtn.classList.remove('bg-surface-container-low', 'text-primary-container');
+      setTimeout(() => {
+        playBtn.classList.remove('bg-primary-container', 'text-on-primary');
+        playBtn.classList.add('bg-surface-container-low', 'text-primary-container');
+      }, 900);
+    });
+  </script>
+</body></html>

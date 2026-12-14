@@ -6,6 +6,7 @@ import {
   buildSentenceCardFace,
   buildVerbLine,
   nextSentenceIndex,
+  sceneImageKey,
   sentenceImageKey,
   shouldBlankRecall,
 } from '../lib/v2/decks/sentenceCard';
@@ -18,7 +19,9 @@ const sentences: WorkDeckSentence[] = [
     highlight: 'aperto',
     person: 'eu',
     tense: 'pres',
-    image: true,
+    image: {
+      scene: 'a man tightening a screw with a screwdriver on a wooden frame',
+    },
   },
   {
     tl: 'Nós apertámos tudo.',
@@ -180,6 +183,28 @@ describe('T3c · sentence card', () => {
     })!;
     assert.equal(face.sentence_index, 1);
     assert.equal(face.image_key, sentenceImageKey('to_tighten', 1));
+  });
+
+  it('work deck scene mode uses one scene.<concept> for both sentences', () => {
+    const first = buildSentenceCardFace({
+      lemma: 'apertar',
+      concept_en: 'to_tighten',
+      sentences,
+      conj,
+      last_sentence_index: null,
+      image_key_mode: 'scene',
+    })!;
+    const second = buildSentenceCardFace({
+      lemma: 'apertar',
+      concept_en: 'to_tighten',
+      sentences,
+      conj,
+      last_sentence_index: 0,
+      image_key_mode: 'scene',
+    })!;
+    assert.equal(first.image_key, sceneImageKey('to_tighten'));
+    assert.equal(second.image_key, sceneImageKey('to_tighten'));
+    assert.notEqual(first.sentence_index, second.sentence_index);
   });
 
   it('blank recall blanks the highlight', () => {

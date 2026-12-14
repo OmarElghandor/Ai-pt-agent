@@ -1,0 +1,269 @@
+<!DOCTYPE html><html dir="rtl" lang="ar"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>az-talkie — في الكافيه</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&amp;family=Noto+Sans+Arabic:wght@400;500;600;700&amp;family=Noto+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-fixed-variant": "#005049",
+            "on-secondary": "#ffffff",
+            "on-secondary-fixed-variant": "#5c420e",
+            "on-tertiary": "#ffffff",
+            "tertiary-fixed-dim": "#82d7b4",
+            "surface-container-high": "#d3eee8",
+            "tertiary": "#004f39",
+            "on-primary": "#ffffff",
+            "surface": "#e4fff9",
+            "surface-dim": "#c5e0da",
+            "secondary-fixed": "#ffdeaa",
+            "inverse-on-surface": "#dbf6f1",
+            "error-container": "#ffdad6",
+            "on-secondary-fixed": "#271900",
+            "on-error": "#ffffff",
+            "inverse-primary": "#85d5c9",
+            "surface-container-low": "#def9f4",
+            "secondary-container": "#ffd796",
+            "on-primary-fixed": "#00201d",
+            "outline-variant": "#bec9c6",
+            "secondary-fixed-dim": "#e7c182",
+            "on-tertiary-container": "#90e6c1",
+            "background": "#e4fff9",
+            "error": "#ba1a1a",
+            "tertiary-fixed": "#9df4cf",
+            "on-error-container": "#93000a",
+            "on-surface": "#061f1c",
+            "surface-bright": "#e4fff9",
+            "primary-container": "#00685f",
+            "outline": "#6e7977",
+            "tertiary-container": "#00694d",
+            "secondary": "#775a25",
+            "on-tertiary-fixed-variant": "#00513b",
+            "surface-tint": "#066a61",
+            "surface-variant": "#cde8e3",
+            "on-background": "#061f1c",
+            "primary-fixed-dim": "#85d5c9",
+            "primary-fixed": "#a1f1e5",
+            "surface-container-highest": "#cde8e3",
+            "on-primary-container": "#93e4d8",
+            "on-secondary-container": "#795c27",
+            "surface-container": "#d8f4ee",
+            "on-tertiary-fixed": "#002116",
+            "primary": "#004e47",
+            "surface-container-lowest": "#ffffff",
+            "on-surface-variant": "#3e4947",
+            "inverse-surface": "#1d3531"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "16px",
+            "space-sm": "8px",
+            "space-lg": "16px",
+            "gutter": "12px",
+            "space-xs": "4px",
+            "space-md": "12px",
+            "space-xl": "24px",
+            "space-2xl": "32px"
+          },
+          "fontFamily": {
+            "headline-md": ["Noto Sans"],
+            "portuguese-inline": ["Newsreader"],
+            "body-md": ["Noto Sans"],
+            "label-lg": ["Manrope"],
+            "label-sm": ["Manrope"],
+            "body-lg": ["Noto Sans"],
+            "label-md": ["Manrope"],
+            "portuguese-card": ["Newsreader"],
+            "body-sm": ["Noto Sans"],
+            "portuguese-hero": ["Newsreader"],
+            "title-sm": ["Noto Sans"]
+          },
+          "fontSize": {
+            "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "portuguese-inline": ["17px", { "lineHeight": "24px", "fontWeight": "500" }],
+            "body-md": ["15px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "fontWeight": "500" }],
+            "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "portuguese-card": ["24px", { "lineHeight": "32px", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "portuguese-hero": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "500" }],
+            "title-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      background-color: #F8FAF9;
+      font-family: 'Noto Sans Arabic', 'Noto Sans', sans-serif;
+    }
+    .ambient-shadow {
+      box-shadow: 0 8px 24px rgba(6, 31, 28, 0.06);
+    }
+  </style>
+</head>
+<body class="min-h-screen text-on-surface antialiased selection:bg-primary-fixed selection:text-on-primary-fixed" jf-observer-attached="true" data-new-gr-c-s-check-loaded="14.1355.0" data-gr-ext-installed="">
+<!-- Ambient Soft Orbs -->
+
+<!-- Mobile App Shell -->
+<div class="relative z-10 max-w-md mx-auto min-h-screen flex flex-col">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-30 w-full bg-surface/90 backdrop-blur-md">
+<div class="flex justify-between items-center w-full px-4 py-2">
+<!-- Leading Icon (Back arrow in RTL) -->
+<button aria-label="رجوع" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-150" type="button" jf-ext-button-ct="arrow_forward">
+<span class="material-symbols-outlined text-on-surface" data-icon="arrow_forward">arrow_forward</span>
+</button>
+<!-- Title & Day -->
+<div class="flex flex-col items-center">
+<h1 class="text-title-sm font-title-sm text-on-surface">في الكافيه</h1>
+<span class="text-label-sm font-label-sm text-on-surface-variant" dir="ltr">Dia 3</span>
+</div>
+<!-- Trailing Icon (Speaker) -->
+<button aria-label="الصوت" class="w-10 h-10 rounded-full flex items-center justify-center text-primary-container hover:bg-surface-container-low active:scale-95 transition-transform duration-150" id="mute-btn" type="button" jf-ext-button-ct="volume_up">
+<span class="material-symbols-outlined" data-icon="volume_up">volume_up</span>
+</button>
+</div>
+<!-- Segmented Progress Bar (6 segments, 5th active: القصة تاني) & Mode Toggle -->
+<div class="px-4 pb-3 flex flex-col gap-2.5">
+<div aria-label="تقدم الدرس" class="flex items-center gap-1.5">
+<div class="h-1 flex-1 rounded-full bg-primary-container"></div>
+<div class="h-1 flex-1 rounded-full bg-primary-container"></div>
+<div class="h-1 flex-1 rounded-full bg-primary-container"></div>
+<div class="h-1 flex-1 rounded-full bg-primary-container"></div>
+<div class="h-1 flex-1 rounded-full bg-primary-container ring-2 ring-primary-fixed"></div>
+<div class="h-1 flex-1 rounded-full bg-surface-variant"></div>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-label-sm font-label-sm text-primary-container font-semibold">القصة تاني</span>
+<!-- Two-option toggle: شات | صفحات -->
+<div class="inline-flex items-center p-0.5 rounded-full bg-surface-container" role="tablist">
+<button aria-selected="true" class="px-3 py-1 rounded-full bg-surface-container-lowest text-on-surface text-label-sm font-label-sm font-semibold shadow-sm transition-all" role="tab" type="button" jf-ext-button-ct="شات">شات</button>
+<button aria-selected="false" class="px-3 py-1 rounded-full text-on-surface-variant text-label-sm font-label-sm hover:text-on-surface transition-all" role="tab" type="button" jf-ext-button-ct="صفحات">صفحات</button>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Chat Thread -->
+<main class="flex-1 px-margin pt-space-sm pb-space-2xl flex flex-col gap-3 overflow-y-auto" style="scrollbar-width: thin; scrollbar-color: rgba(6, 31, 28, 0.18) transparent;">
+<!-- Nour Bubble (RTL Start / Right) -->
+<div class="flex items-start gap-2.5 max-w-[90%]">
+<!-- Small round watercolour avatar -->
+<div class="w-8 h-8 rounded-full shrink-0 bg-gradient-to-br from-primary-fixed via-surface-container to-secondary-fixed border border-surface-variant flex items-center justify-center shadow-sm mt-1">
+<span class="text-label-sm font-label-sm text-primary font-bold">ن</span>
+</div>
+<div class="bg-surface-container-low rounded-[20px] px-4 py-3 text-body-md font-body-md text-on-surface">
+          دلوقتي اسمع القصة تاني من غير ترجمة. هتستغرب قد إيه فاهم.
+        </div>
+</div>
+<!-- STORY CARD (Test Mode) -->
+<section class="w-full bg-surface-container-lowest rounded-[28px] border border-surface-variant ambient-shadow overflow-hidden">
+<!-- 16:9 Watercolour Scene -->
+<div class="w-full aspect-video bg-surface-container-lowest overflow-hidden border-b border-surface-variant/60">
+<img alt="مشهد مرسوم بالألوان المائية لمقهى في لشبونة" class="w-full h-full object-cover object-center" src="https://lh3.googleusercontent.com/aida/ALJJyrAQ25nn3oiIA_I53VhgSkvwS2PIvMfk6d_KUlb-uhif37RRCfGHxg_pDuiwK5TXDbdWWQ7ncCTRKBSniPonDZlEq9xsjjQvLiXM00-K5QVQ4ztiS8tVtUrh6hwjI2byaHQmMJxeXymlT7OMI-KdKykpOKosksNBchcmvwRHaPgRfFbGPl9zhe3O-_-8T93UEOXpEUVMnJCXOeHlLRM3QhushntZRpqNakF4z5A3uHGR0Q">
+</div>
+<div class="p-space-xl flex flex-col gap-space-lg">
+<!-- Dialogue Lines in Portuguese Only (LTR) -->
+<div class="flex flex-col gap-3 text-left" dir="ltr">
+<p class="font-portuguese-inline text-portuguese-inline text-on-surface">
+<span class="text-primary-container font-semibold">Inês:</span> Bom dia! Diga.
+            </p>
+<p class="font-portuguese-inline text-portuguese-inline text-on-surface">
+<span class="text-on-surface-variant font-semibold">Eu:</span> Bom dia. Queria um café, por favor.
+            </p>
+<p class="font-portuguese-inline text-portuguese-inline text-on-surface">
+<span class="text-primary-container font-semibold">Inês:</span> Mais alguma coisa?
+            </p>
+<p class="font-portuguese-inline text-portuguese-inline text-on-surface">
+<span class="text-on-surface-variant font-semibold">Eu:</span> Uma água também.
+            </p>
+</div>
+<!-- Playback Bar & Calm Label -->
+<div class="pt-3 border-t border-surface-variant/60 flex flex-col gap-2">
+<div class="flex items-center gap-3" dir="ltr">
+<button aria-label="تشغيل القصة" class="w-10 h-10 rounded-full bg-primary-container text-on-primary flex items-center justify-center shrink-0 hover:bg-primary active:scale-95 transition-all" id="play-story-btn" type="button" jf-ext-button-ct="play_arrow">
+<span class="material-symbols-outlined text-[22px]" data-icon="play_arrow" data-weight="fill" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</button>
+<div class="flex-1 flex flex-col gap-1">
+<div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+<div class="h-full w-2/5 rounded-full bg-primary-container transition-all duration-300" id="audio-progress"></div>
+</div>
+<div class="flex justify-between text-label-sm font-label-sm text-on-surface-variant">
+<span>0:06</span>
+<span>0:14</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-end">
+<span class="text-label-sm font-label-sm text-on-surface-variant bg-surface-container-low px-2.5 py-0.5 rounded-full">من غير وقفات</span>
+</div>
+</div>
+</div>
+</section>
+<!-- STORY QUESTION CARD -->
+<section class="w-full bg-surface-container-lowest rounded-[28px] border border-surface-variant ambient-shadow p-space-xl flex flex-col gap-space-lg">
+<div class="flex items-center justify-between">
+<span class="text-label-md font-label-md text-primary-container bg-surface-container px-3 py-1 rounded-full">١ من ٣</span>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]" data-icon="help_outline">help_outline</span>
+</div>
+<h2 class="text-headline-md font-headline-md text-on-surface">
+          إينيس سألتك إيه في الأول؟
+        </h2>
+<!-- 3 Full-Width Rounded Answer Rows -->
+<div class="flex flex-col gap-space-sm" id="quiz-options">
+<!-- Correct Selected Option -->
+<button class="quiz-option w-full text-right px-4 py-3.5 rounded-[14px] bg-surface-container border-2 border-primary-container flex items-center justify-between gap-3 transition-all active:scale-[0.99]" type="button" jf-ext-button-ct="صباح الخير! تحب تطلب إيه؟
+check_circle">
+<span class="text-body-md font-body-md font-semibold text-on-surface">صباح الخير! تحب تطلب إيه؟</span>
+<span class="material-symbols-outlined text-primary-container shrink-0" data-icon="check_circle" data-weight="fill" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</button>
+<!-- Option 2 -->
+<button class="quiz-option w-full text-right px-4 py-3.5 rounded-[14px] bg-surface-container-lowest border border-outline-variant/60 hover:bg-surface-container-low flex items-center justify-between gap-3 transition-all active:scale-[0.99]" type="button" jf-ext-button-ct="تحب تشرب القهوة هنا ولا تيك أواي؟">
+<span class="text-body-md font-body-md text-on-surface">تحب تشرب القهوة هنا ولا تيك أواي؟</span>
+</button>
+<!-- Option 3 -->
+<button class="quiz-option w-full text-right px-4 py-3.5 rounded-[14px] bg-surface-container-lowest border border-outline-variant/60 hover:bg-surface-container-low flex items-center justify-between gap-3 transition-all active:scale-[0.99]" type="button" jf-ext-button-ct="الحساب كام من فضلك؟">
+<span class="text-body-md font-body-md text-on-surface">الحساب كام من فضلك؟</span>
+</button>
+</div>
+</section>
+</main>
+</div>
+<script>
+    const playBtn = document.getElementById('play-story-btn');
+    const playIcon = playBtn.querySelector('.material-symbols-outlined');
+    let isPlaying = false;
+
+    playBtn.addEventListener('click', () => {
+      isPlaying = !isPlaying;
+      playIcon.textContent = isPlaying ? 'pause' : 'play_arrow';
+    });
+
+    const muteBtn = document.getElementById('mute-btn');
+    const muteIcon = muteBtn.querySelector('.material-symbols-outlined');
+    let isMuted = false;
+
+    muteBtn.addEventListener('click', () => {
+      isMuted = !isMuted;
+      muteIcon.textContent = isMuted ? 'volume_off' : 'volume_up';
+    });
+  </script>
+
+
+</body><grammarly-desktop-integration data-grammarly-shadow-root="true" style="visibility: visible !important;"></grammarly-desktop-integration></html>

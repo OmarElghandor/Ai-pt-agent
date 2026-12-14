@@ -30,14 +30,25 @@ export const WORK_DECK_INTENSIVE_UNTIL = '2027-01-18';
 export type WorkDeckPriority = 'essential' | 'useful' | 'situational';
 export type WorkDeckTarget = 'produce' | 'understand';
 
-/** Sentence on a work-deck item (JSON v2). Validated fully in T1b. */
+/** Authored English scene for levels-style `scene.*` keys (shared by both sentences). */
+export type WorkDeckSentenceImage = {
+  scene: string;
+  key?: string;
+};
+
+/** Sentence on a work-deck item (JSON v2/v3). Validated fully in T1b. */
 export type WorkDeckSentence = {
   tl: string;
   ar: string;
   highlight: string;
   person?: 'eu' | 'nós' | 'ele';
   tense?: 'pres' | 'pret';
-  image?: true | 'after_stage_2';
+  /**
+   * v2: `true` | `after_stage_2`.
+   * v3: first sentence carries `{ scene }`; second may keep `after_stage_2`
+   * (display still shares one `scene.<concept>` image).
+   */
+  image?: true | 'after_stage_2' | WorkDeckSentenceImage;
 };
 
 export type WorkDeckConj = {
@@ -57,13 +68,20 @@ export type WorkDeckJsonItem = {
   /** v1 word cards. Optional in v2 (replaced by sentences). */
   example_tl?: string;
   example_ar?: string;
-  /** v2 sentence cards (exactly 2; validated in T1b). */
+  /** English meaning for image QA context (v3). */
+  meaning?: { en?: string };
+  /** v2/v3 sentence cards (exactly 2; validated in T1b). */
   sentences?: WorkDeckSentence[];
   conj?: WorkDeckConj;
   concept_en?: string;
   priority: WorkDeckPriority;
   target: WorkDeckTarget;
   survival: boolean;
+};
+
+export type WorkDeckImageMeta = {
+  style?: string;
+  palettes?: string[];
 };
 
 export type WorkDeckJson = {
@@ -76,6 +94,8 @@ export type WorkDeckJson = {
     tags?: string[];
     note?: string;
     version?: number;
+    /** Levels-style style + palettes for scene image generation. */
+    image?: WorkDeckImageMeta;
   };
   groups: Array<{ id: string; title_ar: string }>;
   items: WorkDeckJsonItem[];
@@ -119,7 +139,7 @@ export type ExactMatch = {
 export type DeckListEntry = {
   item_id: string;
   group: string;
-  /** From JSON — stable sentence image key even for core-matched item_ids. */
+  /** From JSON — stable scene/sentence image key even for core-matched item_ids. */
   concept_en: string;
   /** Lemma / headword from JSON (card + concept fallback). */
   tl: string;
@@ -127,6 +147,8 @@ export type DeckListEntry = {
   /** Always from the JSON — used on the card even when item_id is a core match. */
   example_tl?: string;
   example_ar?: string;
+  /** English meaning for image QA (v3). */
+  meaning?: { en?: string };
   /** Sentence cards live on the deck list only (never on core items). */
   sentences?: WorkDeckSentence[];
   conj?: WorkDeckConj;
@@ -179,6 +201,7 @@ export type ImportWorkDeckDeps = {
       source: string;
       ladder?: 'intensive' | null;
       intensive_until?: Date | null;
+      image?: WorkDeckImageMeta;
     }
   >;
   /** Called with the planned diff after loading `before`, before the deck write. */
@@ -407,7 +430,24 @@ function sentencesFingerprint(entry: DeckListEntry): string {
   return JSON.stringify({
     sentences: entry.sentences ?? null,
     conj: entry.conj ?? null,
+    meaning: entry.meaning ?? null,
   });
+}
+
+/** Normalize sentence.image for deck persistence (keep scene object or flag). */
+export function normalizeWorkDeckSentenceImage(
+  image: WorkDeckSentence['image'],
+): WorkDeckSentence['image'] {
+  if (image == null) return undefined;
+  if (image === true || image === 'after_stage_2') return image;
+  if (typeof image === 'object' && image !== null) {
+    const scene = String(image.scene ?? '').trim();
+    if (!scene) return undefined;
+    return image.key?.trim()
+      ? { scene, key: String(image.key).trim() }
+      : { scene };
+  }
+  return undefined;
 }
 
 export function computeDeckDiff(
@@ -553,6 +593,69 @@ export function deckMissingConceptEn(deck: {
   });
 }
 
+/** True when first sentence has an authored English `image.scene` string. */
+export function sentenceHasAuthoredScene(image: unknown): boolean {
+  return (
+    Boolean(image) &&
+    typeof image === 'object' &&
+    String((image as { scene?: unknown }).scene ?? '').trim().length > 0
+  );
+}
+
+/**
+ * True when the deck has sentence cards but none (or too few) carry authored
+ * `sentences[0].image.scene` — levels-style scene.* generation needs them.
+ */
+export function deckMissingAuthoredScenes(deck: {
+  items?: Array<{ sentences?: Array<{ image?: unknown }> | unknown }>;
+}): boolean {
+  const items = deck.items ?? [];
+  if (!items.length) return true;
+  let withScene = 0;
+  for (const entry of items) {
+    if (!Array.isArray(entry.sentences) || entry.sentences.length === 0) {
+      continue;
+    }
+    const s0 = entry.sentences[0] as { image?: unknown };
+    if (sentenceHasAuthoredScene(s0?.image)) withScene += 1;
+  }
+  // Legacy v2 imports have sentences but boolean `image: true` — treat as missing.
+  return withScene === 0;
+}
+
+/**
+ * Ensure the official work deck in Mongo has sentences + authored scenes.
+ * Auto-imports the bundled JSON when missing/legacy — no admin manual import.
+ */
+export async function ensureWorkDeckForSceneImages(): Promise<{
+  imported: boolean;
+  deck_id: string | null;
+}> {
+  if (!mongoConfigured()) {
+    return { imported: false, deck_id: null };
+  }
+  await connectMongo();
+  const existing = await V2OfficialDeckModel()
+    .findOne({
+      $or: [{ key: WORK_DECK_KEY }, { tab: WORK_DECK_TAB }],
+    })
+    .lean();
+  const items = (existing?.items as Array<{
+    sentences?: Array<{ image?: unknown }>;
+    concept_en?: string | null;
+  }>) ?? [];
+  const needsImport =
+    !existing ||
+    !deckHasSentenceCards({ items }) ||
+    deckMissingConceptEn({ items }) ||
+    deckMissingAuthoredScenes({ items });
+  if (!needsImport && existing) {
+    return { imported: false, deck_id: String(existing._id) };
+  }
+  const result = await importWorkDeck(loadBundledWorkDeck());
+  return { imported: true, deck_id: result.deck_id };
+}
+
 async function upsertPoolItem(
   fields: Omit<CustomItemFields, 'deck_ids'> & { deck_ids?: string[] },
   deps: ImportWorkDeckDeps,
@@ -640,6 +743,12 @@ export function deckEntryFromRow(
   row: WorkDeckJsonItem,
 ): DeckListEntry {
   const examples = examplesFromRow(row);
+  const meaningEn = String(row.meaning?.en ?? '').trim();
+  const sentences = row.sentences?.map((s) => {
+    const image = normalizeWorkDeckSentenceImage(s.image);
+    const { image: _drop, ...rest } = s;
+    return image !== undefined ? { ...rest, image } : { ...rest };
+  });
   return {
     item_id,
     group: row.group,
@@ -648,7 +757,8 @@ export function deckEntryFromRow(
     pos: row.pos,
     example_tl: examples.example_tl || undefined,
     example_ar: examples.example_ar || undefined,
-    ...(row.sentences ? { sentences: row.sentences } : {}),
+    ...(meaningEn ? { meaning: { en: meaningEn } } : {}),
+    ...(sentences ? { sentences } : {}),
     ...(row.conj ? { conj: row.conj } : {}),
   };
 }
@@ -724,6 +834,7 @@ export async function importWorkDeck(
 
   const item_ids = items.map((i) => i.item_id);
   const groups = json.groups.map((g) => ({ id: g.id, title_ar: g.title_ar }));
+  const imageMeta = json.deck.image;
   const deckFields = {
     target_lang,
     title_tl: json.deck.title_tl,
@@ -739,6 +850,20 @@ export async function importWorkDeck(
     source: 'work_deck' as const,
     ladder: 'intensive' as const,
     intensive_until: new Date(`${WORK_DECK_INTENSIVE_UNTIL}T00:00:00.000Z`),
+    ...(imageMeta &&
+    (imageMeta.style?.trim() ||
+      (Array.isArray(imageMeta.palettes) && imageMeta.palettes.length))
+      ? {
+          image: {
+            ...(imageMeta.style?.trim()
+              ? { style: imageMeta.style.trim() }
+              : {}),
+            ...(Array.isArray(imageMeta.palettes) && imageMeta.palettes.length
+              ? { palettes: imageMeta.palettes.map(String) }
+              : {}),
+          },
+        }
+      : {}),
   };
 
   // Load prior deck + print diff before any write (20 T1).

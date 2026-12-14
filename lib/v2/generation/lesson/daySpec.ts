@@ -71,6 +71,8 @@ export type DayPromptNotes = {
   questions?: string;
   micro?: string;
   real_world?: string;
+  /** Lesson chat teacher fillers (23). */
+  chat?: string;
 };
 
 export type DaySpecItem = {
@@ -125,6 +127,11 @@ export type DaySpec = {
   story: DayStory;
   questions: { count: number } | null;
   prompt_notes: DayPromptNotes;
+  /** Authored chat fillers (23); used verbatim when present. */
+  chat_script?: Record<
+    string,
+    { type: string; eg: string; why?: string } | null
+  > | null;
   tomorrow: { tl: string; eg: string } | null;
   source: { book_pages?: string[]; extra_units_tl?: string[] };
 };
@@ -238,6 +245,7 @@ function normalizeSpec(raw: DaySpec): DaySpec {
     can_do: [...(raw.can_do ?? [])],
     pages: [...(raw.pages ?? [])],
     prompt_notes: raw.prompt_notes ?? {},
+    chat_script: raw.chat_script ?? null,
     story: {
       cast: [...(raw.story?.cast ?? [])],
       must_cover: [...(raw.story?.must_cover ?? [])],

@@ -392,6 +392,18 @@ export async function enqueueLessonDag(opts: {
     input_hash: '',
   });
 
+  /** Soft: teacher fillers for lesson chat (23). Day ships if this fails. */
+  const chatScriptJob = await Job.create({
+    kind: 'chat_script',
+    lesson_id,
+    day: opts.day,
+    target_lang,
+    version,
+    status: 'queued',
+    depends_on: [assembleJob._id],
+    input_hash: '',
+  });
+
   await updateDraft({
     day: opts.day,
     targetLang: target_lang,
@@ -419,6 +431,7 @@ export async function enqueueLessonDag(opts: {
       String(continuityJob._id),
       String(assembleJob._id),
       String(langCheckJob._id),
+      String(chatScriptJob._id),
     ],
   };
 }
@@ -975,6 +988,70 @@ export async function enqueueQuestionsRegen(opts: {
  * Never requeues outline / pages / questions / assemble.
  * After success, processLessonJob calls linkStoryIntoLesson when outline is already done.
  */
+/** Re-queue (or create) the soft chat_script job alone (23 C3). */
+export async function enqueueChatScriptRegen(opts: {
+  day: number;
+  targetLang?: string;
+  version?: number;
+}): Promise<{ jobId: string; day: number; version: number }> {
+  if (!mongoConfigured()) {
+    throw new Error('MongoDB not configured');
+  }
+  await connectMongo();
+  const target_lang = opts.targetLang ?? 'pt-PT';
+  const day = opts.day;
+  const Job = V2JobModel();
+  let version = opts.version;
+  if (version == null) {
+    const latest = await Job.find({ day, target_lang, kind: { $exists: true } })
+      .sort({ version: -1 })
+      .limit(1);
+    if (!latest[0]) {
+      throw new Error(`No jobs for day ${day} — generate the lesson first`);
+    }
+    version = latest[0].version as number;
+  }
+  const lesson_id = lessonIdFor(day, target_lang);
+  const assembleJob = await Job.findOne({
+    lesson_id,
+    version,
+    kind: 'assemble',
+  });
+  if (!assembleJob || (assembleJob.status !== 'done' && assembleJob.status !== 'skipped')) {
+    throw new Error('assemble must be done before regenerating chat_script');
+  }
+
+  let chatJob = await Job.findOne({
+    lesson_id,
+    version,
+    kind: 'chat_script',
+  });
+  if (!chatJob) {
+    chatJob = await Job.create({
+      kind: 'chat_script',
+      lesson_id,
+      day,
+      target_lang,
+      version,
+      status: 'queued',
+      depends_on: [assembleJob._id],
+      input_hash: '',
+    });
+  } else {
+    await Job.updateOne(
+      { _id: chatJob._id },
+      {
+        $set: {
+          status: 'queued',
+          depends_on: [assembleJob._id],
+        },
+        $unset: { error: 1, worker_id: 1, lease_expires_at: 1 },
+      },
+    );
+  }
+  return { jobId: String(chatJob._id), day, version };
+}
+
 export async function enqueueStoryRegen(opts: {
   day: number;
   targetLang?: string;

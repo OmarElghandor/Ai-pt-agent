@@ -11,8 +11,18 @@
       "work",
       "classroom"
     ],
-    "note": "v2 (2026-12-06): each card is a sentence. Every item has 2 sentences with the target highlighted; the card rotates between them, SRS stays on the item. Verb sentences use eu / nós forms (presente or perfeito); verbs carry eu + nós conjugations only. Sentences prefer high-frequency words and recurring frames. Image per sentence: the first sentence always, the second only after the item passes stage 2. Image specs are written from the sentence by the image job, not stored here. priority / target / survival unchanged.",
-    "version": 2
+    "note": "v3 (2026-12-13): each card is a sentence. Every item has 2 sentences with the target highlighted; the card rotates between them, SRS stays on the item. Verb sentences use eu / nós forms (presente or perfeito); verbs carry eu + nós conjugations only. Images are language-neutral scene.<concept_en> keys: authored English scene on the first sentence (buildLevelsImageSpec); both sentences share one picture. Admin generate lives on levels-images (server batch scope «work»). priority / target / survival unchanged.",
+    "version": 3,
+    "image": {
+      "style": "Hand-drawn ink line with soft watercolour washes on warm cream paper, editorial illustration, natural people of different ages, one clear action that shows the sentence, everyday workshop classroom and street places, no text, no letters, no logos, 1:1.",
+      "palettes": [
+        "teal and coral",
+        "mustard and sky blue",
+        "sage green and terracotta",
+        "plum and peach",
+        "navy and warm yellow"
+      ]
+    }
   },
   "groups": [
     {
@@ -57,7 +67,9 @@
           "highlight": "faço",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a man at a workbench finishing a small daily task with tools on the table"
+          }
         },
         {
           "tl": "Nós já fizemos a primeira parte.",
@@ -77,6 +89,9 @@
           "eu": "fiz",
           "nós": "fizemos"
         }
+      },
+      "meaning": {
+        "en": "to do / to make"
       }
     },
     {
@@ -95,7 +110,9 @@
           "highlight": "ponho",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a man placing a black cable carefully into an open toolbox"
+          }
         },
         {
           "tl": "Nós pusemos tudo na caixa.",
@@ -115,6 +132,9 @@
           "eu": "pus",
           "nós": "pusemos"
         }
+      },
+      "meaning": {
+        "en": "to put / to place"
       }
     },
     {
@@ -133,7 +153,9 @@
           "highlight": "tiro",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a man unplugging a plug from a wall socket in a workshop"
+          }
         },
         {
           "tl": "Nós tirámos as luvas no fim.",
@@ -153,6 +175,9 @@
           "eu": "tirei",
           "nós": "tirámos"
         }
+      },
+      "meaning": {
+        "en": "to take out / to remove"
       }
     },
     {
@@ -172,7 +197,9 @@
           "highlight": "ligo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a woman switching on a workshop machine at a control panel"
+          }
         },
         {
           "tl": "Nós ligámos os dois cabos.",
@@ -192,6 +219,9 @@
           "eu": "liguei",
           "nós": "ligámos"
         }
+      },
+      "meaning": {
+        "en": "to switch on / to turn on"
       }
     },
     {
@@ -210,7 +240,9 @@
           "highlight": "desligo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a man turning off a light switch on a workshop wall"
+          }
         },
         {
           "tl": "Já desligámos tudo?",
@@ -230,6 +262,9 @@
           "eu": "desliguei",
           "nós": "desligámos"
         }
+      },
+      "meaning": {
+        "en": "to switch off / to turn off"
       }
     },
     {
@@ -248,7 +283,9 @@
           "highlight": "abro",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a man carefully opening a wooden crate with both hands"
+          }
         },
         {
           "tl": "Nós abrimos a porta da sala.",
@@ -268,6 +305,9 @@
           "eu": "abri",
           "nós": "abrimos"
         }
+      },
+      "meaning": {
+        "en": "to open"
       }
     },
     {
@@ -286,7 +326,9 @@
           "highlight": "fecho",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a woman closing a workshop window on a cold day"
+          }
         },
         {
           "tl": "Nós fechámos tudo antes de sair.",
@@ -306,6 +348,9 @@
           "eu": "fechei",
           "nós": "fechámos"
         }
+      },
+      "meaning": {
+        "en": "to close"
       }
     },
     {
@@ -324,7 +369,9 @@
           "highlight": "uso",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a worker putting on thick safety gloves before starting work"
+          }
         },
         {
           "tl": "Hoje nós usámos a escada.",
@@ -344,6 +391,9 @@
           "eu": "usei",
           "nós": "usámos"
         }
+      },
+      "meaning": {
+        "en": "to use"
       }
     },
     {
@@ -362,7 +412,9 @@
           "highlight": "levo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a man carrying a small box across a workshop floor"
+          }
         },
         {
           "tl": "Nós levámos o material para a sala.",
@@ -382,6 +434,9 @@
           "eu": "levei",
           "nós": "levámos"
         }
+      },
+      "meaning": {
+        "en": "to take / to carry"
       }
     },
     {
@@ -400,7 +455,9 @@
           "highlight": "trago",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a colleague bringing two coffee cups into a classroom"
+          }
         },
         {
           "tl": "Nós trouxemos as ferramentas.",
@@ -420,6 +477,9 @@
           "eu": "trouxe",
           "nós": "trouxemos"
         }
+      },
+      "meaning": {
+        "en": "to bring"
       }
     },
     {
@@ -439,7 +499,9 @@
           "highlight": "arranjo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a man quickly fixing a loose hinge on a wooden box"
+          }
         },
         {
           "tl": "Nós arranjámos a máquina hoje.",
@@ -459,6 +521,9 @@
           "eu": "arranjei",
           "nós": "arranjámos"
         }
+      },
+      "meaning": {
+        "en": "to fix / to arrange"
       }
     },
     {
@@ -478,7 +543,9 @@
           "highlight": "carrego",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a finger pressing a green button on a machine panel"
+          }
         },
         {
           "tl": "Nós carregámos o telemóvel aqui.",
@@ -498,6 +565,9 @@
           "eu": "carreguei",
           "nós": "carregámos"
         }
+      },
+      "meaning": {
+        "en": "to press / to push a button"
       }
     },
     {
@@ -516,7 +586,9 @@
           "highlight": "viro",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a man at a corridor corner pointing right while checking directions"
+          }
         },
         {
           "tl": "Nós virámos a página.",
@@ -536,6 +608,9 @@
           "eu": "virei",
           "nós": "virámos"
         }
+      },
+      "meaning": {
+        "en": "to turn / to turn a corner"
       }
     },
     {
@@ -555,7 +630,9 @@
           "highlight": "mexo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a man stepping back from open equipment with hands raised, not touching anything"
+          }
         },
         {
           "tl": "Nós não mexemos nos fios.",
@@ -575,6 +652,9 @@
           "eu": "mexi",
           "nós": "mexemos"
         }
+      },
+      "meaning": {
+        "en": "to mess with / to touch"
       }
     },
     {
@@ -593,7 +673,9 @@
           "highlight": "deixo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a student leaving a backpack on a chair in a classroom"
+          }
         },
         {
           "tl": "Nós deixámos tudo pronto.",
@@ -613,6 +695,9 @@
           "eu": "deixei",
           "nós": "deixámos"
         }
+      },
+      "meaning": {
+        "en": "to leave / to leave behind"
       }
     },
     {
@@ -631,7 +716,9 @@
           "highlight": "começo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a worker checking a wall clock and starting the morning shift"
+          }
         },
         {
           "tl": "Nós começámos a aula tarde.",
@@ -651,6 +738,9 @@
           "eu": "comecei",
           "nós": "começámos"
         }
+      },
+      "meaning": {
+        "en": "to start"
       }
     },
     {
@@ -669,7 +759,9 @@
           "highlight": "acabo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a man putting the last piece into place on a workbench"
+          }
         },
         {
           "tl": "Nós já acabámos!",
@@ -689,6 +781,9 @@
           "eu": "acabei",
           "nós": "acabámos"
         }
+      },
+      "meaning": {
+        "en": "to finish"
       }
     },
     {
@@ -707,7 +802,9 @@
           "highlight": "paro",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a worker pausing mid-task, resting a hand on a toolbox"
+          }
         },
         {
           "tl": "Nós parámos para o café.",
@@ -727,6 +824,9 @@
           "eu": "parei",
           "nós": "parámos"
         }
+      },
+      "meaning": {
+        "en": "to stop"
       }
     },
     {
@@ -745,7 +845,9 @@
           "highlight": "espero",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a man waiting patiently beside a closed workshop door"
+          }
         },
         {
           "tl": "Nós esperámos muito tempo.",
@@ -765,6 +867,9 @@
           "eu": "esperei",
           "nós": "esperámos"
         }
+      },
+      "meaning": {
+        "en": "to wait"
       }
     },
     {
@@ -783,7 +888,9 @@
           "highlight": "tento",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a woman trying again to fit a stubborn piece into a machine"
+          }
         },
         {
           "tl": "Nós tentámos, mas não funciona.",
@@ -803,6 +910,9 @@
           "eu": "tentei",
           "nós": "tentámos"
         }
+      },
+      "meaning": {
+        "en": "to try"
       }
     },
     {
@@ -821,7 +931,9 @@
           "highlight": "consigo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a man struggling and failing to open a stuck toolbox lid"
+          }
         },
         {
           "tl": "Nós conseguimos! Já está.",
@@ -841,6 +953,9 @@
           "eu": "consegui",
           "nós": "conseguimos"
         }
+      },
+      "meaning": {
+        "en": "to manage / to succeed"
       }
     },
     {
@@ -859,7 +974,9 @@
           "highlight": "funciona",
           "person": "ele",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a broken coffee machine with a blank screen on a counter"
+          }
         },
         {
           "tl": "Ontem funcionou, hoje não.",
@@ -878,6 +995,9 @@
           "ele": "funcionou"
         },
         "note_eg": "بيتقال غالبًا عن الحاجة نفسها (هو/هي)، مش أنا أو إحنا"
+      },
+      "meaning": {
+        "en": "to work (device) / to function"
       }
     },
     {
@@ -896,7 +1016,9 @@
           "highlight": "preciso",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a worker calling a colleague over for help with a heavy box"
+          }
         },
         {
           "tl": "Nós precisamos de mais tempo.",
@@ -916,6 +1038,9 @@
           "eu": "precisei",
           "nós": "precisámos"
         }
+      },
+      "meaning": {
+        "en": "to need"
       }
     },
     {
@@ -934,7 +1059,9 @@
           "highlight": "Falta",
           "person": "ele",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "an open parts tray with one empty slot where a piece should be"
+          }
         },
         {
           "tl": "Faltou tempo para acabar.",
@@ -953,6 +1080,9 @@
           "ele": "faltou"
         },
         "note_eg": "بيتقال غالبًا عن الحاجة نفسها (هو/هي)، مش أنا أو إحنا"
+      },
+      "meaning": {
+        "en": "to be missing / to lack"
       }
     },
     {
@@ -972,7 +1102,9 @@
           "highlight": "chego",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a man arriving at a workshop door looking at a wall clock"
+          }
         },
         {
           "tl": "Assim chega, obrigado.",
@@ -992,6 +1124,9 @@
           "eu": "cheguei",
           "nós": "chegámos"
         }
+      },
+      "meaning": {
+        "en": "to arrive / to be enough"
       }
     },
     {
@@ -1010,7 +1145,9 @@
           "highlight": "passo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a man handing a key across a workbench to a colleague"
+          }
         },
         {
           "tl": "Nós passámos pela loja.",
@@ -1030,6 +1167,9 @@
           "eu": "passei",
           "nós": "passámos"
         }
+      },
+      "meaning": {
+        "en": "to pass / to hand over"
       }
     },
     {
@@ -1048,7 +1188,9 @@
           "highlight": "encontro",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a student searching a desk drawer for a missing pencil"
+          }
         },
         {
           "tl": "Nós encontrámos o problema!",
@@ -1068,6 +1210,9 @@
           "eu": "encontrei",
           "nós": "encontrámos"
         }
+      },
+      "meaning": {
+        "en": "to find"
       }
     },
     {
@@ -1086,7 +1231,9 @@
           "highlight": "ajudo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a man helping a colleague lift a wooden crate"
+          }
         },
         {
           "tl": "Nós ajudamos o professor.",
@@ -1106,6 +1253,9 @@
           "eu": "ajudei",
           "nós": "ajudámos"
         }
+      },
+      "meaning": {
+        "en": "to help"
       }
     },
     {
@@ -1124,7 +1274,9 @@
           "highlight": "escrevo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a student writing notes in an open notebook at a desk"
+          }
         },
         {
           "tl": "Nós escrevemos o nome aqui.",
@@ -1144,6 +1296,9 @@
           "eu": "escrevi",
           "nós": "escrevemos"
         }
+      },
+      "meaning": {
+        "en": "to write"
       }
     },
     {
@@ -1162,7 +1317,9 @@
           "highlight": "leio",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a student reading a question on a worksheet before answering"
+          }
         },
         {
           "tl": "Nós lemos isto ontem.",
@@ -1182,6 +1339,9 @@
           "eu": "li",
           "nós": "lemos"
         }
+      },
+      "meaning": {
+        "en": "to read"
       }
     },
     {
@@ -1201,7 +1361,9 @@
           "highlight": "percebo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a confused student looking at a difficult word in a textbook"
+          }
         },
         {
           "tl": "Agora percebemos tudo.",
@@ -1221,6 +1383,9 @@
           "eu": "percebi",
           "nós": "percebemos"
         }
+      },
+      "meaning": {
+        "en": "to understand"
       }
     },
     {
@@ -1239,7 +1404,9 @@
           "highlight": "mostro",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a teacher showing a student how to use a tool at a bench"
+          }
         },
         {
           "tl": "Nós mostrámos o trabalho ao professor.",
@@ -1259,6 +1426,9 @@
           "eu": "mostrei",
           "nós": "mostrámos"
         }
+      },
+      "meaning": {
+        "en": "to show"
       }
     },
     {
@@ -1277,7 +1447,9 @@
           "highlight": "explico",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a teacher explaining something slowly with hand gestures"
+          }
         },
         {
           "tl": "Nós explicámos o problema.",
@@ -1297,6 +1469,9 @@
           "eu": "expliquei",
           "nós": "explicámos"
         }
+      },
+      "meaning": {
+        "en": "to explain"
       }
     },
     {
@@ -1315,7 +1490,9 @@
           "highlight": "troco",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a technician swapping a machine part for a new one"
+          }
         },
         {
           "tl": "Nós trocámos de lugar.",
@@ -1335,6 +1512,9 @@
           "eu": "troquei",
           "nós": "trocámos"
         }
+      },
+      "meaning": {
+        "en": "to swap / to replace"
       }
     },
     {
@@ -1353,7 +1533,9 @@
           "highlight": "mudo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a student packing books to move to another classroom"
+          }
         },
         {
           "tl": "Nós mudámos de casa.",
@@ -1373,6 +1555,9 @@
           "eu": "mudei",
           "nós": "mudámos"
         }
+      },
+      "meaning": {
+        "en": "to change"
       }
     },
     {
@@ -1391,7 +1576,9 @@
           "highlight": "seguro",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a man steadying a tall ladder while someone climbs"
+          }
         },
         {
           "tl": "Nós seguramos isto juntos.",
@@ -1411,6 +1598,9 @@
           "eu": "segurei",
           "nós": "segurámos"
         }
+      },
+      "meaning": {
+        "en": "to hold"
       }
     },
     {
@@ -1429,7 +1619,9 @@
           "highlight": "puxo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a worker carefully pulling a cable through a wall opening"
+          }
         },
         {
           "tl": "Nós puxámos o cabo.",
@@ -1449,6 +1641,9 @@
           "eu": "puxei",
           "nós": "puxámos"
         }
+      },
+      "meaning": {
+        "en": "to pull"
       }
     },
     {
@@ -1467,7 +1662,9 @@
           "highlight": "empurro",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a woman pushing open a heavy workshop door"
+          }
         },
         {
           "tl": "Nós empurrámos o carro.",
@@ -1487,6 +1684,9 @@
           "eu": "empurrei",
           "nós": "empurrámos"
         }
+      },
+      "meaning": {
+        "en": "to push"
       }
     },
     {
@@ -1505,7 +1705,9 @@
           "highlight": "aperto",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a man tightening a screw with a screwdriver on a wooden frame"
+          }
         },
         {
           "tl": "Nós apertámos tudo.",
@@ -1525,6 +1727,9 @@
           "eu": "apertei",
           "nós": "apertámos"
         }
+      },
+      "meaning": {
+        "en": "to tighten"
       }
     },
     {
@@ -1543,7 +1748,9 @@
           "highlight": "desaperto",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a man loosening a screw on a machine panel first"
+          }
         },
         {
           "tl": "Nós desapertámos os parafusos.",
@@ -1563,6 +1770,9 @@
           "eu": "desapertei",
           "nós": "desapertámos"
         }
+      },
+      "meaning": {
+        "en": "to loosen"
       }
     },
     {
@@ -1581,7 +1791,9 @@
           "highlight": "corto",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a worker cutting a wire with wire cutters on a bench"
+          }
         },
         {
           "tl": "Nós cortámos o pão.",
@@ -1601,6 +1813,9 @@
           "eu": "cortei",
           "nós": "cortámos"
         }
+      },
+      "meaning": {
+        "en": "to cut"
       }
     },
     {
@@ -1620,7 +1835,9 @@
           "highlight": "parti",
           "person": "eu",
           "tense": "pret",
-          "image": true
+          "image": {
+            "scene": "a man looking apologetically at a broken glass on the floor"
+          }
         },
         {
           "tl": "Nós partimos amanhã cedo.",
@@ -1640,6 +1857,9 @@
           "eu": "parti",
           "nós": "partimos"
         }
+      },
+      "meaning": {
+        "en": "to break"
       }
     },
     {
@@ -1658,7 +1878,9 @@
           "highlight": "monto",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a man assembling a small table from wooden parts alone"
+          }
         },
         {
           "tl": "Nós montámos tudo hoje.",
@@ -1678,6 +1900,9 @@
           "eu": "montei",
           "nós": "montámos"
         }
+      },
+      "meaning": {
+        "en": "to assemble"
       }
     },
     {
@@ -1696,7 +1921,9 @@
           "highlight": "instalo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a person installing an app on a phone held in both hands"
+          }
         },
         {
           "tl": "Nós instalámos a luz nova.",
@@ -1716,6 +1943,9 @@
           "eu": "instalei",
           "nós": "instalámos"
         }
+      },
+      "meaning": {
+        "en": "to install"
       }
     },
     {
@@ -1734,7 +1964,9 @@
           "highlight": "verifico",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a supervisor checking a clipboard list before work starts"
+          }
         },
         {
           "tl": "Nós verificámos duas vezes.",
@@ -1754,6 +1986,9 @@
           "eu": "verifiquei",
           "nós": "verificámos"
         }
+      },
+      "meaning": {
+        "en": "to check / to verify"
       }
     },
     {
@@ -1772,7 +2007,9 @@
           "highlight": "meço",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a worker measuring a wall with a tape measure"
+          }
         },
         {
           "tl": "Nós medimos a mesa.",
@@ -1792,6 +2029,9 @@
           "eu": "medi",
           "nós": "medimos"
         }
+      },
+      "meaning": {
+        "en": "to measure"
       }
     },
     {
@@ -1810,7 +2050,9 @@
           "highlight": "testo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a technician testing a device while a colleague waits nearby"
+          }
         },
         {
           "tl": "Nós testámos e funciona!",
@@ -1830,6 +2072,9 @@
           "eu": "testei",
           "nós": "testámos"
         }
+      },
+      "meaning": {
+        "en": "to test"
       }
     },
     {
@@ -1848,7 +2093,9 @@
           "highlight": "limpo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a man wiping a workbench clean at the end of the day"
+          }
         },
         {
           "tl": "Nós limpámos a sala.",
@@ -1868,6 +2115,9 @@
           "eu": "limpei",
           "nós": "limpámos"
         }
+      },
+      "meaning": {
+        "en": "to clean"
       }
     },
     {
@@ -1886,7 +2136,9 @@
           "highlight": "toco",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a worker keeping hands away from exposed electrical wires"
+          }
         },
         {
           "tl": "Nós não tocamos em nada.",
@@ -1906,6 +2158,9 @@
           "eu": "toquei",
           "nós": "tocámos"
         }
+      },
+      "meaning": {
+        "en": "to touch"
       }
     },
     {
@@ -1924,7 +2179,9 @@
           "highlight": "guardo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a man putting tools back into an open toolbox"
+          }
         },
         {
           "tl": "Nós guardámos tudo no armário.",
@@ -1944,6 +2201,9 @@
           "eu": "guardei",
           "nós": "guardámos"
         }
+      },
+      "meaning": {
+        "en": "to put away / to store"
       }
     },
     {
@@ -1962,7 +2222,9 @@
           "highlight": "continuo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a worker packing up, ready to continue the job tomorrow"
+          }
         },
         {
           "tl": "Nós continuamos depois do café.",
@@ -1982,6 +2244,9 @@
           "eu": "continuei",
           "nós": "continuámos"
         }
+      },
+      "meaning": {
+        "en": "to continue"
       }
     },
     {
@@ -2000,7 +2265,9 @@
           "highlight": "avariou",
           "person": "ele",
           "tense": "pret",
-          "image": true
+          "image": {
+            "scene": "a broken-down car with the hood open at the roadside"
+          }
         },
         {
           "tl": "O elevador avariou hoje.",
@@ -2019,6 +2286,9 @@
           "ele": "avariou"
         },
         "note_eg": "بيتقال غالبًا عن الحاجة نفسها (هو/هي)، مش أنا أو إحنا"
+      },
+      "meaning": {
+        "en": "to break down / to fail"
       }
     },
     {
@@ -2037,7 +2307,9 @@
           "highlight": "serve",
           "person": "ele",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a person holding up a strange tool and looking puzzled"
+          }
         },
         {
           "tl": "Este cabo não serve.",
@@ -2057,6 +2329,9 @@
           "eu": "servi",
           "nós": "servimos"
         }
+      },
+      "meaning": {
+        "en": "to be for / to serve a purpose"
       }
     },
     {
@@ -2075,7 +2350,9 @@
           "highlight": "devo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a man checking a schedule board about arriving at eight"
+          }
         },
         {
           "tl": "Nós devemos ter cuidado.",
@@ -2095,6 +2372,9 @@
           "eu": "devi",
           "nós": "devemos"
         }
+      },
+      "meaning": {
+        "en": "should / ought to"
       }
     },
     {
@@ -2114,7 +2394,9 @@
           "highlight": "aponto",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a student jotting a number into a notebook with a pencil"
+          }
         },
         {
           "tl": "Nós apontámos tudo.",
@@ -2134,6 +2416,9 @@
           "eu": "apontei",
           "nós": "apontámos"
         }
+      },
+      "meaning": {
+        "en": "to note down / to write down"
       }
     },
     {
@@ -2152,7 +2437,9 @@
           "highlight": "marco",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a worker marking a spot on wood with a pencil"
+          }
         },
         {
           "tl": "Nós marcámos a reunião para segunda.",
@@ -2172,6 +2459,9 @@
           "eu": "marquei",
           "nós": "marcámos"
         }
+      },
+      "meaning": {
+        "en": "to mark"
       }
     },
     {
@@ -2190,7 +2480,9 @@
           "highlight": "subo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a man climbing a staircase in a workshop building"
+          }
         },
         {
           "tl": "Nós subimos ao telhado.",
@@ -2210,6 +2502,9 @@
           "eu": "subi",
           "nós": "subimos"
         }
+      },
+      "meaning": {
+        "en": "to go up / to climb"
       }
     },
     {
@@ -2228,7 +2523,9 @@
           "highlight": "desço",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a woman coming quickly down a staircase"
+          }
         },
         {
           "tl": "Nós descemos com cuidado.",
@@ -2248,6 +2545,9 @@
           "eu": "desci",
           "nós": "descemos"
         }
+      },
+      "meaning": {
+        "en": "to go down"
       }
     },
     {
@@ -2266,7 +2566,9 @@
           "highlight": "preparo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a teacher laying out materials on a classroom table"
+          }
         },
         {
           "tl": "Nós preparámos a sala.",
@@ -2286,6 +2588,9 @@
           "eu": "preparei",
           "nós": "preparámos"
         }
+      },
+      "meaning": {
+        "en": "to prepare"
       }
     },
     {
@@ -2304,7 +2609,9 @@
           "highlight": "escolho",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a customer choosing one tool from two options on a counter"
+          }
         },
         {
           "tl": "Nós escolhemos a cor juntos.",
@@ -2324,6 +2631,9 @@
           "eu": "escolhi",
           "nós": "escolhemos"
         }
+      },
+      "meaning": {
+        "en": "to choose"
       }
     },
     {
@@ -2342,7 +2652,9 @@
           "highlight": "encho",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a person filling a water bottle from a tap"
+          }
         },
         {
           "tl": "Nós enchemos a caixa.",
@@ -2362,6 +2674,9 @@
           "eu": "enchi",
           "nós": "enchemos"
         }
+      },
+      "meaning": {
+        "en": "to fill"
       }
     },
     {
@@ -2380,7 +2695,9 @@
           "highlight": "estraguei",
           "person": "eu",
           "tense": "pret",
-          "image": true
+          "image": {
+            "scene": "a man looking sorry beside a damaged piece of equipment"
+          }
         },
         {
           "tl": "Nós não estragamos nada.",
@@ -2400,6 +2717,9 @@
           "eu": "estraguei",
           "nós": "estragámos"
         }
+      },
+      "meaning": {
+        "en": "to ruin / to spoil"
       }
     },
     {
@@ -2418,7 +2738,9 @@
           "highlight": "rodo",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a hand turning a dial on a machine to the left"
+          }
         },
         {
           "tl": "Nós rodámos a chave.",
@@ -2438,6 +2760,9 @@
           "eu": "rodei",
           "nós": "rodámos"
         }
+      },
+      "meaning": {
+        "en": "to rotate / to turn"
       }
     },
     {
@@ -2457,7 +2782,9 @@
           "highlight": "tenho de",
           "person": "eu",
           "tense": "pres",
-          "image": true
+          "image": {
+            "scene": "a worker checking a watch and packing to leave at five"
+          }
         },
         {
           "tl": "Nós temos de acabar hoje.",
@@ -2467,7 +2794,10 @@
           "tense": "pres",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "to have to"
+      }
     },
     {
       "group": "instructions",
@@ -2483,7 +2813,9 @@
           "tl": "É preciso ter cuidado aqui.",
           "ar": "من الضروري الحذر هنا.",
           "highlight": "É preciso",
-          "image": true
+          "image": {
+            "scene": "a supervisor pointing at a safety sign near wet floor"
+          }
         },
         {
           "tl": "Não é preciso trazer nada.",
@@ -2491,7 +2823,10 @@
           "highlight": "é preciso",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "it is necessary"
+      }
     },
     {
       "group": "instructions",
@@ -2507,7 +2842,9 @@
           "tl": "Aqui não se pode fumar.",
           "ar": "هنا لا يُسمح بالتدخين.",
           "highlight": "não se pode",
-          "image": true
+          "image": {
+            "scene": "a no-smoking sign on a workshop wall with a worker walking past"
+          }
         },
         {
           "tl": "Não se pode entrar agora.",
@@ -2515,7 +2852,10 @@
           "highlight": "Não se pode",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "not allowed"
+      }
     },
     {
       "group": "instructions",
@@ -2531,7 +2871,9 @@
           "tl": "Primeiro, eu leio as regras.",
           "ar": "أولًا، أقرأ القواعد.",
           "highlight": "Primeiro",
-          "image": true
+          "image": {
+            "scene": "a student reading rules on a board before starting an exercise"
+          }
         },
         {
           "tl": "Primeiro nós desligamos tudo.",
@@ -2539,7 +2881,10 @@
           "highlight": "Primeiro",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "first"
+      }
     },
     {
       "group": "instructions",
@@ -2555,7 +2900,9 @@
           "tl": "Depois eu faço o resto.",
           "ar": "بعد ذلك أفعل الباقي.",
           "highlight": "Depois",
-          "image": true
+          "image": {
+            "scene": "a worker finishing one task then starting the next on a bench"
+          }
         },
         {
           "tl": "Nós falamos depois.",
@@ -2563,7 +2910,10 @@
           "highlight": "depois",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "then / afterwards"
+      }
     },
     {
       "group": "instructions",
@@ -2579,7 +2929,9 @@
           "tl": "Lavo as mãos antes de comer.",
           "ar": "أغسل يديّ قبل الأكل.",
           "highlight": "antes de",
-          "image": true
+          "image": {
+            "scene": "a person washing hands at a sink before eating"
+          }
         },
         {
           "tl": "Antes de sair, desligo a luz.",
@@ -2587,7 +2939,10 @@
           "highlight": "Antes de",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "before"
+      }
     },
     {
       "group": "instructions",
@@ -2603,7 +2958,9 @@
           "tl": "Depois do almoço, continuamos.",
           "ar": "بعد الغداء، نكمل.",
           "highlight": "Depois do",
-          "image": true
+          "image": {
+            "scene": "colleagues returning to a workbench after lunch"
+          }
         },
         {
           "tl": "Ligo-te depois de acabar.",
@@ -2611,7 +2968,10 @@
           "highlight": "depois de",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "after"
+      }
     },
     {
       "group": "instructions",
@@ -2627,7 +2987,9 @@
           "tl": "Espero até às seis.",
           "ar": "أنتظر حتى السادسة.",
           "highlight": "até",
-          "image": true
+          "image": {
+            "scene": "a person waiting by a door, watching a wall clock"
+          }
         },
         {
           "tl": "Vamos até ao fim.",
@@ -2635,7 +2997,10 @@
           "highlight": "até",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "until"
+      }
     },
     {
       "group": "instructions",
@@ -2651,7 +3016,9 @@
           "tl": "Cuidado, o chão está molhado!",
           "ar": "احذر، الأرض مبللة!",
           "highlight": "Cuidado",
-          "image": true
+          "image": {
+            "scene": "a worker warning another about a wet shiny floor"
+          }
         },
         {
           "tl": "Cuidado com os fios!",
@@ -2659,7 +3026,10 @@
           "highlight": "Cuidado",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "careful!"
+      }
     },
     {
       "group": "instructions",
@@ -2675,7 +3045,9 @@
           "tl": "Abro sempre com cuidado.",
           "ar": "أفتح دائمًا بحذر.",
           "highlight": "com cuidado",
-          "image": true
+          "image": {
+            "scene": "hands carefully opening a fragile package on a table"
+          }
         },
         {
           "tl": "Desce com cuidado, por favor.",
@@ -2683,7 +3055,10 @@
           "highlight": "com cuidado",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "carefully"
+      }
     },
     {
       "group": "instructions",
@@ -2699,7 +3074,9 @@
           "tl": "Atenção, por favor!",
           "ar": "انتباه من فضلكم!",
           "highlight": "Atenção",
-          "image": true
+          "image": {
+            "scene": "a supervisor raising a hand to get the team’s attention"
+          }
         },
         {
           "tl": "Atenção a este passo.",
@@ -2707,7 +3084,10 @@
           "highlight": "Atenção",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "attention / look out"
+      }
     },
     {
       "group": "instructions",
@@ -2724,7 +3104,9 @@
           "tl": "Já está! Acabei.",
           "ar": "تمّ! انتهيت.",
           "highlight": "Já está",
-          "image": true
+          "image": {
+            "scene": "a worker wiping hands after finishing a repair, job done"
+          }
         },
         {
           "tl": "Já está tudo pronto.",
@@ -2732,7 +3114,10 @@
           "highlight": "Já está",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "done / finished"
+      }
     },
     {
       "group": "instructions",
@@ -2748,7 +3133,9 @@
           "tl": "O café está pronto?",
           "ar": "هل القهوة جاهزة؟",
           "highlight": "está pronto",
-          "image": true
+          "image": {
+            "scene": "a customer asking if an order is ready at a service counter"
+          }
         },
         {
           "tl": "Estás pronto? Vamos!",
@@ -2756,7 +3143,10 @@
           "highlight": "Estás pronto",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "is it ready?"
+      }
     },
     {
       "group": "instructions",
@@ -2772,7 +3162,9 @@
           "tl": "A luz já está a funcionar.",
           "ar": "الضوء يعمل الآن.",
           "highlight": "está a funcionar",
-          "image": true
+          "image": {
+            "scene": "a relieved technician watching a machine run smoothly again"
+          }
         },
         {
           "tl": "O meu telemóvel não está a funcionar.",
@@ -2780,7 +3172,10 @@
           "highlight": "está a funcionar",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "it works"
+      }
     },
     {
       "group": "instructions",
@@ -2796,7 +3191,9 @@
           "tl": "O elevador está avariado.",
           "ar": "المصعد معطّل.",
           "highlight": "está avariado",
-          "image": true
+          "image": {
+            "scene": "a broken drill lying on a workbench with a cracked casing"
+          }
         },
         {
           "tl": "A máquina de café está avariada.",
@@ -2804,7 +3201,10 @@
           "highlight": "está avariada",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "it is broken"
+      }
     },
     {
       "group": "instructions",
@@ -2821,7 +3221,9 @@
           "tl": "Pus aqui. Está bem assim?",
           "ar": "وضعته هنا. هل هكذا جيد؟",
           "highlight": "Está bem assim",
-          "image": true
+          "image": {
+            "scene": "an apprentice showing work to a supervisor for approval"
+          }
         },
         {
           "tl": "Está bem assim ou mais?",
@@ -2829,7 +3231,10 @@
           "highlight": "Está bem assim",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "is this okay?"
+      }
     },
     {
       "group": "instructions",
@@ -2845,7 +3250,9 @@
           "tl": "Desculpe, para que serve isto?",
           "ar": "عذرًا، ما فائدة هذا؟",
           "highlight": "para que serve",
-          "image": true
+          "image": {
+            "scene": "a student holding a tool and asking what it is used for"
+          }
         },
         {
           "tl": "Para que serve este botão?",
@@ -2853,7 +3260,10 @@
           "highlight": "Para que serve",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "what is it for?"
+      }
     },
     {
       "group": "instructions",
@@ -2869,7 +3279,9 @@
           "tl": "Acabei. Onde ponho isto?",
           "ar": "انتهيت. أين أضع هذا؟",
           "highlight": "Onde ponho",
-          "image": true
+          "image": {
+            "scene": "a worker holding a box and looking for a place to put it"
+          }
         },
         {
           "tl": "Onde ponho as luvas?",
@@ -2877,7 +3289,10 @@
           "highlight": "Onde ponho",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "where to put it?"
+      }
     },
     {
       "group": "instructions",
@@ -2894,7 +3309,9 @@
           "tl": "Dá para abrir a janela?",
           "ar": "هل يمكن فتح النافذة؟",
           "highlight": "Dá para",
-          "image": true
+          "image": {
+            "scene": "two colleagues discussing whether a repair is possible"
+          }
         },
         {
           "tl": "Hoje não dá para ir.",
@@ -2902,7 +3319,10 @@
           "highlight": "dá para",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "is it possible?"
+      }
     },
     {
       "group": "instructions",
@@ -2918,7 +3338,9 @@
           "tl": "Vamos lá, está quase!",
           "ar": "هيا، اقتربنا!",
           "highlight": "Vamos lá",
-          "image": true
+          "image": {
+            "scene": "a team encouraging each other as a job is almost finished"
+          }
         },
         {
           "tl": "Bom dia a todos, vamos lá.",
@@ -2926,7 +3348,10 @@
           "highlight": "vamos lá",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "let's go"
+      }
     },
     {
       "group": "instructions",
@@ -2942,7 +3367,9 @@
           "tl": "Pode dizer outra vez?",
           "ar": "هل يمكنك أن تقولها مرة أخرى؟",
           "highlight": "outra vez",
-          "image": true
+          "image": {
+            "scene": "a student asking a teacher to say something again"
+          }
         },
         {
           "tl": "Fiz outra vez o mesmo erro.",
@@ -2950,7 +3377,10 @@
           "highlight": "outra vez",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "again"
+      }
     },
     {
       "group": "instructions",
@@ -2967,7 +3397,9 @@
           "tl": "Espera um bocadinho, por favor.",
           "ar": "انتظر قليلًا من فضلك.",
           "highlight": "um bocadinho",
-          "image": true
+          "image": {
+            "scene": "a colleague asking someone to wait a little beside a door"
+          }
         },
         {
           "tl": "Falo um bocadinho de português.",
@@ -2975,7 +3407,10 @@
           "highlight": "um bocadinho",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "a little"
+      }
     },
     {
       "group": "instructions",
@@ -2991,7 +3426,9 @@
           "tl": "Escrevo tudo à mão.",
           "ar": "أكتب كل شيء باليد.",
           "highlight": "à mão",
-          "image": true
+          "image": {
+            "scene": "a person writing notes by hand in a notebook"
+          }
         },
         {
           "tl": "Lavei a roupa à mão.",
@@ -2999,7 +3436,10 @@
           "highlight": "à mão",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "by hand"
+      }
     },
     {
       "group": "class",
@@ -3015,7 +3455,9 @@
           "tl": "Desculpe, não percebi.",
           "ar": "عذرًا، لم أفهم.",
           "highlight": "não percebi",
-          "image": true
+          "image": {
+            "scene": "a confused student raising a hand in a classroom"
+          }
         },
         {
           "tl": "Não percebi a última parte.",
@@ -3023,7 +3465,10 @@
           "highlight": "Não percebi",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "I didn't understand"
+      }
     },
     {
       "group": "class",
@@ -3039,7 +3484,9 @@
           "tl": "Pode repetir, por favor?",
           "ar": "هل يمكنك التكرار من فضلك؟",
           "highlight": "Pode repetir",
-          "image": true
+          "image": {
+            "scene": "a student politely asking a teacher to repeat"
+          }
         },
         {
           "tl": "Pode repetir o número?",
@@ -3047,7 +3494,10 @@
           "highlight": "Pode repetir",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "can you repeat, please?"
+      }
     },
     {
       "group": "class",
@@ -3063,7 +3513,9 @@
           "tl": "Mais devagar, por favor.",
           "ar": "ببطء أكثر من فضلك.",
           "highlight": "Mais devagar",
-          "image": true
+          "image": {
+            "scene": "a student gesturing for the teacher to speak more slowly"
+          }
         },
         {
           "tl": "Pode falar mais devagar?",
@@ -3071,7 +3523,10 @@
           "highlight": "mais devagar",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "slower, please"
+      }
     },
     {
       "group": "class",
@@ -3087,7 +3542,9 @@
           "tl": "O que quer dizer «avaria»?",
           "ar": "ماذا تعني «avaria»؟",
           "highlight": "O que quer dizer",
-          "image": true
+          "image": {
+            "scene": "a student pointing at a word in a book asking its meaning"
+          }
         },
         {
           "tl": "O que quer dizer esta palavra?",
@@ -3095,7 +3552,10 @@
           "highlight": "O que quer dizer",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "what does it mean?"
+      }
     },
     {
       "group": "class",
@@ -3111,7 +3571,9 @@
           "tl": "Como se diz isto em português?",
           "ar": "كيف يُقال هذا بالبرتغالية؟",
           "highlight": "Como se diz",
-          "image": true
+          "image": {
+            "scene": "a learner asking a teacher how to say something in Portuguese"
+          }
         },
         {
           "tl": "Como se diz «screwdriver» em português?",
@@ -3119,7 +3581,10 @@
           "highlight": "Como se diz",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "how do you say … in Portuguese?"
+      }
     },
     {
       "group": "class",
@@ -3135,7 +3600,9 @@
           "tl": "Não sei. Como se faz?",
           "ar": "لا أعرف. كيف يُعمل؟",
           "highlight": "Como se faz",
-          "image": true
+          "image": {
+            "scene": "an apprentice watching a demonstration at a workbench"
+          }
         },
         {
           "tl": "Como se faz este exercício?",
@@ -3143,7 +3610,10 @@
           "highlight": "Como se faz",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "how is it done?"
+      }
     },
     {
       "group": "class",
@@ -3159,7 +3629,9 @@
           "tl": "Pode escrever no quadro, por favor?",
           "ar": "هل يمكنك الكتابة على السبورة من فضلك؟",
           "highlight": "Pode escrever no quadro",
-          "image": true
+          "image": {
+            "scene": "a teacher writing on a blank classroom whiteboard"
+          }
         },
         {
           "tl": "Pode escrever a palavra no quadro?",
@@ -3167,7 +3639,10 @@
           "highlight": "Pode escrever",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "can you write on the board?"
+      }
     },
     {
       "group": "class",
@@ -3183,7 +3658,9 @@
           "tl": "Posso fazer uma pergunta?",
           "ar": "هل يمكنني أن أسأل سؤالًا؟",
           "highlight": "Posso fazer uma pergunta",
-          "image": true
+          "image": {
+            "scene": "a student raising a hand to ask a question in class"
+          }
         },
         {
           "tl": "Posso fazer uma pergunta rápida?",
@@ -3191,7 +3668,10 @@
           "highlight": "Posso fazer uma pergunta",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "can I ask a question?"
+      }
     },
     {
       "group": "class",
@@ -3208,7 +3688,9 @@
           "tl": "Professor, tenho uma dúvida.",
           "ar": "أستاذ، عندي استفسار.",
           "highlight": "tenho uma dúvida",
-          "image": true
+          "image": {
+            "scene": "a student approaching a teacher with a notebook open"
+          }
         },
         {
           "tl": "Ainda tenho uma dúvida aqui.",
@@ -3216,7 +3698,10 @@
           "highlight": "tenho uma dúvida",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "I have a question"
+      }
     },
     {
       "group": "class",
@@ -3232,7 +3717,9 @@
           "tl": "Em que página estamos?",
           "ar": "في أي صفحة نحن؟",
           "highlight": "Em que página",
-          "image": true
+          "image": {
+            "scene": "students looking for the right page in open textbooks"
+          }
         },
         {
           "tl": "Desculpe, em que página?",
@@ -3240,7 +3727,10 @@
           "highlight": "em que página",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "which page?"
+      }
     },
     {
       "group": "class",
@@ -3256,7 +3746,9 @@
           "tl": "É assim que se faz?",
           "ar": "هل هكذا يُعمل؟",
           "highlight": "É assim",
-          "image": true
+          "image": {
+            "scene": "an apprentice holding a part up asking if it is correct"
+          }
         },
         {
           "tl": "Pus o cabo aqui. É assim?",
@@ -3264,7 +3756,10 @@
           "highlight": "É assim",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "like this? / is it like this?"
+      }
     },
     {
       "group": "position",
@@ -3280,7 +3775,9 @@
           "tl": "O telemóvel está em cima da mesa.",
           "ar": "الهاتف فوق الطاولة.",
           "highlight": "em cima da",
-          "image": true
+          "image": {
+            "scene": "a phone resting on top of a wooden table"
+          }
         },
         {
           "tl": "Ponho a caixa em cima do armário.",
@@ -3288,7 +3785,10 @@
           "highlight": "em cima do",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "on top of"
+      }
     },
     {
       "group": "position",
@@ -3304,7 +3804,9 @@
           "tl": "A mochila está debaixo da cadeira.",
           "ar": "الحقيبة تحت الكرسي.",
           "highlight": "debaixo da",
-          "image": true
+          "image": {
+            "scene": "a backpack sitting under a classroom chair"
+          }
         },
         {
           "tl": "O gato dorme debaixo da cama.",
@@ -3312,7 +3814,10 @@
           "highlight": "debaixo da",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "under"
+      }
     },
     {
       "group": "position",
@@ -3328,7 +3833,9 @@
           "tl": "As chaves estão dentro da mochila.",
           "ar": "المفاتيح داخل الحقيبة.",
           "highlight": "dentro da",
-          "image": true
+          "image": {
+            "scene": "hands opening a backpack to show keys inside"
+          }
         },
         {
           "tl": "Está frio, vamos para dentro.",
@@ -3336,7 +3843,10 @@
           "highlight": "dentro",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "inside"
+      }
     },
     {
       "group": "position",
@@ -3352,7 +3862,9 @@
           "tl": "Espero lá fora.",
           "ar": "أنتظر في الخارج.",
           "highlight": "fora",
-          "image": true
+          "image": {
+            "scene": "a person waiting outside a building entrance"
+          }
         },
         {
           "tl": "Deixa isso fora da caixa.",
@@ -3360,7 +3872,10 @@
           "highlight": "fora da",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "outside"
+      }
     },
     {
       "group": "position",
@@ -3376,7 +3891,9 @@
           "tl": "Moro ao lado da escola.",
           "ar": "أسكن بجانب المدرسة.",
           "highlight": "ao lado da",
-          "image": true
+          "image": {
+            "scene": "a house next to a school building on a quiet street"
+          }
         },
         {
           "tl": "Ponho isto ao lado do outro.",
@@ -3384,7 +3901,10 @@
           "highlight": "ao lado do",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "next to"
+      }
     },
     {
       "group": "position",
@@ -3400,7 +3920,9 @@
           "tl": "Fica entre o café e o banco.",
           "ar": "تقع بين المقهى والبنك.",
           "highlight": "entre",
-          "image": true
+          "image": {
+            "scene": "a small shop front between a café and a bank"
+          }
         },
         {
           "tl": "Isto fica entre nós.",
@@ -3408,7 +3930,10 @@
           "highlight": "entre",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "between"
+      }
     },
     {
       "group": "position",
@@ -3424,7 +3949,9 @@
           "tl": "Espero-te à frente da estação.",
           "ar": "أنتظرك أمام المحطة.",
           "highlight": "à frente da",
-          "image": true
+          "image": {
+            "scene": "a person waiting in front of a train station entrance"
+          }
         },
         {
           "tl": "Está mesmo à tua frente!",
@@ -3432,7 +3959,10 @@
           "highlight": "à tua frente",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "in front of"
+      }
     },
     {
       "group": "position",
@@ -3448,7 +3978,9 @@
           "tl": "O cabo está atrás da máquina.",
           "ar": "الكابل خلف الآلة.",
           "highlight": "atrás da",
-          "image": true
+          "image": {
+            "scene": "a cable hanging behind a large machine"
+          }
         },
         {
           "tl": "Fico atrás de ti na fila.",
@@ -3456,7 +3988,10 @@
           "highlight": "atrás de",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "behind"
+      }
     },
     {
       "group": "position",
@@ -3472,7 +4007,9 @@
           "tl": "Corta no meio.",
           "ar": "اقطع في المنتصف.",
           "highlight": "no meio",
-          "image": true
+          "image": {
+            "scene": "hands cutting a board right in the middle with a saw"
+          }
         },
         {
           "tl": "Estou no meio da aula.",
@@ -3480,7 +4017,10 @@
           "highlight": "no meio da",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "in the middle"
+      }
     },
     {
       "group": "describe",
@@ -3497,7 +4037,9 @@
           "tl": "Está certo assim?",
           "ar": "هل هذا صحيح هكذا؟",
           "highlight": "certo",
-          "image": true
+          "image": {
+            "scene": "a supervisor nodding that the setup looks correct"
+          }
         },
         {
           "tl": "Fiz tudo certo!",
@@ -3505,7 +4047,10 @@
           "highlight": "certo",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "right / correct"
+      }
     },
     {
       "group": "describe",
@@ -3522,7 +4067,9 @@
           "tl": "Desculpe, está errado.",
           "ar": "عذرًا، هذا خطأ.",
           "highlight": "errado",
-          "image": true
+          "image": {
+            "scene": "a teacher gently pointing out a mistake on a worksheet"
+          }
         },
         {
           "tl": "Escrevi a palavra errada.",
@@ -3530,7 +4077,10 @@
           "highlight": "errada",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "wrong"
+      }
     },
     {
       "group": "describe",
@@ -3547,7 +4097,9 @@
           "tl": "É o mesmo de ontem.",
           "ar": "إنه نفس الذي كان بالأمس.",
           "highlight": "o mesmo",
-          "image": true
+          "image": {
+            "scene": "two identical coffee cups side by side on a counter"
+          }
         },
         {
           "tl": "Quero a mesma coisa.",
@@ -3555,7 +4107,10 @@
           "highlight": "a mesma",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the same"
+      }
     },
     {
       "group": "describe",
@@ -3572,7 +4127,9 @@
           "tl": "Quero outro café, por favor.",
           "ar": "أريد قهوة أخرى من فضلك.",
           "highlight": "outro",
-          "image": true
+          "image": {
+            "scene": "a customer asking for another coffee at a café counter"
+          }
         },
         {
           "tl": "Este não, o outro.",
@@ -3580,7 +4137,10 @@
           "highlight": "outro",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "another"
+      }
     },
     {
       "group": "describe",
@@ -3597,7 +4157,9 @@
           "tl": "Isto é perigoso, cuidado!",
           "ar": "هذا خطير، احذر!",
           "highlight": "perigoso",
-          "image": true
+          "image": {
+            "scene": "a warning cone near exposed wires marked as dangerous"
+          }
         },
         {
           "tl": "Esta rua é perigosa à noite.",
@@ -3605,7 +4167,10 @@
           "highlight": "perigosa",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "dangerous"
+      }
     },
     {
       "group": "describe",
@@ -3622,7 +4187,9 @@
           "tl": "Aqui é seguro.",
           "ar": "هنا آمن.",
           "highlight": "seguro",
-          "image": true
+          "image": {
+            "scene": "a calm workshop corner with clear walkways looking safe"
+          }
         },
         {
           "tl": "A escada está segura?",
@@ -3630,7 +4197,10 @@
           "highlight": "segura",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "safe"
+      }
     },
     {
       "group": "describe",
@@ -3646,7 +4216,9 @@
           "tl": "O meu é igual ao teu.",
           "ar": "ما عندي مثل ما عندك.",
           "highlight": "igual",
-          "image": true
+          "image": {
+            "scene": "two matching tools held up side by side for comparison"
+          }
         },
         {
           "tl": "Para mim é igual.",
@@ -3654,7 +4226,10 @@
           "highlight": "igual",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the same as / equal"
+      }
     },
     {
       "group": "describe",
@@ -3670,7 +4245,9 @@
           "tl": "Este é diferente do outro.",
           "ar": "هذا مختلف عن الآخر.",
           "highlight": "diferente",
-          "image": true
+          "image": {
+            "scene": "two clearly different screws compared on a workbench"
+          }
         },
         {
           "tl": "Em Portugal é diferente.",
@@ -3678,7 +4255,10 @@
           "highlight": "diferente",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "different"
+      }
     },
     {
       "group": "describe",
@@ -3695,7 +4275,9 @@
           "tl": "Está demasiado quente.",
           "ar": "إنه ساخن أكثر من اللازم.",
           "highlight": "demasiado",
-          "image": true
+          "image": {
+            "scene": "steam rising from a pot that is far too hot on a stove"
+          }
         },
         {
           "tl": "Comi demasiado hoje.",
@@ -3703,7 +4285,10 @@
           "highlight": "demasiado",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "too much"
+      }
     },
     {
       "group": "describe",
@@ -3719,7 +4304,9 @@
           "tl": "Isto não é suficiente.",
           "ar": "هذا ليس كافيًا.",
           "highlight": "suficiente",
-          "image": true
+          "image": {
+            "scene": "a nearly empty paint tin that is not enough for the job"
+          }
         },
         {
           "tl": "Temos tempo suficiente.",
@@ -3727,7 +4314,10 @@
           "highlight": "suficiente",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "enough"
+      }
     },
     {
       "group": "describe",
@@ -3743,7 +4333,9 @@
           "tl": "Um para cada pessoa.",
           "ar": "واحد لكل شخص.",
           "highlight": "cada",
-          "image": true
+          "image": {
+            "scene": "hands handing out one glove pair to each worker"
+          }
         },
         {
           "tl": "Cada aula tem duas partes.",
@@ -3751,7 +4343,10 @@
           "highlight": "Cada",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "each"
+      }
     },
     {
       "group": "describe",
@@ -3768,7 +4363,9 @@
           "tl": "Só metade, por favor.",
           "ar": "النصف فقط من فضلك.",
           "highlight": "metade",
-          "image": true
+          "image": {
+            "scene": "a loaf cut in half on a kitchen board"
+          }
         },
         {
           "tl": "Já fiz metade do trabalho.",
@@ -3776,7 +4373,10 @@
           "highlight": "metade",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "half"
+      }
     },
     {
       "group": "describe",
@@ -3793,7 +4393,9 @@
           "tl": "Esta caixa é muito pesada.",
           "ar": "هذا الصندوق ثقيل جدًا.",
           "highlight": "pesada",
-          "image": true
+          "image": {
+            "scene": "two people struggling to lift a very heavy wooden crate"
+          }
         },
         {
           "tl": "O trabalho hoje foi pesado.",
@@ -3801,7 +4403,10 @@
           "highlight": "pesado",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "heavy"
+      }
     },
     {
       "group": "describe",
@@ -3817,7 +4422,9 @@
           "tl": "Esta mochila é leve.",
           "ar": "هذه الحقيبة خفيفة.",
           "highlight": "leve",
-          "image": true
+          "image": {
+            "scene": "a woman easily lifting a light backpack with one hand"
+          }
         },
         {
           "tl": "Quero uma coisa leve para comer.",
@@ -3825,7 +4432,10 @@
           "highlight": "leve",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "light (weight)"
+      }
     },
     {
       "group": "describe",
@@ -3842,7 +4452,9 @@
           "tl": "O vidro está partido.",
           "ar": "الزجاج مكسور.",
           "highlight": "partido",
-          "image": true
+          "image": {
+            "scene": "a cracked pane of glass on a workshop floor"
+          }
         },
         {
           "tl": "Tenho o telemóvel partido.",
@@ -3850,7 +4462,10 @@
           "highlight": "partido",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "broken"
+      }
     },
     {
       "group": "describe",
@@ -3867,7 +4482,9 @@
           "tl": "O forno ainda está ligado?",
           "ar": "هل الفرن ما زال مشغّلًا؟",
           "highlight": "ligado",
-          "image": true
+          "image": {
+            "scene": "an oven control dial clearly switched on in a kitchen"
+          }
         },
         {
           "tl": "Deixei a luz ligada.",
@@ -3875,7 +4492,10 @@
           "highlight": "ligada",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "switched on"
+      }
     },
     {
       "group": "describe",
@@ -3892,7 +4512,9 @@
           "tl": "O telemóvel está desligado.",
           "ar": "الهاتف مغلق.",
           "highlight": "desligado",
-          "image": true
+          "image": {
+            "scene": "a phone lying face-down, clearly powered off on a desk"
+          }
         },
         {
           "tl": "Está tudo desligado?",
@@ -3900,7 +4522,10 @@
           "highlight": "desligado",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "switched off"
+      }
     },
     {
       "group": "describe",
@@ -3917,7 +4542,9 @@
           "tl": "O parafuso está bem apertado?",
           "ar": "هل البرغي مشدود جيدًا؟",
           "highlight": "apertado",
-          "image": true
+          "image": {
+            "scene": "a close-up of a well-tightened screw head in wood"
+          }
         },
         {
           "tl": "Estas calças estão apertadas.",
@@ -3925,7 +4552,10 @@
           "highlight": "apertadas",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "tight"
+      }
     },
     {
       "group": "describe",
@@ -3942,7 +4572,9 @@
           "tl": "Este fio está solto.",
           "ar": "هذا السلك مفكوك.",
           "highlight": "solto",
-          "image": true
+          "image": {
+            "scene": "a loose dangling wire hanging from a machine panel"
+          }
         },
         {
           "tl": "O cão está solto no jardim.",
@@ -3950,7 +4582,10 @@
           "highlight": "solto",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "loose"
+      }
     },
     {
       "group": "describe",
@@ -3967,7 +4602,9 @@
           "tl": "O autocarro está cheio.",
           "ar": "الحافلة ممتلئة.",
           "highlight": "cheio",
-          "image": true
+          "image": {
+            "scene": "a crowded bus with standing passengers, completely full"
+          }
         },
         {
           "tl": "Hoje tenho o dia cheio.",
@@ -3975,7 +4612,10 @@
           "highlight": "cheio",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "full"
+      }
     },
     {
       "group": "describe",
@@ -3992,7 +4632,9 @@
           "tl": "O frigorífico está vazio.",
           "ar": "الثلاجة فارغة.",
           "highlight": "vazio",
-          "image": true
+          "image": {
+            "scene": "an open empty refrigerator with bare shelves"
+          }
         },
         {
           "tl": "A sala está vazia.",
@@ -4000,7 +4642,10 @@
           "highlight": "vazia",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "empty"
+      }
     },
     {
       "group": "things",
@@ -4017,7 +4662,9 @@
           "tl": "Onde está a ferramenta?",
           "ar": "أين الأداة؟",
           "highlight": "ferramenta",
-          "image": true
+          "image": {
+            "scene": "a hand reaching for a tool on a cluttered workbench"
+          }
         },
         {
           "tl": "Preciso da ferramenta certa.",
@@ -4025,7 +4672,10 @@
           "highlight": "ferramenta",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the tool"
+      }
     },
     {
       "group": "things",
@@ -4042,7 +4692,9 @@
           "tl": "Falta uma peça.",
           "ar": "تنقص قطعة.",
           "highlight": "peça",
-          "image": true
+          "image": {
+            "scene": "a single missing machine part outline on an open tray"
+          }
         },
         {
           "tl": "Comprei uma peça nova.",
@@ -4050,7 +4702,10 @@
           "highlight": "peça",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the part / the piece"
+      }
     },
     {
       "group": "things",
@@ -4067,7 +4722,9 @@
           "tl": "A máquina de café não funciona.",
           "ar": "آلة القهوة لا تعمل.",
           "highlight": "máquina",
-          "image": true
+          "image": {
+            "scene": "a coffee machine with a blank display that will not start"
+          }
         },
         {
           "tl": "Ligo a máquina de lavar.",
@@ -4075,7 +4732,10 @@
           "highlight": "máquina",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the machine"
+      }
     },
     {
       "group": "things",
@@ -4092,7 +4752,9 @@
           "tl": "Carrego no botão verde.",
           "ar": "أضغط على الزر الأخضر.",
           "highlight": "botão",
-          "image": true
+          "image": {
+            "scene": "a finger hovering over a green button on a control panel"
+          }
         },
         {
           "tl": "Qual é o botão?",
@@ -4100,7 +4762,10 @@
           "highlight": "botão",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the button"
+      }
     },
     {
       "group": "things",
@@ -4118,7 +4783,9 @@
           "tl": "Não há luz em casa.",
           "ar": "لا توجد كهرباء في البيت.",
           "highlight": "luz",
-          "image": true
+          "image": {
+            "scene": "a dark room with a dead ceiling light and a flashlight"
+          }
         },
         {
           "tl": "Acende a luz, por favor.",
@@ -4126,7 +4793,10 @@
           "highlight": "luz",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the light / electricity"
+      }
     },
     {
       "group": "things",
@@ -4143,7 +4813,9 @@
           "tl": "Onde há uma tomada?",
           "ar": "أين يوجد مقبس؟",
           "highlight": "tomada",
-          "image": true
+          "image": {
+            "scene": "a person looking for a wall socket behind a desk"
+          }
         },
         {
           "tl": "A tomada não funciona.",
@@ -4151,7 +4823,10 @@
           "highlight": "tomada",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the socket"
+      }
     },
     {
       "group": "things",
@@ -4169,7 +4844,9 @@
           "tl": "Tira a ficha da tomada.",
           "ar": "انزع القابس من المقبس.",
           "highlight": "ficha",
-          "image": true
+          "image": {
+            "scene": "a hand pulling a plug out of a wall socket"
+          }
         },
         {
           "tl": "A ficha não entra aqui.",
@@ -4177,7 +4854,10 @@
           "highlight": "ficha",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the plug"
+      }
     },
     {
       "group": "things",
@@ -4194,7 +4874,9 @@
           "tl": "O interruptor está ao lado da porta.",
           "ar": "مفتاح الكهرباء بجانب الباب.",
           "highlight": "interruptor",
-          "image": true
+          "image": {
+            "scene": "a light switch on the wall beside a door frame"
+          }
         },
         {
           "tl": "Carrego no interruptor.",
@@ -4202,7 +4884,10 @@
           "highlight": "interruptor",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the light switch"
+      }
     },
     {
       "group": "things",
@@ -4219,7 +4904,9 @@
           "tl": "Este fio é curto.",
           "ar": "هذا السلك قصير.",
           "highlight": "fio",
-          "image": true
+          "image": {
+            "scene": "a short thin wire coiled on a workbench"
+          }
         },
         {
           "tl": "Não toques no fio.",
@@ -4227,7 +4914,10 @@
           "highlight": "fio",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the wire"
+      }
     },
     {
       "group": "things",
@@ -4244,7 +4934,9 @@
           "tl": "Tens um cabo para o telemóvel?",
           "ar": "هل عندك كابل للهاتف؟",
           "highlight": "cabo",
-          "image": true
+          "image": {
+            "scene": "someone offering a phone charging cable to a colleague"
+          }
         },
         {
           "tl": "O cabo está partido.",
@@ -4252,7 +4944,10 @@
           "highlight": "cabo",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the cable"
+      }
     },
     {
       "group": "things",
@@ -4269,7 +4964,9 @@
           "tl": "Falta um parafuso aqui.",
           "ar": "ينقص برغي هنا.",
           "highlight": "parafuso",
-          "image": true
+          "image": {
+            "scene": "a single missing screw hole on a wooden board"
+          }
         },
         {
           "tl": "Aperto o parafuso.",
@@ -4277,7 +4974,10 @@
           "highlight": "parafuso",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the screw"
+      }
     },
     {
       "group": "things",
@@ -4295,7 +4995,9 @@
           "tl": "Perdi a chave de casa.",
           "ar": "أضعت مفتاح البيت.",
           "highlight": "chave",
-          "image": true
+          "image": {
+            "scene": "a person searching pockets for a lost house key"
+          }
         },
         {
           "tl": "Passa-me a chave, por favor.",
@@ -4303,7 +5005,10 @@
           "highlight": "chave",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the key"
+      }
     },
     {
       "group": "things",
@@ -4320,7 +5025,9 @@
           "tl": "Seguro a escada para ti.",
           "ar": "أمسك السلّم لك.",
           "highlight": "escada",
-          "image": true
+          "image": {
+            "scene": "one worker holding a ladder steady for another"
+          }
         },
         {
           "tl": "Subo a escada devagar.",
@@ -4328,7 +5035,10 @@
           "highlight": "escada",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the ladder"
+      }
     },
     {
       "group": "things",
@@ -4345,7 +5055,9 @@
           "tl": "Onde estão as minhas luvas?",
           "ar": "أين قفازاتي؟",
           "highlight": "luvas",
-          "image": true
+          "image": {
+            "scene": "a pair of work gloves left on a bench, someone searching"
+          }
         },
         {
           "tl": "Uso luvas no trabalho.",
@@ -4353,7 +5065,10 @@
           "highlight": "luvas",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the gloves"
+      }
     },
     {
       "group": "things",
@@ -4370,7 +5085,9 @@
           "tl": "Ponho tudo na caixa.",
           "ar": "أضع كل شيء في الصندوق.",
           "highlight": "caixa",
-          "image": true
+          "image": {
+            "scene": "a person packing tools into an open cardboard box"
+          }
         },
         {
           "tl": "A caixa é pesada.",
@@ -4378,7 +5095,10 @@
           "highlight": "caixa",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the box"
+      }
     },
     {
       "group": "things",
@@ -4395,7 +5115,9 @@
           "tl": "O material está pronto.",
           "ar": "المواد جاهزة.",
           "highlight": "material",
-          "image": true
+          "image": {
+            "scene": "materials neatly laid out and ready on a worktable"
+          }
         },
         {
           "tl": "Trago o material amanhã.",
@@ -4403,7 +5125,10 @@
           "highlight": "material",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the materials / gear"
+      }
     },
     {
       "group": "things",
@@ -4420,7 +5145,9 @@
           "tl": "A segurança vem primeiro.",
           "ar": "السلامة أولًا.",
           "highlight": "segurança",
-          "image": true
+          "image": {
+            "scene": "a safety poster and helmets on a workshop wall"
+          }
         },
         {
           "tl": "Hoje temos aula de segurança.",
@@ -4428,7 +5155,10 @@
           "highlight": "segurança",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "safety"
+      }
     },
     {
       "group": "things",
@@ -4445,7 +5175,9 @@
           "tl": "Qual é o problema?",
           "ar": "ما المشكلة؟",
           "highlight": "problema",
-          "image": true
+          "image": {
+            "scene": "two colleagues frowning at a machine that will not start"
+          }
         },
         {
           "tl": "Não há problema!",
@@ -4453,7 +5185,10 @@
           "highlight": "problema",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the problem"
+      }
     },
     {
       "group": "things",
@@ -4470,7 +5205,9 @@
           "tl": "Onde está o erro?",
           "ar": "أين الخطأ؟",
           "highlight": "erro",
-          "image": true
+          "image": {
+            "scene": "a red mark highlighting an error on a worksheet"
+          }
         },
         {
           "tl": "Há um erro aqui.",
@@ -4478,7 +5215,10 @@
           "highlight": "erro",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the mistake / the error"
+      }
     },
     {
       "group": "things",
@@ -4495,7 +5235,9 @@
           "tl": "Qual é o próximo passo?",
           "ar": "ما الخطوة التالية؟",
           "highlight": "passo",
-          "image": true
+          "image": {
+            "scene": "instruction steps sketched on a blank pad on a bench"
+          }
         },
         {
           "tl": "Vamos passo a passo.",
@@ -4503,7 +5245,10 @@
           "highlight": "passo a passo",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the step"
+      }
     },
     {
       "group": "things",
@@ -4520,7 +5265,9 @@
           "tl": "Qual é a medida da mesa?",
           "ar": "ما مقاس الطاولة؟",
           "highlight": "medida",
-          "image": true
+          "image": {
+            "scene": "a tape measure stretched across a wooden table"
+          }
         },
         {
           "tl": "Tirei a medida da janela.",
@@ -4528,7 +5275,10 @@
           "highlight": "medida",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the measurement / the size"
+      }
     },
     {
       "group": "things",
@@ -4545,7 +5295,9 @@
           "tl": "Do outro lado, por favor.",
           "ar": "من الجانب الآخر من فضلك.",
           "highlight": "lado",
-          "image": true
+          "image": {
+            "scene": "a person gesturing to the other side of a large table"
+          }
         },
         {
           "tl": "Moro deste lado da rua.",
@@ -4553,7 +5305,10 @@
           "highlight": "lado",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the side"
+      }
     },
     {
       "group": "things",
@@ -4570,7 +5325,9 @@
           "tl": "Esta parte é difícil.",
           "ar": "هذا الجزء صعب.",
           "highlight": "parte",
-          "image": true
+          "image": {
+            "scene": "a student stuck on a difficult section of a workbook"
+          }
         },
         {
           "tl": "Já fiz a primeira parte.",
@@ -4578,7 +5335,10 @@
           "highlight": "parte",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the part / section"
+      }
     },
     {
       "group": "things",
@@ -4595,7 +5355,9 @@
           "tl": "Pode dar um exemplo?",
           "ar": "هل يمكنك إعطاء مثال؟",
           "highlight": "exemplo",
-          "image": true
+          "image": {
+            "scene": "a teacher giving an example at the whiteboard"
+          }
         },
         {
           "tl": "Por exemplo, isto.",
@@ -4603,7 +5365,10 @@
           "highlight": "Por exemplo",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the example"
+      }
     },
     {
       "group": "things",
@@ -4620,7 +5385,9 @@
           "tl": "Esqueci-me do caderno.",
           "ar": "نسيت الدفتر.",
           "highlight": "caderno",
-          "image": true
+          "image": {
+            "scene": "a forgotten notebook left on an empty classroom desk"
+          }
         },
         {
           "tl": "Escrevo no caderno.",
@@ -4628,7 +5395,10 @@
           "highlight": "caderno",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the notebook"
+      }
     },
     {
       "group": "things",
@@ -4645,7 +5415,9 @@
           "tl": "Tens uma folha?",
           "ar": "هل عندك ورقة؟",
           "highlight": "folha",
-          "image": true
+          "image": {
+            "scene": "a hand offering a blank sheet of paper across a desk"
+          }
         },
         {
           "tl": "Escreve o nome na folha.",
@@ -4653,7 +5425,10 @@
           "highlight": "folha",
           "image": "after_stage_2"
         }
-      ]
+      ],
+      "meaning": {
+        "en": "the sheet of paper"
+      }
     }
   ]
 }

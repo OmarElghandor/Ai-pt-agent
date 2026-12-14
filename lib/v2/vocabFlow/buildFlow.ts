@@ -218,8 +218,36 @@ function buildCompletePhrase(
   const uniq = [...new Set(distractorWords.filter(Boolean))];
   shuffleInPlace(uniq, rand);
   const labels = [cloze, ...uniq.slice(0, 2)];
-  while (labels.length < 3) labels.push(cloze === 'um' ? 'uma' : 'um');
-  const options = labels.map((label, i) => ({ id: `opt_${i}`, label }));
+  const pads = ['um', 'uma', 'o', 'a', 'os', 'as', 'não', 'sim'].filter(
+    (p) => p.toLowerCase() !== cloze.toLowerCase(),
+  );
+  let pi = 0;
+  while (labels.length < 3 && pi < pads.length) {
+    const pad = pads[pi]!;
+    pi += 1;
+    if (labels.some((l) => l.toLowerCase() === pad.toLowerCase())) continue;
+    labels.push(pad);
+  }
+  // Final label-level dedupe (keep first = prefer cloze then distractors)
+  const seenLabel = new Set<string>();
+  const dedupedLabels = labels.filter((l) => {
+    const key = l.trim().toLowerCase();
+    if (!key || seenLabel.has(key)) return false;
+    seenLabel.add(key);
+    return true;
+  });
+  while (dedupedLabels.length < 3) {
+    const pad = pads.find(
+      (p) => !seenLabel.has(p.toLowerCase()),
+    );
+    if (!pad) break;
+    seenLabel.add(pad.toLowerCase());
+    dedupedLabels.push(pad);
+  }
+  const options = dedupedLabels.map((label, i) => ({
+    id: `opt_${i}`,
+    label,
+  }));
   shuffleInPlace(options, rand);
   const correctIndex = options.findIndex((o) => o.label === cloze);
   return {
@@ -329,12 +357,13 @@ function tryBuildCheck(opts: {
       opts.rand,
     );
     if (distractors.length < 2) return null;
-    const ids = [opts.targetId, ...distractors];
+    const ids = [...new Set([opts.targetId, ...distractors])];
     const options: VocabFlowOption[] = ids.map((id) => ({
       id,
       label: itemTl(opts.byId.get(id)),
       url: itemReadyImageUrl(opts.byId.get(id)),
     }));
+    if (new Set(options.map((o) => o.id)).size < options.length) return null;
     shuffleInPlace(options, opts.rand);
     const correctIndex = options.findIndex((o) => o.id === opts.targetId);
     return {

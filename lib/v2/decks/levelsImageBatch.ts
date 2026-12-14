@@ -25,11 +25,14 @@ import {
   drainLevelsImageJobsRolling,
 } from './levelsImageDrain';
 
-export type LevelsBatchLevel = 'A1' | 'A2' | 'B1';
+export type LevelsBatchLevel = 'A1' | 'A2' | 'B1' | 'work';
 
 export type LevelsBatchStatus = 'running' | 'paused' | 'done';
 
 export const LEVEL_BATCH_BUSY_EG = 'فيه توليد شغال للمستوى ده';
+
+/** Work-deck batch busy (same queue, Arabic label). */
+export const WORK_BATCH_BUSY_EG = 'فيه توليد شغال لكروت الشغل';
 
 /** Paused batch — not actively generating; resume via كمّل. */
 export const LEVEL_BATCH_PAUSED_EG =
@@ -44,7 +47,20 @@ const SECONDS_PER_IMAGE = Math.max(
 );
 
 export function isLevelsBatchLevel(raw: unknown): raw is LevelsBatchLevel {
+  return (
+    raw === 'A1' || raw === 'A2' || raw === 'B1' || raw === 'work'
+  );
+}
+
+/** CEFR levels only — exclude work from start_all_levels. */
+export function isCefrLevelsBatchLevel(
+  raw: unknown,
+): raw is Exclude<LevelsBatchLevel, 'work'> {
   return raw === 'A1' || raw === 'A2' || raw === 'B1';
+}
+
+export function batchBusyMessageEg(level: LevelsBatchLevel): string {
+  return level === 'work' ? WORK_BATCH_BUSY_EG : LEVEL_BATCH_BUSY_EG;
 }
 
 /**
@@ -186,7 +202,8 @@ export function formatLevelProgressLine(opts: {
   cost_usd: number;
 }): string {
   const cost = opts.cost_usd.toFixed(2);
-  return `${opts.level} · ${opts.done} من ${opts.total} · فشل ${opts.failed} · التكلفة لحد دلوقتي $${cost}`;
+  const label = opts.level === 'work' ? 'الشغل' : opts.level;
+  return `${label} · ${opts.done} من ${opts.total} · فشل ${opts.failed} · التكلفة لحد دلوقتي $${cost}`;
 }
 
 export function canStartLevelBatch(
@@ -208,8 +225,13 @@ export type LevelsBatchSnapshot = {
   failed_keys: string[];
   progress_line: string | null;
   n_missing: number;
+  /** All scene keys in scope (for «أعد توليد الكل»). */
+  n_total: number;
   estimate_usd: number;
   estimate_minutes: number;
+  /** Cost/time if forcing every key including ready. */
+  force_estimate_usd: number;
+  force_estimate_minutes: number;
   busy: boolean;
   busy_message_eg: string | null;
   /** Open queued+running jobs for this level scope. */
@@ -226,8 +248,11 @@ export async function getLevelBatchSnapshot(
 ): Promise<LevelsBatchSnapshot> {
   const planned = await planLevelsSceneImages(level);
   const n_missing = planned?.plan.n_missing ?? 0;
+  const n_total = planned?.plan.keys.length ?? 0;
   const estimate_usd = estimateLevelImageCostUsd(n_missing);
   const estimate_minutes = estimateLevelImageMinutes(n_missing);
+  const force_estimate_usd = estimateLevelImageCostUsd(n_total);
+  const force_estimate_minutes = estimateLevelImageMinutes(n_total);
 
   if (!mongoConfigured()) {
     return {
@@ -241,8 +266,11 @@ export async function getLevelBatchSnapshot(
       failed_keys: [],
       progress_line: null,
       n_missing,
+      n_total,
       estimate_usd,
       estimate_minutes,
+      force_estimate_usd,
+      force_estimate_minutes,
       busy: false,
       busy_message_eg: null,
       jobs_left: 0,
@@ -309,13 +337,16 @@ export async function getLevelBatchSnapshot(
         })
       : null,
     n_missing,
+    n_total,
     estimate_usd,
     estimate_minutes,
+    force_estimate_usd,
+    force_estimate_minutes,
     busy,
     busy_message_eg: busy
       ? stalled
         ? LEVEL_BATCH_STALLED_EG
-        : LEVEL_BATCH_BUSY_EG
+        : batchBusyMessageEg(level)
       : status === 'paused'
         ? LEVEL_BATCH_PAUSED_EG
         : null,
@@ -333,6 +364,7 @@ export async function getAllLevelBatchSnapshots(): Promise<
     getLevelBatchSnapshot('A1'),
     getLevelBatchSnapshot('A2'),
     getLevelBatchSnapshot('B1'),
+    getLevelBatchSnapshot('work'),
   ]);
 }
 
@@ -340,8 +372,12 @@ export async function getAllLevelBatchSnapshots(): Promise<
  * Start a server-side level job. Refuses if running/paused for that level.
  * Creates the batch immediately and returns; caller must enqueue in `after()`
  * via `pending_enqueue` so large levels (A2/B1) do not time out the HTTP response.
+ * Pass `force: true` to regenerate every key including ready ones.
  */
-export async function startLevelImageBatch(level: LevelsBatchLevel): Promise<{
+export async function startLevelImageBatch(
+  level: LevelsBatchLevel,
+  opts?: { force?: boolean },
+): Promise<{
   ok: boolean;
   refused?: boolean;
   message_eg?: string;
@@ -351,9 +387,11 @@ export async function startLevelImageBatch(level: LevelsBatchLevel): Promise<{
   estimate_usd: number;
   estimate_minutes: number;
   batch_id?: string;
+  force?: boolean;
   /** Caller should `enqueueLevelsSceneImages` then drain in `after()`. */
   pending_enqueue: boolean;
 }> {
+  const force = Boolean(opts?.force);
   if (!mongoConfigured()) {
     return {
       ok: false,
@@ -361,6 +399,7 @@ export async function startLevelImageBatch(level: LevelsBatchLevel): Promise<{
       n_missing: 0,
       estimate_usd: 0,
       estimate_minutes: 0,
+      force,
       pending_enqueue: false,
       message_eg: 'MongoDB not configured',
     };
@@ -374,16 +413,17 @@ export async function startLevelImageBatch(level: LevelsBatchLevel): Promise<{
     return {
       ok: false,
       refused: true,
-      message_eg: LEVEL_BATCH_BUSY_EG,
+      message_eg: batchBusyMessageEg(level),
       enqueued: 0,
       n_missing: 0,
       estimate_usd: 0,
       estimate_minutes: 0,
+      force,
       pending_enqueue: false,
     };
   }
 
-  const planned = await planLevelsSceneImages(level);
+  const planned = await planLevelsSceneImages(level, { force });
   const n_missing = planned?.plan.n_missing ?? 0;
   const estimate_usd = estimateLevelImageCostUsd(n_missing);
   const estimate_minutes = estimateLevelImageMinutes(n_missing);
@@ -395,13 +435,20 @@ export async function startLevelImageBatch(level: LevelsBatchLevel): Promise<{
       n_missing: 0,
       estimate_usd: 0,
       estimate_minutes: 0,
+      force,
       pending_enqueue: false,
-      message_eg: 'مفيش صور ناقصة للمستوى ده',
+      message_eg: force
+        ? level === 'work'
+          ? 'مفيش مفاتيح صور لكروت الشغل'
+          : 'مفيش مفاتيح صور للمستوى ده'
+        : level === 'work'
+          ? 'مفيش صور ناقصة لكروت الشغل'
+          : 'مفيش صور ناقصة للمستوى ده',
     };
   }
 
   const keys = planned?.plan.keys ?? [];
-  const totalKeys = keys.length;
+  const totalKeys = force ? n_missing : keys.length;
   // Hold the drain lock while after() enqueues large levels (A2/B1 can take
   // minutes) — avoids false «واقف» before the first jobs exist.
   const draining_until = new Date(
@@ -411,11 +458,11 @@ export async function startLevelImageBatch(level: LevelsBatchLevel): Promise<{
     level,
     status: 'running',
     total: totalKeys,
-    done: Math.max(0, totalKeys - n_missing),
+    done: force ? 0 : Math.max(0, totalKeys - n_missing),
     failed: 0,
     cost_usd: 0,
     retry_pass: 0,
-    keys,
+    keys: force ? planned?.plan.to_generate.map((r) => r.key) ?? keys : keys,
     failed_keys: [],
     draining_until,
     started_at: new Date(),
@@ -426,6 +473,7 @@ export async function startLevelImageBatch(level: LevelsBatchLevel): Promise<{
     enqueued: 0,
     n_missing,
     estimate_usd,
+    force,
     estimate_minutes,
     batch_id: String(batch._id),
     pending_enqueue: true,
@@ -1133,7 +1181,7 @@ export async function drainLevelsSceneUntilIdle(opts: {
   return { processed, done: false };
 }
 
-/** Keep picker scopes working; levels batch uses A1|A2|B1 only. */
+/** Keep picker scopes working; batch scopes are A1|A2|B1|work. */
 export function asLevelsImageScope(level: LevelsBatchLevel): LevelsImageScope {
   return level;
 }

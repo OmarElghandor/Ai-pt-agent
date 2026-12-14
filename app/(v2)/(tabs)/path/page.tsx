@@ -114,6 +114,7 @@ export default async function PathPage() {
       <PathRoadmap
         week={weekNum}
         days={weekRows}
+        allDays={learnerDays}
         currentDay={currentDay}
         coverUrl={coverUrl}
         deckLeft={deckLeft}

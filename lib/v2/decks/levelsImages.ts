@@ -120,7 +120,8 @@ export type LevelsImagePlan = {
 
 /**
  * Pure planner for a picked scope.
- * Ready keys never regenerate; N counts only missing keys in the picked scope.
+ * Ready keys never regenerate unless `force` — then every key with a scene is
+ * queued (override-all on levels-images).
  */
 export function planLevelsImages(opts: {
   scope: string;
@@ -133,6 +134,8 @@ export function planLevelsImages(opts: {
   nowMs?: number;
   /** Ready keys elsewhere — reuse at zero cost (shared concept). */
   globalReadyKeys?: Set<string>;
+  /** Force-regenerate ready keys too (admin «أعد توليد الكل»). */
+  force?: boolean;
 }): LevelsImagePlan {
   const statusMap =
     opts.statusByKey instanceof Map
@@ -144,6 +147,7 @@ export function planLevelsImages(opts: {
       : new Map(Object.entries(opts.generatingStartedAtByKey ?? {}));
   const now = opts.nowMs ?? Date.now();
   const globalReady = opts.globalReadyKeys ?? new Set<string>();
+  const force = Boolean(opts.force);
 
   const to_generate: SentenceImagePlanItem[] = [];
   const specs = new Map<string, ImageSpec>();
@@ -156,6 +160,8 @@ export function planLevelsImages(opts: {
   for (const item of opts.items) {
     const concept = item.concept.trim();
     if (!concept) continue;
+    const scene = item.scene.trim();
+    if (!scene) continue;
     const slot: SentenceSlot = 1;
     const key = sceneImageKey(concept);
     if (seenKey.has(key)) continue;
@@ -171,20 +177,22 @@ export function planLevelsImages(opts: {
       (started == null ||
         now - new Date(started as string | number | Date).getTime() >
           5 * 60 * 1000);
-    if (status === 'ready') {
+    if (status === 'ready' && !force) {
       ready += 1;
       if (!statusMap.has(key) || statusMap.get(key) !== 'ready') {
         reused_keys.push(key);
       }
       continue;
     }
-    if (!needsSentenceImageGenerate(status, Boolean(stale))) continue;
+    if (!force && !needsSentenceImageGenerate(status, Boolean(stale))) continue;
+
+    if (status === 'ready') ready += 1;
 
     const palette = paletteForIndex(opts.meta.palettes, item.index);
     const spec = buildLevelsImageSpec({
       style: opts.meta.style,
       palette,
-      scene: item.scene,
+      scene,
       person: item.person,
       meaning_en: item.meaning_en,
     });
@@ -196,7 +204,7 @@ export function planLevelsImages(opts: {
       key,
       tl: item.tl,
       ar: '',
-      status,
+      status: force && status === 'ready' ? 'ready' : status,
       action: 'generate',
     });
   }

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>az-talkie · في الكافيه · Dia 3</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Noto+Sans+Arabic:wght@400;500;600;700&amp;family=Noto+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-container": "#93e4d8",
+            "surface-variant": "#cde8e3",
+            "primary-fixed": "#a1f1e5",
+            "error": "#ba1a1a",
+            "on-primary-fixed-variant": "#005049",
+            "inverse-on-surface": "#dbf6f1",
+            "primary": "#004e47",
+            "tertiary-fixed-dim": "#82d7b4",
+            "surface": "#e4fff9",
+            "on-secondary-fixed-variant": "#5c420e",
+            "background": "#e4fff9",
+            "on-tertiary-container": "#90e6c1",
+            "on-primary-fixed": "#00201d",
+            "primary-fixed-dim": "#85d5c9",
+            "on-tertiary-fixed-variant": "#00513b",
+            "on-secondary-fixed": "#271900",
+            "surface-container-lowest": "#ffffff",
+            "secondary-container": "#ffd796",
+            "on-error": "#ffffff",
+            "secondary-fixed-dim": "#e7c182",
+            "surface-bright": "#e4fff9",
+            "tertiary-container": "#00694d",
+            "primary-container": "#00685f",
+            "surface-container-high": "#d3eee8",
+            "on-primary": "#ffffff",
+            "inverse-surface": "#1d3531",
+            "surface-tint": "#066a61",
+            "surface-dim": "#c5e0da",
+            "outline": "#6e7977",
+            "on-error-container": "#93000a",
+            "outline-variant": "#bec9c6",
+            "on-secondary-container": "#795c27",
+            "tertiary": "#004f39",
+            "surface-container-low": "#def9f4",
+            "on-tertiary-fixed": "#002116",
+            "secondary-fixed": "#ffdeaa",
+            "on-surface-variant": "#3e4947",
+            "on-surface": "#061f1c",
+            "surface-container": "#d8f4ee",
+            "on-secondary": "#ffffff",
+            "on-background": "#061f1c",
+            "on-tertiary": "#ffffff",
+            "surface-container-highest": "#cde8e3",
+            "inverse-primary": "#85d5c9",
+            "secondary": "#775a25",
+            "tertiary-fixed": "#9df4cf",
+            "error-container": "#ffdad6"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-2xl": "32px",
+            "space-xs": "4px",
+            "space-md": "12px",
+            "space-sm": "8px",
+            "space-lg": "16px",
+            "space-xl": "24px",
+            "gutter": "12px",
+            "margin": "16px"
+          },
+          "fontFamily": {
+            "body-lg": ["Noto Sans", "Noto Sans Arabic"],
+            "headline-md": ["Noto Sans", "Noto Sans Arabic"],
+            "body-md": ["Noto Sans", "Noto Sans Arabic"],
+            "portuguese-hero": ["Newsreader"],
+            "portuguese-inline": ["Newsreader"],
+            "body-sm": ["Noto Sans", "Noto Sans Arabic"],
+            "label-md": ["Manrope", "Noto Sans Arabic"],
+            "label-lg": ["Manrope", "Noto Sans Arabic"],
+            "title-sm": ["Noto Sans", "Noto Sans Arabic"],
+            "portuguese-card": ["Newsreader"],
+            "label-sm": ["Manrope", "Noto Sans Arabic"]
+          },
+          "fontSize": {
+            "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }],
+            "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "portuguese-hero": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "500" }],
+            "portuguese-inline": ["17px", { "lineHeight": "24px", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "title-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "portuguese-card": ["24px", { "lineHeight": "32px", "fontWeight": "500" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    /* Visible thin vertical scrollbar */
+    .chat-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .chat-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .chat-scroll::-webkit-scrollbar-thumb {
+      background-color: #bec9c6;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-surface-dim/30 flex justify-center items-center min-h-screen antialiased">
+<!-- Mobile App Frame (390px wide) -->
+<div class="w-full max-w-[390px] h-[844px] bg-surface-container-lowest/90 flex flex-col overflow-hidden relative" style="background-color: #F8FAF9;">
+<!-- TopAppBar -->
+<header class="bg-surface-container-lowest/95 backdrop-blur-sm sticky top-0 z-10 w-full">
+<div class="flex justify-between items-center w-full px-4 py-2">
+<!-- Leading Back Arrow (RTL Start / Right) -->
+<button aria-label="رجوع" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="arrow_forward">arrow_forward</span>
+</button>
+<!-- Title -->
+<h1 class="text-title-sm font-title-sm font-bold text-on-surface tracking-tight">
+          في الكافيه · <span class="font-label-lg" dir="ltr">Dia 3</span>
+</h1>
+<!-- Trailing Mute Icon (RTL End / Left) -->
+<button aria-label="كتم الصوت" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="volume_up">volume_up</span>
+</button>
+</div>
+<!-- Segmented Progress Bar (All 6 segments filled) & Mode Toggle -->
+<div class="px-4 pb-3 flex items-center justify-between gap-3">
+<!-- 6-Segment Progress Bar -->
+<div aria-label="تقدم الدرس 6 من 6" class="flex-1 flex items-center gap-1">
+<div class="h-1 flex-1 rounded-full bg-primary-container"></div>
+<div class="h-1 flex-1 rounded-full bg-primary-container"></div>
+<div class="h-1 flex-1 rounded-full bg-primary-container"></div>
+<div class="h-1 flex-1 rounded-full bg-primary-container"></div>
+<div class="h-1 flex-1 rounded-full bg-primary-container"></div>
+<div class="h-1 flex-1 rounded-full bg-primary-container"></div>
+</div>
+<!-- Segmented Toggle: شات | صفحات -->
+<div class="bg-surface-container p-0.5 rounded-full flex items-center shrink-0">
+<button class="bg-surface-container-lowest text-on-surface px-3 py-1 rounded-full font-label-md text-label-md transition-all" type="button">
+            شات
+          </button>
+<button class="text-on-surface-variant px-3 py-1 rounded-full font-label-md text-label-md hover:text-on-surface transition-all" type="button">
+            صفحات
+          </button>
+</div>
+</div>
+</header>
+<!-- Vertical Chat Stream (12px vertical spacing, visible thin scrollbar) -->
+<main class="flex-1 overflow-y-auto chat-scroll px-4 py-4 flex flex-col gap-space-md">
+<!-- 1. Coach Nour Message (Avatar on right) -->
+<div class="flex items-start gap-2.5">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center shrink-0 font-label-md text-label-md">
+          نور
+        </div>
+<div class="bg-surface-container-low text-on-surface px-4 py-3 rounded-[20px] font-body-md text-body-md max-w-[85%]">
+          برافو يا عمر! خلّصت درس في الكافيه 🎉
+        </div>
+</div>
+<!-- 2. Lesson Summary Card -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-2xl p-4 flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<h2 class="font-title-sm text-title-sm text-on-surface">ملخص الدرس</h2>
+<span class="bg-surface-container text-primary-container px-3 py-1 rounded-full font-label-md text-label-md">
+            اتضافوا لكروتك ✓
+          </span>
+</div>
+<!-- 3 Concise Rows with Green Checkmarks -->
+<ul class="flex flex-col gap-2.5">
+<li class="flex items-center gap-2.5 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-tertiary text-[20px]" data-icon="check_circle">check_circle</span>
+<span>٦ كلمات جديدة</span>
+</li>
+<li class="flex items-center gap-2.5 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-tertiary text-[20px]" data-icon="check_circle">check_circle</span>
+<span>
+              قاعدة الطلب المؤدب (<span class="font-portuguese-inline text-portuguese-inline text-primary-container" dir="ltr">Queria + por favor</span>)
+            </span>
+</li>
+<li class="flex items-center gap-2.5 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-tertiary text-[20px]" data-icon="check_circle">check_circle</span>
+<span>٣ جمل محادثة</span>
+</li>
+</ul>
+</section>
+<!-- 3. Bottom Action Buttons in Chat Flow -->
+<div class="flex flex-col gap-2 pt-1">
+<button class="w-full bg-primary-container hover:bg-primary text-on-primary py-3 px-6 rounded-full font-label-lg text-label-lg active:scale-95 transition-all duration-150" type="button">
+          رجوع للمسار
+        </button>
+<button class="w-full bg-transparent border border-outline-variant hover:bg-surface-container-low text-on-surface py-3 px-6 rounded-full font-label-lg text-label-lg active:scale-95 transition-all duration-150" type="button">
+          راجع الكلمات تاني
+        </button>
+</div>
+</main>
+</div>
+</body></html>

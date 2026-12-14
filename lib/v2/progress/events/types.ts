@@ -4,6 +4,8 @@ const resumeSchema = z.object({
   step_id: z.string().min(1),
   page_index: z.number().int().nonnegative().optional(),
   item_index: z.number().int().nonnegative().optional(),
+  /** Chat-mode turn index inside the day (23-lesson-chat §7). */
+  turn_index: z.number().int().nonnegative().optional(),
 });
 
 const base = z.object({
@@ -31,6 +33,12 @@ export const ProgressEventSchema = z.discriminatedUnion('kind', [
     day: z.number().int().positive(),
     step_id: z.string().min(1),
     resume: resumeSchema.optional(),
+  }),
+  /** Update lesson resume cursor without marking a step done (chat turn index). */
+  base.extend({
+    kind: z.literal('resume_set'),
+    day: z.number().int().positive(),
+    resume: resumeSchema,
   }),
   base.extend({
     kind: z.literal('day_question_answered'),

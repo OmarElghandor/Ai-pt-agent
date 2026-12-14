@@ -325,6 +325,38 @@ export async function handleProgressEvent(
       lesson = await store.upsertLesson(lesson);
       break;
     }
+    case 'resume_set': {
+      lesson = await ensureLesson(
+        store,
+        userId,
+        event.target_lang,
+        event.day,
+      );
+      if (
+        !lessonProgressWritable(lesson, {
+          localDate,
+          allowDevUnlock: opts.allowDevUnlock,
+        })
+      ) {
+        break;
+      }
+      if (lesson.status === 'scheduled' && lesson.opens_on && lesson.opens_on <= localDate) {
+        lesson.status = 'available';
+        lesson.opens_on = null;
+      }
+      if (lesson.status === 'available') {
+        lesson.status = 'in_progress';
+        if (!lesson.started_at) lesson.started_at = now;
+      }
+      if (lesson.status === 'locked' && (event.day === 1 || opts.allowDevUnlock)) {
+        lesson.status = 'available';
+      }
+      if (lesson.status === 'locked') break;
+      lesson.resume = event.resume;
+      lesson.last_opened_at = now;
+      lesson = await store.upsertLesson(lesson);
+      break;
+    }
     case 'step_done': {
       lesson = await ensureLesson(
         store,

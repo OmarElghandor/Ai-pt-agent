@@ -21,6 +21,7 @@ export type LessonResume = {
   step_id: string;
   page_index?: number;
   item_index?: number;
+  turn_index?: number;
 };
 
 export type LessonPracticeFields = {

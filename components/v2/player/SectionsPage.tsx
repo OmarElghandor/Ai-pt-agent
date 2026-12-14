@@ -28,6 +28,8 @@ type Props = {
   nextHref?: string | null;
   isLastPage?: boolean;
   embedded?: boolean;
+  /** When embedded, force examples open (chat «مثال تاني» chip). */
+  forceExamplesOpen?: boolean;
 };
 
 /** Grammar page: explain → examples toggle → check. No guided autoplay. */
@@ -40,10 +42,15 @@ export function SectionsPage({
   nextHref = null,
   isLastPage = false,
   embedded = false,
+  forceExamplesOpen = false,
 }: Props) {
   useTtsWarmup();
   const itemMap = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
-  const [examplesOpen, setExamplesOpen] = useState(false);
+  const [examplesOpen, setExamplesOpen] = useState(forceExamplesOpen);
+
+  useEffect(() => {
+    if (forceExamplesOpen) setExamplesOpen(true);
+  }, [forceExamplesOpen]);
   const [explainPlaying, setExplainPlaying] = useState(false);
   const [highlightExample, setHighlightExample] = useState<string | null>(null);
   const [seen, setSeen] = useState<Record<string, number[]>>({});
@@ -127,27 +134,37 @@ export function SectionsPage({
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[390px] flex-col px-4 pb-28 pt-3">
-      <header className="flex items-center justify-between gap-2">
-        <Link
-          href={`/day/${day}`}
-          className="font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink"
-        >
-          رجوع
-        </Link>
-        <p className="font-[family-name:var(--font-v2-ui)] text-xs text-v2-ink-muted">
-          {formatDayLabel(day)}
-          {page.pill ? ` · ${page.pill}` : ''}
-        </p>
-      </header>
+    <main
+      className={
+        embedded
+          ? 'mx-auto flex w-full flex-col px-3 pb-4 pt-3'
+          : 'mx-auto flex min-h-dvh w-full max-w-[390px] flex-col px-4 pb-28 pt-3'
+      }
+    >
+      {!embedded ? (
+        <header className="flex items-center justify-between gap-2">
+          <Link
+            href={`/day/${day}`}
+            className="font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink"
+          >
+            رجوع
+          </Link>
+          <p className="font-[family-name:var(--font-v2-ui)] text-xs text-v2-ink-muted">
+            {formatDayLabel(day)}
+            {page.pill ? ` · ${page.pill}` : ''}
+          </p>
+        </header>
+      ) : null}
 
-      <TitleBlock
-        pill={page.pill}
-        title={<RichText segments={page.title} tone="display" />}
-        subtitle={
-          page.subtitle ? <RichText segments={page.subtitle} /> : undefined
-        }
-      />
+      {!embedded ? (
+        <TitleBlock
+          pill={page.pill}
+          title={<RichText segments={page.title} tone="display" />}
+          subtitle={
+            page.subtitle ? <RichText segments={page.subtitle} /> : undefined
+          }
+        />
+      ) : null}
 
       <BlockChromeProvider value={chrome}>
         <section className="mt-4 space-y-4">
@@ -286,15 +303,17 @@ export function SectionsPage({
         ) : null}
       </BlockChromeProvider>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 mx-auto flex w-full max-w-[390px] flex-col gap-2 bg-gradient-to-t from-v2-paper via-v2-paper to-transparent px-4 pb-6 pt-8">
-        {nextHref ? (
-          <PrimaryButton href={nextHref}>التالي</PrimaryButton>
-        ) : isLastPage ? (
-          <PrimaryButton href={`/day/${day}/questions`}>أسئلة اليوم</PrimaryButton>
-        ) : (
-          <PrimaryButton href={`/day/${day}`}>خريطة اليوم</PrimaryButton>
-        )}
-      </div>
+      {!embedded ? (
+        <div className="fixed inset-x-0 bottom-0 z-30 mx-auto flex w-full max-w-[390px] flex-col gap-2 bg-gradient-to-t from-v2-paper via-v2-paper to-transparent px-4 pb-6 pt-8">
+          {nextHref ? (
+            <PrimaryButton href={nextHref}>التالي</PrimaryButton>
+          ) : isLastPage ? (
+            <PrimaryButton href={`/day/${day}/questions`}>أسئلة اليوم</PrimaryButton>
+          ) : (
+            <PrimaryButton href={`/day/${day}`}>خريطة اليوم</PrimaryButton>
+          )}
+        </div>
+      ) : null}
     </main>
   );
 }

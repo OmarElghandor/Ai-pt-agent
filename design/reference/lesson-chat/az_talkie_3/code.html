@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>az-talkie — في الكافيه</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&amp;family=Noto+Sans+Arabic:wght@400;500;600;700&amp;family=Noto+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-fixed-variant": "#005049",
+            "on-secondary": "#ffffff",
+            "on-secondary-fixed-variant": "#5c420e",
+            "on-tertiary": "#ffffff",
+            "tertiary-fixed-dim": "#82d7b4",
+            "surface-container-high": "#d3eee8",
+            "tertiary": "#004f39",
+            "on-primary": "#ffffff",
+            "surface": "#e4fff9",
+            "surface-dim": "#c5e0da",
+            "secondary-fixed": "#ffdeaa",
+            "inverse-on-surface": "#dbf6f1",
+            "error-container": "#ffdad6",
+            "on-secondary-fixed": "#271900",
+            "on-error": "#ffffff",
+            "inverse-primary": "#85d5c9",
+            "surface-container-low": "#def9f4",
+            "secondary-container": "#ffd796",
+            "on-primary-fixed": "#00201d",
+            "outline-variant": "#bec9c6",
+            "secondary-fixed-dim": "#e7c182",
+            "on-tertiary-container": "#90e6c1",
+            "background": "#e4fff9",
+            "error": "#ba1a1a",
+            "tertiary-fixed": "#9df4cf",
+            "on-error-container": "#93000a",
+            "on-surface": "#061f1c",
+            "surface-bright": "#e4fff9",
+            "primary-container": "#00685f",
+            "outline": "#6e7977",
+            "tertiary-container": "#00694d",
+            "secondary": "#775a25",
+            "on-tertiary-fixed-variant": "#00513b",
+            "surface-tint": "#066a61",
+            "surface-variant": "#cde8e3",
+            "on-background": "#061f1c",
+            "primary-fixed-dim": "#85d5c9",
+            "primary-fixed": "#a1f1e5",
+            "surface-container-highest": "#cde8e3",
+            "on-primary-container": "#93e4d8",
+            "on-secondary-container": "#795c27",
+            "surface-container": "#d8f4ee",
+            "on-tertiary-fixed": "#002116",
+            "primary": "#004e47",
+            "surface-container-lowest": "#ffffff",
+            "on-surface-variant": "#3e4947",
+            "inverse-surface": "#1d3531"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "16px",
+            "space-sm": "8px",
+            "space-lg": "16px",
+            "gutter": "12px",
+            "space-xs": "4px",
+            "space-md": "12px",
+            "space-xl": "24px",
+            "space-2xl": "32px"
+          },
+          "fontFamily": {
+            "headline-md": ["Noto Sans Arabic", "Noto Sans", "sans-serif"],
+            "portuguese-inline": ["Newsreader", "serif"],
+            "body-md": ["Noto Sans Arabic", "Noto Sans", "sans-serif"],
+            "label-lg": ["Manrope", "Noto Sans Arabic", "sans-serif"],
+            "label-sm": ["Manrope", "Noto Sans Arabic", "sans-serif"],
+            "body-lg": ["Noto Sans Arabic", "Noto Sans", "sans-serif"],
+            "label-md": ["Manrope", "Noto Sans Arabic", "sans-serif"],
+            "portuguese-card": ["Newsreader", "serif"],
+            "body-sm": ["Noto Sans Arabic", "Noto Sans", "sans-serif"],
+            "portuguese-hero": ["Newsreader", "serif"],
+            "title-sm": ["Noto Sans Arabic", "Noto Sans", "sans-serif"]
+          },
+          "fontSize": {
+            "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "portuguese-inline": ["17px", { "lineHeight": "24px", "fontWeight": "500" }],
+            "body-md": ["15px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "fontWeight": "500" }],
+            "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "portuguese-card": ["24px", { "lineHeight": "32px", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "portuguese-hero": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "500" }],
+            "title-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      background-color: #F8FAF9;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .ambient-orb-1 {
+      background: radial-gradient(circle, rgba(137, 245, 231, 0.28) 0%, rgba(137, 245, 231, 0) 70%);
+    }
+    .ambient-orb-2 {
+      background: radial-gradient(circle, rgba(123, 249, 202, 0.22) 0%, rgba(123, 249, 202, 0) 70%);
+    }
+    .card-shadow {
+      box-shadow: 0 8px 24px rgba(6, 31, 28, 0.06);
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(1); opacity: 0.45; }
+      100% { transform: scale(1.35); opacity: 0; }
+    }
+    .playing-ring {
+      animation: pulse-ring 1.4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-on-surface font-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed relative overflow-x-hidden">
+<!-- Faint Ambient Orbs -->
+<div class="pointer-events-none fixed -top-24 -right-24 w-80 h-80 rounded-full ambient-orb-1 blur-2xl z-0"></div>
+<div class="pointer-events-none fixed bottom-12 -left-24 w-96 h-96 rounded-full ambient-orb-2 blur-2xl z-0"></div>
+<!-- Mobile App Container -->
+<div class="relative z-10 mx-auto max-w-md min-h-screen flex flex-col">
+<!-- TopAppBar (Sticky Header) -->
+<header class="sticky top-0 z-30 w-full bg-[#F8FAF9]/90 backdrop-blur-md">
+<div class="flex justify-between items-center w-full px-4 py-2">
+<!-- Leading: Back Arrow + Title -->
+<div class="flex items-center gap-2">
+<button aria-label="رجوع" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="arrow_forward">arrow_forward</span>
+</button>
+<div class="flex flex-col">
+<h1 class="text-title-sm font-title-sm font-bold text-on-surface leading-tight">في الكافيه</h1>
+<span class="text-label-sm font-label-sm text-on-surface-variant text-right" dir="ltr">Dia 3</span>
+</div>
+</div>
+<!-- Center/Left: Segmented Toggle + Speaker -->
+<div class="flex items-center gap-2">
+<!-- Segmented Toggle: شات | صفحات -->
+<div class="flex items-center bg-surface-container p-0.5 rounded-full" role="tablist">
+<button aria-selected="true" class="px-3 py-1 rounded-full text-label-md font-label-md bg-surface-container-lowest text-primary font-semibold shadow-sm transition-all duration-150 active:scale-95" id="tab-chat" onclick="switchMode('chat')" role="tab" type="button">
+              شات
+            </button>
+<button aria-selected="false" class="px-3 py-1 rounded-full text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all duration-150 active:scale-95" id="tab-pages" onclick="switchMode('pages')" role="tab" type="button">
+              صفحات
+            </button>
+</div>
+<!-- Trailing: Speaker Icon -->
+<button aria-label="الصوت" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-transform duration-150" id="mute-btn" onclick="toggleMute()" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="volume_up" id="mute-icon">volume_up</span>
+</button>
+</div>
+</div>
+<!-- Segmented Progress Bar (6 segments, 4th segment active: لاقي الصورة) -->
+<div class="px-4 pb-3 pt-1">
+<div class="flex items-center justify-between mb-1.5">
+<span class="text-label-sm font-label-sm text-primary-container font-semibold">لاقي الصورة</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">٤ / ٦</span>
+</div>
+<div aria-valuemax="6" aria-valuemin="1" aria-valuenow="4" class="grid grid-cols-6 gap-1.5" role="progressbar">
+<div class="h-1 rounded-full bg-primary-container"></div>
+<div class="h-1 rounded-full bg-primary-container"></div>
+<div class="h-1 rounded-full bg-primary-container"></div>
+<div class="h-1 rounded-full bg-primary-container"></div>
+<div class="h-1 rounded-full bg-surface-variant"></div>
+<div class="h-1 rounded-full bg-surface-variant"></div>
+</div>
+</div>
+</header>
+<!-- Main Chat Thread -->
+<main class="flex-1 px-4 pt-2 pb-8 flex flex-col gap-4">
+<!-- Nour's Bubble (RTL Start / Right) -->
+<div class="flex items-start gap-2.5 max-w-[92%]">
+<!-- Small Round Watercolour Avatar -->
+<div class="w-8 h-8 rounded-full shrink-0 bg-surface-container-high border border-surface-variant flex items-center justify-center overflow-hidden mt-0.5 shadow-sm">
+<span class="font-portuguese-inline text-portuguese-inline font-semibold text-primary-container" dir="ltr">N</span>
+</div>
+<!-- Bubble -->
+<div class="bg-[#defaf3] text-on-surface px-4 py-3 rounded-[20px]">
+<p class="text-body-md font-body-md leading-relaxed">
+            يلا نلعب حاجة سريعة: هتسمع وتختار الصورة.
+          </p>
+</div>
+</div>
+<!-- Full-Width White GAME CARD -->
+<section aria-label="لعبة اختيار الصورة" class="w-full bg-surface-container-lowest rounded-[28px] border border-[#e2efea] card-shadow p-6 flex flex-col items-center gap-6">
+<!-- Top Play Button & Counter -->
+<div class="flex flex-col items-center gap-2.5">
+<div class="relative flex items-center justify-center">
+<span class="hidden absolute inset-0 rounded-full bg-primary-container playing-ring" id="play-ring"></span>
+<button aria-label="اسمع الكلمة" class="relative z-10 w-16 h-16 rounded-full bg-primary-container hover:bg-[#008378] text-on-primary flex items-center justify-center shadow-md active:scale-95 transition-all duration-150" id="play-audio-btn" onclick="playPromptAudio()" type="button">
+<span class="material-symbols-outlined text-[32px]" data-icon="play_arrow" data-weight="fill" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</button>
+</div>
+<span class="text-label-md font-label-md text-on-surface-variant">٣ من ٦</span>
+</div>
+<!-- 2x2 Grid of Square Watercolour Pictures -->
+<div class="w-full grid grid-cols-2 gap-3">
+<!-- 1. Coffee Cup (Answered & Marked with #006c4f border + check badge) -->
+<button class="game-option group relative aspect-square w-full rounded-[20px] bg-surface-container-lowest border-2 border-[#006c4f] overflow-hidden p-2 transition-all duration-150 active:scale-95" onclick="selectCard(this)" type="button">
+<img alt="فنجان قهوة" class="w-full h-full object-contain rounded-[14px]" src="https://lh3.googleusercontent.com/aida/ALJJyrDkoIvXOVb_wUKhCelYkx1N1e2aMNpVvvI50oF-CYpJlUuAaitf4dmvviyFq_-zMwVkCb-9wR7ZwggR0m1mFEXihnBPIR55GnFXUTH3Ce4kddGYeU4wA7V0kwnOhxgkfbsZWRzH4sSklivoc3L5iVTzaYF0JsmHe5zbWxtJ37eiCPynU8AEqBUX7MpFYVQeCFwaSL_5T0euUlLqnXOXrAxDkpsprRw1mFnzzZWqTKTqyg"/>
+<!-- Check Badge -->
+<span class="check-badge absolute top-2.5 left-2.5 w-6 h-6 rounded-full bg-[#006c4f] text-on-primary flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[15px]" data-icon="check">check</span>
+</span>
+</button>
+<!-- 2. Glass of Water -->
+<button class="game-option group relative aspect-square w-full rounded-[20px] bg-surface-container-lowest border border-[#e2efea] hover:border-outline-variant overflow-hidden p-2 transition-all duration-150 active:scale-95" onclick="selectCard(this)" type="button">
+<img alt="كوباية مية" class="w-full h-full object-contain rounded-[14px]" src="https://lh3.googleusercontent.com/aida/ALJJyrAocTvGDy7gLSbTYRkBwXltNIdh2tpakYszUlsZmezV2boDKy9ylDyhFS6jhTZt3ufK6yTpxSyoRP0D_F9Iv69kuDk1kt7HS-hTDku6bII8yzn1umHQAjsSJXP9zAGWHj46_9_RC5MwO_SYIaSuh92e0qm04z1p_WYtZTjpVVE9er5nhQrxNWk-XMCLKI1GgpLlqBdXMPn1HWtrooQogBvh8Xg-S78IPyBhV9Q9zzGkzA"/>
+</button>
+<!-- 3. Croissant -->
+<button class="game-option group relative aspect-square w-full rounded-[20px] bg-surface-container-lowest border border-[#e2efea] hover:border-outline-variant overflow-hidden p-2 transition-all duration-150 active:scale-95" onclick="selectCard(this)" type="button">
+<img alt="كرواسون" class="w-full h-full object-contain rounded-[14px]" src="https://lh3.googleusercontent.com/aida/ALJJyrBItGnRXWV8IEf2LyrLz8ODdZC_WUpEp07zRRhShfxBZgxRLJYpqRgy7bsHGSkRP2x5XIo2b95Z9yg4N8WuHE4AQ-yWD1xg6jNqx1lO9Boz_H0Vu0HzR8zSKcZao70RUr3jC4mF22vZW2nG3HR5oGJ39_Iiqq08T5Jcurfh3io9mm1f89UfQt_b7w2rPoLGW8rR0NWw40zfFrPl9qDnLE0ASjtY-NrYdNt2FpT4m0mDRw"/>
+</button>
+<!-- 4. Pastel de Nata -->
+<button class="game-option group relative aspect-square w-full rounded-[20px] bg-surface-container-lowest border border-[#e2efea] hover:border-outline-variant overflow-hidden p-2 transition-all duration-150 active:scale-95" onclick="selectCard(this)" type="button">
+<img alt="باستيل دي ناتا" class="w-full h-full object-contain rounded-[14px]" src="https://lh3.googleusercontent.com/aida/ALJJyrAWqfCfpuoYTQa9ijlKC-SK7uGCoAIePd3vgdOpGjMorNSKdRJAT-s_swc3iLQqnsEb4nEECE9Q-1RwJh1qxaDkdEw60vZufXv70kVCkE4cXV7HI2N1n5jQfuoshCJey8WHsdyMXaGqnL222FxruwsySWV6xapHA6Bx0LCrUIStZ4GzuWf4F41C-P52edD4-mjSBcoadjT4QrfOUUEQz83PDmNHcP2_u848IiNgqN_9"/>
+</button>
+</div>
+</section>
+</main>
+</div>
+<script>
+    function switchMode(mode) {
+      const chatBtn = document.getElementById('tab-chat');
+      const pagesBtn = document.getElementById('tab-pages');
+      if (mode === 'chat') {
+        chatBtn.className = 'px-3 py-1 rounded-full text-label-md font-label-md bg-surface-container-lowest text-primary font-semibold shadow-sm transition-all duration-150 active:scale-95';
+        pagesBtn.className = 'px-3 py-1 rounded-full text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all duration-150 active:scale-95';
+      } else {
+        pagesBtn.className = 'px-3 py-1 rounded-full text-label-md font-label-md bg-surface-container-lowest text-primary font-semibold shadow-sm transition-all duration-150 active:scale-95';
+        chatBtn.className = 'px-3 py-1 rounded-full text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all duration-150 active:scale-95';
+      }
+    }
+
+    let isMuted = false;
+    function toggleMute() {
+      isMuted = !isMuted;
+      const icon = document.getElementById('mute-icon');
+      icon.textContent = isMuted ? 'volume_off' : 'volume_up';
+    }
+
+    function playPromptAudio() {
+      const ring = document.getElementById('play-ring');
+      ring.classList.remove('hidden');
+      setTimeout(() => {
+        ring.classList.add('hidden');
+      }, 1500);
+    }
+
+    function selectCard(selectedBtn) {
+      const options = document.querySelectorAll('.game-option');
+      options.forEach(btn => {
+        btn.classList.remove('border-2', 'border-[#006c4f]');
+        btn.classList.add('border', 'border-[#e2efea]');
+        const existingBadge = btn.querySelector('.check-badge');
+        if (existingBadge) existingBadge.remove();
+      });
+
+      selectedBtn.classList.remove('border', 'border-[#e2efea]');
+      selectedBtn.classList.add('border-2', 'border-[#006c4f]');
+      const badge = document.createElement('span');
+      badge.className = 'check-badge absolute top-2.5 left-2.5 w-6 h-6 rounded-full bg-[#006c4f] text-on-primary flex items-center justify-center shadow-sm';
+      badge.innerHTML = '<span class="material-symbols-outlined text-[15px]" data-icon="check">check</span>';
+      selectedBtn.appendChild(badge);
+    }
+  </script>
+</body></html>

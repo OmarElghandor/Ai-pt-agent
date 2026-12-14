@@ -1,5 +1,5 @@
 import { ReviewSession } from '@/components/v2/cards/ReviewSession';
-import { getCurrentV2UserId } from '@/lib/v2/auth/session';
+import { getCurrentV2User, getCurrentV2UserId } from '@/lib/v2/auth/session';
 import { hydrateCardFaces } from '@/lib/v2/decks';
 import {
   dayOverrideFromSearch,
@@ -53,7 +53,9 @@ export default async function CardsReviewPage({ searchParams }: Props) {
       : undefined;
 
   let previewFace = null;
-  const userId = await getCurrentV2UserId();
+  const user = await getCurrentV2User();
+  const userId = user?.id ?? (await getCurrentV2UserId());
+  const isAdmin = user?.role === 'admin';
   if (itemId && userId && !isCustomOrOfficialDeck(deckId)) {
     const day = await resolveLearnerDay(userId, dayOverride);
     const faces = await hydrateCardFaces([itemId], day);
@@ -70,6 +72,7 @@ export default async function CardsReviewPage({ searchParams }: Props) {
       group={group || undefined}
       mode={mode}
       dailySession={dailySession}
+      isAdmin={isAdmin}
     />
   );
 }

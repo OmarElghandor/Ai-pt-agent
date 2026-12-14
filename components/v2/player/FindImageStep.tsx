@@ -63,7 +63,9 @@ type Props = {
   rounds: FindImageRound[];
   situationEg?: string;
   titleTl?: string;
-  nextHref: string;
+  nextHref?: string;
+  embedded?: boolean;
+  onDone?: () => void;
 };
 
 export function FindImageStep({
@@ -71,7 +73,9 @@ export function FindImageStep({
   rounds,
   situationEg,
   titleTl,
-  nextHref,
+  nextHref = '',
+  embedded = false,
+  onDone,
 }: Props) {
   const router = useRouter();
   const [index, setIndex] = useState(0);
@@ -140,7 +144,7 @@ export function FindImageStep({
   function goNext() {
     if (!solved && !finished) return;
     if (index + 1 >= total) {
-      markPageDone(day, 'find_image');
+      if (!embedded) markPageDone(day, 'find_image');
       setFinished(true);
       stopAudio();
       return;
@@ -152,22 +156,51 @@ export function FindImageStep({
   }
 
   function finish() {
-    markPageDone(day, 'find_image');
-    router.push(nextHref);
+    if (!embedded) markPageDone(day, 'find_image');
+    if (onDone) {
+      onDone();
+      return;
+    }
+    if (nextHref) router.push(nextHref);
+  }
+
+  if (!rounds.length) {
+    return (
+      <div className="px-4 py-6 text-center font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
+        مفيش جولات دلوقتي
+        {embedded && onDone ? (
+          <button
+            type="button"
+            className="mt-3 block w-full rounded-full bg-v2-primary py-2 text-white"
+            onClick={onDone}
+          >
+            كمّل
+          </button>
+        ) : null}
+      </div>
+    );
   }
 
   if (finished || !round) {
     return (
-      <main className="mx-auto flex min-h-dvh w-full max-w-[390px] flex-col bg-v2-paper px-4 pb-10 pt-4">
-        <div className="flex items-center justify-between">
-          <span className="rounded-v2-pill bg-v2-paper-deep px-3 py-1 font-[family-name:var(--font-v2-arabic)] text-xs text-v2-primary">
-            ✓ خلّصت لاقي الصورة
-          </span>
-          <Link href={`/day/${day}`} className="text-v2-ink" aria-label="إغلاق">
-            ✕
-          </Link>
-        </div>
-        <div className="mt-6 rounded-v2-card bg-v2-primary px-5 py-8 text-center text-white shadow-[var(--shadow-v2-soft)]">
+      <main
+        className={
+          embedded
+            ? 'mx-auto flex w-full flex-col bg-transparent px-3 pb-4 pt-3'
+            : 'mx-auto flex min-h-dvh w-full max-w-[390px] flex-col bg-v2-paper px-4 pb-10 pt-4'
+        }
+      >
+        {!embedded ? (
+          <div className="flex items-center justify-between">
+            <span className="rounded-v2-pill bg-v2-paper-deep px-3 py-1 font-[family-name:var(--font-v2-arabic)] text-xs text-v2-primary">
+              ✓ خلّصت لاقي الصورة
+            </span>
+            <Link href={`/day/${day}`} className="text-v2-ink" aria-label="إغلاق">
+              ✕
+            </Link>
+          </div>
+        ) : null}
+        <div className="mt-2 rounded-v2-card bg-v2-primary px-5 py-8 text-center text-white shadow-[var(--shadow-v2-soft)]">
           <h1 className="font-[family-name:var(--font-v2-arabic)] text-2xl font-bold">
             لقيت {eastern(firstTryCorrect)} من {eastern(total)}
           </h1>
@@ -175,7 +208,7 @@ export function FindImageStep({
             أول محاولة بس هي اللي بتحسب
           </p>
         </div>
-        <div className="mt-8">
+        <div className="mt-6">
           <PrimaryButton className="w-full" onClick={finish}>
             كمّل
           </PrimaryButton>
@@ -190,23 +223,31 @@ export function FindImageStep({
     : `Dia ${day}`;
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[390px] flex-col bg-v2-paper pb-8">
-      <header className="sticky top-0 z-40 border-b border-v2-line/60 bg-v2-paper/90 backdrop-blur-md">
-        <div className="flex h-14 items-center gap-2.5 px-4">
-          <Link
-            href={`/day/${day}`}
-            aria-label="رجوع"
-            className="flex h-10 w-10 items-center justify-center rounded-full text-v2-primary hover:bg-v2-primary/10"
-          >
-            <Icon name="arrow_forward" size={24} />
-          </Link>
-          <h1 className="font-[family-name:var(--font-v2-arabic)] text-xl font-bold tracking-tight text-v2-primary">
-            لاقي الصورة
-          </h1>
-        </div>
-      </header>
+    <main
+      className={
+        embedded
+          ? 'mx-auto flex w-full flex-col bg-transparent pb-4'
+          : 'mx-auto flex min-h-dvh w-full max-w-[390px] flex-col bg-v2-paper pb-8'
+      }
+    >
+      {!embedded ? (
+        <header className="sticky top-0 z-40 border-b border-v2-line/60 bg-v2-paper/90 backdrop-blur-md">
+          <div className="flex h-14 items-center gap-2.5 px-4">
+            <Link
+              href={`/day/${day}`}
+              aria-label="رجوع"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-v2-primary hover:bg-v2-primary/10"
+            >
+              <Icon name="arrow_forward" size={24} />
+            </Link>
+            <h1 className="font-[family-name:var(--font-v2-arabic)] text-xl font-bold tracking-tight text-v2-primary">
+              لاقي الصورة
+            </h1>
+          </div>
+        </header>
+      ) : null}
 
-      <div className="flex flex-col gap-3.5 px-4 pt-3">
+      <div className={`flex flex-col gap-3.5 ${embedded ? 'px-3 pt-2' : 'px-4 pt-3'}`}>
         <div className="space-y-3 rounded-2xl border border-v2-line bg-v2-paper-deep/80 p-3.5 shadow-[var(--shadow-v2-soft)]">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">

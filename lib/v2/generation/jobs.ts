@@ -75,6 +75,7 @@ import { runPageJob } from './lesson/jobs/runPage';
 import { runQuestionsJob } from './lesson/jobs/runQuestions';
 import { runRealWorldJob } from './lesson/jobs/runRealWorld';
 import { runStoryJob } from './lesson/jobs/runStory';
+import { runChatScriptJob } from './lesson/jobs/runChatScript';
 import {
   realWorldPhrasesToItems,
   type RealWorldHandoff,
@@ -2176,6 +2177,65 @@ async function processLessonJobBody(
             auto_fix_count: applied.applied.length,
           }),
         });
+        break;
+      }
+      case 'chat_script': {
+        try {
+          const assembled = draft as unknown as import('@/lib/v2/content/lesson').LessonPack;
+          const daySpec = getDaySpec(job.target_lang, job.day);
+          const authored = daySpec.chat_script as
+            | import('@/lib/v2/lessonChat').ChatScript
+            | null
+            | undefined;
+          const result = await runChatScriptJob({
+            pack: assembled,
+            authored: authored ?? null,
+            promptNote: daySpec.prompt_notes?.chat ?? null,
+          });
+          await updateDraft({
+            day: job.day,
+            targetLang: job.target_lang,
+            version: job.version,
+            pack: {
+              ...assembled,
+              chat_script: result.chat_script,
+            },
+            meta: {
+              chat_script: {
+                source: result.source,
+                dropped: result.dropped,
+              },
+            },
+            mergeMeta: true,
+          });
+          if (result.source === 'failed_templates') {
+            await finishJobSkipped({
+              jobId: job.id,
+              output: result,
+              issues: result.dropped.map(
+                (d) => `${d.key}: ${d.reason}`,
+              ),
+            });
+          } else {
+            await finishJobSuccess({
+              jobId: job.id,
+              output: {
+                source: result.source,
+                filled: Object.values(result.chat_script).filter(Boolean)
+                  .length,
+                dropped: result.dropped,
+              },
+              handoff: result.chat_script,
+            });
+          }
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          await finishJobSkipped({
+            jobId: job.id,
+            output: { error: msg },
+            issues: [msg],
+          });
+        }
         break;
       }
       default:

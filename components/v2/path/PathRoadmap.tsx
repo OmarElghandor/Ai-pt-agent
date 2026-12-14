@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/v2/Icon';
 import { DailyMicroCard } from '@/components/v2/micro/DailyMicroCard';
 import type { PathDayRow } from '@/lib/v2/path';
@@ -98,6 +98,7 @@ function heroCta(steps: CurrentDayStepsProp | null, bakra: boolean): {
 export function PathRoadmap({
   week,
   days,
+  allDays,
   currentDay: ssrCurrentDay,
   coverUrl = null,
   deckLeft = null,
@@ -107,7 +108,10 @@ export function PathRoadmap({
   masteryLine = null,
 }: {
   week: number;
+  /** Days for the initial week (or full catalog if allDays omitted). */
   days: PathRoadDay[];
+  /** Full path catalog for week ← / → navigation (groups of ~7 days). */
+  allDays?: PathRoadDay[];
   currentDay: number | null;
   coverUrl?: string | null;
   deckLeft?: number | null;
@@ -116,8 +120,27 @@ export function PathRoadmap({
   suggestion?: { kind: string; text: string } | null;
   masteryLine?: string | null;
 }) {
+  const catalog = allDays?.length ? allDays : days;
+  const weekList = useMemo(() => {
+    const set = new Set(catalog.map((d) => d.week));
+    return [...set].sort((a, b) => a - b);
+  }, [catalog]);
+
+  const [viewWeek, setViewWeek] = useState(week);
+  const weekIndex = weekList.indexOf(viewWeek);
+  const canGoPrev = weekIndex > 0;
+  const canGoNext = weekIndex >= 0 && weekIndex < weekList.length - 1;
+
+  const mapDays = useMemo(
+    () =>
+      catalog
+        .filter((d) => d.week === viewWeek)
+        .sort((a, b) => a.day - b.day),
+    [catalog, viewWeek],
+  );
+
   const nodes = useMemo(() => {
-    return days.map((row) => {
+    return mapDays.map((row) => {
       // Server status only — sessionStorage must never mark a day done (13 §5).
       const status = pathTileStatus(
         {
@@ -130,58 +153,54 @@ export function PathRoadmap({
       );
       return { row, status };
     });
-  }, [days, ssrCurrentDay]);
+  }, [mapDays, ssrCurrentDay]);
 
   const current =
+    catalog.find((d) => d.day === ssrCurrentDay) ??
     nodes.find((n) => n.status === 'current')?.row ??
-    nodes.find(
-      (n) => n.status === 'bakra' && n.row.day === ssrCurrentDay,
-    )?.row ??
-    days.find((d) => d.day === ssrCurrentDay) ??
     null;
 
   const focusDay =
-    nodes.find((n) => n.status === 'current')?.row.day ??
-    nodes.find(
-      (n) => n.status === 'bakra' && n.row.day === ssrCurrentDay,
-    )?.row.day ??
-    current?.day ??
-    null;
+    viewWeek === week
+      ? (nodes.find((n) => n.status === 'current')?.row.day ??
+        nodes.find(
+          (n) => n.status === 'bakra' && n.row.day === ssrCurrentDay,
+        )?.row.day ??
+        current?.day ??
+        null)
+      : null;
 
   const focusRef = useRef<HTMLElement | null>(null);
+  const mapSectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (focusDay == null) return;
     const id = requestAnimationFrame(() => {
       const el = focusRef.current;
       if (!el) return;
-      const tabWrap = el.closest('[data-v2-tab-scroll]');
-      const column = el.closest('.v2-app-column');
-      const scroller =
-        column instanceof HTMLElement
-          ? column
-          : tabWrap instanceof HTMLElement
-            ? tabWrap
-            : null;
-      if (!scroller) {
-        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        return;
-      }
-      const top =
-        el.getBoundingClientRect().top -
-        scroller.getBoundingClientRect().top -
-        scroller.clientHeight / 2 +
-        el.clientHeight / 2 +
-        scroller.scrollTop;
-      scroller.scrollTo({ top, behavior: 'smooth' });
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
     });
     return () => cancelAnimationFrame(id);
   }, [focusDay]);
 
+  useEffect(() => {
+    if (viewWeek === week) return;
+    const id = requestAnimationFrame(() => {
+      mapSectionRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [viewWeek, week]);
+
   const doneCount = nodes.filter((n) => n.status === 'done').length;
-  const currentIndex = current
-    ? days.findIndex((d) => d.day === current.day) + 1
-    : doneCount;
+  const currentIndexInWeek =
+    ssrCurrentDay != null
+      ? mapDays.findIndex((d) => d.day === ssrCurrentDay) + 1
+      : 0;
+  const currentIndex =
+    currentIndexInWeek > 0 ? currentIndexInWeek : Math.max(1, doneCount);
+
+  const mapDayStart = mapDays[0]?.day ?? null;
+  const mapDayEnd = mapDays[mapDays.length - 1]?.day ?? null;
 
   const bakra = Boolean(current?.bakra || current?.learner_status === 'scheduled');
   const cta = heroCta(currentDaySteps, bakra);
@@ -195,10 +214,20 @@ export function PathRoadmap({
         : `${deckLeft ?? deckTotal} بطاقة جاهزة`
       : 'مراجعة سريعة';
 
-  const roadHeight = Math.max(520, days.length * 110 + 80);
+  const roadHeight = Math.max(520, mapDays.length * 110 + 80);
+
+  function goPrevWeek() {
+    if (!canGoPrev) return;
+    setViewWeek(weekList[weekIndex - 1]!);
+  }
+
+  function goNextWeek() {
+    if (!canGoNext) return;
+    setViewWeek(weekList[weekIndex + 1]!);
+  }
 
   return (
-    <div className="relative flex min-w-0 w-full flex-col overflow-x-hidden">
+    <div className="relative flex min-w-0 w-full flex-col overflow-x-clip">
       <div
         aria-hidden
         className="pointer-events-none absolute -start-1/4 top-0 size-80 rounded-full bg-v2-primary-fixed/30 blur-3xl"
@@ -452,19 +481,45 @@ export function PathRoadmap({
           </div>
         </section>
 
-        <section className="pt-4 pb-2">
+        <section ref={mapSectionRef} className="pt-4 pb-2">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="font-[family-name:var(--font-v2-arabic)] text-base font-bold text-v2-ink">
                 خريطة مسار التعلم
               </h3>
               <p className="font-[family-name:var(--font-v2-arabic)] text-xs text-v2-ink-muted">
-                الوحدة {week}: البدايات في البرتغال (Lisboa)
+                الوحدة {toEastern(viewWeek)}
+                {mapDayStart != null && mapDayEnd != null
+                  ? ` · أيام ${toEastern(mapDayStart)}–${toEastern(mapDayEnd)}`
+                  : null}
               </p>
             </div>
             <span className="shrink-0 rounded-lg border border-v2-line bg-v2-card px-2.5 py-1 font-[family-name:var(--font-v2-arabic)] text-xs font-semibold text-v2-primary">
-              محطة {Math.max(1, currentIndex)} من {days.length}
+              محطة {toEastern(Math.max(1, currentIndex))} من{' '}
+              {toEastern(mapDays.length)}
             </span>
+          </div>
+
+          <div className="mb-3 flex flex-col items-center gap-1.5">
+            <button
+              type="button"
+              onClick={goPrevWeek}
+              disabled={!canGoPrev}
+              aria-label="الأسبوع السابق — ٧ أيام قبل كده"
+              className={[
+                'flex size-11 items-center justify-center rounded-full border shadow-sm transition-colors',
+                canGoPrev
+                  ? 'border-v2-line bg-v2-card text-v2-primary hover:bg-v2-primary-tint active:scale-95'
+                  : 'cursor-not-allowed border-v2-line/40 bg-v2-paper-deep text-v2-sand',
+              ].join(' ')}
+            >
+              <Icon name="keyboard_arrow_up" size={32} variant="outlined" />
+            </button>
+            {canGoPrev ? (
+              <p className="font-[family-name:var(--font-v2-arabic)] text-[11px] text-v2-ink-muted">
+                الوحدة {toEastern(weekList[weekIndex - 1]!)} · ٧ أيام قبل كده
+              </p>
+            ) : null}
           </div>
 
           <div className="relative flex w-full flex-col items-center py-6">
@@ -501,8 +556,8 @@ export function PathRoadmap({
                 const isBakra = status === 'bakra';
                 const isCheckpoint =
                   row.is_test ||
-                  (row.is_story && index === days.length - 1) ||
-                  index === days.length - 1;
+                  (row.is_story && index === mapDays.length - 1) ||
+                  index === mapDays.length - 1;
                 const showStepsFrac =
                   row.learner_status === 'in_progress' &&
                   typeof row.steps_done === 'number' &&
@@ -516,7 +571,7 @@ export function PathRoadmap({
                       }
                     : undefined;
 
-                if (isCheckpoint && isLocked && index === days.length - 1) {
+                if (isCheckpoint && isLocked && index === mapDays.length - 1) {
                   const trophy = (
                     <div className="flex flex-col items-center gap-1.5 text-center">
                       <div className="flex size-14 items-center justify-center rounded-full border-2 border-dashed border-v2-sand/50 bg-v2-paper-deep text-v2-sand shadow-sm">
@@ -677,6 +732,32 @@ export function PathRoadmap({
                 );
               })}
             </div>
+          </div>
+
+          <div className="mt-3 flex flex-col items-center gap-1.5">
+            <button
+              type="button"
+              onClick={goNextWeek}
+              disabled={!canGoNext}
+              aria-label="الأسبوع الجاي — ٧ أيام كمان"
+              className={[
+                'flex size-11 items-center justify-center rounded-full border shadow-sm transition-colors',
+                canGoNext
+                  ? 'border-v2-line bg-v2-card text-v2-primary hover:bg-v2-primary-tint active:scale-95'
+                  : 'cursor-not-allowed border-v2-line/40 bg-v2-paper-deep text-v2-sand',
+              ].join(' ')}
+            >
+              <Icon name="keyboard_arrow_down" size={32} variant="outlined" />
+            </button>
+            {canGoNext ? (
+              <p className="font-[family-name:var(--font-v2-arabic)] text-[11px] text-v2-ink-muted">
+                الوحدة {toEastern(weekList[weekIndex + 1]!)} · ٧ أيام الجاي
+              </p>
+            ) : (
+              <p className="font-[family-name:var(--font-v2-arabic)] text-[11px] text-v2-sand">
+                آخر وحدة في المسار
+              </p>
+            )}
           </div>
         </section>
       </div>

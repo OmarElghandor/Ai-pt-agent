@@ -3,8 +3,10 @@ import { denyUnlessV2Admin } from '@/lib/v2/generation/adminGate';
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
 import { buildSceneImageExport } from '@/lib/v2/decks/levelsImages';
 import {
+  SCENE_REGEN_SCOPE,
   enqueueLevelsSceneImages,
   planLevelsSceneImages,
+  regenerateOneSceneImage,
   type LevelsImageScope,
 } from '@/lib/v2/decks/levelsSceneEnqueue';
 import { sceneImageKey } from '@/lib/v2/decks/sentenceCard';
@@ -32,6 +34,7 @@ import {
   type LevelsBatchLevel,
 } from '@/lib/v2/decks/levelsImageBatch';
 import { LEVELS_TAB } from '@/lib/v2/decks/importVocabLevels';
+import { WORK_DECK_KEY, WORK_DECK_TAB } from '@/lib/v2/decks/importWorkDeck';
 import {
   V2ImageFailureModel,
   V2ImageModel,
@@ -46,6 +49,18 @@ function parseScope(raw: string | null): LevelsImageScope {
   return s || 'A1';
 }
 
+function sentenceScene(
+  image: true | 'after_stage_2' | { scene?: string; key?: string } | null | undefined,
+): string {
+  if (image && typeof image === 'object') {
+    return String(image.scene ?? '').trim();
+  }
+  return '';
+}
+
+const LIBRARY_GRID_DEFAULT_LIMIT = 40;
+const LIBRARY_GRID_MAX_LIMIT = 80;
+
 async function libraryGrid(opts: {
   level?: string;
   topic_id?: string;
@@ -54,16 +69,34 @@ async function libraryGrid(opts: {
   missing_only?: boolean;
   /** Images with qa_note set — «راجعها» (22 §11). */
   review?: boolean;
+  /** Cap grid rows returned (thumbnails). Default 40. */
+  limit?: number;
 }) {
+  const limit = Math.min(
+    LIBRARY_GRID_MAX_LIMIT,
+    Math.max(
+      1,
+      Math.floor(opts.limit ?? LIBRARY_GRID_DEFAULT_LIMIT) ||
+        LIBRARY_GRID_DEFAULT_LIMIT,
+    ),
+  );
   await connectMongo();
-  const deckFilter: Record<string, unknown> = {
-    tab: LEVELS_TAB,
-    status: 'published',
-    source: 'vocab_levels',
-  };
-  if (opts.level) deckFilter.level = opts.level;
-  if (opts.topic_id) deckFilter.topic_id = opts.topic_id;
-  if (opts.deck_key) deckFilter.key = opts.deck_key;
+  const deckFilter: Record<string, unknown> =
+    opts.level === 'work'
+      ? {
+          tab: WORK_DECK_TAB,
+          status: 'published',
+          source: 'work_deck',
+          key: WORK_DECK_KEY,
+        }
+      : {
+          tab: LEVELS_TAB,
+          status: 'published',
+          source: 'vocab_levels',
+          ...(opts.level ? { level: opts.level } : {}),
+          ...(opts.topic_id ? { topic_id: opts.topic_id } : {}),
+          ...(opts.deck_key ? { key: opts.deck_key } : {}),
+        };
 
   const decks = await V2OfficialDeckModel().find(deckFilter).lean();
   const usages = new Map<
@@ -82,18 +115,25 @@ async function libraryGrid(opts: {
 
   for (const d of decks) {
     const deck_key = String(d.key ?? '');
-    const level = d.level ? String(d.level) : undefined;
+    const level =
+      opts.level === 'work'
+        ? 'work'
+        : d.level
+          ? String(d.level)
+          : undefined;
     const topic_id = d.topic_id ? String(d.topic_id) : undefined;
     for (const row of Array.isArray(d.items) ? d.items : []) {
       const r = row as {
         item_id?: string;
         concept?: string;
         concept_en?: string;
-        sentences?: Array<{ image?: { scene?: string; key?: string } }>;
+        sentences?: Array<{
+          image?: true | 'after_stage_2' | { scene?: string; key?: string };
+        }>;
       };
       const concept = String(r.concept ?? r.concept_en ?? '').trim();
       const id = String(r.item_id ?? '');
-      const scene = String(r.sentences?.[0]?.image?.scene ?? '').trim();
+      const scene = sentenceScene(r.sentences?.[0]?.image);
       if (!concept) continue;
       const key = sceneImageKey(concept);
       const list = usages.get(key) ?? [];
@@ -122,44 +162,60 @@ async function libraryGrid(opts: {
   const byKey = new Map(imgs.map((d) => [String(d.key), d]));
 
   let review_count = 0;
-  const grid = keys
-    .map((key) => {
-      const doc = byKey.get(key);
-      const status = String(doc?.status ?? 'missing');
-      const qa_note = doc?.qa_note ?? null;
-      const hasNote = qa_note != null && qa_note !== '';
-      if (hasNote) review_count += 1;
-      const concept = key.replace(/^scene\./, '');
-      const sample = items.find((i) => sceneImageKey(i.concept) === key);
-      if (opts.status && status !== opts.status) return null;
-      if (opts.missing_only && status === 'ready') return null;
-      if (opts.review && !hasNote) return null;
-      const scene =
-        (doc?.prompt_override as string | undefined)?.trim() ||
-        String(
-          (doc?.spec as { setting?: string } | undefined)?.setting ?? '',
-        ).trim() ||
-        sample?.scene ||
-        '';
-      return {
-        key,
-        concept,
-        scene,
-        status,
-        url: doc?.url ? String(doc.url) : null,
-        cost_usd: Number(doc?.cost_usd ?? 0),
-        qa_note,
-        created_at: doc?.createdAt ?? null,
-        used_in: (usages.get(key) ?? []).map((u) => ({
-          deck: u.deck_key,
-          level: u.level ?? null,
-          topic_id: u.topic_id ?? null,
-        })),
-      };
-    })
-    .filter(Boolean);
+  const filtered: Array<{
+    key: string;
+    concept: string;
+    scene: string;
+    status: string;
+    url: string | null;
+    cost_usd: number;
+    qa_note: unknown;
+    created_at: unknown;
+    used_in: Array<{
+      deck: string;
+      level: string | null;
+      topic_id: string | null;
+    }>;
+  }> = [];
+  for (const key of keys) {
+    const doc = byKey.get(key);
+    const status = String(doc?.status ?? 'missing');
+    const qa_note = doc?.qa_note ?? null;
+    const hasNote = qa_note != null && qa_note !== '';
+    if (hasNote) review_count += 1;
+    const concept = key.replace(/^scene\./, '');
+    const sample = items.find((i) => sceneImageKey(i.concept) === key);
+    if (opts.status && status !== opts.status) continue;
+    if (opts.missing_only && status === 'ready') continue;
+    if (opts.review && !hasNote) continue;
+    const scene =
+      (doc?.prompt_override as string | undefined)?.trim() ||
+      String(
+        (doc?.spec as { setting?: string } | undefined)?.setting ?? '',
+      ).trim() ||
+      sample?.scene ||
+      '';
+    filtered.push({
+      key,
+      concept,
+      scene,
+      status,
+      url: doc?.url ? String(doc.url) : null,
+      cost_usd: Number(doc?.cost_usd ?? 0),
+      qa_note,
+      created_at: doc?.createdAt ?? null,
+      used_in: (usages.get(key) ?? []).map((u) => ({
+        deck: u.deck_key,
+        level: u.level ?? null,
+        topic_id: u.topic_id ?? null,
+      })),
+    });
+  }
 
-  return { grid, keys, review_count };
+  const total = filtered.length;
+  const grid = filtered.slice(0, limit);
+
+  return { grid, keys, review_count, total, limit };
 }
 
 export async function GET(req: Request) {
@@ -172,6 +228,8 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const view = url.searchParams.get('view');
   if (view === 'library') {
+    const limitRaw = url.searchParams.get('limit');
+    const limitParsed = limitRaw ? Number(limitRaw) : NaN;
     const grid = await libraryGrid({
       level: url.searchParams.get('level') ?? undefined,
       topic_id: url.searchParams.get('topic_id') ?? undefined,
@@ -181,8 +239,29 @@ export async function GET(req: Request) {
       review:
         url.searchParams.get('review') === '1' ||
         url.searchParams.get('qa_note') === '1',
+      ...(Number.isFinite(limitParsed) ? { limit: limitParsed } : {}),
     });
     return NextResponse.json(grid);
+  }
+
+  if (view === 'one') {
+    const key = (url.searchParams.get('key') ?? '').trim();
+    if (!key.startsWith('scene.')) {
+      return NextResponse.json(
+        { error: 'key must be a scene.* image key' },
+        { status: 400 },
+      );
+    }
+    const doc = await V2ImageModel()
+      .findOne({ key })
+      .select({ key: 1, status: 1, url: 1, reason: 1 })
+      .lean();
+    return NextResponse.json({
+      key,
+      status: doc ? String(doc.status ?? 'missing') : 'missing',
+      url: doc?.url ? String(doc.url) : null,
+      reason: doc?.reason ? String(doc.reason) : null,
+    });
   }
 
   if (view === 'export') {
@@ -212,7 +291,7 @@ export async function GET(req: Request) {
           : null;
     if (!level) {
       return NextResponse.json(
-        { error: 'level must be A1, A2, B1, or all' },
+        { error: 'level must be A1, A2, B1, work, or all' },
         { status: 400 },
       );
     }
@@ -250,23 +329,34 @@ export async function GET(req: Request) {
     });
   }
 
-  const decks = await V2OfficialDeckModel()
-    .find({
-      tab: LEVELS_TAB,
-      status: 'published',
-      source: 'vocab_levels',
-      ...(scope === 'A1' || scope === 'A2' || scope === 'B1'
-        ? { level: scope }
-        : scope === 'all_missing'
-          ? {}
-          : scope.includes('.')
-            ? scope.match(/^a[123]\.g\d+$/i)
-              ? { topic_id: scope }
-              : { key: scope }
-            : { key: scope }),
-    })
-    .select({ key: 1, title_tl: 1, topic_id: 1, level: 1 })
-    .lean();
+  const decks =
+    scope === 'work'
+      ? await V2OfficialDeckModel()
+          .find({
+            tab: WORK_DECK_TAB,
+            status: 'published',
+            source: 'work_deck',
+            key: WORK_DECK_KEY,
+          })
+          .select({ key: 1, title_tl: 1, topic_id: 1, level: 1 })
+          .lean()
+      : await V2OfficialDeckModel()
+          .find({
+            tab: LEVELS_TAB,
+            status: 'published',
+            source: 'vocab_levels',
+            ...(scope === 'A1' || scope === 'A2' || scope === 'B1'
+              ? { level: scope }
+              : scope === 'all_missing'
+                ? {}
+                : scope.includes('.')
+                  ? scope.match(/^a[123]\.g\d+$/i)
+                    ? { topic_id: scope }
+                    : { key: scope }
+                  : { key: scope }),
+          })
+          .select({ key: 1, title_tl: 1, topic_id: 1, level: 1 })
+          .lean();
 
   const jobs_left = await countLevelsScopeJobsLeft(planned.loaded.scope);
   const total = planned.plan.ready + planned.plan.n_missing;
@@ -317,15 +407,65 @@ export async function POST(req: Request) {
       | 'stop'
       | 'continue'
       | 'retry_failed'
-      | 'add_to_failures';
+      | 'add_to_failures'
+      | 'regenerate_one';
     scope?: string;
     level?: string;
     key?: string;
+    scene?: string;
+    meaning_en?: string;
+    person?: string;
+    force?: boolean;
     images?: Record<string, { url: string; scene?: string }>;
   };
 
   const levelRaw = body.level ?? body.scope ?? 'A1';
   const scope = parseScope(body.scope ?? levelRaw);
+
+  if (body.action === 'regenerate_one') {
+    const key = String(body.key ?? '').trim();
+    const scene = String(body.scene ?? '').trim();
+    const meaning_en = String(body.meaning_en ?? '').trim() || undefined;
+    const person = String(body.person ?? '').trim() || null;
+    const started = await regenerateOneSceneImage({
+      key,
+      scene,
+      meaning_en,
+      person,
+    });
+    if (!started.ok) {
+      return NextResponse.json(
+        { error: started.error ?? 'regenerate failed', key: started.key },
+        { status: 400 },
+      );
+    }
+    after(async () => {
+      try {
+        const r = await drainLevelsScopeUntilIdle({
+          scope: SCENE_REGEN_SCOPE,
+        });
+        console.info(
+          '[v2-admin levels images] regenerate_one drain',
+          started.key,
+          `processed=${r.processed} done=${r.done}`,
+        );
+      } catch (err) {
+        console.error(
+          '[v2-admin levels images] regenerate_one drain failed',
+          started.key,
+          err instanceof Error ? err.message : err,
+        );
+      }
+    });
+    return NextResponse.json({
+      ok: true,
+      key: started.key,
+      job_id: started.job_id,
+      started: true,
+      queued: true,
+      drain: 'server',
+    });
+  }
 
   if (body.action === 'add_to_failures') {
     const key = String(body.key ?? '').trim();
@@ -422,12 +562,13 @@ export async function POST(req: Request) {
   if (body.action === 'start_level') {
     if (!isLevelsBatchLevel(levelRaw)) {
       return NextResponse.json(
-        { error: 'level must be A1, A2, or B1' },
+        { error: 'level must be A1, A2, B1, or work' },
         { status: 400 },
       );
     }
     const level = levelRaw as LevelsBatchLevel;
-    const started = await startLevelImageBatch(level);
+    const force = Boolean(body.force);
+    const started = await startLevelImageBatch(level, { force });
     if (started.refused) {
       return NextResponse.json(
         {
@@ -442,12 +583,12 @@ export async function POST(req: Request) {
     if (started.pending_enqueue) {
       after(async () => {
         try {
-          await enqueueLevelsSceneImages(level);
+          await enqueueLevelsSceneImages(level, { force });
           const r = await drainLevelsSceneUntilIdle({ level });
           console.info(
             '[v2-admin levels images] level drain done',
             level,
-            `processed=${r.processed} done=${r.done}`,
+            `force=${force} processed=${r.processed} done=${r.done}`,
           );
         } catch (err) {
           console.error(
@@ -458,12 +599,15 @@ export async function POST(req: Request) {
         }
       });
     }
+    const label = level === 'work' ? 'الشغل' : level;
     return NextResponse.json({
       ...started,
       drain: 'server',
       message_eg:
         started.message_eg ??
-        `ولّد كل صور ${level} (${started.n_missing})`,
+        (force
+          ? `أعد توليد كل صور ${label} (${started.n_missing})`
+          : `ولّد كل صور ${label} (${started.n_missing})`),
     });
   }
 

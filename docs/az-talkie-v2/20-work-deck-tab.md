@@ -60,7 +60,7 @@ A bare word card ("apertar = يشدّ") didn't stick. Each card is now **a sente
 - One image per sentence, **of the situation** (people doing the action in a generic place), not an isolated object. The image job writes the spec from `tl` + `ar` with a cheap model at generation time and stores it on `v2_images`, editable in admin. No text in the image, no recurring cast, generic places.
 - Key: `sentence.<item concept_en>.<n>` (n = 1 or 2). Not shared with word images.
 - Quality: medium (scenes), per the image-cost plan tiers.
-- The **first** sentence's image is generated up front. The **second** is generated only once the learner's item passes stage 2 (for Omar: on the admin page in bulk, see §2.6b). Until then, the second sentence shows the first sentence's picture.
+- Both rotating sentences share **one** language-neutral picture keyed by concept (`scene.<concept_en>`). Authored English `image.scene` lives on the first sentence; the second may still carry `after_stage_2` as a content flag but no longer owns a separate image.
 
 ### 2.3 The tab's own review
 
@@ -106,24 +106,22 @@ Moved to its own doc, `21-daily-review.md` (2026-12-10): two sessions a day, the
 ### 2.6 Audio and images
 
 - Audio: lazy through `/api/tts`, Azure pt-PT voice, like other cards. Examples also get a play button.
-- Images: one situation image per sentence (§2.2b), keys `sentence.<concept_en>.<n>`. No automatic threshold for this deck: the admin generates them from the «صور كروت الشغل» page (§2.6b). Cards show the placeholder until then.
+- Images: one situation image per concept (§2.2b), keys **`scene.<concept_en>`** (same space as vocab levels). Prompt = deck `image.style` + rotated palette + **main card sentence** (`sentences[0].tl`) via `buildLevelsImageSpec` — same source as admin study-card regenerate; authored English `image.scene` is not used for generation. No automatic threshold: the admin generates them from the levels-images library (§2.6b). Cards show the placeholder until then.
 
-### 2.6b Admin page: «صور كروت الشغل» (simplified 2026-12-07, replaces the earlier version)
+### 2.6b Admin: «ولّد كل صور الشغل» on levels-images (2026-12-13)
 
-One button, no options: **«ولّد الصور الناقصة (N)»**.
+Work-deck image generate lives on **`/v2-admin/flashcards/levels-images`** (same page as A1/A2/B1), not the old page-driven «صور كروت الشغل» loop. `/v2-admin/flashcards/work-images` redirects here.
 
-- N = sentence images (both sentences of every item, `sentence.<concept_en>.<n>`) whose `v2_images` doc is missing, failed, blocked, or stuck `generating` for more than 5 minutes. Ready images are never regenerated.
-- If the deck in the DB has no sentences, the button first re-imports the deck from the bundled JSON, then counts again.
-- The open page drives the work: one call per step, 2 images in parallel per step, until N = 0. Closing the page stops it; pressing again continues from what's left.
-- No daily cap, no confirm dialog, no force checkbox, no separate second-sentence button, no pause/resume, no stage-2 trigger for the second image.
-- References heal themselves: a style anchor or character sheet with a local dev URL is re-uploaded or regenerated automatically before the first image; nothing to run by hand.
-- The page shows: N left, ready count, failed count with the last error, a grid of thumbnails, and the real cost so far.
+- One button: **«ولّد كل صور الشغل (N)»**. N = `scene.<concept_en>` keys whose `v2_images` doc is missing, failed, blocked, or stuck `generating` for more than 5 minutes. Ready images are never regenerated; a key already ready from levels (or elsewhere) is reused at zero cost.
+- One press, one confirm showing N and cost. Then a **server-side batch** (`v2_levels_image_batches` level=`work`, job `source: levels_scenes`, `scope: work`) runs with the same drain / continue / stop / retry as levels. Closing the page does not stop the job.
+- Progress line, وقّف / كمّل / جرّب الفاشلة تاني, failure download — same chrome as the level rows.
+- Content: the page reads the official work deck from Mongo. If the deck is missing or still on the legacy shape (no authored `image.scene`), opening/status/generate **auto-imports** the bundled JSON (v3) — no separate admin import step.
 
 ### 2.7 Admin
 
 - The deck appears in the existing official decks admin with its tab, groups, item weights and `weight_why`.
 - Admin can edit an item's text, `priority`, `target`, `survival` (weight recomputes), reorder or remove items, and re-run the import (it updates by key, never duplicates).
-- **«أعد استيراد الشغل»** (flashcards + work-images pages) calls the same `importWorkDeck` as the CLI against `content/v2/plan/pt-PT.deck.everyday-actions.json`. Content is overwritten; images stay until force regenerate succeeds.
+- **«أعد استيراد الشغل»** (flashcards page) calls the same `importWorkDeck` as the CLI against `content/v2/plan/pt-PT.deck.everyday-actions.json`. Content is overwritten (including authored scenes); ready `scene.*` images stay until force regenerate succeeds.
 
 ---
 

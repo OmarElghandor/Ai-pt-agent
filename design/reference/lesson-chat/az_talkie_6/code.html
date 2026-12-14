@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+
+<html class="light" dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>az-talkie · في الكافيه · Dia 3</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&amp;family=Noto+Sans+Arabic:wght@400;500;600;700&amp;family=Noto+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-container": "#93e4d8",
+            "surface-variant": "#cde8e3",
+            "primary-fixed": "#a1f1e5",
+            "error": "#ba1a1a",
+            "on-primary-fixed-variant": "#005049",
+            "inverse-on-surface": "#dbf6f1",
+            "primary": "#004e47",
+            "tertiary-fixed-dim": "#82d7b4",
+            "surface": "#e4fff9",
+            "on-secondary-fixed-variant": "#5c420e",
+            "background": "#e4fff9",
+            "on-tertiary-container": "#90e6c1",
+            "on-primary-fixed": "#00201d",
+            "primary-fixed-dim": "#85d5c9",
+            "on-tertiary-fixed-variant": "#00513b",
+            "on-secondary-fixed": "#271900",
+            "surface-container-lowest": "#ffffff",
+            "secondary-container": "#ffd796",
+            "on-error": "#ffffff",
+            "secondary-fixed-dim": "#e7c182",
+            "surface-bright": "#e4fff9",
+            "tertiary-container": "#00694d",
+            "primary-container": "#00685f",
+            "surface-container-high": "#d3eee8",
+            "on-primary": "#ffffff",
+            "inverse-surface": "#1d3531",
+            "surface-tint": "#066a61",
+            "surface-dim": "#c5e0da",
+            "outline": "#6e7977",
+            "on-error-container": "#93000a",
+            "outline-variant": "#bec9c6",
+            "on-secondary-container": "#795c27",
+            "tertiary": "#004f39",
+            "surface-container-low": "#def9f4",
+            "on-tertiary-fixed": "#002116",
+            "secondary-fixed": "#ffdeaa",
+            "on-surface-variant": "#3e4947",
+            "on-surface": "#061f1c",
+            "surface-container": "#d8f4ee",
+            "on-secondary": "#ffffff",
+            "on-background": "#061f1c",
+            "on-tertiary": "#ffffff",
+            "surface-container-highest": "#cde8e3",
+            "inverse-primary": "#85d5c9",
+            "secondary": "#775a25",
+            "tertiary-fixed": "#9df4cf",
+            "error-container": "#ffdad6"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-2xl": "32px",
+            "space-xs": "4px",
+            "space-md": "12px",
+            "space-sm": "8px",
+            "space-lg": "16px",
+            "space-xl": "24px",
+            "gutter": "12px",
+            "margin": "16px"
+          },
+          "fontFamily": {
+            "body-lg": ["Noto Sans Arabic", "Noto Sans"],
+            "headline-md": ["Noto Sans Arabic", "Noto Sans"],
+            "body-md": ["Noto Sans Arabic", "Noto Sans"],
+            "portuguese-hero": ["Newsreader"],
+            "portuguese-inline": ["Newsreader"],
+            "body-sm": ["Noto Sans Arabic", "Noto Sans"],
+            "label-md": ["Manrope", "Noto Sans Arabic"],
+            "label-lg": ["Manrope", "Noto Sans Arabic"],
+            "title-sm": ["Noto Sans Arabic", "Noto Sans"],
+            "portuguese-card": ["Newsreader"],
+            "label-sm": ["Manrope", "Noto Sans Arabic"]
+          },
+          "fontSize": {
+            "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }],
+            "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "portuguese-hero": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "500" }],
+            "portuguese-inline": ["17px", { "lineHeight": "24px", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "title-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "portuguese-card": ["24px", { "lineHeight": "32px", "fontWeight": "500" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    /* Thin visible vertical scrollbar */
+    .chat-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .chat-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .chat-scroll::-webkit-scrollbar-thumb {
+      background-color: #bec9c6;
+      border-radius: 9999px;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="min-h-screen flex justify-center items-start bg-surface-container-high font-body-md text-on-surface antialiased">
+<!-- Mobile App Frame (390px wide) -->
+<div class="w-[390px] h-[844px] flex flex-col overflow-hidden relative shadow-xl" style="background-color: #F8FAF9;">
+<!-- TopAppBar (Shared Component) -->
+<header class="sticky top-0 z-20 w-full bg-surface-container-lowest/95 backdrop-blur-sm">
+<div class="flex justify-between items-center w-full px-4 py-2">
+<!-- Leading Icon (Right in RTL) -->
+<button aria-label="رجوع" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="arrow_forward">arrow_forward</span>
+</button>
+<!-- Title -->
+<h1 class="text-title-sm font-title-sm font-bold tracking-tight text-on-surface">
+          في الكافيه · <span class="font-label-lg text-label-lg" dir="ltr">Dia 3</span>
+</h1>
+<!-- Trailing Icon (Left in RTL) -->
+<button aria-label="كتم الصوت" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-transform duration-150" id="mute-btn" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="volume_up" id="mute-icon">volume_up</span>
+</button>
+</div>
+<!-- Segmented Progress Bar + Mode Toggle -->
+<div class="px-4 pb-3 flex items-center gap-3">
+<!-- Segmented Progress Bar (Stage 5 of 6 active) -->
+<div aria-label="تقدم الدرس 5 من 6" class="flex-1 flex items-center gap-1">
+<span class="h-1 flex-1 rounded-full bg-primary-container"></span>
+<span class="h-1 flex-1 rounded-full bg-primary-container"></span>
+<span class="h-1 flex-1 rounded-full bg-primary-container"></span>
+<span class="h-1 flex-1 rounded-full bg-primary-container"></span>
+<span class="h-1 flex-1 rounded-full bg-primary-container"></span>
+<span class="h-1 flex-1 rounded-full bg-surface-variant"></span>
+</div>
+<!-- Segmented Toggle: شات | صفحات -->
+<div class="inline-flex items-center p-0.5 rounded-full bg-surface-container" role="tablist">
+<button aria-selected="true" class="px-3 py-1 rounded-full bg-surface-container-lowest text-on-surface font-label-md text-label-md shadow-sm transition-all" role="tab" type="button">
+            شات
+          </button>
+<button aria-selected="false" class="px-3 py-1 rounded-full text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-all" role="tab" type="button">
+            صفحات
+          </button>
+</div>
+</div>
+</header>
+<!-- Chat Stream (Vertical, visible thin scrollbar, tight 12px spacing) -->
+<main class="flex-1 overflow-y-auto chat-scroll px-4 py-4 flex flex-col gap-3">
+<!-- 1. Coach Nour Bubble (Right / RTL Start) -->
+<div class="flex items-start gap-2.5 self-start max-w-[90%]">
+<!-- Nour Avatar -->
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center shrink-0 font-label-md text-label-md shadow-sm">
+          نور
+        </div>
+<!-- Bubble -->
+<div class="bg-surface-container-low text-on-surface rounded-[20px] px-4 py-3 font-body-md text-body-md">
+          وصلنا لأسئلة اليوم! جرب تقولها بصوتك.
+        </div>
+</div>
+<!-- 2. Question Card (Full-width white card) -->
+<section class="w-full bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 shadow-[0_8px_24px_rgba(6,31,28,0.06)] flex flex-col gap-4">
+<!-- Top Row: Chip + Hint Toggle -->
+<div class="flex items-center justify-between">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-primary font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+            تحدث · ١ من ٣
+          </span>
+<button class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-on-surface-variant hover:bg-surface-container-low font-label-md text-label-md transition-colors" id="hint-toggle" type="button">
+<span class="material-symbols-outlined text-[16px]" data-icon="lightbulb">lightbulb</span>
+<span>تلميح</span>
+</button>
+</div>
+<!-- Situation in Arabic with embedded LTR Portuguese -->
+<p class="font-body-lg text-body-lg text-on-surface leading-relaxed">
+          إينيس بتسألك:
+          <span class="inline-block font-portuguese-inline text-portuguese-inline text-primary-container font-medium mx-1" dir="ltr">Mais alguma coisa?</span>
+          — اطلب مية كمان.
+        </p>
+<!-- Collapsible Hint Box -->
+<div class="hidden rounded-xl bg-surface-container-low px-3.5 py-2.5 border border-surface-variant" id="hint-box">
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-1">ممكن تقول:</p>
+<p class="font-portuguese-inline text-portuguese-inline text-primary font-medium" dir="ltr">Queria uma água, por favor.</p>
+</div>
+<!-- Centered Large Teal Mic Button + Fallback Link -->
+<div class="flex flex-col items-center gap-2.5 pt-1">
+<button class="w-full py-3.5 px-6 rounded-full bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.98] transition-all" id="mic-btn" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="mic" style="font-variation-settings: 'FILL' 1;">mic</span>
+<span id="mic-label">اضغط واتكلم</span>
+</button>
+<button class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface underline underline-offset-4 py-1 transition-colors" type="button">
+            مش قادر أتكلم دلوقتي
+          </button>
+</div>
+</section>
+<!-- 3. Learner's Previous Answered Bubble (Left / RTL End) -->
+<div class="flex flex-col items-end self-end max-w-[85%] gap-1">
+<div class="bg-primary-container text-on-primary rounded-[20px] px-4 py-3 shadow-sm">
+<p class="font-portuguese-inline text-portuguese-inline font-medium" dir="ltr">
+            Queria um café, por favor.
+          </p>
+</div>
+<span class="inline-flex items-center gap-1 px-2 text-tertiary font-label-md text-label-md">
+          ممتاز! ✓
+        </span>
+</div>
+</main>
+</div>
+<script>
+    // Hint toggle interaction
+    const hintToggle = document.getElementById('hint-toggle');
+    const hintBox = document.getElementById('hint-box');
+    hintToggle.addEventListener('click', () => {
+      hintBox.classList.toggle('hidden');
+    });
+
+    // Mic button recording state interaction
+    const micBtn = document.getElementById('mic-btn');
+    const micLabel = document.getElementById('mic-label');
+    let isRecording = false;
+    micBtn.addEventListener('click', () => {
+      isRecording = !isRecording;
+      if (isRecording) {
+        micLabel.textContent = 'جاري الاستماع...';
+        micBtn.classList.add('ring-4', 'ring-primary-fixed');
+      } else {
+        micLabel.textContent = 'اضغط واتكلم';
+        micBtn.classList.remove('ring-4', 'ring-primary-fixed');
+      }
+    });
+
+    // Mute button toggle
+    const muteBtn = document.getElementById('mute-btn');
+    const muteIcon = document.getElementById('mute-icon');
+    let isMuted = false;
+    muteBtn.addEventListener('click', () => {
+      isMuted = !isMuted;
+      muteIcon.textContent = isMuted ? 'volume_off' : 'volume_up';
+    });
+  </script>
+</body></html>

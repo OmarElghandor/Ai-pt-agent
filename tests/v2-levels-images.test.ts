@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, it } from 'node:test';
 import {
   buildLevelsImageSpec,
@@ -12,6 +14,7 @@ import {
   DECK_LEVEL_BATCH_BUSY_EG,
   LEVEL_BATCH_BUSY_EG,
   LEVEL_BATCH_PAUSED_EG,
+  WORK_BATCH_BUSY_EG,
   canStartLevelBatch,
   collectLevelImageFailures,
   drainLevelsSceneUntilIdle,
@@ -19,6 +22,7 @@ import {
   estimateLevelImageCostUsd,
   estimateLevelImageMinutes,
   formatLevelProgressLine,
+  isLevelsBatchLevel,
   levelImagesConcurrency,
   levelImagesDrainDeadlineMs,
   isLevelsBatchStalled,
@@ -31,10 +35,42 @@ import {
   isRateLimitError,
   reduceConcurrencyAfter429,
 } from '../lib/v2/decks/levelsImageDrain';
+import { workDeckMainScenePrompt } from '../lib/v2/decks/levelsSceneEnqueue';
 import { sceneImageKey } from '../lib/v2/decks/sentenceCard';
 import { drainLevelsSceneStep } from '../lib/v2/decks/sentenceImages';
 
 describe('L5 · levels images', () => {
+  it('الشغل scene prompt is the main card sentence, not authored EN scene', () => {
+    const mainTl = 'Eu faço isto todos os dias.';
+    const prompt = workDeckMainScenePrompt({
+      tl: 'fazer',
+      sentences: [
+        {
+          tl: mainTl,
+        },
+        { tl: 'Nós já fizemos a primeira parte.' },
+      ],
+    });
+    assert.equal(prompt, mainTl);
+    assert.notEqual(prompt, 'a man at a workbench');
+
+    const spec = buildLevelsImageSpec({
+      style: 'loose watercolour',
+      palette: 'teal',
+      scene: prompt,
+      person: 'eu',
+    });
+    assert.equal(spec.intent, mainTl);
+    assert.match(spec.subject, /Eu faço isto/);
+
+    const enqueueSrc = readFileSync(
+      path.join(process.cwd(), 'lib/v2/decks/levelsSceneEnqueue.ts'),
+      'utf8',
+    );
+    assert.match(enqueueSrc, /sceneFrom:\s*'main_tl'/);
+    assert.match(enqueueSrc, /loaded\.scope === 'work'/);
+  });
+
   it('builds scene spec with scene intent + sentence qa_context (22 §5.0 Q2)', () => {
     const spec = buildLevelsImageSpec({
       style: 'loose watercolour',
@@ -60,6 +96,23 @@ describe('L5 · levels images', () => {
 
   it('uses scene.<concept> keys', () => {
     assert.equal(sceneImageKey('good-morning'), 'scene.good-morning');
+  });
+
+  it('batch level enum includes work (الشغل)', () => {
+    assert.equal(isLevelsBatchLevel('work'), true);
+    assert.equal(isLevelsBatchLevel('A1'), true);
+    assert.equal(isLevelsBatchLevel('custom'), false);
+    assert.match(
+      formatLevelProgressLine({
+        level: 'work',
+        done: 10,
+        total: 153,
+        failed: 1,
+        cost_usd: 1.25,
+      }),
+      /^الشغل ·/,
+    );
+    assert.equal(WORK_BATCH_BUSY_EG.includes('الشغل'), true);
   });
 
   it('ready keys never regenerate; N counts only picked scope', () => {
@@ -95,6 +148,113 @@ describe('L5 · levels images', () => {
     assert.equal(plan.n_missing, 1);
     assert.equal(plan.to_generate[0]?.concept_en, 'bus');
     assert.ok(plan.specs.has(sceneImageKey('bus')));
+  });
+
+  it('levels-images UI wires أعد توليد الكل with force:true', () => {
+    const page = readFileSync(
+      path.join(
+        process.cwd(),
+        'app/(v2)/v2-admin/flashcards/levels-images/page.tsx',
+      ),
+      'utf8',
+    );
+    assert.match(page, /أعد توليد الكل/);
+    assert.match(page, /force:\s*true/);
+    assert.match(page, /force_estimate_usd/);
+    const route = readFileSync(
+      path.join(process.cwd(), 'app/api/v2/admin/levels/images/route.ts'),
+      'utf8',
+    );
+    assert.match(route, /enqueueLevelsSceneImages\(level, \{ force \}/);
+    assert.match(route, /startLevelImageBatch\(level, \{ force \}/);
+  });
+
+  it('levels-images does not auto-load or poll the image library', () => {
+    const page = readFileSync(
+      path.join(
+        process.cwd(),
+        'app/(v2)/v2-admin/flashcards/levels-images/page.tsx',
+      ),
+      'utf8',
+    );
+    assert.match(page, /اعرض الشبكة/);
+    assert.match(page, /LIBRARY_PREVIEW_LIMIT/);
+    assert.match(page, /loading=\"lazy\"/);
+    assert.match(page, /cloudinaryDisplayUrl/);
+    const route = readFileSync(
+      path.join(process.cwd(), 'app/api/v2/admin/levels/images/route.ts'),
+      'utf8',
+    );
+    assert.match(route, /LIBRARY_GRID_DEFAULT_LIMIT/);
+    assert.match(route, /filtered\.slice\(0, limit\)/);
+  });
+
+  it('levels-images polls batches once a minute while running, not scope/library', () => {
+    const page = readFileSync(
+      path.join(
+        process.cwd(),
+        'app/(v2)/v2-admin/flashcards/levels-images/page.tsx',
+      ),
+      'utf8',
+    );
+    assert.match(page, /POLL_MS = 60_000/);
+    const interval = page.match(
+      /setInterval\(\(\) => \{([^}]*)\}, POLL_MS\)/,
+    );
+    assert.ok(interval, 'expected a POLL_MS setInterval');
+    assert.match(interval[1]!, /loadBatches\(\)/);
+    assert.doesNotMatch(interval[1]!, /load\(/);
+    assert.doesNotMatch(interval[1]!, /loadLibrary/);
+    assert.match(page, /حدّث الحالة/);
+    assert.match(page, /refreshStatus/);
+    assert.match(page, /batchesInflight/);
+  });
+
+  it('force includes ready keys for override-all', () => {
+    const items = [
+      {
+        item_id: 'ugc.a',
+        concept: 'hello',
+        index: 0,
+        scene: 'scene a',
+        person: 'eu',
+        tl: 'a',
+        meaning_en: '',
+      },
+      {
+        item_id: 'ugc.b',
+        concept: 'bus',
+        index: 1,
+        scene: 'scene b',
+        person: 'ela',
+        tl: 'b',
+        meaning_en: '',
+      },
+    ];
+    const statusByKey = {
+      [sceneImageKey('hello')]: 'ready',
+      [sceneImageKey('bus')]: 'ready',
+    };
+    const normal = planLevelsImages({
+      scope: 'A1',
+      meta: { style: 'watercolour', palettes: ['p1'] },
+      items,
+      statusByKey,
+    });
+    assert.equal(normal.to_generate.length, 0);
+    assert.equal(normal.ready, 2);
+
+    const forced = planLevelsImages({
+      scope: 'A1',
+      meta: { style: 'watercolour', palettes: ['p1'] },
+      items,
+      statusByKey,
+      force: true,
+    });
+    assert.equal(forced.to_generate.length, 2);
+    assert.equal(forced.keys.length, 2);
+    assert.ok(forced.specs.has(sceneImageKey('hello')));
+    assert.ok(forced.specs.has(sceneImageKey('bus')));
   });
 
   it('reuses a ready concept image at zero enqueue cost', () => {

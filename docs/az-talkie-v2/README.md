@@ -48,6 +48,8 @@ This pack holds everything decided in design sessions for **A-Z Talkie** (produc
 | `docs/az-talkie-v2/21-daily-review.md` | Daily flashcard review: two sessions a day (صبح / ليل), path-home card, study levels خفيف·عادي·مكثّف (D0–D2). Wins on daily counts / session size / streak / unified queue | English |
 | `docs/az-talkie-v2/21-convo-review.md` | «راجع بالكلام»: last 3 lessons as one live conversation (packs, beats, personalisation, CR0–CR5) | English |
 | `docs/az-talkie-v2/22-speech-answers.md` | Every mic → STT → shared scorer (≥ 80 pass); one pipeline, error-list scoring (SP0–SP5) | English |
+| `docs/az-talkie-v2/23-lesson-chat.md` | Lesson chat mode «الدرس كشات»: second renderer of the same pack, Nour turns, `chat_script`, C0–C3 | English |
+| `design/reference/lesson-chat/` | Stitch screens for lesson chat (story replay, breather, pattern, لاقي الصورة, questions, end, resume) | HTML / PNG |
 | `design/reference/library/` | Stitch screens for library home, story/podcast players, word sheet, end (see 14c) | HTML / PNG |
 | `examples/day06-example.json` | Gold ESTAR lesson (filename kept; `lesson.day` is **11** in the grammar-first order) | JSON |
 | `prototypes/ser-estar.html` | Working prototype of a guided (autoplay) page | HTML |

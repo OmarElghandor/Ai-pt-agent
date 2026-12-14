@@ -137,6 +137,7 @@ export function ReviewSession({
   group,
   mode,
   dailySession,
+  isAdmin = false,
 }: {
   dayOverride: number | null;
   deckId?: string;
@@ -150,6 +151,8 @@ export function ReviewSession({
   mode?: 'study' | 'browse' | 'early';
   /** Path-home morning/evening slot (21-daily-review). */
   dailySession?: 'morning' | 'evening';
+  /** Admin-only scene image regenerate on work/levels cards. */
+  isAdmin?: boolean;
 }) {
   const deckSessionMode = isDeckSessionMode(deckId);
   const customMode = deckSessionMode;
@@ -1162,6 +1165,7 @@ export function ReviewSession({
               hintUsed={hintUsed}
               day={day}
               deckId={customMode ? deckId : undefined}
+              isAdmin={isAdmin}
             />
           )}
         </article>

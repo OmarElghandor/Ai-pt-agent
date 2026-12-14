@@ -49,6 +49,12 @@ type Props = {
   /** Preferred: loaded story document (from story_id). */
   story?: StoryDoc | null;
   storyId?: string | null;
+  /** Chat embed: compact chrome, no router navigation. */
+  embedded?: boolean;
+  /** Story replay / test: continuous play, meaning stays hidden. */
+  testMode?: boolean;
+  /** Called when the learner finishes the last line (embedded or instead of nav). */
+  onDone?: () => void;
 };
 
 const STORY_SPEEDS = [0.75, 1, 1.25] as const;
@@ -63,6 +69,19 @@ function isLearner(speaker: string, cast?: StoryDoc['cast']): boolean {
   return Boolean(
     cast?.some((c) => c.id.toLowerCase() === sp && c.role === 'learner'),
   );
+}
+
+function displaySpeakerName(
+  speaker: string,
+  cast?: StoryDoc['cast'],
+): string {
+  if (isLearner(speaker, cast)) return 'إنت';
+  const sp = speaker.trim().toLowerCase();
+  const hit = cast?.find(
+    (c) =>
+      c.id.toLowerCase() === sp || c.name.trim().toLowerCase() === sp,
+  );
+  return hit?.name ?? speaker;
 }
 
 /** Native-language meaning; Arabic for now, English later. */
@@ -145,6 +164,9 @@ export function StoryPlayer({
   nextHref = null,
   story: storyProp = null,
   storyId: storyIdProp = null,
+  embedded = false,
+  testMode = false,
+  onDone,
 }: Props) {
   void items;
   const router = useRouter();
@@ -216,14 +238,16 @@ export function StoryPlayer({
   const meaning = line ? lineMeaning(line) : undefined;
 
   const characterLabel = useMemo(() => {
-    if (!line || isLearner(line.speaker, cast)) return 'إنت بتقول';
-    return `${line.speaker} بتتكلم`;
+    if (!line) return '';
+    if (isLearner(line.speaker, cast)) return 'إنت بتقول';
+    return `${displaySpeakerName(line.speaker, cast)} بتتكلم`;
   }, [line, cast]);
 
   function reachEnd() {
     setAtEnd(true);
     setWantPlay(false);
-    markPageDone(day, page.id);
+    if (!embedded) markPageDone(day, page.id);
+    if (embedded && onDone) onDone();
   }
 
   function advanceOrFinish(fromIndex: number) {
@@ -236,6 +260,10 @@ export function StoryPlayer({
 
   function goNextPage() {
     if (!atEnd) return;
+    if (embedded) {
+      onDone?.();
+      return;
+    }
     markPageDone(day, page.id);
     router.push(nextHref ?? `/day/${day}`);
   }
@@ -425,77 +453,144 @@ export function StoryPlayer({
     ].join(' ');
   };
 
-  return (
-    <main className="relative flex min-h-dvh flex-col bg-v2-paper">
-      <div className="relative h-[70vh] min-h-[280px] w-full overflow-hidden">
-        <ImageSlot variant="cover" src={sceneSrc} fill fit="cover" />
-        <DemoImageGenerate
-          body={{ kind: 'story_scene', day }}
-          label={sceneSrc ? 'Regenerate' : 'Generate'}
-          onReady={(url) => setSceneSrc(storyHeroDisplayUrl(url))}
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/50" />
-        <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-3 pt-3">
-          <Link
-            href={`/day/${day}`}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-black/30 text-white backdrop-blur"
-            aria-label="رجوع"
+  if (!lines.length) {
+    return (
+      <div className="flex flex-col items-center gap-3 bg-v2-paper px-4 py-8">
+        <p className="font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
+          القصة مش جاهزة لسه
+        </p>
+        {embedded && onDone ? (
+          <button
+            type="button"
+            onClick={onDone}
+            className="rounded-full bg-v2-primary px-5 py-2 font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-white"
           >
-            →
-          </Link>
-          <div className="text-end text-white">
-            <p className="font-[family-name:var(--font-v2-ui)] text-[11px] text-v2-highlight">
-              Dia {day}
-              {titleTl ? ` · ${titleTl}` : ''}
-            </p>
-          </div>
-          <span className="h-10 w-10" aria-hidden />
-        </header>
-        {situationEg ? (
+            كمّل
+          </button>
+        ) : null}
+      </div>
+    );
+  }
+
+  const shellClass = embedded
+    ? 'relative flex flex-col bg-v2-paper'
+    : 'relative flex min-h-dvh flex-col bg-v2-paper';
+  const heroClass = embedded
+    ? 'relative aspect-[4/3] max-h-[40vh] w-full overflow-hidden bg-v2-paper-deep'
+    : 'relative h-[70vh] min-h-[280px] w-full overflow-hidden';
+
+  return (
+    <main className={shellClass}>
+      <div className={heroClass}>
+        <ImageSlot
+          variant="cover"
+          src={sceneSrc}
+          fill
+          fit={embedded ? 'contain' : 'cover'}
+        />
+        {!embedded ? (
+          <DemoImageGenerate
+            body={{ kind: 'story_scene', day }}
+            label={sceneSrc ? 'Regenerate' : 'Generate'}
+            onReady={(url) => setSceneSrc(storyHeroDisplayUrl(url))}
+          />
+        ) : null}
+        {!embedded ? (
+          <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/50" />
+        ) : null}
+        {!embedded ? (
+          <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-3 pt-3">
+            <Link
+              href={`/day/${day}`}
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-black/30 text-white backdrop-blur"
+              aria-label="رجوع"
+            >
+              →
+            </Link>
+            <div className="text-end text-white">
+              <p className="font-[family-name:var(--font-v2-ui)] text-[11px] text-v2-highlight">
+                Dia {day}
+                {titleTl ? ` · ${titleTl}` : ''}
+              </p>
+            </div>
+            <span className="h-10 w-10" aria-hidden />
+          </header>
+        ) : testMode ? (
+          <p className="absolute inset-x-0 top-3 z-10 text-center font-[family-name:var(--font-v2-arabic)] text-xs text-v2-ink-muted">
+            من غير وقفات
+          </p>
+        ) : null}
+        {situationEg && !embedded ? (
           <p className="absolute left-1/2 top-16 z-10 -translate-x-1/2 rounded-full bg-black/35 px-3 py-1 font-[family-name:var(--font-v2-arabic)] text-xs text-white">
             {situationEg}
           </p>
         ) : null}
-        <div className="absolute inset-x-4 bottom-6 z-10 space-y-2">
-          {prev ? (
-            <div className={speakerBubble(prev, false)}>
-              <p
-                dir="ltr"
-                className="font-[family-name:var(--font-v2-target)] text-sm"
-              >
-                {prev.tl}
-              </p>
-            </div>
-          ) : null}
-          {line ? (
-            <div className={speakerBubble(line, true)}>
-              <p
-                dir="ltr"
-                className="font-[family-name:var(--font-v2-target)] text-lg font-semibold"
-              >
-                {line.tl}
-              </p>
-            </div>
-          ) : null}
-        </div>
+        {!embedded ? (
+          <div className="absolute inset-x-4 bottom-6 z-10 space-y-2">
+            {prev ? (
+              <div className={speakerBubble(prev, false)}>
+                <p
+                  dir="ltr"
+                  className="font-[family-name:var(--font-v2-target)] text-sm"
+                >
+                  {prev.tl}
+                </p>
+              </div>
+            ) : null}
+            {line ? (
+              <div className={speakerBubble(line, true)}>
+                <p
+                  dir="ltr"
+                  className="font-[family-name:var(--font-v2-target)] text-lg font-semibold"
+                >
+                  {line.tl}
+                </p>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
-      <section className="relative z-20 -mt-4 flex flex-1 flex-col rounded-t-3xl bg-v2-paper px-4 pb-8 pt-5">
-        <div className={`rounded-2xl px-4 py-3 ${speakerPanel}`}>
-          <p className="font-[family-name:var(--font-v2-arabic)] text-sm opacity-80">
-            {characterLabel}
-            {audioBusy && wantPlay ? ' · …' : ''}
-          </p>
+      <section
+        className={
+          embedded
+            ? 'relative z-20 flex flex-1 flex-col bg-v2-paper px-4 pb-6 pt-4'
+            : 'relative z-20 -mt-4 flex flex-1 flex-col rounded-t-3xl bg-v2-paper px-4 pb-8 pt-5'
+        }
+      >
+        <div
+          className={
+            embedded
+              ? 'space-y-2'
+              : `rounded-2xl px-4 py-3 ${speakerPanel}`
+          }
+        >
+          {!embedded ? (
+            <p className="font-[family-name:var(--font-v2-arabic)] text-sm opacity-80">
+              {characterLabel}
+              {audioBusy && wantPlay ? ' · …' : ''}
+            </p>
+          ) : null}
           {line ? (
             <>
               <p
                 dir="ltr"
-                className="mt-2 font-[family-name:var(--font-v2-target)] text-2xl font-semibold"
+                className={
+                  embedded
+                    ? 'font-[family-name:var(--font-v2-target)] text-xl font-semibold text-v2-primary'
+                    : 'mt-2 font-[family-name:var(--font-v2-target)] text-2xl font-semibold'
+                }
               >
                 {line.tl}
               </p>
-              {meaning ? (
-                <p className="mt-2 font-[family-name:var(--font-v2-arabic)] text-base">
+              {meaning && !testMode ? (
+                <p
+                  className={
+                    embedded
+                      ? 'font-[family-name:var(--font-v2-arabic)] text-base text-v2-ink'
+                      : 'mt-2 font-[family-name:var(--font-v2-arabic)] text-base'
+                  }
+                >
                   {meaning}
                 </p>
               ) : null}
@@ -543,10 +638,10 @@ export function StoryPlayer({
                 ? 'bg-v2-action text-white shadow-[var(--shadow-v2-soft)]'
                 : 'border border-v2-line bg-v2-card text-v2-primary opacity-60',
             ].join(' ')}
-            aria-label="الصفحة الجاية"
+            aria-label={embedded ? 'خلصت' : 'الصفحة الجاية'}
           >
             <span aria-hidden>↓</span>
-            الصفحة الجاية
+            {embedded ? 'خلصت' : 'الصفحة الجاية'}
           </button>
         </div>
       </section>

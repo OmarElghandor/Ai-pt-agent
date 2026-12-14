@@ -382,7 +382,9 @@ function AdminFlashcardsInner() {
         : [...selected];
     if (!deck_ids.length) {
       if (tab === 'official' && selected.size > 0) {
-        setMessage('مجموعة الشغل بتولّد من صفحة صور كروت الشغل، مش من هنا.');
+        setMessage(
+          'مجموعة الشغل بتولّد من مكتبة صور المستويات (زر الشغل)، مش من هنا.',
+        );
       }
       return;
     }
@@ -581,16 +583,10 @@ function AdminFlashcardsInner() {
         </p>
         <p className="flex flex-wrap items-center gap-3 pt-1 text-sm">
           <Link
-            href="/v2-admin/flashcards/work-images"
-            className="text-v2-action"
-          >
-            صور كروت الشغل
-          </Link>
-          <Link
             href="/v2-admin/flashcards/levels-images"
             className="text-v2-action"
           >
-            مكتبة صور المستويات
+            مكتبة صور المستويات والشغل
           </Link>
           <Link
             href="/v2-admin/flashcards/english-draft"
@@ -921,7 +917,7 @@ function AdminFlashcardsInner() {
                     <div className="flex flex-wrap items-center gap-2">
                       {work ? (
                         <Link
-                          href="/v2-admin/flashcards/work-images"
+                          href="/v2-admin/flashcards/levels-images"
                           className="text-xs text-v2-action underline"
                         >
                           صور كروت الشغل

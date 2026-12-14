@@ -80,6 +80,8 @@ export const V2_JOB_KINDS = [
   'continuity',
   'assemble',
   'lang_check',
+  /** Soft: teacher fillers for lesson chat mode (23). */
+  'chat_script',
   'image_specs',
   'image',
   'pack_outline',
@@ -1094,13 +1096,13 @@ export function V2ImageFailureModel(): Model<V2ImageFailureDoc> {
   );
 }
 
-/** Per-level scene image batch (21 §8.3 rev. 4) — one active job per A1/A2/B1. */
+/** Per-level (and work-deck) scene image batch (21 §8.3; work scope 2026-12-13). */
 const v2LevelsImageBatchSchema = new Schema(
   {
     level: {
       type: String,
       required: true,
-      enum: ['A1', 'A2', 'B1'],
+      enum: ['A1', 'A2', 'B1', 'work'],
     },
     status: {
       type: String,
@@ -1565,6 +1567,7 @@ const lessonResumeSchema = new Schema(
     step_id: { type: String, required: true },
     page_index: { type: Number, required: false },
     item_index: { type: Number, required: false },
+    turn_index: { type: Number, required: false },
   },
   { _id: false },
 );

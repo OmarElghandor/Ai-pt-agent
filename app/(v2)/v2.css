@@ -175,6 +175,27 @@
   overflow-y: auto;
 }
 
+/*
+ * Tab shell (/path, /cards, …): let the page grow and scroll on the
+ * document. A nested 100dvh overflow scroller swallows wheel/trackpad
+ * in some hosts (Cursor browser, some PWAs) so lessons stay unreachable.
+ */
+.v2-shell .v2-app-column:has([data-v2-tab-scroll]) {
+  height: auto;
+  max-height: none;
+  min-height: 100dvh;
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+html:has([data-v2-tab-scroll]),
+html:has([data-v2-tab-scroll]) body {
+  height: auto;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
 /* Admin tools need desktop width; learners stay at 480px. */
 .v2-shell:has([data-v2-admin]) .v2-app-column {
   max-width: none;

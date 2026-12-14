@@ -128,6 +128,13 @@ export const SpeakPromptSchema = z.object({
   ids: z.array(z.string()).min(1),
 });
 
+const ChatScriptLineSchema = z.object({
+  type: z.string().min(1),
+  eg: z.string().min(1),
+  audio_url: z.string().url().optional(),
+  why: z.string().optional(),
+});
+
 export const LessonPackSchema = z.object({
   lesson: LessonMetaSchema,
   items: z.array(ItemSchema),
@@ -137,6 +144,10 @@ export const LessonPackSchema = z.object({
   micro: MicroSchema.optional(),
   /** Speak prompts from generation (optional on older packs). */
   speak_prompts: z.array(SpeakPromptSchema).min(3).max(4).optional(),
+  /** Teacher fillers for chat mode (23). Soft / optional. */
+  chat_script: z
+    .record(z.string(), ChatScriptLineSchema.nullable())
+    .optional(),
 });
 
 export type LessonMeta = z.infer<typeof LessonMetaSchema>;

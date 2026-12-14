@@ -17,7 +17,11 @@ export function readDonePages(day: number): string[] {
   }
 }
 
-export function markPageDone(day: number, pageId: string): void {
+export function markPageDone(
+  day: number,
+  pageId: string,
+  resumeExtra?: { item_index?: number; turn_index?: number },
+): void {
   const next = new Set(readDonePages(day));
   next.add(pageId);
   sessionStorage.setItem(key(day), JSON.stringify([...next]));
@@ -25,7 +29,35 @@ export function markPageDone(day: number, pageId: string): void {
     kind: 'step_done',
     day,
     step_id: pageId,
-    resume: { step_id: pageId },
+    resume: {
+      step_id: pageId,
+      ...(typeof resumeExtra?.item_index === 'number'
+        ? { item_index: resumeExtra.item_index }
+        : {}),
+      ...(typeof resumeExtra?.turn_index === 'number'
+        ? { turn_index: resumeExtra.turn_index }
+        : {}),
+    },
+  });
+}
+
+/** Persist chat cursor without marking the step done. */
+export function markChatResume(
+  day: number,
+  resume: { step_id: string; item_index?: number; turn_index?: number },
+): void {
+  postProgressEvent({
+    kind: 'resume_set',
+    day,
+    resume: {
+      step_id: resume.step_id,
+      ...(typeof resume.item_index === 'number'
+        ? { item_index: resume.item_index }
+        : {}),
+      ...(typeof resume.turn_index === 'number'
+        ? { turn_index: resume.turn_index }
+        : {}),
+    },
   });
 }
 
