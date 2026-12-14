@@ -29,15 +29,19 @@ function stubBankFromSpec(day: number): {
   });
   const stubs: Item[] = [];
   for (const c of coreItems) {
-    if (c.kind === 'number_set') {
+    if (c.kind === 'set') {
       stubs.push({
-        type: 'number_set',
+        type: 'set',
         id: c.id,
+        set_type: c.set_type === 'number' ? 'number' : 'words',
+        ordered: Boolean(c.ordered),
         tl: c.tl,
         values: (c.values ?? []).map((v) => ({
-          n: v.n,
           tl: v.tl,
+          ar: v.ar,
+          ...(typeof v.n === 'number' ? { n: v.n } : {}),
           ...(v.tl_f ? { tl_f: v.tl_f } : {}),
+          ...(v.id ? { id: v.id } : {}),
         })),
         has_card: false,
       } as Item);

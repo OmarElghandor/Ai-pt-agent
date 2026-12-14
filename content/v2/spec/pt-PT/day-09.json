@@ -131,42 +131,50 @@
     },
     {
       "id": "numbers.tens",
-      "kind": "number_set",
+      "kind": "set",
       "tl": "30–100",
       "eg": "العشرات لحد 100",
       "priority": "useful",
       "values": [
         {
           "n": 30,
-          "tl": "trinta"
+          "tl": "trinta",
+          "ar": "ثلاثون"
         },
         {
           "n": 40,
-          "tl": "quarenta"
+          "tl": "quarenta",
+          "ar": "أربعون"
         },
         {
           "n": 50,
-          "tl": "cinquenta"
+          "tl": "cinquenta",
+          "ar": "خمسون"
         },
         {
           "n": 60,
-          "tl": "sessenta"
+          "tl": "sessenta",
+          "ar": "ستون"
         },
         {
           "n": 70,
-          "tl": "setenta"
+          "tl": "setenta",
+          "ar": "سبعون"
         },
         {
           "n": 80,
-          "tl": "oitenta"
+          "tl": "oitenta",
+          "ar": "ثمانون"
         },
         {
           "n": 90,
-          "tl": "noventa"
+          "tl": "noventa",
+          "ar": "تسعون"
         },
         {
           "n": 100,
-          "tl": "cem"
+          "tl": "cem",
+          "ar": "مئة"
         }
       ],
       "image": {
@@ -178,7 +186,9 @@
       "teach_eg": [
         "العشرات أغلبها بيخلص بـ enta: trinta, quarenta, cinquenta, sessenta, setenta, oitenta, noventa. و100 = cem.",
         "خلي بالك من treze (13) وtrinta (30)، وcatorze (14) وquarenta (40): بيتلخبطوا في السمع."
-      ]
+      ],
+      "set_type": "number",
+      "ordered": true
     },
     {
       "id": "pattern.number_compose",
@@ -314,21 +324,28 @@
       ]
     },
     {
-      "id": "word.expensive_cheap",
-      "kind": "word",
+      "id": "set.price_adj",
+      "kind": "set",
+      "set_type": "words",
       "tl": "caro · barato",
-      "eg": "غالي · رخيص",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "nour",
-          "tiago"
-        ],
-        "theme": "denim_apricot",
-        "prompt": "In a shop, Nour holds up one small elegant handbag at arm's length with a shocked face, while Tiago, beside her, happily shows a simple cloth bag from a bargain bin with a thumbs up. Two clearly different reactions."
-      },
-      "priority": "situational"
+      "eg": "غالي ورخيص",
+      "priority": "situational",
+      "ordered": false,
+      "values": [
+        {
+          "tl": "caro",
+          "ar": "غالٍ",
+          "tl_f": "cara"
+        },
+        {
+          "tl": "barato",
+          "ar": "رخيص",
+          "tl_f": "barata"
+        }
+      ],
+      "teach_eg": [
+        "الصفة بتتغير مع المؤنث: o café é caro، a casa é cara."
+      ]
     },
     {
       "id": "phrase.too_expensive",
@@ -356,7 +373,7 @@
     "phrase.cash",
     "word.change",
     "phrase.receipt_nif",
-    "word.expensive_cheap",
+    "set.price_adj",
     "phrase.too_expensive",
     "numbers.tens",
     "phrase.how_old",

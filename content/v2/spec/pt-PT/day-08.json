@@ -35,56 +35,67 @@
   "items": [
     {
       "id": "numbers.0_10",
-      "kind": "number_set",
+      "kind": "set",
       "tl": "0–10",
       "eg": "الأرقام من 0 لـ 10",
       "priority": "essential",
       "values": [
         {
           "n": 0,
-          "tl": "zero"
+          "tl": "zero",
+          "ar": "صفر"
         },
         {
           "n": 1,
           "tl": "um",
-          "tl_f": "uma"
+          "tl_f": "uma",
+          "ar": "واحد"
         },
         {
           "n": 2,
           "tl": "dois",
-          "tl_f": "duas"
+          "tl_f": "duas",
+          "ar": "اثنان"
         },
         {
           "n": 3,
-          "tl": "três"
+          "tl": "três",
+          "ar": "ثلاثة"
         },
         {
           "n": 4,
-          "tl": "quatro"
+          "tl": "quatro",
+          "ar": "أربعة"
         },
         {
           "n": 5,
-          "tl": "cinco"
+          "tl": "cinco",
+          "ar": "خمسة"
         },
         {
           "n": 6,
-          "tl": "seis"
+          "tl": "seis",
+          "ar": "ستة"
         },
         {
           "n": 7,
-          "tl": "sete"
+          "tl": "sete",
+          "ar": "سبعة"
         },
         {
           "n": 8,
-          "tl": "oito"
+          "tl": "oito",
+          "ar": "ثمانية"
         },
         {
           "n": 9,
-          "tl": "nove"
+          "tl": "nove",
+          "ar": "تسعة"
         },
         {
           "n": 10,
-          "tl": "dez"
+          "tl": "dez",
+          "ar": "عشرة"
         }
       ],
       "note_eg": "واحد واتنين بيتغيروا مع المؤنث: um euro بس uma água، dois euros بس duas águas.",
@@ -98,54 +109,66 @@
       "teach_eg": [
         "دول أساس كل الأرقام، اسمعهم واحد واحد وكرّرهم.",
         "um وdois بس اللي بيتغيروا مع المؤنث: um euro بس uma água، dois euros بس duas águas."
-      ]
+      ],
+      "set_type": "number",
+      "ordered": true
     },
     {
       "id": "numbers.11_20",
-      "kind": "number_set",
+      "kind": "set",
       "tl": "11–20",
       "eg": "الأرقام من 11 لـ 20",
       "priority": "useful",
       "values": [
         {
           "n": 11,
-          "tl": "onze"
+          "tl": "onze",
+          "ar": "أحد عشر"
         },
         {
           "n": 12,
-          "tl": "doze"
+          "tl": "doze",
+          "ar": "اثنا عشر"
         },
         {
           "n": 13,
-          "tl": "treze"
+          "tl": "treze",
+          "ar": "ثلاثة عشر"
         },
         {
           "n": 14,
-          "tl": "catorze"
+          "tl": "catorze",
+          "ar": "أربعة عشر"
         },
         {
           "n": 15,
-          "tl": "quinze"
+          "tl": "quinze",
+          "ar": "خمسة عشر"
         },
         {
           "n": 16,
-          "tl": "dezasseis"
+          "tl": "dezasseis",
+          "ar": "ستة عشر"
         },
         {
           "n": 17,
-          "tl": "dezassete"
+          "tl": "dezassete",
+          "ar": "سبعة عشر"
         },
         {
           "n": 18,
-          "tl": "dezoito"
+          "tl": "dezoito",
+          "ar": "ثمانية عشر"
         },
         {
           "n": 19,
-          "tl": "dezanove"
+          "tl": "dezanove",
+          "ar": "تسعة عشر"
         },
         {
           "n": 20,
-          "tl": "vinte"
+          "tl": "vinte",
+          "ar": "عشرون"
         }
       ],
       "note_eg": "في البرتغال بيكتبوها dezasseis وdezassete وdezanove (البرازيلي dezesseis).",
@@ -158,7 +181,9 @@
       "teach_eg": [
         "من 11 لـ 15 كلهم بيخلصوا بـ ze: onze, doze, treze, catorze, quinze.",
         "من 16 لـ 19 هما dez + الرقم: dezasseis (10+6)، dezassete (10+7)، dezoito (10+8)، dezanove (10+9). وvinte يعني 20."
-      ]
+      ],
+      "set_type": "number",
+      "ordered": true
     },
     {
       "id": "word.euro",

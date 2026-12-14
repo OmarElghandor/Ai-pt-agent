@@ -47,13 +47,15 @@ export function ChoiceQuestion({
   const fallbackTitle =
     type === 'listen_meaning' ||
     type === 'listen_pick_tl' ||
-    type === 'listen_digit'
+    type === 'listen_digit' || type === 'listen_pick_ar'
       ? 'اسمع واختار'
-      : type === 'digit_to_word'
-        ? 'شوف الرقم واختار الكلمة'
-        : type === 'number_feminine'
-          ? 'اختار الصح مع المؤنث'
-          : type === 'fill_blank_choice'
+      : type === 'digit_to_word' || type === 'cue_ar_to_tl'
+        ? 'شوف واختار الكلمة'
+        : type === 'set_next'
+          ? 'إيه اللي بعد كده؟'
+          : type === 'number_feminine'
+            ? 'اختار الصح مع المؤنث'
+            : type === 'fill_blank_choice'
             ? 'اختر الإجابة المناسبة'
             : type === 'read_meaning'
               ? 'معناها إيه؟'

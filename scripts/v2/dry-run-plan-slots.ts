@@ -116,7 +116,7 @@ async function dryRunDay(day: number) {
   });
 
   const testableCore = brief.core_items.filter(
-    (c) => c.kind !== 'pattern' && c.kind !== 'number_set',
+    (c) => c.kind !== 'pattern' && c.kind !== 'set',
   );
   const untested_core_ids = testableCore
     .map((c) => c.id)

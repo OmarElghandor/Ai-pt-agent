@@ -1,5 +1,6 @@
 import { shouldForceNoCard } from '@/lib/v2/content/flashcards';
 import { ItemSchema, type Item } from '@/lib/v2/content/items';
+import { wordSetValueId } from '@/lib/v2/content/setHelpers';
 import { validateLessonPack } from '@/lib/v2/content/validate';
 import type { LessonBrief } from '../brief';
 import {
@@ -178,7 +179,7 @@ function plannedPresets(day: number): string[] {
 function formatCoreItemsBlock(core: CoreItem[]): string {
   if (!core.length) return '(none — no_new_items day; return empty items or recycle only)';
   return core
-    .filter((c) => c.kind !== 'number_set')
+    .filter((c) => c.kind !== 'set')
     .map((c) => {
       const role = c.role ? ` | role=${c.role}` : '';
       const fills =
@@ -301,30 +302,65 @@ function coreItemStub(core: CoreItem, _bank: Item[]): Item | null {
       ...(mistakes ? { common_mistakes: mistakes } : {}),
     } as Item;
   }
-  if (core.kind === 'number_set') {
+  if (core.kind === 'set') {
     const values = core.values ?? [];
     if (!values.length) return null;
     const teach =
       Array.isArray(core.teach_eg) && core.teach_eg.length
         ? core.teach_eg.filter((t) => typeof t === 'string' && t.trim())
         : undefined;
+    const setType = core.set_type === 'number' ? 'number' : 'words';
     return {
-      type: 'number_set',
+      type: 'set',
       id: core.id,
+      set_type: setType,
+      ordered: Boolean(core.ordered),
       tl: core.tl,
-      ar: core.eg || core.tl,
+      ar: core.ar || core.eg || core.tl,
       eg: core.eg,
       ...(core.note_eg ? { note_eg: core.note_eg } : {}),
       ...(teach?.length ? { teach_eg: teach } : {}),
       values: values.map((v) => ({
-        n: v.n,
         tl: v.tl,
+        ar: v.ar,
+        ...(typeof v.n === 'number' ? { n: v.n } : {}),
         ...(v.tl_f ? { tl_f: v.tl_f } : {}),
+        ...(setType === 'words'
+          ? { id: wordSetValueId(core.id, v) }
+          : v.id
+            ? { id: v.id }
+            : {}),
       })),
       has_card: false,
     } as Item;
   }
   return null;
+}
+
+/** Word flashcards for every words-set value (authored or generated id). */
+export function wordCardsFromSets(coreItems: CoreItem[]): Item[] {
+  const out: Item[] = [];
+  for (const core of coreItems) {
+    if (core.kind !== 'set' || core.set_type === 'number') continue;
+    for (const v of core.values ?? []) {
+      const id = wordSetValueId(core.id, v);
+      const gender = /^(a|as|uma|umas)\s+/i.test(v.tl)
+        ? ('f' as const)
+        : /^(o|os|um|uns)\s+/i.test(v.tl)
+          ? ('m' as const)
+          : undefined;
+      out.push({
+        type: 'word',
+        id,
+        tl: v.tl,
+        ar: v.ar,
+        ...(v.tl_f ? { tl_f: v.tl_f } : {}),
+        ...(gender ? { gender } : {}),
+        has_card: true,
+      } as Item);
+    }
+  }
+  return out;
 }
 
 /** Stamp pattern.kind from core / id inference onto bank patterns. */
@@ -476,11 +512,15 @@ export function mergeRecycleAndVerbs(
   for (const v of verbCoreItems(brief.core_items)) {
     byId.set(v.id, verbLemmaStub(v));
   }
-  // number_set rows are code-owned (authored values) — never from the model.
+  // set rows are code-owned (authored values) — never from the model.
   for (const core of brief.core_items) {
-    if (core.kind !== 'number_set') continue;
+    if (core.kind !== 'set') continue;
     const stub = coreItemStub(core, [...byId.values()]);
     if (stub) byId.set(core.id, stub);
+  }
+  // Word-set values → flashcard word rows (every value, stable id).
+  for (const card of wordCardsFromSets(brief.core_items)) {
+    if (!byId.has(card.id)) byId.set(card.id, card);
   }
   // Guarantee recycle ids (patterns/verbs/words/phrases) — never depend on the model.
   for (const id of brief.recycle_ids) {
@@ -782,14 +822,14 @@ export async function runItemsJob(opts: {
   const user = `STAGE: ITEMS ONLY
 Return { "items": [...] } via submit_items.
 Do not write say (retired).
-Do not emit numbers.* / number_set items — code owns them from the day spec.
+Do not emit sets / numbers.* items — code owns them from the day spec.
 no_new_items: ${opts.brief.no_new_items ? 'yes — return [] or only items you must not invent; code merges recycle' : 'no'}
 At most 2 extras with "extra": true (0 when no_new_items).
 
 PAGE_PLAN PRESETS: ${presets.join(', ') || '(none)'}
 ${presets.includes('pattern') && !opts.brief.no_new_items ? 'REQUIRED: include ≥1 pattern item (use a CORE pattern id when listed).' : ''}
 
-CORE_ITEMS (create exactly these non-verb ids; eg = hint only; number_set omitted — code-owned)
+CORE_ITEMS (create exactly these non-verb ids; eg = hint only; set omitted — code-owned)
 ${formatCoreItemsBlock(opts.brief.core_items)}
 
 RECYCLE_IDS (prefer KNOWN payloads; if an id is listed under MISSING_RECYCLE below, CREATE it with MSA ar — never Egyptian eg as ar. pattern.* and verb.* are code-filled — do not invent ar for them)
@@ -869,7 +909,7 @@ ${knownLines}
     );
   }
 
-  /** Drop code-owned number_set rows the model must not emit. */
+  /** Drop code-owned set rows the model must not emit. */
   const sanitizeItemsPayload = (data: unknown): unknown => {
     if (!data || typeof data !== 'object') return data;
     const items = (data as { items?: unknown }).items;
@@ -879,7 +919,7 @@ ${knownLines}
       items: items.filter((raw) => {
         if (!raw || typeof raw !== 'object') return false;
         const row = raw as { id?: string; type?: string };
-        if (row.type === 'number_set') return false;
+        if (row.type === 'set') return false;
         if (typeof row.id === 'string' && row.id.startsWith('numbers.')) {
           return false;
         }
@@ -919,7 +959,7 @@ ${knownLines}
       label: 'items:retry',
       systemPrompt: buildItemsSystemPrompt(),
       brief: opts.brief,
-      userBody: `${user}\n\n${hints}\nUse exact CORE_ITEMS ids. No say. Phrases need context_eg+cloze. Do not emit numbers.* / number_set (code-owned).`,
+      userBody: `${user}\n\n${hints}\nUse exact CORE_ITEMS ids. No say. Phrases need context_eg+cloze. Do not emit sets / numbers.* (code-owned).`,
       toolName: 'submit_items',
       toolDescription: 'Submit the day item bank.',
       schema: ItemsJobSchema,

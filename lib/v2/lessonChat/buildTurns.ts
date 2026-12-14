@@ -305,9 +305,9 @@ export function buildLessonChatTurns(
       const chips: ReplyChip[] = [CHIP_AGAIN];
       if (why) chips.push(CHIP_WHY);
 
-      // number_set: teach_eg as Nour bubbles before the card (23).
+      // set: teach_eg as Nour bubbles before the card (23).
       const teachLines =
-        item?.type === 'number_set' &&
+        item?.type === 'set' &&
         Array.isArray((item as { teach_eg?: string[] }).teach_eg)
           ? (item as { teach_eg: string[] }).teach_eg
               .map((t) => t.trim())

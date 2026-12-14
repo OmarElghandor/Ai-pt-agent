@@ -12,7 +12,7 @@ It replaces `content/v2/plan/<lang>.days.json` and `content/v2/plan/<lang>.core-
 | `title {tl, ar}`, `situation {eg, tl}`, `example_tl`, `can_do[]` | what the learner gets from the day | brief, path screen |
 | `grammar` | `null`, or `{id, rule_eg, layout, pattern_ids}`. Set only when the day has a pattern item and the rule is new. | outline, pattern page, questions |
 | `pages` | the page list, decided here: `story`, `vocab_flow`, then `pattern` only when `grammar` is set. Story days: `story`; test: `test`. | outline (may not add or remove pages) |
-| `items[]` | the core items, written once: `id`, `kind` (`word`, `phrase`, `verb`, `pattern`, `number_set`), `tl`, `tl_f`, `eg`, `priority`, `image`, `uses`, `forms_tl`, `variant_group`, `values` (number_set), `examples_tl` (pattern)… | items job copies, never rewrites |
+| `items[]` | the core items, written once: `id`, `kind` (`word`, `phrase`, `verb`, `pattern`, `set`), `tl`, `tl_f`, `eg`, `priority`, `image`, `uses`, `forms_tl`, `variant_group`, `values` / `set_type` / `ordered` / `teach_eg` (set), `examples_tl` (pattern)… | items job copies, never rewrites |
 | `real_world` | authored phrases, or `null` (then the real_world job writes them) | flow, questions |
 | `flow` | authored order of item ids and `rw:N`, or `null` (then code builds it) | vocab_flow |
 | `recycle_ids` | items from earlier days to reuse in the story, questions (max 3) and micro. Never cards. | story, questions, micro |
@@ -32,7 +32,7 @@ Runs in CI and before any generation. **Errors stop generation; warnings are lis
 
 Errors:
 - more than 14 items; an item id or `tl` introduced on two days;
-- a number word before day 8; a `number_set` without values;
+- a number word before day 8; a `set` without values / teach_eg / value `ar`; word/verb `tl` that lumps several words;
 - a pattern with no `grammar`, a `pattern` page with no `grammar`, or `grammar` without a `pattern` page;
 - the same `grammar.id` on two days; the same micro series + step on two days;
 - a recycle id that is unknown or not from an earlier day;

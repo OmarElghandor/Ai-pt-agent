@@ -1,4 +1,5 @@
 import type { Item } from '@/lib/v2/content/items';
+import { wordSetValueId } from '@/lib/v2/content/setHelpers';
 import { itemReadyImageUrl } from '@/lib/v2/findImage/buildRounds';
 import { orderFlowContent, type VocabOrderItem } from './orderItems';
 
@@ -607,9 +608,9 @@ export function buildVocabFlow(opts: {
     }
   }
 
-  const emitCheck = (chunkIds: string[]) => {
-    if (!chunkIds.length) return;
-    const lastId = chunkIds[chunkIds.length - 1]!;
+  const emitCheck = (chunkIds: string[], forceTargetId?: string) => {
+    if (!chunkIds.length && !forceTargetId) return;
+    const lastId = forceTargetId ?? chunkIds[chunkIds.length - 1]!;
     const lastItem = byId.get(lastId);
     const preferred: MicroCheckType[] = [];
     if (lastItem?.type === 'phrase') preferred.push('complete_phrase');
@@ -620,8 +621,46 @@ export function buildVocabFlow(opts: {
       tryBuildCheck({
         type,
         targetId: lastId,
-        chunkIds,
+        chunkIds: chunkIds.length ? chunkIds : [lastId],
         seenIds: [...seenIds],
+        earlierIds,
+        byId,
+        rand,
+      }),
+    );
+    if (check) {
+      slides.push(check);
+      lastCheckType = check.checkType;
+      itemsSinceCheck = 0;
+    }
+  };
+
+  /** After a set step: micro-check on ONE value (ar↔tl), never the set label. */
+  const emitSetValueCheck = (setItem: Item) => {
+    if (setItem.type !== 'set') return;
+    const vals = setItem.values.filter((v) => v.tl && v.ar);
+    if (!vals.length) return;
+    const pick = vals[Math.floor(rand() * vals.length)]!;
+    const targetId =
+      setItem.set_type === 'words'
+        ? wordSetValueId(setItem.id, pick)
+        : `${setItem.id}.${String(pick.n ?? pick.tl)}`;
+    if (!byId.has(targetId)) {
+      byId.set(targetId, {
+        type: 'word',
+        id: targetId,
+        tl: pick.tl,
+        ar: pick.ar,
+        has_card: false,
+      } as Item);
+    }
+    const preferred: MicroCheckType[] = ['pick_meaning', 'pick_tl'];
+    const check = nextCheckType(preferred, lastCheckType, (type) =>
+      tryBuildCheck({
+        type,
+        targetId,
+        chunkIds: [targetId],
+        seenIds: [...seenIds, targetId],
         earlierIds,
         byId,
         rand,
@@ -670,6 +709,11 @@ export function buildVocabFlow(opts: {
       slides.push({ kind: 'tip', tipIndex });
     }
 
+    if (item?.type === 'set') {
+      emitSetValueCheck(item);
+      chunkIds = [];
+    }
+
     if (totalItems > 9 && !breatherPlaced && seenIds.length >= halfway) {
       slides.push({
         kind: 'breather',
@@ -680,7 +724,7 @@ export function buildVocabFlow(opts: {
       breatherPlaced = true;
     }
 
-    if (itemsSinceCheck >= 3) {
+    if (item?.type !== 'set' && itemsSinceCheck >= 3) {
       emitCheck(chunkIds);
       chunkIds = [];
     }

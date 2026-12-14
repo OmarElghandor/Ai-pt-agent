@@ -36,7 +36,7 @@
     {
       "id": "word.teacher",
       "kind": "word",
-      "tl": "professor / professora",
+      "tl": "professor",
       "eg": "مدرس / مدرسة",
       "image": {
         "kind": "scene",
@@ -47,12 +47,13 @@
         "theme": "sage_woolred",
         "prompt": "Inês stands at a whiteboard with a marker, explaining to a small class of adult students seen from behind, pointing at simple drawings on the board. No letters on the board."
       },
-      "priority": "situational"
+      "priority": "situational",
+      "tl_f": "professora"
     },
     {
       "id": "word.doctor",
       "kind": "word",
-      "tl": "médico / médica",
+      "tl": "médico",
       "eg": "دكتور / دكتورة",
       "image": {
         "kind": "scene",
@@ -64,7 +65,8 @@
         "theme": "cobalt_lemon",
         "prompt": "Sofia, in her white coat with a stethoscope, listens to Carlos's breathing in a small clinic room; Carlos sits on the examination bed."
       },
-      "priority": "situational"
+      "priority": "situational",
+      "tl_f": "médica"
     },
     {
       "id": "word.student",
@@ -130,7 +132,7 @@
     "pattern.ser_conj",
     "phrase.where_are_you_from",
     "phrase.im_from_cairo",
-    "word.you_o_senhor",
+    "set.you_formal",
     "phrase.my_name_is",
     "verb.morar"
   ],

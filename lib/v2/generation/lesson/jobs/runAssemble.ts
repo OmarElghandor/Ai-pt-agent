@@ -50,10 +50,12 @@ import {
   isPatternRootId,
   remapPatternTestId,
 } from './runQuestions';
-import { rebuildNumberQuestionsInPack } from '../numberQuestions';
+import { rebuildSetQuestionsInPack } from '../setQuestions';
 import { getDaySpec } from '../daySpec';
+import { wordCardsFromSets } from './runItems';
+import { wordSetValueId } from '@/lib/v2/content/setHelpers';
 
-/** Overlay authored number_set + pattern fields from the day spec (no model). */
+/** Overlay authored set + pattern fields from the day spec (no model). */
 function hydrateAuthoredFromSpec(
   items: Item[],
   day: number,
@@ -84,51 +86,83 @@ function hydrateAuthoredFromSpec(
       exAr.set(`${core.id}.ex.${i + 1}`, ar);
     }
   }
-  return items.map((it) => {
-    const fromEx = exAr.get(it.id);
-    if (fromEx && 'ar' in it) {
-      return { ...it, ar: fromEx } as Item;
-    }
-    const core = byId.get(it.id);
-    if (!core) return it;
-    if (it.type === 'number_set') {
-      const teach = Array.isArray(core.teach_eg)
-        ? (core.teach_eg as string[]).filter(
-            (t) => typeof t === 'string' && t.trim(),
-          )
-        : undefined;
-      const values = Array.isArray(core.values)
-        ? (core.values as Array<{ n: number; tl: string; tl_f?: string }>)
-        : it.values;
+  const mapped = items
+    // Drop legacy number_set / bare set rows — re-injected from day spec below.
+    .filter((it) => {
+      const t = (it as { type?: string }).type;
+      return t !== 'number_set' && t !== 'set';
+    })
+    .map((it) => {
+      const fromEx = exAr.get(it.id);
+      if (fromEx && 'ar' in it) {
+        return { ...it, ar: fromEx } as Item;
+      }
+      const core = byId.get(it.id);
+      if (!core) return it;
+      if (it.type === 'pattern') {
+        const mistakes = Array.isArray(core.common_mistakes)
+          ? core.common_mistakes
+          : undefined;
+        const slots =
+          Array.isArray(core.slots) && core.slots.length
+            ? (core.slots as Extract<Item, { type: 'pattern' }>['slots'])
+            : it.slots;
+        return {
+          ...it,
+          slots,
+          ...(mistakes?.length ? { common_mistakes: mistakes } : {}),
+        } as Item;
+      }
+      // Authored ar override (e.g. word.entao)
+      if (typeof core.ar === 'string' && core.ar.trim() && 'ar' in it) {
+        return { ...it, ar: core.ar.trim() } as Item;
+      }
+      return it;
+    });
+
+  // Code-owned sets from the day spec (never from the model / legacy packs).
+  const coreAsItems = specItems.map((s) => s as unknown as CoreItem);
+  const setStubs = coreAsItems
+    .filter((c) => c.kind === 'set')
+    .map((core) => {
+      const values = core.values ?? [];
+      const teach =
+        Array.isArray(core.teach_eg) && core.teach_eg.length
+          ? core.teach_eg.filter((t) => typeof t === 'string' && t.trim())
+          : undefined;
+      const setType = core.set_type === 'number' ? 'number' : 'words';
       return {
-        ...it,
-        ...(typeof core.note_eg === 'string' && core.note_eg.trim()
-          ? { note_eg: core.note_eg.trim() }
-          : {}),
+        type: 'set' as const,
+        id: core.id,
+        set_type: setType,
+        ordered: Boolean(core.ordered),
+        tl: core.tl,
+        ar: core.ar || core.eg || core.tl,
+        eg: core.eg,
+        ...(core.note_eg ? { note_eg: core.note_eg } : {}),
         ...(teach?.length ? { teach_eg: teach } : {}),
-        ...(values?.length ? { values } : {}),
+        values: values.map((v) => ({
+          tl: v.tl,
+          ar: v.ar,
+          ...(typeof v.n === 'number' ? { n: v.n } : {}),
+          ...(v.tl_f ? { tl_f: v.tl_f } : {}),
+          ...(setType === 'words' ? { id: wordSetValueId(core.id, v) } : {}),
+        })),
+        has_card: false,
       } as Item;
-    }
-    if (it.type === 'pattern') {
-      const mistakes = Array.isArray(core.common_mistakes)
-        ? core.common_mistakes
-        : undefined;
-      const slots =
-        Array.isArray(core.slots) && core.slots.length
-          ? (core.slots as Extract<Item, { type: 'pattern' }>['slots'])
-          : it.slots;
-      return {
-        ...it,
-        slots,
-        ...(mistakes?.length ? { common_mistakes: mistakes } : {}),
-      } as Item;
-    }
-    // Authored ar override (e.g. word.entao)
-    if (typeof core.ar === 'string' && core.ar.trim() && 'ar' in it) {
-      return { ...it, ar: core.ar.trim() } as Item;
-    }
-    return it;
-  });
+    });
+
+  // Ensure every words-set value has a flashcard word row.
+  const cards = wordCardsFromSets(coreAsItems);
+  const have = new Set(mapped.map((i) => i.id));
+  for (const s of setStubs) have.add(s.id);
+  const extra: Item[] = [...setStubs];
+  for (const card of cards) {
+    if (have.has(card.id)) continue;
+    extra.push(card);
+    have.add(card.id);
+  }
+  return [...mapped, ...extra];
 }
 
 /** Merge RW phrase ids + tip into the vocab_flow page (new lessons). */
@@ -739,11 +773,11 @@ export function runAssembleJob(opts: {
   );
   const quota = fillSkillQuota(remapped.questions);
   const typeDeduped = dedupeTypeTests(quota.questions);
-  const withNumbers = rebuildNumberQuestionsInPack(
+  const withSets = rebuildSetQuestionsInPack(
     typeDeduped.questions,
     hydratedItems,
   );
-  const deduped = dedupeWritingAnswers(withNumbers);
+  const deduped = dedupeWritingAnswers(withSets);
 
   // Pre-drop pass: validate shapes, drop invalids, then assemble
   const preShape = validateQuestionShapes(

@@ -34,17 +34,38 @@
   ],
   "items": [
     {
-      "id": "word.today_tomorrow",
-      "kind": "word",
-      "tl": "hoje · amanhã · ontem",
-      "eg": "النهارده · بكرة · امبارح",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "Three blank day-calendar pages in a row: the middle one in front and bright, the left one faded and slightly crumpled, the right one fresh and clean behind. No numbers or letters."
-      },
-      "priority": "essential"
+      "id": "set.relative_days",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "anteontem · ontem · hoje · amanhã · depois de amanhã",
+      "eg": "امبارح والنهارده وبكرة",
+      "priority": "essential",
+      "ordered": true,
+      "values": [
+        {
+          "tl": "anteontem",
+          "ar": "أول أمس"
+        },
+        {
+          "tl": "ontem",
+          "ar": "أمس"
+        },
+        {
+          "tl": "hoje",
+          "ar": "اليوم"
+        },
+        {
+          "tl": "amanhã",
+          "ar": "غدًا"
+        },
+        {
+          "tl": "depois de amanhã",
+          "ar": "بعد غد"
+        }
+      ],
+      "teach_eg": [
+        "من أول امبارح لبعد بكرة بالترتيب: anteontem، ontem، hoje، amanhã، depois de amanhã."
+      ]
     },
     {
       "id": "phrase.can_it_be_tuesday",
@@ -81,17 +102,67 @@
       "priority": "essential"
     },
     {
-      "id": "word.months",
-      "kind": "word",
-      "tl": "janeiro, fevereiro, março … dezembro",
-      "eg": "شهور السنة (بحروف صغيرة)",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A wall calendar with twelve small squares arranged in a grid, each square showing a tiny seasonal drawing (snow, flowers, sun, falling leaves) in order through the year. No letters or numbers."
-      },
-      "priority": "useful"
+      "id": "set.months",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "janeiro … dezembro",
+      "eg": "الشهور",
+      "priority": "useful",
+      "ordered": true,
+      "values": [
+        {
+          "tl": "janeiro",
+          "ar": "يناير"
+        },
+        {
+          "tl": "fevereiro",
+          "ar": "فبراير"
+        },
+        {
+          "tl": "março",
+          "ar": "مارس"
+        },
+        {
+          "tl": "abril",
+          "ar": "أبريل"
+        },
+        {
+          "tl": "maio",
+          "ar": "مايو"
+        },
+        {
+          "tl": "junho",
+          "ar": "يونيو"
+        },
+        {
+          "tl": "julho",
+          "ar": "يوليو"
+        },
+        {
+          "tl": "agosto",
+          "ar": "أغسطس"
+        },
+        {
+          "tl": "setembro",
+          "ar": "سبتمبر"
+        },
+        {
+          "tl": "outubro",
+          "ar": "أكتوبر"
+        },
+        {
+          "tl": "novembro",
+          "ar": "نوفمبر"
+        },
+        {
+          "tl": "dezembro",
+          "ar": "ديسمبر"
+        }
+      ],
+      "teach_eg": [
+        "الشهور قريبة من الإنجليزي، وبتتكتب بحرف صغير: em janeiro.",
+        "التاريخ: dia + رقم + de + الشهر: dia cinco de março."
+      ]
     },
     {
       "id": "phrase.whats_the_date",
@@ -111,17 +182,26 @@
       "priority": "useful"
     },
     {
-      "id": "word.before_after",
-      "kind": "word",
+      "id": "set.before_after",
+      "kind": "set",
+      "set_type": "words",
       "tl": "antes · depois",
-      "eg": "قبل · بعد",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "Two plates side by side: on the left a whole fresh cake, on the right the same plate with only crumbs and a fork left."
-      },
-      "priority": "situational"
+      "eg": "قبل وبعد",
+      "priority": "situational",
+      "ordered": false,
+      "values": [
+        {
+          "tl": "antes",
+          "ar": "قبل"
+        },
+        {
+          "tl": "depois",
+          "ar": "بعد"
+        }
+      ],
+      "teach_eg": [
+        "antes de + حاجة: antes do almoço. depois de + حاجة: depois do trabalho."
+      ]
     },
     {
       "id": "phrase.not_yet",
@@ -234,14 +314,27 @@
     }
   ],
   "real_world": null,
-  "flow": null,
+  "flow": [
+    "phrase.can_it_be_tuesday",
+    "phrase.appointment",
+    "set.relative_days",
+    "set.months",
+    "phrase.whats_the_date",
+    "set.before_after",
+    "phrase.not_yet",
+    "phrase.done",
+    "phrase.in_two_days",
+    "word.health_centre",
+    "phrase.i_have_an_appointment",
+    "phrase.change_appointment"
+  ],
   "recycle_ids": [
     "pattern.days_periods",
     "phrase.what_day",
     "phrase.today_is_monday",
     "phrase.see_you_tomorrow",
     "pattern.queria_um_uma",
-    "word.q_when"
+    "set.question_words"
   ],
   "early_chunks_tl": [],
   "micro_step": null,

@@ -97,7 +97,7 @@
     {
       "id": "phrase.phone_hello",
       "kind": "phrase",
-      "tl": "Estou? / Sim?",
+      "tl": "Estou?",
       "eg": "ألو",
       "image": {
         "kind": "scene",
@@ -109,7 +109,10 @@
         "theme": "leaf_tomato",
         "prompt": "Dona Graça, at home in her armchair, answers an old landline phone with a curious, polite look; across a split frame, Yassin on his mobile on the street waits for her answer."
       },
-      "priority": "useful"
+      "priority": "useful",
+      "variant_tl": [
+        "Sim?"
+      ]
     },
     {
       "id": "phrase.can_i_speak_with",

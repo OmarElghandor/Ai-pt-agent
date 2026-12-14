@@ -202,21 +202,25 @@ describe('day questions: today first (day-4 regression)', () => {
   });
 
   it('validator fails when a core word is untested', () => {
-    const result = validateDayQuestionQuotas([], ['word.juice'], { items: bank, plannedCount: 0 });
+    const result = validateDayQuestionQuotas([], ['word.juice'], {
+      items: bank,
+    });
     assert.ok(result.fatals.some((f) => f === 'untested word word.juice'));
   });
 
   it('treats numbers.set#n as on-lesson when the set is core', () => {
     const numberSet = {
-      type: 'number_set',
+      type: 'set',
       id: 'numbers.0_10',
+      set_type: 'number',
+      ordered: true,
       tl: '0–10',
       ar: '٠–١٠',
       values: [
-        { n: 0, tl: 'zero' },
-        { n: 8, tl: 'oito' },
+        { n: 0, tl: 'zero', ar: 'صفر' },
+        { n: 8, tl: 'oito', ar: 'ثمانية' },
       ],
-      has_card: true,
+      has_card: false,
     } as Item;
     const numberBank = [...bank, numberSet];
     const questions: Question[] = [

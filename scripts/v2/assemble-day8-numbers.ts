@@ -119,9 +119,9 @@ async function main() {
       String(q.type),
     ),
   );
-  const sets = assemble.pack.items.filter((i) => i.type === 'number_set');
+  const sets = assemble.pack.items.filter((i) => i.type === 'set');
   console.log(
-    `Assemble day 8: ${sets.length} number_sets, ${numberQs.length} number questions`,
+    `Assemble day 8: ${sets.length} sets, ${numberQs.length} number questions`,
   );
   for (const s of sets) {
     const teach = (s as { teach_eg?: string[] }).teach_eg;

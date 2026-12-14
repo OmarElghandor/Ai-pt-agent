@@ -34,69 +34,46 @@
   ],
   "items": [
     {
-      "id": "word.this_that_neutral",
-      "kind": "word",
-      "tl": "isto · isso · aquilo",
-      "eg": "ده · ده (جنبك) · ده (بعيد)",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "ines"
-        ],
-        "theme": "mint_blossom",
-        "prompt": "In a shop, Inês holds one small object in her hand, points to a second on the counter near the viewer, and points with her other arm to a third far away on a high shelf. Three distances clearly shown."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.this_m_f",
-      "kind": "word",
-      "tl": "este · esta",
-      "eg": "ده / دي (جنبي)",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "nour"
-        ],
-        "theme": "leaf_tomato",
-        "prompt": "Nour holds a scarf right against her chest, tapping it with her other hand, close to her — 'this one here'."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.that_m_f",
-      "kind": "word",
-      "tl": "esse · essa",
-      "eg": "ده / دي (جنبك)",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "tiago",
-          "nour"
-        ],
-        "theme": "coral_lilac",
-        "prompt": "Tiago points at a hat that Nour is holding, close to her, not to him."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.that_far_m_f",
-      "kind": "word",
-      "tl": "aquele · aquela",
-      "eg": "ده / دي (بعيد)",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "yassin"
-        ],
-        "theme": "rust_mustard",
-        "prompt": "Yassin points far across a shop to a jacket on a mannequin at the very back, squinting."
-      },
-      "priority": "situational"
+      "id": "set.demonstratives",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "este · esse · aquele · isto · isso · aquilo",
+      "eg": "هذا وذلك",
+      "priority": "situational",
+      "ordered": false,
+      "values": [
+        {
+          "tl": "este",
+          "ar": "هذا (قريب مني)",
+          "tl_f": "esta"
+        },
+        {
+          "tl": "esse",
+          "ar": "ذلك (قريب منك)",
+          "tl_f": "essa"
+        },
+        {
+          "tl": "aquele",
+          "ar": "ذلك (بعيد)",
+          "tl_f": "aquela"
+        },
+        {
+          "tl": "isto",
+          "ar": "هذا (شيء)"
+        },
+        {
+          "tl": "isso",
+          "ar": "ذلك (شيء عندك)"
+        },
+        {
+          "tl": "aquilo",
+          "ar": "ذلك (شيء بعيد)"
+        }
+      ],
+      "teach_eg": [
+        "este جنبي، esse جنبك، aquele بعيد عننا الاتنين، ومع المؤنث esta / essa / aquela.",
+        "isto / isso / aquilo لحاجة مش عارف اسمها: O que é isto?"
+      ]
     },
     {
       "id": "word.fitting_room",
@@ -249,10 +226,20 @@
     }
   ],
   "real_world": null,
-  "flow": null,
+  "flow": [
+    "set.demonstratives",
+    "word.fitting_room",
+    "phrase.can_i_try",
+    "phrase.what_is_that",
+    "phrase.how_much_this_one",
+    "verb.levar",
+    "phrase.ill_take_it",
+    "verb.encontrar",
+    "phrase.cant_find_size"
+  ],
   "recycle_ids": [
     "phrase.what_is_this",
-    "word.q_which",
+    "set.question_words",
     "word.sweater",
     "pattern.adj_agreement"
   ],
@@ -273,7 +260,7 @@
     ]
   },
   "questions": {
-    "count": 15
+    "count": 14
   },
   "prompt_notes": {},
   "tomorrow": {

@@ -472,7 +472,7 @@ function postProcessOutline(
       const isTodayCard = (id: string) => {
         if (recycle.has(id) || id.startsWith('pattern.')) return false;
         if (todayCore.size > 0) return todayCore.has(id);
-        // Fallback: non-recycle word/phrase/verb/number_set from bank
+        // Fallback: non-recycle word/phrase/verb/set from bank
         return (
           id.startsWith('word.') ||
           id.startsWith('phrase.') ||
@@ -485,7 +485,7 @@ function postProcessOutline(
           (it) =>
             (it.type === 'word' ||
               it.type === 'verb' ||
-              it.type === 'number_set') &&
+              it.type === 'set') &&
             isTodayCard(it.id),
         )
         .map((it) => it.id);

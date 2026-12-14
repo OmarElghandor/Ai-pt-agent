@@ -19,7 +19,7 @@ import {
 import { callJobTool } from './call';
 import { normToken } from '../functionWords';
 
-/** Collect number_set value tokens (tl + tl_f) from day specs. */
+/** Collect set value tokens (tl + tl_f) from day specs. */
 function numberWordSetsForDay(day: number): {
   allowed: Set<string>;
   lexicon: Set<string>;
@@ -33,7 +33,7 @@ function numberWordSetsForDay(day: number): {
   };
   for (const spec of listDaySpecs(DEFAULT_DAY_SPEC_LANG)) {
     for (const item of spec.items) {
-      if (item.kind !== 'number_set' || !item.values?.length) continue;
+      if (item.kind !== 'set' || !item.values?.length) continue;
       for (const v of item.values) {
         add(lexicon, v.tl);
         add(lexicon, v.tl_f);
@@ -48,7 +48,7 @@ function numberWordSetsForDay(day: number): {
   try {
     const today = getDaySpec(DEFAULT_DAY_SPEC_LANG, day);
     for (const item of today.items) {
-      if (item.kind !== 'number_set' || !item.values?.length) continue;
+      if (item.kind !== 'set' || !item.values?.length) continue;
       for (const v of item.values) {
         add(allowed, v.tl);
         add(allowed, v.tl_f);
@@ -201,7 +201,7 @@ export async function runRealWorldJob(opts: {
 Return { "phrases": [...], "tip": {...} } via submit_real_world.
 Write 1–3 phrases people really say in THIS situation in Lisbon — beyond CORE items.
 The tip MUST be about today's situation only (never Quero→Queria unless today is ordering).
-Number words only from today's/earlier number_set values.
+Number words only from today's/earlier set values.
 
 SITUATION: ${opts.brief.situation_eg}
 TITLE: ${opts.brief.title_tl} / ${opts.brief.title_ar}

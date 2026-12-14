@@ -186,8 +186,8 @@ export function computeFlowOrder(opts: {
 
   for (const id of candidates) {
     const item = byId.get(id)!;
-    // number_set is an atom (grid step), never a sentence.
-    if (item.type === 'number_set') {
+    // set is an atom (grid step), never a sentence.
+    if (item.type === 'set') {
       atoms.push(id);
       continue;
     }

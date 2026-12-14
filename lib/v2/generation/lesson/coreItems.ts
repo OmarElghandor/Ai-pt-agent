@@ -1,3 +1,4 @@
+import { wordSetValueId } from '@/lib/v2/content/setHelpers';
 import {
   DEFAULT_DAY_SPEC_LANG,
   getDaySpec,
@@ -5,7 +6,7 @@ import {
   type DaySpec,
 } from './daySpec';
 
-export type CoreItemKind = 'word' | 'phrase' | 'pattern' | 'verb' | 'number_set';
+export type CoreItemKind = 'word' | 'phrase' | 'pattern' | 'verb' | 'set';
 
 /** Frequency / reuse tier (00 §4, 2026-11-19). */
 export type CoreItemPriority = 'essential' | 'useful' | 'situational';
@@ -95,12 +96,21 @@ export type CoreItem = {
   uses?: string[];
   /** Verb: surface forms the day needs (volto, volta…). */
   forms_tl?: string[];
-  /** number_set: authored digit→word rows (code-owned). */
-  values?: Array<{ n: number; tl: string; tl_f?: string }>;
-  /** number_set: optional Egyptian note. */
+  /** set: authored values (code-owned). */
+  values?: Array<{
+    tl: string;
+    ar: string;
+    tl_f?: string;
+    n?: number;
+    id?: string;
+    image?: AuthoredImage;
+  }>;
+  /** set: optional Egyptian note. */
   note_eg?: string;
-  /** number_set: Egyptian teach lines above the grid. */
+  /** set: Egyptian teach lines above the grid. */
   teach_eg?: string[];
+  set_type?: 'number' | 'words';
+  ordered?: boolean;
   /** Pattern: authored example TLs (model writes none). */
   examples_tl?: string[];
   /** Pattern: MSA glosses matching examples_tl. */
@@ -222,7 +232,7 @@ export function validateCoreItemsFile(
         idOwner.set(item.id, day.day);
       }
 
-      if (item.tl) {
+      if (item.tl && item.kind !== 'set' && item.kind !== 'pattern') {
         const key = normTl(item.tl);
         const other = tlOwner.get(key);
         if (other && other.id !== item.id) {
@@ -445,7 +455,7 @@ function asAuthoredImage(
   };
 }
 
-/** Authored image on a core item for this day (by item id). */
+/** Authored image on a core item for this day (by item id, or set value id). */
 export function getAuthoredItemImage(
   day: number,
   itemId: string,
@@ -453,7 +463,17 @@ export function getAuthoredItemImage(
 ): AuthoredImage | null {
   const entry = getCoreItemsDay(day, filePath);
   const item = entry.core_items.find((c) => c.id === itemId);
-  return asAuthoredImage(item?.image, item?.kind);
+  if (item) return asAuthoredImage(item?.image, item?.kind);
+  // Word-set value cards: image lives on the value inside the parent set.
+  for (const core of entry.core_items) {
+    if (core.kind !== 'set' || core.set_type === 'number') continue;
+    for (const v of core.values ?? []) {
+      if (wordSetValueId(core.id, v) === itemId) {
+        return asAuthoredImage(v.image as AuthoredImage | undefined, 'word');
+      }
+    }
+  }
+  return null;
 }
 
 /** Authored story scene image for this day. */
@@ -541,8 +561,8 @@ export function coreItemAsKnownStub(c: CoreItem): {
         ? 'pattern'
         : c.kind === 'word'
           ? 'word'
-          : c.kind === 'number_set'
-            ? 'number_set'
+          : c.kind === 'set'
+            ? 'set'
             : 'phrase';
   const stub: {
     id: string;

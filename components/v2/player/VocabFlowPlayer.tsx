@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AudioButton } from '@/components/v2/AudioButton';
-import { NumberSetCard } from '@/components/v2/cards/NumberSetCard';
+import { SetCard } from '@/components/v2/cards/SetCard';
 import { TargetWord } from '@/components/v2/cards/TargetWord';
 import { DemoImageGenerate } from '@/components/v2/DemoImageGenerate';
 import { Icon } from '@/components/v2/Icon';
@@ -482,7 +482,7 @@ export function VocabFlowPlayer({
       : [];
 
   const isPhrase = item?.type === 'phrase';
-  const isNumberSet = item?.type === 'number_set';
+  const isNumberSet = item?.type === 'set';
   const isRw = slide?.kind === 'item' && Boolean(slide.realWorldTag);
   const meaningHidden = coverMeaning;
   const isBreather = slide?.kind === 'breather';
@@ -844,8 +844,9 @@ export function VocabFlowPlayer({
           </div>
         ) : null}
 
-        {slide?.kind === 'item' && item?.type === 'number_set' ? (
-          <NumberSetCard
+        {slide?.kind === 'item' && item?.type === 'set' ? (
+          <SetCard
+            setType={item.set_type === 'number' ? 'number' : 'words'}
             values={item.values}
             teachEg={
               Array.isArray((item as { teach_eg?: string[] }).teach_eg)
@@ -854,10 +855,16 @@ export function VocabFlowPlayer({
             }
             noteEg={item.note_eg}
             hideTeachEg={hideChrome}
+            imageUrlFor={(v) => {
+              if (v.image?.url) return v.image.url;
+              if (!v.id) return null;
+              const card = byId.get(v.id);
+              return card ? itemImageUrl(card) : null;
+            }}
           />
         ) : null}
 
-        {slide?.kind === 'item' && item && item.type !== 'number_set' && 'tl' in item ? (
+        {slide?.kind === 'item' && item && item.type !== 'set' && 'tl' in item ? (
           hideChrome ? (
             <div className="space-y-2">
               <div className="flex items-start justify-between gap-2">

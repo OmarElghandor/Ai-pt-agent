@@ -34,43 +34,49 @@
   ],
   "items": [
     {
-      "id": "word.pretty_ugly",
-      "kind": "word",
-      "tl": "bonito · feio",
-      "eg": "حلو · وحش (شكلاً)",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "Two vases side by side: on the left an elegant vase with a beautiful bouquet of fresh flowers, on the right a chipped lopsided vase with drooping wilted flowers."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.clean_dirty",
-      "kind": "word",
-      "tl": "limpo · sujo",
-      "eg": "نضيف · وسخ",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "Two white plates side by side: the left one sparkling clean with shine marks, the right one covered in food smears and crumbs."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.quiet_noisy",
-      "kind": "word",
-      "tl": "calmo · barulhento",
-      "eg": "هادي · دوشة",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "Two apartment windows side by side: the left one calm with a sleeping cat and a plant, the right one with loud music notes, a dog barking and a drum bursting out."
-      },
-      "priority": "situational"
+      "id": "set.place_adj",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "bonito · feio · limpo · sujo · calmo · barulhento",
+      "eg": "توصف مكان",
+      "priority": "situational",
+      "ordered": false,
+      "values": [
+        {
+          "tl": "bonito",
+          "ar": "جميل",
+          "tl_f": "bonita"
+        },
+        {
+          "tl": "feio",
+          "ar": "قبيح",
+          "tl_f": "feia"
+        },
+        {
+          "tl": "limpo",
+          "ar": "نظيف",
+          "tl_f": "limpa"
+        },
+        {
+          "tl": "sujo",
+          "ar": "متسخ",
+          "tl_f": "suja"
+        },
+        {
+          "tl": "calmo",
+          "ar": "هادئ",
+          "tl_f": "calma"
+        },
+        {
+          "tl": "barulhento",
+          "ar": "صاخب",
+          "tl_f": "barulhenta"
+        }
+      ],
+      "teach_eg": [
+        "كل صفة وعكسها: bonito / feio، limpo / sujo، calmo / barulhento.",
+        "مع المؤنث بتبقى a: a rua é calma، a cozinha é limpa."
+      ]
     },
     {
       "id": "word.neighbourhood",
@@ -87,17 +93,34 @@
       "priority": "situational"
     },
     {
-      "id": "word.degree",
-      "kind": "word",
-      "tl": "bastante · demasiado · um bocado",
-      "eg": "كتير · زيادة عن اللزوم · شوية",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "Three identical glasses in a row filled with juice to different levels: a little, quite a lot, and overflowing over the rim onto the paper."
-      },
-      "priority": "situational"
+      "id": "set.degree",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "muito · bastante · demasiado · um bocado",
+      "eg": "قد إيه",
+      "priority": "situational",
+      "ordered": true,
+      "values": [
+        {
+          "tl": "muito",
+          "ar": "جدًا"
+        },
+        {
+          "tl": "bastante",
+          "ar": "كثيرًا / إلى حد كبير"
+        },
+        {
+          "tl": "demasiado",
+          "ar": "أكثر من اللازم"
+        },
+        {
+          "tl": "um bocado",
+          "ar": "قليلًا"
+        }
+      ],
+      "teach_eg": [
+        "قبل الصفة: muito caro (غالي أوي)، bastante caro (غالي شوية كبيرة)، demasiado caro (غالي زيادة عن اللزوم)، um bocado caro (غالي شوية)."
+      ]
     },
     {
       "id": "word.assim",
@@ -134,33 +157,30 @@
       "priority": "situational"
     },
     {
-      "id": "word.same_different",
-      "kind": "word",
-      "tl": "igual a · diferente de",
-      "eg": "زي (بالظبط) · مختلف عن",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A row of five identical red apples and, at the end, one green pear that is clearly different."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.similar",
-      "kind": "word",
-      "tl": "parecido com",
-      "eg": "شبه",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "tiago"
-        ],
-        "theme": "plum_ivory",
-        "prompt": "Tiago stands next to a man in a red hoodie who looks a lot like him, both copying the same pose, a passer-by looking twice."
-      },
-      "priority": "situational"
+      "id": "set.similarity",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "igual a · diferente de · parecido com",
+      "eg": "زي ومختلف",
+      "priority": "situational",
+      "ordered": false,
+      "values": [
+        {
+          "tl": "igual a",
+          "ar": "مثل / مطابق لـ"
+        },
+        {
+          "tl": "diferente de",
+          "ar": "مختلف عن"
+        },
+        {
+          "tl": "parecido com",
+          "ar": "شبيه بـ"
+        }
+      ],
+      "teach_eg": [
+        "كل واحدة ليها حرف جر ثابت: igual a، diferente de، parecido com."
+      ]
     },
     {
       "id": "phrase.its_like_this",
@@ -239,11 +259,22 @@
     }
   ],
   "real_world": null,
-  "flow": null,
+  "flow": [
+    "word.assim",
+    "set.similarity",
+    "phrase.its_like_this",
+    "word.como_like",
+    "phrase.like_in_cairo",
+    "set.place_adj",
+    "word.neighbourhood",
+    "set.degree",
+    "phrase.too_noisy",
+    "phrase.a_bit_small"
+  ],
   "recycle_ids": [
-    "word.big_small",
+    "set.size_adj",
     "pattern.adj_agreement",
-    "word.good_bad",
+    "set.adj_basic",
     "word.house",
     "word.bedroom"
   ],
