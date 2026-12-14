@@ -81,7 +81,11 @@
         "ratio": "1:1",
         "characters": [],
         "prompt": "A big glass jar packed full of hundreds of small colourful buttons, with a few handfuls spilling out in front, suggesting a very large count. No numbers."
-      }
+      },
+      "teach_eg": [
+        "100 لوحدها cem، ولو بعدها رقم تبقى cento e…: cento e vinte (120).",
+        "المئات بتتغير مع المؤنث: duzentos euros بس duzentas pessoas. وmil يعني 1000."
+      ]
     },
     {
       "id": "word.half_quarter",
@@ -302,6 +306,24 @@
         "São duas horas.",
         "São nove e meia.",
         "É meio-dia."
+      ],
+      "examples_ar": [
+        "الساعة الواحدة.",
+        "الساعة الثانية.",
+        "الساعة التاسعة والنصف.",
+        "الساعة الثانية عشرة ظهرًا."
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "São dois horas.",
+          "right": "São duas horas.",
+          "why_eg": "horas مؤنث، فـ duas مش dois."
+        },
+        {
+          "wrong": "São uma hora.",
+          "right": "É uma hora.",
+          "why_eg": "الساعة واحدة بـ É، والباقي بـ São."
+        }
       ]
     }
   ],
@@ -332,7 +354,8 @@
   "micro_step": null,
   "story": {
     "cast": [
-      "learner"
+      "learner",
+      "manuel"
     ],
     "must_cover": [
       "phrase.what_time",

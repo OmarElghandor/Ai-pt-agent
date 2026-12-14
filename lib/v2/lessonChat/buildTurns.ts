@@ -305,12 +305,31 @@ export function buildLessonChatTurns(
       const chips: ReplyChip[] = [CHIP_AGAIN];
       if (why) chips.push(CHIP_WHY);
 
+      // number_set: teach_eg as Nour bubbles before the card (23).
+      const teachLines =
+        item?.type === 'number_set' &&
+        Array.isArray((item as { teach_eg?: string[] }).teach_eg)
+          ? (item as { teach_eg: string[] }).teach_eg
+              .map((t) => t.trim())
+              .filter(Boolean)
+          : [];
+      const teacherWithTeach: TeacherBubble[] = [...teacher];
+      for (const line of teachLines) {
+        if (teacherWithTeach.length >= 2) break;
+        if (teacherWithTeach.some((b) => b.text.trim() === line)) continue;
+        teacherWithTeach.push({
+          kind: 'teacher',
+          text: line,
+          fillerType: 'hook',
+        });
+      }
+
       pushTurn({
         stepId: vocabPage.id,
         stepTitle: plainRt(vocabPage.title) || 'الكلمات',
         itemIndex: itemSlideIndex,
         transitionKey: key,
-        teacher,
+        teacher: teacherWithTeach.slice(0, 2),
         content: {
           kind: slide.kind === 'phrase_in_use' ? 'phrase_in_use' : 'item',
           itemId,

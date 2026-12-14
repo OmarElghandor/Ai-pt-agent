@@ -38,6 +38,7 @@ import {
 import { saveStoryDoc } from '../storySave';
 import { warning, type TierIssue } from '../tiers';
 import { callJobTool } from './call';
+import { retranslateBadStoryArabic } from './runLangCheck';
 import { wordCount } from '../prompts/core';
 import type { StoryReading } from '@/lib/v2/content/story';
 
@@ -104,17 +105,22 @@ type StoryCastRow = z.infer<typeof StoryToolSchema>['cast'][number] & {
   voice?: string;
 };
 
+/**
+ * Cast comes from day-spec story.cast only: ['learner', <one character>].
+ * Reject a partner equal to the learner / yassin.
+ */
 function ensureLearnerCast(
   cast: z.infer<typeof StoryToolSchema>['cast'],
-  opts: { chatCharacter?: string; place?: string },
+  opts: {
+    chatCharacter?: string;
+    place?: string;
+    /** Authored ids from daySpec.story.cast — source of truth when present. */
+    specCast?: string[];
+  },
 ): StoryCastRow[] {
   const prefer = (opts.chatCharacter ?? 'ines').toLowerCase();
   const place = opts.place ?? '';
   const placeFits = charactersForPlace(place).map((c) => c.id);
-  const partnerId =
-    (placeFits.includes(prefer) ? prefer : null) ||
-    placeFits.find((id) => id !== 'yassin') ||
-    prefer;
 
   const stamp = (entry: StoryCastRow): StoryCastRow => {
     const lookupId =
@@ -134,16 +140,49 @@ function ensureLearnerCast(
     };
   };
 
+  const spec = (opts.specCast ?? [])
+    .map((c) => c.trim().toLowerCase())
+    .filter(Boolean);
+  if (spec.length >= 2 && spec[0] === 'learner') {
+    const partnerRaw = spec[1]!;
+    if (partnerRaw === 'learner' || partnerRaw === 'yassin') {
+      throw new Error(
+        `story cast partner must not be the learner (got ${partnerRaw})`,
+      );
+    }
+    return [
+      stamp({ id: 'learner', name: 'أنت', role: 'learner' as const }),
+      stamp({
+        id: partnerRaw,
+        name: partnerRaw,
+        role: 'character' as const,
+      }),
+    ];
+  }
+
+  const partnerId =
+    (placeFits.includes(prefer) ? prefer : null) ||
+    placeFits.find((id) => id !== 'yassin' && id !== 'learner') ||
+    prefer;
+
   const hasLearner = cast.some(
     (c) => c.role === 'learner' || c.id === 'learner',
   );
-  let next: StoryCastRow[] = cast.map((entry) =>
-    stamp({
-      ...entry,
-      gender: entry.gender ?? undefined,
-      voice: entry.voice ?? undefined,
-    }),
-  );
+  let next: StoryCastRow[] = cast
+    .filter((entry) => {
+      const id = entry.id.toLowerCase();
+      if (entry.role === 'learner' || id === 'learner') return true;
+      // Never keep a "character" that is the learner persona.
+      if (id === 'yassin') return false;
+      return true;
+    })
+    .map((entry) =>
+      stamp({
+        ...entry,
+        gender: entry.gender ?? undefined,
+        voice: entry.voice ?? undefined,
+      }),
+    );
   if (!hasLearner) {
     next = [
       stamp({ id: 'learner', name: 'أنت', role: 'learner' as const }),
@@ -299,9 +338,16 @@ ${weekLines || '(none)'}
     warnings: TierIssue[];
   } => {
     const fixes: TierIssue[] = [];
+    let specCast: string[] = [];
+    try {
+      specCast = getDaySpec('pt-PT', opts.brief.day).story?.cast ?? [];
+    } catch {
+      specCast = [];
+    }
     const cast = ensureLearnerCast(data.cast, {
       chatCharacter,
       place: `${data.setting ?? ''} ${opts.brief.situation_eg ?? ''}`,
+      specCast,
     });
     const rawLines = data.lines.map((line) => ({
       speaker: line.speaker,
@@ -526,6 +572,13 @@ ${weekLines || '(none)'}
   const skipped = structureFatals.length > 0;
 
   if (!skipped && built) {
+    // One lang_check call for empty/short/mismatched Arabic before save.
+    const withAr = await retranslateBadStoryArabic({
+      brief: opts.brief,
+      story: built.story,
+      items: opts.items,
+    });
+    built = { ...built, story: withAr };
     await saveStoryDoc(built.story);
   } else if (built) {
     // Persist failed draft for admin inspection; day continues without it.

@@ -166,7 +166,8 @@
   "micro_step": null,
   "story": {
     "cast": [
-      "learner"
+      "learner",
+      "sofia"
     ],
     "must_cover": [
       "phrase.blue_sweater_big",

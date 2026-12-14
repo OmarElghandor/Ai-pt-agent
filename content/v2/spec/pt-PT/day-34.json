@@ -202,7 +202,8 @@
   "micro_step": null,
   "story": {
     "cast": [
-      "learner"
+      "learner",
+      "graca"
     ],
     "must_cover": [
       "phrase.turn_left",

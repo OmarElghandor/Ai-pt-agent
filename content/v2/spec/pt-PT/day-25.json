@@ -224,7 +224,8 @@
   "micro_step": null,
   "story": {
     "cast": [
-      "learner"
+      "learner",
+      "tiago"
     ],
     "must_cover": [
       "phrase.i_like_x",

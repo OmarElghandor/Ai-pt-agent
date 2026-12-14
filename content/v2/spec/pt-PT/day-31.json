@@ -159,7 +159,8 @@
   "micro_step": null,
   "story": {
     "cast": [
-      "learner"
+      "learner",
+      "rita"
     ],
     "must_cover": [
       "phrase.go_to_centre",

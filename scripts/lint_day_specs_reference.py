@@ -45,6 +45,13 @@ for n,s in sorted(S.items()):
     for m in s['story']['must_cover']:
         if m not in ids: E.append(f"day {n}: must_cover {m} not in items")
     if any(i['kind']=='number_set' for i in it) and not s.get('flow'): E.append(f"day {n}: has a number_set but no authored flow")
+    if s['kind']=='lesson':
+        cast=s['story'].get('cast',[])
+        if len(cast)!=2 or cast[0]!='learner' or cast[1] in ('learner','yassin'): E.append(f"day {n}: story cast must be ['learner', <one character>], got {cast}")
+    for i in it:
+        if i['kind']=='number_set' and not i.get('teach_eg'): E.append(f"day {n}: {i['id']} has no teach_eg")
+        if i['kind']=='pattern' and i.get('examples_tl') and len(i.get('examples_ar') or [])!=len(i['examples_tl']): E.append(f"day {n}: {i['id']} examples_ar missing or not matching examples_tl")
+        if i['kind']=='pattern' and s['grammar'] and not i.get('common_mistakes'): W.append(f"day {n}: {i['id']} has no authored common_mistakes")
     if s['kind']=='lesson' and not s['can_do']: W.append(f"day {n}: no can_do")
 # essential recycling
 ess=[(n,i['id']) for n,s in S.items() for i in s['items'] if i.get('priority')=='essential']

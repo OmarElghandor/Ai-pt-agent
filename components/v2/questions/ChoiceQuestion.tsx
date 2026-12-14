@@ -2,7 +2,10 @@
 
 import { AudioButton } from '@/components/v2/AudioButton';
 import { RichText } from '@/components/v2/RichText';
-import { itemTargetText } from '@/lib/v2/render/speechTarget';
+import {
+  itemTargetText,
+  numberValueSpeech,
+} from '@/lib/v2/render/speechTarget';
 import {
   asRt,
   optionLabel,
@@ -23,7 +26,9 @@ export function ChoiceQuestion({
   const audioRef =
     typeof prompt?.audio_ref === 'string' ? prompt.audio_ref : null;
   const audioItem = audioRef ? items.get(audioRef) : undefined;
-  const audioText = itemTargetText(audioItem ?? undefined);
+  const audioText =
+    (audioRef ? numberValueSpeech(audioRef, items) : null) ||
+    itemTargetText(audioItem ?? undefined);
   const options = question.options ?? [];
   const answerIndex =
     typeof question.answer === 'number' ? question.answer : null;
@@ -40,15 +45,21 @@ export function ChoiceQuestion({
   const arSegs = promptRt?.filter((s) => s.lang === 'ar') ?? [];
   const type = String(question.type ?? '');
   const fallbackTitle =
-    type === 'listen_meaning' || type === 'listen_pick_tl'
+    type === 'listen_meaning' ||
+    type === 'listen_pick_tl' ||
+    type === 'listen_digit'
       ? 'اسمع واختار'
-      : type === 'fill_blank_choice'
-        ? 'اختر الإجابة المناسبة'
-        : type === 'read_meaning'
-          ? 'معناها إيه؟'
-          : type === 'situation_choice'
-            ? 'حد كلّمك في الشارع، ترد إزاي؟'
-            : 'جاوب';
+      : type === 'digit_to_word'
+        ? 'شوف الرقم واختار الكلمة'
+        : type === 'number_feminine'
+          ? 'اختار الصح مع المؤنث'
+          : type === 'fill_blank_choice'
+            ? 'اختر الإجابة المناسبة'
+            : type === 'read_meaning'
+              ? 'معناها إيه؟'
+              : type === 'situation_choice'
+                ? 'حد كلّمك في الشارع، ترد إزاي؟'
+                : 'جاوب';
 
   return (
     <div className="space-y-4">

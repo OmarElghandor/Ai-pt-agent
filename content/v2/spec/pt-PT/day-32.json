@@ -256,7 +256,8 @@
   "micro_step": null,
   "story": {
     "cast": [
-      "learner"
+      "learner",
+      "rita"
     ],
     "must_cover": [
       "phrase.at_the_stop",

@@ -261,7 +261,8 @@
   "micro_step": null,
   "story": {
     "cast": [
-      "learner"
+      "learner",
+      "sofia"
     ],
     "must_cover": [
       "phrase.can_you_help_me",

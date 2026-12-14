@@ -29,6 +29,10 @@ export const QuestionTypeSchema = z.enum([
   'build_sentence',
   'read_meaning',
   'situation_choice',
+  'listen_digit',
+  'digit_to_word',
+  'dictation_digits',
+  'number_feminine',
 ]);
 
 export const QuestionUseSchema = z.enum(['lesson', 'practice', 'both']);

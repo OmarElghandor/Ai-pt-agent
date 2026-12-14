@@ -35,6 +35,8 @@ export type CriticIssueRecord = {
 export type GenerationMeta = {
   flagged?: boolean;
   issues?: Issue[];
+  /** Soft lesson-vs-day-spec misses from assemble / check:days. */
+  spec_check?: { missing: string[]; wrong: string[] };
   cost?: DayCost;
   image_flags?: string[];
   generated_at?: string;

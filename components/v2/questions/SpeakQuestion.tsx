@@ -46,6 +46,14 @@ export function SpeakQuestion({
     });
   }
 
+  const arCueSegs = promptRt?.filter((s) => s.lang === 'ar') ?? [];
+  const testedMeaning =
+    tested && 'ar' in tested && typeof tested.ar === 'string'
+      ? tested.ar.trim()
+      : '';
+  const showArFallback =
+    type === 'say_it' && !arCueSegs.length && Boolean(testedMeaning);
+
   const title = isReadAloud
     ? 'اقرا الجملة بصوت عالي'
     : isReply
@@ -91,11 +99,20 @@ export function SpeakQuestion({
           <p className="mt-1 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
             <RichText segments={promptRt} />
           </p>
+        ) : showArFallback ? (
+          <p className="mt-1 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink">
+            اكتب بالبرتغالي: {testedMeaning}
+          </p>
         ) : (
           <p className="mt-1 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
             اضغط على المايك وانطق بوضوح
           </p>
         )}
+        {showArFallback && promptRt ? (
+          <p className="mt-1 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink">
+            اكتب بالبرتغالي: {testedMeaning}
+          </p>
+        ) : null}
       </div>
 
       {promptAudio ? (

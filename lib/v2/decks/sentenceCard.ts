@@ -242,11 +242,17 @@ export function buildSentenceCardFace(opts: {
   if (!opts.sentences || opts.sentences.length < 1) return null;
 
   const dual = opts.sentences.length >= 2;
-  const index = dual ? nextSentenceIndex(opts.last_sentence_index) : 0;
+  const useSceneKey = opts.image_key_mode === 'scene';
+  // Shared scene.* image always depicts sentences[0] — pin that as main so the
+  // picture and the line under it stay mind-connected (work / levels scene cards).
+  const index = useSceneKey
+    ? 0
+    : dual
+      ? nextSentenceIndex(opts.last_sentence_index)
+      : 0;
   const sentence = opts.sentences[index]!;
   const other = dual ? opts.sentences[(1 - index) as 0 | 1]! : null;
   const n = (index + 1) as 1 | 2;
-  const useSceneKey = opts.image_key_mode === 'scene';
   const useItemKey =
     opts.image_key_mode === 'item' && Boolean(opts.item_id?.trim());
   const primary = useSceneKey

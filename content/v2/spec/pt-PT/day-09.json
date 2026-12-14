@@ -174,7 +174,11 @@
         "ratio": "1:1",
         "characters": [],
         "prompt": "Many plain round wooden counters arranged in neat little towers of ten, the towers lined up side by side from short groups to a long row, a few loose counters beside them. No numbers or markings on them."
-      }
+      },
+      "teach_eg": [
+        "العشرات أغلبها بيخلص بـ enta: trinta, quarenta, cinquenta, sessenta, setenta, oitenta, noventa. و100 = cem.",
+        "خلي بالك من treze (13) وtrinta (30)، وcatorze (14) وquarenta (40): بيتلخبطوا في السمع."
+      ]
     },
     {
       "id": "pattern.number_compose",
@@ -217,6 +221,19 @@
         "trinta e dois",
         "quarenta e cinco",
         "noventa e nove"
+      ],
+      "examples_ar": [
+        "واحد وعشرون",
+        "اثنان وثلاثون",
+        "خمسة وأربعون",
+        "تسعة وتسعون"
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "vinte um",
+          "right": "vinte e um",
+          "why_eg": "لازم e بين العشرات والآحاد."
+        }
       ]
     },
     {
@@ -258,7 +275,43 @@
       "kind": "pattern",
       "tl": "Tenho + رقم + anos",
       "eg": "السن بـ ter مش بـ ser",
-      "priority": "useful"
+      "priority": "useful",
+      "slots": [
+        {
+          "tl": "Tenho"
+        },
+        {
+          "kind": "number",
+          "from": [
+            "numbers.0_10",
+            "numbers.11_20",
+            "numbers.tens"
+          ],
+          "min": 1
+        },
+        {
+          "tl": "anos"
+        }
+      ],
+      "examples_tl": [
+        "Tenho vinte anos.",
+        "Tenho trinta e dois anos.",
+        "Tenho dezoito anos.",
+        "Tenho quarenta e cinco anos."
+      ],
+      "examples_ar": [
+        "عمري عشرون سنة.",
+        "عمري اثنان وثلاثون سنة.",
+        "عمري ثمانية عشر سنة.",
+        "عمري خمسة وأربعون سنة."
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "Sou trinta e dois anos.",
+          "right": "Tenho trinta e dois anos.",
+          "why_eg": "السن بـ ter (عندي)، مش بـ ser."
+        }
+      ]
     },
     {
       "id": "word.expensive_cheap",
@@ -324,7 +377,8 @@
   "micro_step": null,
   "story": {
     "cast": [
-      "learner"
+      "learner",
+      "manuel"
     ],
     "must_cover": [
       "phrase.card_ok",

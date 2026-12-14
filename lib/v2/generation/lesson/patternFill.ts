@@ -21,8 +21,12 @@ type PatternItem = Extract<Item, { type: 'pattern' }> & {
 
 function isHole(
   slot: PatternSlot,
-): slot is Extract<PatternSlot, { name_eg: string }> {
-  return slot != null && typeof slot === 'object' && 'name_eg' in slot;
+): slot is Exclude<PatternSlot, { tl: string }> {
+  if (slot == null || typeof slot !== 'object') return false;
+  if ('tl' in slot && typeof (slot as { tl?: unknown }).tl === 'string') {
+    return false;
+  }
+  return true;
 }
 
 function articleFor(
@@ -190,12 +194,14 @@ function coreKindMap(coreItems?: CoreItem[]): Map<string, PatternKind> {
 
 /**
  * Authored examples_tl → exact pattern.<id>.ex.N phrases (same order).
+ * examples_ar[i] wins over the pattern eg hint when present.
  * Returns null when the pattern has no authored list.
  */
 function authoredExampleRows(
   patternId: string,
   examplesTl: string[] | undefined,
   arHint?: string,
+  examplesAr?: string[],
 ): { exampleIds: string[]; derived: Item[] } | null {
   if (!examplesTl?.length) return null;
   const exampleIds: string[] = [];
@@ -207,11 +213,15 @@ function authoredExampleRows(
     const id = exampleId(patternId, n);
     exampleIds.push(id);
     const cloze = tl.replace(/[…!.?,]+$/g, '').trim().split(/\s+/)[0] ?? tl;
+    const arFromList =
+      Array.isArray(examplesAr) && typeof examplesAr[i] === 'string'
+        ? examplesAr[i]!.trim()
+        : '';
     derived.push({
       type: 'phrase',
       id,
       tl,
-      ar: arHint?.trim() || '…',
+      ar: arFromList || arHint?.trim() || '…',
       context_eg: 'مثال على التركيبة',
       cloze,
       derived: true,
@@ -238,7 +248,13 @@ export function fillPatternsInBank(
   const wordById = new Map(words.map((w) => [w.id, w]));
   const coreFills = new Map<string, string[]>();
   const coreExamplesTl = new Map<string, string[]>();
+  const coreExamplesAr = new Map<string, string[]>();
   const coreEg = new Map<string, string>();
+  const coreSlots = new Map<string, PatternSlot[]>();
+  const coreMistakes = new Map<
+    string,
+    Array<{ wrong: string; right: string; why_eg: string }>
+  >();
   const kinds = coreKindMap(opts?.coreItems);
   for (const c of opts?.coreItems ?? []) {
     if (c.kind !== 'pattern') continue;
@@ -250,6 +266,18 @@ export function fillPatternsInBank(
         c.id,
         c.examples_tl.filter((t) => typeof t === 'string' && t.trim()),
       );
+    }
+    if (Array.isArray(c.examples_ar) && c.examples_ar.length) {
+      coreExamplesAr.set(
+        c.id,
+        c.examples_ar.filter((t) => typeof t === 'string' && t.trim()),
+      );
+    }
+    if (Array.isArray(c.slots) && c.slots.length) {
+      coreSlots.set(c.id, c.slots as PatternSlot[]);
+    }
+    if (Array.isArray(c.common_mistakes) && c.common_mistakes.length) {
+      coreMistakes.set(c.id, c.common_mistakes);
     }
     if (typeof c.eg === 'string' && c.eg.trim()) coreEg.set(c.id, c.eg);
   }
@@ -314,10 +342,14 @@ export function fillPatternsInBank(
       resolvePatternKind(pattern.id, pattern.kind ?? kinds.get(pattern.id)) ??
       null;
 
+    // Authored day-spec slots win over template defaults for freeform patterns.
+    const authoredSlots = coreSlots.get(pattern.id);
     let slots: PatternSlot[] =
       kind != null
         ? slotsForKind(kind)
-        : ((pattern.slots ?? []) as PatternSlot[]);
+        : authoredSlots?.length
+          ? authoredSlots
+          : ((pattern.slots ?? []) as PatternSlot[]);
 
     if (!slots.length) {
       slots = freeformSlots(pattern);
@@ -328,17 +360,20 @@ export function fillPatternsInBank(
       pattern.id,
       coreExamplesTl.get(pattern.id),
       coreEg.get(pattern.id),
+      coreExamplesAr.get(pattern.id),
     );
     if (authored) {
       derived.push(...authored.derived);
       const { tl: _dropTl, ...restPattern } = pattern as PatternItem & {
         tl?: string;
       };
+      const mistakes = coreMistakes.get(pattern.id);
       return {
         ...restPattern,
         ...(kind != null ? { kind } : {}),
         slots,
         examples: authored.exampleIds,
+        ...(mistakes?.length ? { common_mistakes: mistakes } : {}),
       } as Item;
     }
 

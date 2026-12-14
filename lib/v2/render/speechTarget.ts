@@ -13,10 +13,28 @@ export function itemTargetText(item: Item | undefined): string | null {
   if (!item) return null;
   if (item.type === 'pattern') {
     return item.slots
-      .map((slot) => ('tl' in slot ? slot.tl : slot.name_eg))
+      .map((slot) => ('tl' in slot ? slot.tl : (slot.name_eg ?? '')))
       .join(' ');
   }
   return item.tl;
+}
+
+/** Resolve `numbers.set#14` → that value's tl; else item id. */
+export function numberValueSpeech(
+  ref: string,
+  items: ReadonlyMap<string, Item> | Item[],
+): string | null {
+  const m = /^(numbers\.[^#]+)#(-?\d+)$/.exec(ref.trim());
+  if (!m) return null;
+  const setId = m[1]!;
+  const n = Number(m[2]);
+  const set =
+    items instanceof Map
+      ? items.get(setId)
+      : (items as Item[]).find((i) => i.id === setId);
+  if (!set || set.type !== 'number_set') return null;
+  const v = set.values.find((x: { n: number; tl: string }) => x.n === n);
+  return v?.tl ?? null;
 }
 
 export function itemMeaning(item: Item | undefined): string | null {
@@ -30,6 +48,8 @@ export function refSpeech(
   forms: Readonly<Record<string, FormView>>,
 ): string | null {
   if (ref.startsWith('verb.')) return forms[ref]?.tl ?? null;
+  const num = numberValueSpeech(ref, items);
+  if (num) return num;
   return itemTargetText(items.get(ref));
 }
 

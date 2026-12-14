@@ -241,7 +241,8 @@
   "micro_step": null,
   "story": {
     "cast": [
-      "learner"
+      "learner",
+      "manuel"
     ],
     "must_cover": [
       "phrase.the_bill",

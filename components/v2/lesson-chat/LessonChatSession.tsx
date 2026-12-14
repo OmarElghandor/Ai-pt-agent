@@ -717,8 +717,9 @@ function TurnContent({
 
   if (kind === 'end_summary') {
     const words = (pack.items ?? [])
-      .filter((i): i is Item & { type: 'word' | 'phrase' } =>
-        i.type === 'word' || i.type === 'phrase',
+      .filter(
+        (i): i is Item & { type: 'word' | 'phrase' | 'number_set' } =>
+          i.type === 'word' || i.type === 'phrase' || i.type === 'number_set',
       )
       .slice(0, 8)
       .map((i) => ({

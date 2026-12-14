@@ -205,4 +205,69 @@ describe('day questions: today first (day-4 regression)', () => {
     const result = validateDayQuestionQuotas([], ['word.juice'], { items: bank, plannedCount: 0 });
     assert.ok(result.fatals.some((f) => f === 'untested word word.juice'));
   });
+
+  it('treats numbers.set#n as on-lesson when the set is core', () => {
+    const numberSet = {
+      type: 'number_set',
+      id: 'numbers.0_10',
+      tl: '0–10',
+      ar: '٠–١٠',
+      values: [
+        { n: 0, tl: 'zero' },
+        { n: 8, tl: 'oito' },
+      ],
+      has_card: true,
+    } as Item;
+    const numberBank = [...bank, numberSet];
+    const questions: Question[] = [
+      {
+        id: 'q.day.0',
+        type: 'listen_digit',
+        skill: 'listening',
+        use: 'both',
+        page_index: 1,
+        page_id: 'p1_vocab_flow',
+        tests: ['numbers.0_10#8'],
+        prompt: { audio_ref: 'numbers.0_10#8' },
+        options: ['7', '8', '9', '10'],
+        answer: 1,
+      } as Question,
+    ];
+    const result = validateDayQuestionQuotas(questions, ['numbers.0_10'], {
+      items: numberBank,
+      plannedCount: 1,
+    });
+    assert.ok(
+      !result.fatals.some((f) => f.startsWith('off_lesson')),
+      result.fatals.join('; '),
+    );
+  });
+
+  it('still fatals off_lesson for numbers.set#n when the set is not core', () => {
+    const questions: Question[] = [
+      {
+        id: 'q.day.0',
+        type: 'listen_digit',
+        skill: 'listening',
+        use: 'both',
+        page_index: 1,
+        page_id: 'p1_vocab_flow',
+        tests: ['numbers.0_10#8'],
+        prompt: { audio_ref: 'numbers.0_10#8' },
+        options: ['7', '8', '9', '10'],
+        answer: 1,
+      } as Question,
+    ];
+    const result = validateDayQuestionQuotas(questions, coreIds, {
+      items: bank,
+      plannedCount: 1,
+    });
+    assert.equal(result.ok, false);
+    assert.ok(
+      result.fatals.some(
+        (f) => f.startsWith('off_lesson') && f.includes('numbers.0_10#8'),
+      ),
+      result.fatals.join('; '),
+    );
+  });
 });

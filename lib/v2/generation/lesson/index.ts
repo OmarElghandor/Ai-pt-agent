@@ -57,6 +57,12 @@ export {
   type CallTiming,
 } from './cost';
 export { runGenerationChecks } from './generationChecks';
+export {
+  checkLessonAgainstSpec,
+  normalizeSpecText,
+  type SpecCheckLesson,
+  type SpecCheckResult,
+} from './specCheck';
 export { runStagedGeneration } from './stages/orchestrator';
 export { assembleLessonPack } from './stages/assemble';
 export { validateOutline } from './stages/outline';

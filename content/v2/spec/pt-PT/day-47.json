@@ -260,7 +260,8 @@
   "micro_step": null,
   "story": {
     "cast": [
-      "learner"
+      "learner",
+      "manuel"
     ],
     "must_cover": [
       "phrase.can_i_try",

@@ -180,7 +180,8 @@
         "theme": "cobalt_lemon",
         "prompt": "Tiago, his coffee cup finished, lightly taps both hands on the café counter as if to wrap things up and looks at Manuel expectantly with an easy grin, wallet ready; Manuel smiles back and reaches for his order pad. Close two-shot, both faces large."
       },
-      "priority": "essential"
+      "priority": "essential",
+      "ar": "إذن / طيب"
     },
     {
       "id": "phrase.then_how_much",

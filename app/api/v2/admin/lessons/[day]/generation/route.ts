@@ -140,6 +140,9 @@ export async function GET(
     version: lesson?.version ?? summary.version,
     lesson_status: lesson?.status ?? null,
     flagged: lesson?.meta?.flagged ?? false,
+    spec_check:
+      (lesson?.meta as { spec_check?: { missing: string[]; wrong: string[] } } | undefined)
+        ?.spec_check ?? null,
     text_ready:
       summary.text_ready || Boolean(lesson?.meta?.text_ready === true),
     stale_count: summary.stale_count,

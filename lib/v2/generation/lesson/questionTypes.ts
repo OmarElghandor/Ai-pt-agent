@@ -1,6 +1,6 @@
 import type { Skill } from '@/lib/v2/content/lesson';
 
-/** Canonical day-bank question types (00 §7). */
+/** Canonical day-bank question types (00 §7 + code-owned number types). */
 export const QUESTION_TYPES = [
   'listen_meaning',
   'listen_pick_tl',
@@ -18,6 +18,10 @@ export const QUESTION_TYPES = [
   'build_sentence',
   'read_meaning',
   'situation_choice',
+  'listen_digit',
+  'digit_to_word',
+  'dictation_digits',
+  'number_feminine',
 ] as const;
 
 export type QuestionType = (typeof QUESTION_TYPES)[number];
@@ -45,6 +49,10 @@ const SKILL_BY_TYPE: Record<QuestionType, Skill> = {
   build_sentence: 'grammar',
   read_meaning: 'reading',
   situation_choice: 'reading',
+  listen_digit: 'listening',
+  digit_to_word: 'reading',
+  dictation_digits: 'listening',
+  number_feminine: 'grammar',
 };
 
 export function skillForQuestionType(type: QuestionType): Skill {
@@ -94,13 +102,17 @@ export function isClosedQuestionType(type: string): boolean {
     type === 'situation_choice' ||
     type === 'recall_tl' ||
     type === 'listen' ||
-    type === 'choose_article'
+    type === 'choose_article' ||
+    type === 'listen_digit' ||
+    type === 'digit_to_word' ||
+    type === 'number_feminine'
   );
 }
 
 export function isOpenWriteType(type: string): boolean {
   return (
     type === 'dictation' ||
+    type === 'dictation_digits' ||
     type === 'translate_write' ||
     type === 'fill_blank_write' ||
     type === 'describe_image_write' ||

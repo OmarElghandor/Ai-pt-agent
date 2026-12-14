@@ -100,7 +100,15 @@ export type DaySpecItem = {
   forms_tl?: string[];
   values?: NumberSetValue[];
   note_eg?: string;
+  /** number_set: Egyptian teach lines shown above the grid. */
+  teach_eg?: string[];
   examples_tl?: string[];
+  /** Pattern: MSA glosses matching examples_tl (same order/length). */
+  examples_ar?: string[];
+  /** Pattern: authored near-misses for distractors / grammar page. */
+  common_mistakes?: Array<{ wrong: string; right: string; why_eg: string }>;
+  /** Authored MSA meaning — overrides model ar when set (e.g. word.entao). */
+  ar?: string;
   slots?: unknown[];
   singular_tl?: string;
 };
@@ -138,6 +146,8 @@ export type DaySpec = {
 
 export type SpecRules = {
   spec_version: number;
+  /** Global TL strings that must not appear in lesson TL (except wrong:true segments). */
+  forbidden_tl?: string[];
   lesson: {
     max_core_items: number;
     cards: string;
@@ -367,17 +377,13 @@ export function appendPromptNote(
   return `${base}\n\nDAY_PROMPT_NOTES (${job}):\n${note}`;
 }
 
-/** Strip number_set-only fields for CoreItem-shaped consumers. */
+/**
+ * CoreItem-shaped rows for consumers that don't need number_set values /
+ * pattern slot machinery (singular_tl stays stripped).
+ */
 export function specItemsAsCore(spec: DaySpec): Array<Record<string, unknown>> {
   return spec.items.map((item) => {
-    const {
-      values: _v,
-      note_eg: _n,
-      examples_tl: _e,
-      slots: _s,
-      singular_tl: _sg,
-      ...rest
-    } = item;
+    const { singular_tl: _sg, ...rest } = item;
     return rest as Record<string, unknown>;
   });
 }

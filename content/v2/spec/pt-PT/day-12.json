@@ -273,7 +273,8 @@
   "micro_step": null,
   "story": {
     "cast": [
-      "learner"
+      "learner",
+      "tiago"
     ],
     "must_cover": [
       "phrase.i_work_in_a_cafe",

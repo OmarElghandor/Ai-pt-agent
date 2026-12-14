@@ -191,7 +191,8 @@
   "micro_step": null,
   "story": {
     "cast": [
-      "learner"
+      "learner",
+      "ines"
     ],
     "must_cover": [
       "phrase.what_day",

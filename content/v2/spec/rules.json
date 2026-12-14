@@ -1,5 +1,6 @@
 {
   "spec_version": 1,
+  "forbidden_tl": [],
   "lesson": {
     "max_core_items": 14,
     "cards": "today core items + today real_world only; recycled items never get a card or an introduces entry",

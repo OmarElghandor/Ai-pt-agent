@@ -247,7 +247,8 @@
   "micro_step": null,
   "story": {
     "cast": [
-      "learner"
+      "learner",
+      "rita"
     ],
     "must_cover": [
       "phrase.can_it_be_tuesday",

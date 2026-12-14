@@ -258,7 +258,8 @@
   "micro_step": null,
   "story": {
     "cast": [
-      "learner"
+      "learner",
+      "sofia"
     ],
     "must_cover": [
       "phrase.something_for_cough",

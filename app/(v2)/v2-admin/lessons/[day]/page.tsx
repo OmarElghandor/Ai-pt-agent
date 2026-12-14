@@ -56,6 +56,7 @@ type GenPayload = {
   version: number | null;
   lesson_status: string | null;
   flagged: boolean;
+  spec_check?: { missing: string[]; wrong: string[] } | null;
   text_ready: boolean;
   stale_count: number;
   total_usd_estimate: number;
@@ -570,6 +571,28 @@ export default function V2AdminLessonPage() {
             </p>
           )}
         </div>
+
+        {data?.spec_check &&
+          (data.spec_check.missing.length > 0 ||
+            data.spec_check.wrong.length > 0) && (
+            <section className="rounded-v2-row border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              <h2 className="mb-1 font-semibold">Spec check</h2>
+              {data.spec_check.missing.length > 0 && (
+                <ul className="list-inside list-disc">
+                  {data.spec_check.missing.map((m) => (
+                    <li key={`m-${m}`}>missing: {m}</li>
+                  ))}
+                </ul>
+              )}
+              {data.spec_check.wrong.length > 0 && (
+                <ul className="mt-1 list-inside list-disc">
+                  {data.spec_check.wrong.map((w) => (
+                    <li key={`w-${w}`}>wrong: {w}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
 
         <section className="rounded-v2-row border border-v2-rule bg-v2-card p-4">
           <h2 className="mb-2 text-sm font-semibold text-v2-ink">Generate parts</h2>

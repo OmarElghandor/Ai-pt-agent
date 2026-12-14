@@ -30,8 +30,11 @@ export function FormulaBlock({ block }: { block: Extract<Block, { type: 'formula
               </span>
             );
           }
+          const holeLabel =
+            (typeof slot.name_eg === 'string' && slot.name_eg.trim()) ||
+            (slot.kind === 'number' ? 'رقم' : '…');
           const seg: RtSegment = {
-            text: slot.name_eg,
+            text: holeLabel,
             lang: 'eg',
             group: slot.group,
           };

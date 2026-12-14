@@ -268,7 +268,8 @@
   "micro_step": null,
   "story": {
     "cast": [
-      "learner"
+      "learner",
+      "carlos"
     ],
     "must_cover": [
       "phrase.phone_hello",

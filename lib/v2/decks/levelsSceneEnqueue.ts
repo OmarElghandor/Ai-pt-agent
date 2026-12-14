@@ -66,8 +66,9 @@ function sentenceScene(image: SceneSentenceRow['image']): string {
 }
 
 /**
- * الشغل images illustrate the visible main card sentence (`sentences[0].tl`),
- * never the authored English `image.scene` (same source as admin regenerate).
+ * الشغل / scene-mode prompt = pictured main sentence (`sentences[0].tl` only).
+ * Never authored English `image.scene`. Card UI pins main to sentences[0] so the
+ * shared scene.* image stays mind-connected (admin regenerate uses the same source).
  */
 export function workDeckMainScenePrompt(item: {
   tl?: string;
@@ -319,7 +320,7 @@ export async function enqueueLevelsSceneImages(
     }
 
     const scenePrompt = String(spec.intent ?? '').trim();
-    // الشغل: always pin prompt_override to the main card sentence so a stale
+    // الشغل: pin prompt_override to sentences[0].tl (pictured main) so a stale
     // English authored scene never wins. Levels force-regen: authored scene.
     const pinPrompt =
       force || loaded.scope === 'work'

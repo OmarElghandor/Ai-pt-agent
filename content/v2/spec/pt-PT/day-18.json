@@ -215,7 +215,8 @@
   "micro_step": null,
   "story": {
     "cast": [
-      "learner"
+      "learner",
+      "nour"
     ],
     "must_cover": [
       "phrase.i_wake_early",

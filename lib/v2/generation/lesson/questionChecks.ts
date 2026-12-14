@@ -164,14 +164,19 @@ export function validateQuestionShapes(
 
     if (prompt && typeof prompt === 'object' && !Array.isArray(prompt)) {
       const pref = prompt as { audio_ref?: string };
-      if (typeof pref.audio_ref === 'string' && !itemIds.has(pref.audio_ref)) {
-        issues.push(
-          issue(
-            `${base}.prompt.audio_ref`,
-            'unknown_item_ref',
-            `audio_ref "${pref.audio_ref}" not in item bank`,
-          ),
-        );
+      if (typeof pref.audio_ref === 'string') {
+        const ref = pref.audio_ref;
+        const hash = ref.indexOf('#');
+        const setId = hash >= 0 ? ref.slice(0, hash) : ref;
+        if (!itemIds.has(setId) && !itemIds.has(ref)) {
+          issues.push(
+            issue(
+              `${base}.prompt.audio_ref`,
+              'unknown_item_ref',
+              `audio_ref "${ref}" not in item bank`,
+            ),
+          );
+        }
       }
     }
 

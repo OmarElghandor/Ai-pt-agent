@@ -251,7 +251,8 @@
   "micro_step": null,
   "story": {
     "cast": [
-      "learner"
+      "learner",
+      "nour"
     ],
     "must_cover": [
       "phrase.its_like_this",

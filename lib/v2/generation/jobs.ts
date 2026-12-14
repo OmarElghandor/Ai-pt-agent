@@ -1880,6 +1880,16 @@ async function processLessonJobBody(
           flow: brief.authored_flow,
           expectedPages: spec.pages,
           maxQuestions: brief.questions_count ?? spec.questions?.count ?? null,
+          daySpec: spec,
+          story: storyHandoff
+            ? {
+                cast: storyHandoff.cast.map((c) => c.id),
+                lines: storyHandoff.lines.map((l) => ({
+                  tl: l.tl,
+                  ids: l.ids,
+                })),
+              }
+            : null,
         });
         // Persist fixed pages from assemble dialogue fix
         if (result.pack.pages?.length) {
@@ -1924,14 +1934,20 @@ async function processLessonJobBody(
           const prog = j.progress as { timing?: CallTiming } | null;
           if (prog?.timing) calls.push(prog.timing);
         }
+        const specMisses =
+          (result.spec_check?.missing.length ?? 0) +
+          (result.spec_check?.wrong.length ?? 0);
         await updateDraft({
           day: job.day,
           targetLang: job.target_lang,
           version: job.version,
           pack: result.pack,
           meta: {
-            flagged: result.flagged,
+            flagged: result.flagged || specMisses > 0,
             issues: [...result.issues, ...result.warnings],
+            ...(result.spec_check
+              ? { spec_check: result.spec_check }
+              : {}),
             // text_ready gated on lang_check job
             text_ready: false,
             timing: calls,

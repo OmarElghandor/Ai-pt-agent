@@ -53,14 +53,14 @@ A bare word card ("apertar = يشدّ") didn't stick. Each card is now **a sente
   5. the `eg_note` line, if any, once;
   6. **«مثال تاني»:** the item's other sentence, small, with its own highlight, audio button and Arabic. For verbs it usually shows the other person/tense (eu ↔ nós, presente ↔ perfeito), so the learner sees the verb in a second conjugation.
 - Then the rating buttons.
-- **Rotation:** the SRS state stays **on the item**. Each review shows the item's other sentence than last time, so the learner doesn't memorise one sentence.
-- **Recall check (produce items only):** from stage 2 on, every second review shows the same sentence with the highlighted part blanked and the Arabic sentence under it (still no front picture); the learner types or says the missing part. Accepted: the exact form, ignoring case and accents for the first two weeks, then accents count. understand items never get the blank.
+- **Pictured main (changed 2026-12-14):** the SRS state stays **on the item**. With one shared `scene.<concept>` image, the card **always** shows `sentences[0]` as the main line under the picture and `sentences[1]` as «مثال تاني» — so the image and the main sentence stay mind-connected. (Older “rotate which sentence is main” applied when each sentence had its own image.)
+- **Recall check (produce items only):** from stage 2 on, every second review shows the main sentence with the highlighted part blanked and the Arabic sentence under it (still no front picture); the learner types or says the missing part. Accepted: the exact form, ignoring case and accents for the first two weeks, then accents count. understand items never get the blank.
 
 **Images:**
-- One image per sentence, **of the situation** (people doing the action in a generic place), not an isolated object. The image job writes the spec from `tl` + `ar` with a cheap model at generation time and stores it on `v2_images`, editable in admin. No text in the image, no recurring cast, generic places.
-- Key: `sentence.<item concept_en>.<n>` (n = 1 or 2). Not shared with word images.
+- One situation image per concept, **of the situation** (people doing the action in a generic place), not an isolated object. No text in the image, no recurring cast, generic places.
+- Key: **`scene.<concept_en>`** (same space as vocab levels). Prompt = `sentences[0].tl` via `buildLevelsImageSpec` — not authored English `image.scene`.
 - Quality: medium (scenes), per the image-cost plan tiers.
-- Both rotating sentences share **one** language-neutral picture keyed by concept (`scene.<concept_en>`). Authored English `image.scene` lives on the first sentence; the second may still carry `after_stage_2` as a content flag but no longer owns a separate image.
+- Authored English `image.scene` may still live on the first sentence in JSON for reference; generation ignores it. The second sentence may still carry `after_stage_2` as a content flag but does not own a separate image.
 
 ### 2.3 The tab's own review
 
@@ -106,7 +106,7 @@ Moved to its own doc, `21-daily-review.md` (2026-12-10): two sessions a day, the
 ### 2.6 Audio and images
 
 - Audio: lazy through `/api/tts`, Azure pt-PT voice, like other cards. Examples also get a play button.
-- Images: one situation image per concept (§2.2b), keys **`scene.<concept_en>`** (same space as vocab levels). Prompt = deck `image.style` + rotated palette + **main card sentence** (`sentences[0].tl`) via `buildLevelsImageSpec` — same source as admin study-card regenerate; authored English `image.scene` is not used for generation. No automatic threshold: the admin generates them from the levels-images library (§2.6b). Cards show the placeholder until then.
+- Images: one situation image per concept (§2.2b), keys **`scene.<concept_en>`** (same space as vocab levels). Prompt = deck `image.style` + rotated palette + **main card sentence** (`sentences[0].tl`) via `buildLevelsImageSpec` — same source as the pictured main on the card and admin regenerate; authored English `image.scene` is not used for generation. No automatic threshold: the admin generates them from the levels-images library (§2.6b). Cards show the placeholder until then.
 
 ### 2.6b Admin: «ولّد كل صور الشغل» on levels-images (2026-12-13)
 

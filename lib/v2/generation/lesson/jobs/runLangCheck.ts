@@ -1,8 +1,45 @@
 import { z } from 'zod';
 import type { Item } from '@/lib/v2/content/items';
 import type { Page } from '@/lib/v2/content/page';
+import type { StoryDoc, StoryLine } from '@/lib/v2/content/story';
 import type { LessonBrief } from '../brief';
 import { callJobTool } from './call';
+
+/** Empty / too-short / wrong-item MSA on a story line → needs retranslation. */
+export function storyLineNeedsArRetranslate(
+  line: StoryLine,
+  items: Item[],
+): boolean {
+  const tl = (line.tl ?? '').trim();
+  const ar = (line.ar ?? '').trim();
+  if (!tl) return false;
+  if (!ar) return true;
+  const tlWords = tl.split(/\s+/).filter(Boolean).length;
+  const arWords = ar.split(/\s+/).filter(Boolean).length;
+  if (tlWords > 0 && arWords < Math.max(1, Math.ceil(tlWords / 2))) {
+    return true;
+  }
+  // ar matches a different item's meaning (same ar as another item whose tl ≠ this line).
+  const norm = (s: string) =>
+    s
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f\u064B-\u065F]/g, '')
+      .replace(/[^\p{L}\p{N}]+/gu, '')
+      .toLowerCase();
+  const arN = norm(ar);
+  if (!arN) return true;
+  for (const it of items) {
+    if (!('ar' in it) || typeof it.ar !== 'string') continue;
+    if (!('tl' in it) || typeof it.tl !== 'string') continue;
+    if (norm(it.ar) !== arN) continue;
+    const itemTl = norm(it.tl);
+    const lineTl = norm(tl);
+    if (itemTl && lineTl && itemTl !== lineTl && !lineTl.includes(itemTl)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 export const LangCheckPatchSchema = z.object({
   path: z.string().min(1),
@@ -194,4 +231,85 @@ Output ONLY patches for clear errors. Empty patches = pass.`;
     userBody: user,
     systemModules,
   };
+}
+
+const StoryArPatchSchema = z.object({
+  patches: z
+    .array(
+      z.object({
+        line_index: z.number().int().nonnegative(),
+        fixed_ar: z.string().min(1),
+        reason_eg: z.string().min(1),
+      }),
+    )
+    .max(20),
+});
+
+/**
+ * One lang_check call: re-translate story lines with empty / short / mismatched ar.
+ * Returns the story with fixed_ar applied (tl unchanged).
+ */
+export async function retranslateBadStoryArabic(opts: {
+  brief: LessonBrief;
+  story: StoryDoc;
+  items: Item[];
+}): Promise<StoryDoc> {
+  const bad = opts.story.lines
+    .map((line, i) => ({ line, i }))
+    .filter(({ line }) => storyLineNeedsArRetranslate(line, opts.items));
+  if (!bad.length) return opts.story;
+
+  const payload = bad.map(({ line, i }) => ({
+    line_index: i,
+    speaker: line.speaker,
+    tl: line.tl,
+    ar: line.ar ?? '',
+    ids: line.ids ?? [],
+  }));
+
+  const user = `STAGE: LANG_CHECK story Arabic (MSA)
+These story lines need a full Modern Standard Arabic translation of their Portuguese tl.
+Rules:
+- fixed_ar must be a complete translation of THIS line's tl (not a gloss of a different item).
+- Never leave ar empty or shorter than half the TL word count.
+- Keep Portuguese tl unchanged — only return fixed_ar.
+
+LINES:
+${JSON.stringify(payload)}
+
+Return { "patches": [{ line_index, fixed_ar, reason_eg }] } via submit_lang_check.
+`;
+
+  try {
+    const call = await callJobTool({
+      kind: 'lang_check',
+      label: 'lang_check:story_ar',
+      systemPrompt:
+        'You translate European Portuguese learner dialogue into clear simple MSA Arabic. Output only patches.',
+      brief: opts.brief,
+      userBody: user,
+      toolName: 'submit_lang_check',
+      toolDescription: 'Submit MSA retranslations for flagged story lines.',
+      schema: StoryArPatchSchema,
+      maxTokens: 2_048,
+      systemModules: [{ name: 'lang_check', version: '1' }],
+    });
+    const parsed = StoryArPatchSchema.safeParse(call.data);
+    if (!parsed.success) return opts.story;
+    const byIndex = new Map(
+      parsed.data.patches.map((p) => [p.line_index, p.fixed_ar.trim()] as const),
+    );
+    return {
+      ...opts.story,
+      lines: opts.story.lines.map((line, i) => {
+        const fixed = byIndex.get(i);
+        if (!fixed) return line;
+        return { ...line, ar: fixed };
+      }),
+    };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn(`[v2-gen:lang_check:story_ar] skipped: ${msg}`);
+    return opts.story;
+  }
 }

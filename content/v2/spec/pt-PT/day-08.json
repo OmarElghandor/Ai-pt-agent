@@ -94,7 +94,11 @@
         "characters": [],
         "theme": "coral_lilac",
         "prompt": "Two open hands held up toward the viewer with all ten fingers spread, as if counting to ten, a few small coloured dots of watercolour floating around the fingertips like counted beads. Only hands and wrists, no faces."
-      }
+      },
+      "teach_eg": [
+        "دول أساس كل الأرقام، اسمعهم واحد واحد وكرّرهم.",
+        "um وdois بس اللي بيتغيروا مع المؤنث: um euro بس uma água، dois euros بس duas águas."
+      ]
     },
     {
       "id": "numbers.11_20",
@@ -150,7 +154,11 @@
         "ratio": "1:1",
         "characters": [],
         "prompt": "A cardboard egg tray holding a full dozen brown eggs in neat rows, with a few more single eggs lined up beside the tray, inviting you to count them. No numbers or writing anywhere."
-      }
+      },
+      "teach_eg": [
+        "من 11 لـ 15 كلهم بيخلصوا بـ ze: onze, doze, treze, catorze, quinze.",
+        "من 16 لـ 19 هما dez + الرقم: dezasseis (10+6)، dezassete (10+7)، dezoito (10+8)، dezanove (10+9). وvinte يعني 20."
+      ]
     },
     {
       "id": "word.euro",
@@ -276,6 +284,12 @@
       "priority": "useful",
       "slots": [
         {
+          "tl": "É um euro"
+        },
+        {
+          "tl": "·"
+        },
+        {
           "tl": "São"
         },
         {
@@ -295,6 +309,24 @@
         "São dois euros.",
         "São cinco euros.",
         "São doze euros."
+      ],
+      "examples_ar": [
+        "يورو واحد.",
+        "يوروان.",
+        "خمسة يوروهات.",
+        "اثنا عشر يورو."
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "São um euro.",
+          "right": "É um euro.",
+          "why_eg": "يورو واحد بـ É، مش São."
+        },
+        {
+          "wrong": "É doze euros.",
+          "right": "São doze euros.",
+          "why_eg": "أكتر من يورو واحد بـ São."
+        }
       ]
     }
   ],
@@ -324,7 +356,8 @@
   "micro_step": null,
   "story": {
     "cast": [
-      "learner"
+      "learner",
+      "manuel"
     ],
     "must_cover": [
       "phrase.its_one_euro",
@@ -339,7 +372,7 @@
   },
   "prompt_notes": {
     "items": "Numbers come only from the number_set values. Do not invent number examples.",
-    "story": "Prices up to 20 only (no trinta/cinquenta). One price with É um euro, the rest with São.",
+    "story": "The shop owner is Manuel; Yassin is the learner. Prices up to 20 only (no trinta/cinquenta). One price with É um euro; every price of 2+ euros uses São (never \"O queijo é doze euros\"). Every line needs its full Arabic translation.",
     "questions": "Number questions are built by code; write none.",
     "real_world": "At most 3 phrases. Numbers only up to 20 (no trinta, cinquenta…): tens come on day 9."
   },

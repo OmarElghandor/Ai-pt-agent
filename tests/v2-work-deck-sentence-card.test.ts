@@ -185,7 +185,7 @@ describe('T3c · sentence card', () => {
     assert.equal(face.image_key, sentenceImageKey('to_tighten', 1));
   });
 
-  it('work deck scene mode uses one scene.<concept> for both sentences', () => {
+  it('work deck scene mode uses one scene.<concept> and pins main to sentences[0]', () => {
     const first = buildSentenceCardFace({
       lemma: 'apertar',
       concept_en: 'to_tighten',
@@ -204,7 +204,13 @@ describe('T3c · sentence card', () => {
     })!;
     assert.equal(first.image_key, sceneImageKey('to_tighten'));
     assert.equal(second.image_key, sceneImageKey('to_tighten'));
-    assert.notEqual(first.sentence_index, second.sentence_index);
+    // Shared scene image depicts sentences[0] — never rotate the pictured main.
+    assert.equal(first.sentence_index, 0);
+    assert.equal(second.sentence_index, 0);
+    assert.equal(first.sentence_tl, sentences[0]!.tl);
+    assert.equal(second.sentence_tl, sentences[0]!.tl);
+    assert.equal(first.other_sentence?.tl, sentences[1]!.tl);
+    assert.equal(second.other_sentence?.tl, sentences[1]!.tl);
   });
 
   it('blank recall blanks the highlight', () => {

@@ -265,6 +265,10 @@ function coreItemStub(core: CoreItem, _bank: Item[]): Item | null {
             .map((_, i) => `${core.id}.ex.${i + 1}`)
         : [`${core.id}.ex.1`];
     const kind = resolvePatternKind(core.id, core.pattern_kind);
+    const mistakes =
+      Array.isArray(core.common_mistakes) && core.common_mistakes.length
+        ? core.common_mistakes
+        : undefined;
     if (kind) {
       return {
         type: 'pattern',
@@ -272,9 +276,19 @@ function coreItemStub(core: CoreItem, _bank: Item[]): Item | null {
         kind,
         slots: slotsForKind(kind),
         examples: authoredEx,
+        ...(mistakes ? { common_mistakes: mistakes } : {}),
       } as Item;
     }
-    // Unknown pattern — head + word hole only (never invent article_um_uma)
+    // Freeform: prefer authored slots (incl. kind=number); else head + word hole.
+    if (Array.isArray(core.slots) && core.slots.length) {
+      return {
+        type: 'pattern',
+        id: core.id,
+        slots: core.slots as Extract<Item, { type: 'pattern' }>['slots'],
+        examples: authoredEx,
+        ...(mistakes ? { common_mistakes: mistakes } : {}),
+      } as Item;
+    }
     const head = core.tl.split(/\s+/)[0] ?? '…';
     return {
       type: 'pattern',
@@ -284,11 +298,16 @@ function coreItemStub(core: CoreItem, _bank: Item[]): Item | null {
         { name_eg: 'كلمة', kind: 'word' },
       ],
       examples: authoredEx,
+      ...(mistakes ? { common_mistakes: mistakes } : {}),
     } as Item;
   }
   if (core.kind === 'number_set') {
     const values = core.values ?? [];
     if (!values.length) return null;
+    const teach =
+      Array.isArray(core.teach_eg) && core.teach_eg.length
+        ? core.teach_eg.filter((t) => typeof t === 'string' && t.trim())
+        : undefined;
     return {
       type: 'number_set',
       id: core.id,
@@ -296,6 +315,7 @@ function coreItemStub(core: CoreItem, _bank: Item[]): Item | null {
       ar: core.eg || core.tl,
       eg: core.eg,
       ...(core.note_eg ? { note_eg: core.note_eg } : {}),
+      ...(teach?.length ? { teach_eg: teach } : {}),
       values: values.map((v) => ({
         n: v.n,
         tl: v.tl,
@@ -986,9 +1006,12 @@ ${knownLines}
       if (it.type === 'phrase' && core.context_eg) {
         row.context_eg = core.context_eg;
       }
-      // eg is generator hint; when ar is placeholder, seed from eg for unique meanings
-      // Never copy a slash-joined eg into ar.
-      if (
+      // Authored day-spec `ar` always wins over the model (e.g. word.entao).
+      if (typeof core.ar === 'string' && core.ar.trim()) {
+        row.ar = core.ar.trim();
+      } else if (
+        // eg is generator hint; when ar is placeholder, seed from eg for unique meanings
+        // Never copy a slash-joined eg into ar.
         it.type === 'phrase' &&
         core.eg &&
         !core.eg.includes('/') &&
@@ -997,10 +1020,19 @@ ${knownLines}
         row.ar = core.eg;
       }
       // Always prefer core eg for night greeting (single MSA meaning)
-      if (it.id === 'phrase.good_night' && core.eg && !core.eg.includes('/')) {
+      if (
+        !(typeof core.ar === 'string' && core.ar.trim()) &&
+        it.id === 'phrase.good_night' &&
+        core.eg &&
+        !core.eg.includes('/')
+      ) {
         row.ar = core.eg;
       }
-      if (typeof row.ar === 'string' && row.ar.includes('/')) {
+      if (
+        !(typeof core.ar === 'string' && core.ar.trim()) &&
+        typeof row.ar === 'string' &&
+        row.ar.includes('/')
+      ) {
         row.ar = row.ar.split('/')[0]!.trim();
       }
       return row as Item;

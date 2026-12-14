@@ -25,6 +25,12 @@ import {
 } from '../pageCodeFill';
 import { runGenerationChecks } from '../generationChecks';
 import { validateQuestionShapes } from '../questionChecks';
+import type { DaySpec } from '../daySpec';
+import {
+  checkLessonAgainstSpec,
+  type SpecCheckLesson,
+  type SpecCheckResult,
+} from '../specCheck';
 import {
   buildRealWorldPage,
   realWorldPhrasesToItems,
@@ -44,6 +50,86 @@ import {
   isPatternRootId,
   remapPatternTestId,
 } from './runQuestions';
+import { rebuildNumberQuestionsInPack } from '../numberQuestions';
+import { getDaySpec } from '../daySpec';
+
+/** Overlay authored number_set + pattern fields from the day spec (no model). */
+function hydrateAuthoredFromSpec(
+  items: Item[],
+  day: number,
+  targetLang?: string,
+): Item[] {
+  let specItems: Array<Record<string, unknown>> = [];
+  try {
+    const spec = getDaySpec(targetLang || 'pt-PT', day);
+    specItems = spec.items as unknown as Array<Record<string, unknown>>;
+  } catch {
+    return items;
+  }
+  if (!specItems.length) return items;
+  const byId = new Map(specItems.map((i) => [String(i.id), i]));
+  // Map pattern.<id>.ex.N → authored examples_ar[N-1]
+  const exAr = new Map<string, string>();
+  for (const core of specItems) {
+    if (core.kind !== 'pattern') continue;
+    const tls = Array.isArray(core.examples_tl)
+      ? (core.examples_tl as string[])
+      : [];
+    const ars = Array.isArray(core.examples_ar)
+      ? (core.examples_ar as string[])
+      : [];
+    for (let i = 0; i < tls.length; i++) {
+      const ar = typeof ars[i] === 'string' ? ars[i]!.trim() : '';
+      if (!ar) continue;
+      exAr.set(`${core.id}.ex.${i + 1}`, ar);
+    }
+  }
+  return items.map((it) => {
+    const fromEx = exAr.get(it.id);
+    if (fromEx && 'ar' in it) {
+      return { ...it, ar: fromEx } as Item;
+    }
+    const core = byId.get(it.id);
+    if (!core) return it;
+    if (it.type === 'number_set') {
+      const teach = Array.isArray(core.teach_eg)
+        ? (core.teach_eg as string[]).filter(
+            (t) => typeof t === 'string' && t.trim(),
+          )
+        : undefined;
+      const values = Array.isArray(core.values)
+        ? (core.values as Array<{ n: number; tl: string; tl_f?: string }>)
+        : it.values;
+      return {
+        ...it,
+        ...(typeof core.note_eg === 'string' && core.note_eg.trim()
+          ? { note_eg: core.note_eg.trim() }
+          : {}),
+        ...(teach?.length ? { teach_eg: teach } : {}),
+        ...(values?.length ? { values } : {}),
+      } as Item;
+    }
+    if (it.type === 'pattern') {
+      const mistakes = Array.isArray(core.common_mistakes)
+        ? core.common_mistakes
+        : undefined;
+      const slots =
+        Array.isArray(core.slots) && core.slots.length
+          ? (core.slots as Extract<Item, { type: 'pattern' }>['slots'])
+          : it.slots;
+      return {
+        ...it,
+        slots,
+        ...(mistakes?.length ? { common_mistakes: mistakes } : {}),
+      } as Item;
+    }
+    // Authored ar override (e.g. word.entao)
+    if (typeof core.ar === 'string' && core.ar.trim() && 'ar' in it) {
+      return { ...it, ar: core.ar.trim() } as Item;
+    }
+    return it;
+  });
+}
 
 /** Merge RW phrase ids + tip into the vocab_flow page (new lessons). */
 function weaveRealWorldIntoVocabFlow(
@@ -474,11 +560,16 @@ export function runAssembleJob(opts: {
   expectedPages?: string[] | null;
   /** Day-spec `questions.count` — shipped length must be ≤ this. */
   maxQuestions?: number | null;
+  /** Full day spec for soft lesson-vs-spec check. */
+  daySpec?: DaySpec | null;
+  /** Story cast/lines for must_cover + cast checks. */
+  story?: SpecCheckLesson['story'] | null;
 }): {
   pack: LessonPack;
   issues: Issue[];
   warnings: Issue[];
   flagged: boolean;
+  spec_check?: SpecCheckResult;
 } {
   const rwApplied = applyRealWorldToAssemble({
     outline: opts.outline,
@@ -636,23 +727,33 @@ export function runAssembleJob(opts: {
     }
   }
 
+  const hydratedItems = hydrateAuthoredFromSpec(
+    rwApplied.items,
+    opts.day,
+    opts.targetLang,
+  );
+  outline.items = hydratedItems;
   const remapped = remapPatternQuestions(
     rwApplied.questions,
-    rwApplied.items,
+    hydratedItems,
   );
   const quota = fillSkillQuota(remapped.questions);
   const typeDeduped = dedupeTypeTests(quota.questions);
-  const deduped = dedupeWritingAnswers(typeDeduped.questions);
+  const withNumbers = rebuildNumberQuestionsInPack(
+    typeDeduped.questions,
+    hydratedItems,
+  );
+  const deduped = dedupeWritingAnswers(withNumbers);
 
   // Pre-drop pass: validate shapes, drop invalids, then assemble
   const preShape = validateQuestionShapes(
     deduped.questions as unknown as Array<Record<string, unknown>>,
-    rwApplied.items,
+    hydratedItems,
   );
   const dropped = dropInvalidQuestions(
     deduped.questions,
     preShape,
-    rwApplied.items,
+    hydratedItems,
   );
 
   let pack = assembleLessonPack({
@@ -660,6 +761,7 @@ export function runAssembleJob(opts: {
     targetLang: opts.targetLang,
     outline: {
       ...outline,
+      items: hydratedItems,
       lesson: {
         ...outline.lesson,
         ...(opts.storyId ? { story_id: opts.storyId } : {}),
@@ -702,11 +804,11 @@ export function runAssembleJob(opts: {
   const genChecks = runGenerationChecks(pack);
   const qChecks = validateQuestionShapes(
     pack.questions as unknown as Array<Record<string, unknown>>,
-    rwApplied.items,
+    hydratedItems,
   );
   const coverage = checkItemCoverage(pack, {
     coreItems: opts.coreItems ?? [],
-    items: rwApplied.items,
+    items: hydratedItems,
     storyLineIds: opts.storyLineIds,
   });
 
@@ -962,7 +1064,34 @@ export function runAssembleJob(opts: {
       warnings.push(iss);
     }
   }
+
+  let spec_check: SpecCheckResult | undefined;
+  if (opts.daySpec) {
+    spec_check = checkLessonAgainstSpec(opts.daySpec, {
+      items: pack.items,
+      pages: pack.pages,
+      questions: pack.questions,
+      story: opts.story ?? undefined,
+    });
+    for (const msg of spec_check.missing) {
+      warnings.push({
+        path: 'spec_check',
+        rule: 'spec_check_missing',
+        message: msg,
+        severity: 'warning',
+      });
+    }
+    for (const msg of spec_check.wrong) {
+      warnings.push({
+        path: 'spec_check',
+        rule: 'spec_check_wrong',
+        message: msg,
+        severity: 'warning',
+      });
+    }
+  }
+
   const flagged = issues.length > 0 || warnings.length > 0;
 
-  return { pack, issues, warnings, flagged };
+  return { pack, issues, warnings, flagged, spec_check };
 }

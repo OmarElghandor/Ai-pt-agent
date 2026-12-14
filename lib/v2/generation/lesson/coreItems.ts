@@ -99,8 +99,18 @@ export type CoreItem = {
   values?: Array<{ n: number; tl: string; tl_f?: string }>;
   /** number_set: optional Egyptian note. */
   note_eg?: string;
+  /** number_set: Egyptian teach lines above the grid. */
+  teach_eg?: string[];
   /** Pattern: authored example TLs (model writes none). */
   examples_tl?: string[];
+  /** Pattern: MSA glosses matching examples_tl. */
+  examples_ar?: string[];
+  /** Pattern: authored near-misses (forms + why). */
+  common_mistakes?: Array<{ wrong: string; right: string; why_eg: string }>;
+  /** Authored MSA meaning — overrides model ar when set. */
+  ar?: string;
+  /** Pattern: authored slots (literal + holes, including kind=number). */
+  slots?: unknown[];
   /** @deprecated Prefer variant_tl — accepted on load then normalized. */
   variants?: string[];
 };
@@ -327,7 +337,7 @@ function coreDayFromSpec(spec: DaySpec): CoreItemsDay {
     is_story: spec.kind === 'story',
     is_test: spec.kind === 'test',
     core_items: spec.items.map((item) => {
-      const { slots: _s, singular_tl: _sg, ...rest } = item;
+      const { singular_tl: _sg, ...rest } = item;
       return normalizeCoreItem(rest as CoreItem);
     }),
     recycle_ids: [...spec.recycle_ids],

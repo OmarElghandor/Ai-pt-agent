@@ -185,7 +185,8 @@
   "micro_step": null,
   "story": {
     "cast": [
-      "learner"
+      "learner",
+      "sofia"
     ],
     "must_cover": [
       "phrase.other_size",

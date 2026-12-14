@@ -46,6 +46,10 @@ import {
   type QuestionUse,
 } from '../questionSlots';
 import {
+  assembleNumberSlotQuestion,
+  isNumberQuestionType,
+} from '../numberQuestions';
+import {
   realWorldPhrasesToItems,
   type RealWorldHandoff,
 } from '../realWorldBuild';
@@ -472,6 +476,22 @@ export function assembleSlotQuestion(
   const id = `q.day.${opts.index}`;
   const egFrame = (fill?.prompt_eg ?? '').trim();
 
+  // Number questions are fully code-owned (fixed EG templates, no model fill).
+  if (isNumberQuestionType(slot.type) || isNumberQuestionType(qType)) {
+    const built = assembleNumberSlotQuestion(
+      { ...slot, type: isNumberQuestionType(slot.type) ? slot.type : qType },
+      { bank: opts.bank, index: opts.index },
+    );
+    if (!built) {
+      warnings.push(
+        warning(id, 'number_question', `could not build ${slot.type} for ${slot.tests}`),
+      );
+      return { question: null, fixes, warnings };
+    }
+    fixes.push(fix(id, 'number_code', `${built.type} from ${slot.tests}`));
+    return { question: built, fixes, warnings };
+  }
+
   if (isPatternRootId(testsId) && qType !== 'fill_blank_choice') {
     const remapped = remapPatternTestId(testsId, opts.bank);
     if (remapped) {
@@ -768,6 +788,34 @@ export function assembleSlotQuestion(
         safeEg || 'قول اللي الشخص ده هيقوله',
         'eg',
       );
+    } else if (qType === 'translate_write' || qType === 'say_it') {
+      // Production prompts must show the Arabic cue (MSA ar).
+      const arCue =
+        (meaning && meaning.trim()) ||
+        (typeof (tested as { ar?: string }).ar === 'string'
+          ? (tested as { ar: string }).ar.trim()
+          : '');
+      if (arCue) {
+        const egPart = safeEg || defaultPrompt(qType);
+        const hasArAlready =
+          egPart.includes(arCue) ||
+          (Array.isArray(base.prompt) &&
+            (base.prompt as { lang?: string }[]).some((s) => s.lang === 'ar'));
+        if (hasArAlready && safeEg) {
+          base.prompt = [
+            ...coerceToRt(safeEg, 'eg'),
+            { text: ' ', lang: 'eg' as const },
+            { text: arCue, lang: 'ar' as const },
+          ];
+        } else {
+          base.prompt = [
+            ...coerceToRt(`اكتب بالبرتغالي: `, 'eg'),
+            { text: arCue, lang: 'ar' as const },
+          ];
+        }
+      } else {
+        base.prompt = coerceToRt(safeEg || defaultPrompt(qType), 'eg');
+      }
     } else {
       base.prompt = coerceToRt(safeEg || defaultPrompt(qType), 'eg');
     }
@@ -845,6 +893,18 @@ function firstContentWord(tl: string): string {
   return parts[0]?.replace(/[?!.,]/g, '') || tl;
 }
 
+/** Literal TL tokens from pattern slots (É, São, euros…). */
+function patternFormTokens(pattern: Extract<Item, { type: 'pattern' }>): string[] {
+  const out: string[] = [];
+  for (const slot of pattern.slots) {
+    if ('tl' in slot && typeof slot.tl === 'string') {
+      const t = slot.tl.trim();
+      if (t && t !== '·' && t !== '…') out.push(t);
+    }
+  }
+  return out;
+}
+
 function buildBlankChoiceOptions(
   cloze: string,
   tested: Item,
@@ -860,6 +920,43 @@ function buildBlankChoiceOptions(
       answer: answer < 0 ? 0 : answer,
     };
   }
+
+  // Pattern: distractors from own forms + common_mistakes only (never recycle).
+  const patternRoot =
+    tested.type === 'pattern'
+      ? tested
+      : tested.id.match(/^(pattern\.[^.]+)/)
+        ? (bank.find(
+            (i) =>
+              i.type === 'pattern' &&
+              i.id === tested.id.replace(/\.ex\.\d+$/, ''),
+          ) as Extract<Item, { type: 'pattern' }> | undefined)
+        : undefined;
+  if (patternRoot) {
+    const fromForms = patternFormTokens(patternRoot).filter(
+      (t) => t.toLowerCase() !== cloze.toLowerCase(),
+    );
+    const mistakes = (
+      (patternRoot as { common_mistakes?: Array<{ wrong: string }> })
+        .common_mistakes ?? []
+    )
+      .map((m) => firstContentWord(m.wrong))
+      .filter((t) => t && t.toLowerCase() !== cloze.toLowerCase());
+    for (const t of [...fromForms, ...mistakes]) {
+      if (!distractors.includes(t)) distractors.push(t);
+      if (distractors.length >= 3) break;
+    }
+    // Day-8 style: pad É/São questions with Sou/Está when short.
+    for (const pad of ['Sou', 'Está', 'Estou', 'Somos']) {
+      if (distractors.length >= 3) break;
+      if (pad.toLowerCase() === cloze.toLowerCase()) continue;
+      if (!distractors.includes(pad)) distractors.push(pad);
+    }
+    const raw = [cloze, ...distractors.slice(0, 3)];
+    const options = raw.map((t) => coerceToRt(t, 'tl'));
+    return { options, answer: 0 };
+  }
+
   for (const p of bank) {
     if (p.id === tested.id) continue;
     const c = itemCloze(p) || firstContentWord(itemTl(p));
@@ -1114,7 +1211,9 @@ export async function runQuestionsJob(opts: {
     };
   }
 
-  const slotsJson = plan.slots.map((s) => ({
+  // Number slots are code-owned — omit from model fill (and skip the call if none remain).
+  const modelSlots = plan.slots.filter((s) => !isNumberQuestionType(s.type));
+  const slotsJson = modelSlots.map((s) => ({
     slot_id: s.slot_id,
     type: s.type,
     skill: s.skill,
@@ -1146,7 +1245,10 @@ export async function runQuestionsJob(opts: {
     ),
   }));
 
-  const user = `STAGE: DAY QUESTIONS (slot fill)
+  const user =
+    modelSlots.length === 0
+      ? ''
+      : `STAGE: DAY QUESTIONS (slot fill)
 Return { "fills": [...] } via submit_questions — one fill per slot_id.
 Each fill: slot_id, prompt_eg (Egyptian situation), optional rubric_eg, optional accepted_extra[].
 Do not change type/tests. Do not write options, answer, tiles, audio_ref.
@@ -1171,41 +1273,62 @@ ${JSON.stringify(
 )}
 `;
 
-  let call = await callJobTool({
-    kind: 'questions',
-    label: 'questions:day',
-    systemPrompt: buildQuestionsSystemPrompt(),
-    brief: opts.brief,
-    userBody: user,
-    toolName: 'submit_questions',
-    toolDescription: 'Submit Egyptian fills for the planned day question slots.',
-    schema: QuestionsSchema,
-    maxTokens: 4000,
-    systemModules,
-  });
+  const emptyCall = {
+    timing: emptyTiming as Awaited<ReturnType<typeof callJobTool>>['timing'],
+    tokens: { system: 0, input: 0, output: 0 },
+    over_budget: false,
+    model: 'code',
+    provider: 'anthropic' as Awaited<ReturnType<typeof callJobTool>>['provider'],
+    data: { fills: [] as z.infer<typeof SlotFillSchema>[] },
+  };
 
+  let call: Awaited<ReturnType<typeof callJobTool>> | typeof emptyCall =
+    emptyCall;
   let retries = 0;
-  let parsed = QuestionsSchema.safeParse(call.data);
-  if (!parsed.success) {
-    retries = 1;
+  let fillParseOk = true;
+  const fillById = new Map<string, z.infer<typeof SlotFillSchema>>();
+
+  if (modelSlots.length > 0) {
     call = await callJobTool({
       kind: 'questions',
-      label: 'questions:day:retry',
+      label: 'questions:day',
       systemPrompt: buildQuestionsSystemPrompt(),
       brief: opts.brief,
-      userBody: `${user}\n\n${formatRetryHints([
-        fatal(
-          'questions',
-          'schema',
-          parsed.error.issues[0]?.message ?? 'schema failed',
-        ),
-      ])}`,
+      userBody: user,
       toolName: 'submit_questions',
       toolDescription: 'Submit Egyptian fills for the planned day question slots.',
       schema: QuestionsSchema,
       maxTokens: 4000,
+      systemModules,
     });
-    parsed = QuestionsSchema.safeParse(call.data);
+
+    let parsed = QuestionsSchema.safeParse(call.data);
+    if (!parsed.success) {
+      retries = 1;
+      call = await callJobTool({
+        kind: 'questions',
+        label: 'questions:day:retry',
+        systemPrompt: buildQuestionsSystemPrompt(),
+        brief: opts.brief,
+        userBody: `${user}\n\n${formatRetryHints([
+          fatal(
+            'questions',
+            'schema',
+            parsed.error.issues[0]?.message ?? 'schema failed',
+          ),
+        ])}`,
+        toolName: 'submit_questions',
+        toolDescription: 'Submit Egyptian fills for the planned day question slots.',
+        schema: QuestionsSchema,
+        maxTokens: 4000,
+      });
+      parsed = QuestionsSchema.safeParse(call.data);
+    }
+    if (parsed.success) {
+      for (const f of parsed.data.fills) fillById.set(f.slot_id, f);
+    } else {
+      fillParseOk = false;
+    }
   }
 
   const fixes: TierIssue[] = [...plan.warnings.map((w) => warning('slots', 'image_fallback', w))];
@@ -1213,10 +1336,7 @@ ${JSON.stringify(
   const fatals: TierIssue[] = [];
   const questions: Question[] = [];
 
-  const fillById = new Map<string, z.infer<typeof SlotFillSchema>>();
-  if (parsed.success) {
-    for (const f of parsed.data.fills) fillById.set(f.slot_id, f);
-  } else {
+  if (!fillParseOk) {
     fatals.push(
       fatal('questions', 'schema', 'questions schema failed after retry'),
     );

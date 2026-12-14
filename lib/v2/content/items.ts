@@ -209,6 +209,7 @@ export const PatternSlotKindSchema = z.enum([
   'article_o_a',
   'article_os_as',
   'name',
+  'number',
 ]);
 
 /** Code-owned pattern template kinds — items job picks; code builds slots/examples. */
@@ -220,15 +221,25 @@ export const PatternKindSchema = z.enum([
   'chamo_me',
 ]);
 
+const PatternCommonMistakeSchema = z.object({
+  wrong: z.string().min(1),
+  right: z.string().min(1),
+  why_eg: z.string().min(1),
+});
+
 /** Literal slot or typed hole (fills filled by code from today's words). */
 export const PatternSlotSchema = z.union([
   z.object({ tl: z.string().min(1) }),
   z.object({
-    name_eg: z.string().min(1),
+    name_eg: z.string().min(1).optional(),
     group: RtGroupSchema.optional(),
     kind: PatternSlotKindSchema.optional().default('word'),
     /** Word item ids that can fill this hole — code-owned for kind=word. */
     fills: z.array(z.string().min(1)).optional(),
+    /** number hole: number_set ids to draw values from. */
+    from: z.array(z.string().min(1)).optional(),
+    /** number hole: minimum n when picking from sets. */
+    min: z.number().optional(),
   }),
 ]);
 
@@ -246,6 +257,8 @@ const PatternItemSchema = z.object({
   slots: z.array(PatternSlotSchema).min(1),
   /** Derived example item ids (pattern.<x>.ex.<n>) or phrase ids. */
   examples: z.array(z.string().min(1)).min(1),
+  /** Authored near-misses for fill_blank_choice / build_sentence. */
+  common_mistakes: z.array(PatternCommonMistakeSchema).optional(),
   extra: ExtraFlag,
   /** Patterns never get flashcards. */
   has_card: HasCardFlag,
@@ -265,6 +278,7 @@ const NumberSetItemSchema = z.object({
   ar: z.string().min(1).optional(),
   eg: z.string().optional(),
   note_eg: z.string().optional(),
+  teach_eg: z.array(z.string().min(1)).optional(),
   values: z
     .array(
       z.object({

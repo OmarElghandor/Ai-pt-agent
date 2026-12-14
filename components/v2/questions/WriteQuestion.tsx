@@ -4,7 +4,10 @@ import { useMemo } from 'react';
 import { AudioButton } from '@/components/v2/AudioButton';
 import { RichText } from '@/components/v2/RichText';
 import { gradeAcceptedOpen } from '@/lib/v2/answers/match';
-import { itemTargetText } from '@/lib/v2/render/speechTarget';
+import {
+  itemTargetText,
+  numberValueSpeech,
+} from '@/lib/v2/render/speechTarget';
 import {
   asRt,
   itemImageUrl,
@@ -25,17 +28,24 @@ export function WriteQuestion({
 }: QuestionViewProps) {
   const type = String(question.type ?? '');
   const isDescribe = type === 'describe_image_write';
-  const isDictation = type === 'dictation';
+  const isDictation = type === 'dictation' || type === 'dictation_digits';
   const prompt = promptRecord(question.prompt);
   const promptRt = asRt(question.prompt);
   const audioRef =
     typeof prompt?.audio_ref === 'string' ? prompt.audio_ref : null;
   const audioItem = audioRef ? items.get(audioRef) : undefined;
-  const audioText = itemTargetText(audioItem ?? undefined);
+  const audioText =
+    (audioRef ? numberValueSpeech(audioRef, items) : null) ||
+    itemTargetText(audioItem ?? undefined);
   const testedId = Array.isArray(question.tests)
     ? String(question.tests[0] ?? '')
     : '';
-  const tested = testedId ? items.get(testedId) : undefined;
+  const setIdFromRef = testedId.includes('#')
+    ? testedId.slice(0, testedId.indexOf('#'))
+    : testedId;
+  const tested =
+    (testedId ? items.get(testedId) : undefined) ??
+    (setIdFromRef ? items.get(setIdFromRef) : undefined);
   const imageUrl = itemImageUrl(tested);
 
   const accepted = Array.isArray(question.accepted)
@@ -60,16 +70,28 @@ export function WriteQuestion({
     return bank.slice(0, 6);
   }, [isDescribe, items, tested, testedId]);
 
-  const title = isDictation
-    ? 'اسمع واكتب اللي سمعته'
-    : isDescribe
-      ? 'اكتب جملة واحدة عن الصورة'
-      : 'اكتب بالبرتغالي';
+  const title =
+    type === 'dictation_digits'
+      ? 'اسمع واكتب الرقم'
+      : isDictation
+        ? 'اسمع واكتب اللي سمعته'
+        : isDescribe
+          ? 'اكتب جملة واحدة عن الصورة'
+          : 'اكتب بالبرتغالي';
   const isFillBlank = type === 'fill_blank_write';
   const hintText =
     typeof (question as { hint?: unknown }).hint === 'string'
       ? String((question as unknown as { hint: string }).hint)
       : '';
+  const arCueSegs = promptRt?.filter((s) => s.lang === 'ar') ?? [];
+  const testedMeaning =
+    tested && 'ar' in tested && typeof tested.ar === 'string'
+      ? tested.ar.trim()
+      : '';
+  const showArFallback =
+    (type === 'translate_write' || type === 'say_it') &&
+    !arCueSegs.length &&
+    Boolean(testedMeaning);
 
   function submit() {
     if (graded || !onGrade || !draftText.trim()) return;
@@ -91,6 +113,10 @@ export function WriteQuestion({
           <p className="mt-1 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
             <RichText segments={promptRt} />
           </p>
+        ) : showArFallback ? (
+          <p className="mt-1 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink">
+            اكتب بالبرتغالي: {testedMeaning}
+          </p>
         ) : (
           <p className="mt-1 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
             {isDictation
@@ -100,6 +126,11 @@ export function WriteQuestion({
                 : null}
           </p>
         )}
+        {showArFallback && promptRt ? (
+          <p className="mt-1 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink">
+            اكتب بالبرتغالي: {testedMeaning}
+          </p>
+        ) : null}
         {isFillBlank && hintText ? (
           <p className="mt-2 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
             تلميح: {hintText}

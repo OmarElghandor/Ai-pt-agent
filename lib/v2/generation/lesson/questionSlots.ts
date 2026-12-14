@@ -4,6 +4,7 @@ import { findImageTargetIds } from '@/lib/v2/findImage/buildRounds';
 import type { CoreItem } from './coreItems';
 import { resolveGrammarFocusPatternIds } from './grammarFocus';
 import type { OutlinePagePlan, OutlineResult } from './stages/types';
+import { parseNumberValueRef } from './numberQuestions';
 import {
   IMAGE_QUESTION_TYPES,
   imageFallbackType,
@@ -106,7 +107,10 @@ export function coverageAliases(testId: string, bank: Item[]): Set<string> {
   const out = new Set<string>([testId]);
   const root = testId.replace(/\.ex\.\d+$/, '');
   if (root !== testId) out.add(root);
-  const item = bank.find((i) => i.id === testId);
+  // Concrete number value refs (numbers.0_10#8) cover the parent set.
+  const numberRef = parseNumberValueRef(testId);
+  if (numberRef) out.add(numberRef.setId);
+  const item = bank.find((i) => i.id === testId || i.id === numberRef?.setId);
   const tl = item ? normalizeTl(itemTl(item)) : '';
   if (!tl) return out;
   for (const other of bank) {
@@ -539,8 +543,8 @@ export function planRealWorldSlots(opts: {
 }
 
 /**
- * Code-owned number_set seats: 2–3 per set (hear/type, see/pick word, say it).
- * When the set has any `tl_f`, at least one seat uses say_it (feminine form).
+ * Code-owned number_set seats: 2–3 per set.
+ * Types: listen_digit / digit_to_word / dictation_digits (or number_feminine when tl_f).
  */
 export function planNumberSetSlots(opts: {
   sets: Array<{ id: string; has_tl_f?: boolean }>;
@@ -559,12 +563,6 @@ export function planNumberSetSlots(opts: {
         Math.floor(opts.maxSlots / opts.sets.length),
       ),
     );
-  // Spread skills: listening / reading / speaking (00 §4 numbers).
-  const baseTypes: QuestionType[] = [
-    'dictation',
-    'read_meaning',
-    'say_it',
-  ];
   const page =
     opts.outlinePages.find((p) => p.preset === 'vocab_flow') ??
     opts.outlinePages.filter((p) => p.role !== 'intro' && p.role !== 'test').at(-1) ??
@@ -573,14 +571,13 @@ export function planNumberSetSlots(opts: {
   const page_id = page?.page_id ?? 'p0_story';
   const slots: PlannedSlot[] = [];
   for (const set of opts.sets) {
+    const baseTypes: QuestionType[] = set.has_tl_f
+      ? ['listen_digit', 'digit_to_word', 'number_feminine']
+      : ['listen_digit', 'digit_to_word', 'dictation_digits'];
     const n = Math.min(per, baseTypes.length, opts.maxSlots - slots.length);
-    // Prefer say_it early when tl_f exists so feminine is exercised.
-    const types: QuestionType[] = set.has_tl_f
-      ? ['say_it', 'dictation', 'read_meaning']
-      : baseTypes;
     for (let i = 0; i < n; i++) {
       pushSlot(slots, {
-        type: types[i]!,
+        type: baseTypes[i]!,
         tests: set.id,
         page_index,
         page_id,

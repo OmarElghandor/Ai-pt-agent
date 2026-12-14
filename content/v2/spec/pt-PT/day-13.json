@@ -200,7 +200,8 @@
   "micro_step": null,
   "story": {
     "cast": [
-      "learner"
+      "learner",
+      "sofia"
     ],
     "must_cover": [
       "phrase.i_live_in_lisbon",

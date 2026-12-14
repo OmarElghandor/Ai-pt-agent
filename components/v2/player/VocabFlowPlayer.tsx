@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AudioButton } from '@/components/v2/AudioButton';
+import { NumberSetCard } from '@/components/v2/cards/NumberSetCard';
 import { TargetWord } from '@/components/v2/cards/TargetWord';
 import { DemoImageGenerate } from '@/components/v2/DemoImageGenerate';
 import { Icon } from '@/components/v2/Icon';
@@ -481,10 +482,12 @@ export function VocabFlowPlayer({
       : [];
 
   const isPhrase = item?.type === 'phrase';
+  const isNumberSet = item?.type === 'number_set';
   const isRw = slide?.kind === 'item' && Boolean(slide.realWorldTag);
   const meaningHidden = coverMeaning;
   const isBreather = slide?.kind === 'breather';
-  const showHeroShell = !isBreather && slide?.kind !== 'micro_check';
+  const showHeroShell =
+    !isBreather && slide?.kind !== 'micro_check' && !isNumberSet;
 
   const breatherWords =
     isBreather && slide.kind === 'breather'
@@ -841,7 +844,20 @@ export function VocabFlowPlayer({
           </div>
         ) : null}
 
-        {slide?.kind === 'item' && item && 'tl' in item ? (
+        {slide?.kind === 'item' && item?.type === 'number_set' ? (
+          <NumberSetCard
+            values={item.values}
+            teachEg={
+              Array.isArray((item as { teach_eg?: string[] }).teach_eg)
+                ? (item as { teach_eg: string[] }).teach_eg
+                : undefined
+            }
+            noteEg={item.note_eg}
+            hideTeachEg={hideChrome}
+          />
+        ) : null}
+
+        {slide?.kind === 'item' && item && item.type !== 'number_set' && 'tl' in item ? (
           hideChrome ? (
             <div className="space-y-2">
               <div className="flex items-start justify-between gap-2">
