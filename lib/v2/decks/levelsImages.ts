@@ -118,10 +118,17 @@ export type LevelsImagePlan = {
   specs: Map<string, ImageSpec>;
 };
 
+/** Normalize stored vs intended scene prompts for equality checks. */
+export function normalizeScenePrompt(raw: string | null | undefined): string {
+  return String(raw ?? '').trim().replace(/\s+/g, ' ');
+}
+
 /**
  * Pure planner for a picked scope.
  * Ready keys never regenerate unless `force` — then every key with a scene is
  * queued (override-all on levels-images).
+ * الشغل (`requirePromptMatch`): ready only when stored prompt matches item.scene
+ * (main card sentence); mismatched levels EN scenes are regenerated.
  */
 export function planLevelsImages(opts: {
   scope: string;
@@ -134,6 +141,16 @@ export function planLevelsImages(opts: {
   nowMs?: number;
   /** Ready keys elsewhere — reuse at zero cost (shared concept). */
   globalReadyKeys?: Set<string>;
+  /**
+   * Stored prompt per key (prompt_override → prompt → spec.intent).
+   * Used when `requirePromptMatch` is set (الشغل).
+   */
+  storedPromptByKey?: Map<string, string> | Record<string, string>;
+  /**
+   * When true, a ready key is only skipped if its stored prompt equals
+   * item.scene (normalized). Used for work-deck main-sentence prompts.
+   */
+  requirePromptMatch?: boolean;
   /** Force-regenerate ready keys too (admin «أعد توليد الكل»). */
   force?: boolean;
 }): LevelsImagePlan {
@@ -145,8 +162,13 @@ export function planLevelsImages(opts: {
     opts.generatingStartedAtByKey instanceof Map
       ? opts.generatingStartedAtByKey
       : new Map(Object.entries(opts.generatingStartedAtByKey ?? {}));
+  const storedPromptMap =
+    opts.storedPromptByKey instanceof Map
+      ? opts.storedPromptByKey
+      : new Map(Object.entries(opts.storedPromptByKey ?? {}));
   const now = opts.nowMs ?? Date.now();
   const globalReady = opts.globalReadyKeys ?? new Set<string>();
+  const requirePromptMatch = Boolean(opts.requirePromptMatch);
   const force = Boolean(opts.force);
 
   const to_generate: SentenceImagePlanItem[] = [];
@@ -178,11 +200,26 @@ export function planLevelsImages(opts: {
         now - new Date(started as string | number | Date).getTime() >
           5 * 60 * 1000);
     if (status === 'ready' && !force) {
-      ready += 1;
-      if (!statusMap.has(key) || statusMap.get(key) !== 'ready') {
-        reused_keys.push(key);
+      if (requirePromptMatch) {
+        const stored = normalizeScenePrompt(storedPromptMap.get(key));
+        const wanted = normalizeScenePrompt(scene);
+        if (!stored || stored !== wanted) {
+          // Wrong prompt (e.g. levels EN scene on a shared key) → regenerate.
+          status = 'missing';
+        } else {
+          ready += 1;
+          if (!statusMap.has(key) || statusMap.get(key) !== 'ready') {
+            reused_keys.push(key);
+          }
+          continue;
+        }
+      } else {
+        ready += 1;
+        if (!statusMap.has(key) || statusMap.get(key) !== 'ready') {
+          reused_keys.push(key);
+        }
+        continue;
       }
-      continue;
     }
     if (!force && !needsSentenceImageGenerate(status, Boolean(stale))) continue;
 

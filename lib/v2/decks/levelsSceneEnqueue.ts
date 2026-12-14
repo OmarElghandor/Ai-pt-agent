@@ -197,19 +197,42 @@ export async function loadLevelsSceneItems(scope: LevelsImageScope): Promise<{
   };
 }
 
+function storedScenePromptFromDoc(doc: {
+  prompt_override?: unknown;
+  prompt?: unknown;
+  spec?: unknown;
+}): string {
+  const override = String(doc.prompt_override ?? '').trim();
+  if (override) return override;
+  const prompt = String(doc.prompt ?? '').trim();
+  if (prompt) return prompt;
+  const intent = String(
+    (doc.spec as { intent?: string } | null | undefined)?.intent ?? '',
+  ).trim();
+  return intent;
+}
+
 export async function planLevelsSceneImages(
   scope: LevelsImageScope,
   opts?: { force?: boolean },
 ) {
   const loaded = await loadLevelsSceneItems(scope);
   if (!loaded) return null;
+  const isWork = loaded.scope === 'work';
   const keys = [
     ...new Set(loaded.items.map((i) => sceneImageKey(i.concept))),
   ];
   const imgs = keys.length
     ? await V2ImageModel()
         .find({ key: { $in: keys } })
-        .select({ key: 1, status: 1, generating_started_at: 1 })
+        .select({
+          key: 1,
+          status: 1,
+          generating_started_at: 1,
+          ...(isWork
+            ? { prompt_override: 1, prompt: 1, 'spec.intent': 1 }
+            : {}),
+        })
         .lean()
     : [];
   const statusByKey = new Map(
@@ -218,14 +241,30 @@ export async function planLevelsSceneImages(
   const started = new Map(
     imgs.map((d) => [String(d.key), d.generating_started_at]),
   );
-  const globalReady = new Set(
-    (
-      await V2ImageModel()
-        .find({ key: { $regex: /^scene\./ }, status: 'ready' })
-        .select({ key: 1 })
-        .lean()
-    ).map((d) => String(d.key)),
-  );
+  // الشغل: never free-reuse levels-ready scene.* keys — prompt must be the
+  // pictured main sentence. A1/A2/B1 keep cross-deck reuse.
+  const globalReady = isWork
+    ? new Set<string>()
+    : new Set(
+        (
+          await V2ImageModel()
+            .find({ key: { $regex: /^scene\./ }, status: 'ready' })
+            .select({ key: 1 })
+            .lean()
+        ).map((d) => String(d.key)),
+      );
+  const storedPromptByKey = isWork
+    ? new Map(
+        imgs.map((d) => [
+          String(d.key),
+          storedScenePromptFromDoc(d as {
+            prompt_override?: unknown;
+            prompt?: unknown;
+            spec?: unknown;
+          }),
+        ]),
+      )
+    : undefined;
   const plan = planLevelsImages({
     scope: loaded.scope,
     meta: loaded.meta,
@@ -233,6 +272,12 @@ export async function planLevelsSceneImages(
     statusByKey,
     generatingStartedAtByKey: started,
     globalReadyKeys: globalReady,
+    ...(isWork
+      ? {
+          requirePromptMatch: true,
+          storedPromptByKey,
+        }
+      : {}),
     force: Boolean(opts?.force),
   });
   return { loaded, plan };

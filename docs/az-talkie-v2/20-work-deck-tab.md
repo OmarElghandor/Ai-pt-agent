@@ -112,7 +112,7 @@ Moved to its own doc, `21-daily-review.md` (2026-12-10): two sessions a day, the
 
 Work-deck image generate lives on **`/v2-admin/flashcards/levels-images`** (same page as A1/A2/B1), not the old page-driven «صور كروت الشغل» loop. `/v2-admin/flashcards/work-images` redirects here.
 
-- One button: **«ولّد كل صور الشغل (N)»**. N = `scene.<concept_en>` keys whose `v2_images` doc is missing, failed, blocked, or stuck `generating` for more than 5 minutes. Ready images are never regenerated; a key already ready from levels (or elsewhere) is reused at zero cost.
+- One button: **«ولّد كل صور الشغل (N)»**. N = `scene.<concept_en>` keys whose `v2_images` doc is missing, failed, blocked, stuck `generating` for more than 5 minutes, **or ready with a stored prompt that does not match** the pictured main sentence (`sentences[0].tl`). A ready key is reused at zero cost **only** when `prompt_override` (else `prompt` / `spec.intent`) already equals that main sentence — so a levels English-scene image on a shared concept slug is never treated as done for الشغل.
 - One press, one confirm showing N and cost. Then a **server-side batch** (`v2_levels_image_batches` level=`work`, job `source: levels_scenes`, `scope: work`) runs with the same drain / continue / stop / retry as levels. Closing the page does not stop the job.
 - Progress line, وقّف / كمّل / جرّب الفاشلة تاني, failure download — same chrome as the level rows.
 - Content: the page reads the official work deck from Mongo. If the deck is missing or still on the legacy shape (no authored `image.scene`), opening/status/generate **auto-imports** the bundled JSON (v3) — no separate admin import step.

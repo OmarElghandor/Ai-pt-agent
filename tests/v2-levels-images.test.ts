@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import {
   buildLevelsImageSpec,
   buildSceneImageExport,
+  normalizeScenePrompt,
   paletteForIndex,
   planLevelsImages,
   sortLevelsDecksForImages,
@@ -69,6 +70,103 @@ describe('L5 · levels images', () => {
     );
     assert.match(enqueueSrc, /sceneFrom:\s*'main_tl'/);
     assert.match(enqueueSrc, /loaded\.scope === 'work'/);
+    assert.match(enqueueSrc, /requirePromptMatch:\s*true/);
+    assert.match(enqueueSrc, /isWork\s*\?\s*new Set/);
+  });
+
+  it('الشغل ready + mismatched prompt_override must regenerate', () => {
+    const mainTl = 'Onde está a ferramenta?';
+    const key = sceneImageKey('tool');
+    const plan = planLevelsImages({
+      scope: 'work',
+      meta: { style: 'watercolour', palettes: ['p1'] },
+      items: [
+        {
+          item_id: 'work.tool',
+          concept: 'tool',
+          index: 0,
+          scene: mainTl,
+          person: 'eu',
+          tl: mainTl,
+          meaning_en: '',
+        },
+      ],
+      statusByKey: { [key]: 'ready' },
+      requirePromptMatch: true,
+      storedPromptByKey: {
+        [key]: 'a hand resting on a tool on a workbench',
+      },
+    });
+    assert.equal(plan.to_generate.length, 1);
+    assert.equal(plan.to_generate[0]?.key, key);
+    assert.equal(plan.ready, 0);
+    assert.equal(plan.reused, 0);
+    assert.equal(plan.specs.get(key)?.intent, mainTl);
+  });
+
+  it('الشغل ready + matching prompt_override is skipped', () => {
+    const mainTl = 'Onde está a ferramenta?';
+    const key = sceneImageKey('tool');
+    const plan = planLevelsImages({
+      scope: 'work',
+      meta: { style: 'watercolour', palettes: ['p1'] },
+      items: [
+        {
+          item_id: 'work.tool',
+          concept: 'tool',
+          index: 0,
+          scene: mainTl,
+          tl: mainTl,
+          meaning_en: '',
+        },
+      ],
+      statusByKey: { [key]: 'ready' },
+      requirePromptMatch: true,
+      storedPromptByKey: { [key]: `  ${mainTl}  ` },
+    });
+    assert.equal(plan.to_generate.length, 0);
+    assert.equal(plan.ready, 1);
+    assert.equal(normalizeScenePrompt(`  ${mainTl}  `), mainTl);
+  });
+
+  it('الشغل ignores globalReadyKeys for colliding concepts', () => {
+    const mainTl = 'Falta um parafuso aqui.';
+    const key = sceneImageKey('screw');
+    const plan = planLevelsImages({
+      scope: 'work',
+      meta: { style: 'watercolour', palettes: ['p1'] },
+      items: [
+        {
+          item_id: 'work.screw',
+          concept: 'screw',
+          index: 0,
+          scene: mainTl,
+          tl: mainTl,
+          meaning_en: '',
+        },
+      ],
+      statusByKey: {},
+      globalReadyKeys: new Set([key]),
+      requirePromptMatch: true,
+      storedPromptByKey: {
+        [key]: 'a loose screw on a chair leg',
+      },
+    });
+    // Without requirePromptMatch, globalReady would mark ready and skip.
+    // With it, mismatched EN prompt must enqueue.
+    assert.equal(plan.to_generate.length, 1);
+    assert.equal(plan.to_generate[0]?.key, key);
+    assert.equal(plan.reused, 0);
+  });
+
+  it('levels-images library uses main tl for work scene column', () => {
+    const route = readFileSync(
+      path.join(process.cwd(), 'app/api/v2/admin/levels/images/route.ts'),
+      'utf8',
+    );
+    assert.match(route, /workDeckMainScenePrompt/);
+    assert.match(route, /opts\.level === 'work'/);
+    assert.match(route, /workDeckMainScenePrompt\(r\)/);
   });
 
   it('builds scene spec with scene intent + sentence qa_context (22 §5.0 Q2)', () => {

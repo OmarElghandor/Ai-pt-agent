@@ -7,6 +7,7 @@ import {
   enqueueLevelsSceneImages,
   planLevelsSceneImages,
   regenerateOneSceneImage,
+  workDeckMainScenePrompt,
   type LevelsImageScope,
 } from '@/lib/v2/decks/levelsSceneEnqueue';
 import { sceneImageKey } from '@/lib/v2/decks/sentenceCard';
@@ -127,13 +128,20 @@ async function libraryGrid(opts: {
         item_id?: string;
         concept?: string;
         concept_en?: string;
+        tl?: string;
         sentences?: Array<{
+          tl?: string;
           image?: true | 'after_stage_2' | { scene?: string; key?: string };
         }>;
       };
       const concept = String(r.concept ?? r.concept_en ?? '').trim();
       const id = String(r.item_id ?? '');
-      const scene = sentenceScene(r.sentences?.[0]?.image);
+      // الشغل: library shows the pictured main sentence (generation source),
+      // not authored English image.scene.
+      const scene =
+        opts.level === 'work'
+          ? workDeckMainScenePrompt(r)
+          : sentenceScene(r.sentences?.[0]?.image);
       if (!concept) continue;
       const key = sceneImageKey(concept);
       const list = usages.get(key) ?? [];
