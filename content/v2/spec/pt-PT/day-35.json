@@ -2,7 +2,7 @@
   "spec_version": 1,
   "lang": "pt-PT",
   "day": 35,
-  "week": 5,
+  "week": 6,
   "phase": 1,
   "kind": "lesson",
   "title": {
@@ -234,5 +234,6 @@
     "extra_units_tl": [
       "Períodos de Tempo"
     ]
-  }
+  },
+  "seq": 36
 }

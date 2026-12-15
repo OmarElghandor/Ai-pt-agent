@@ -200,30 +200,25 @@ Write the tests the task asks for. Stop when "Done when" is met and list the fil
 
 ---
 
-## 11. Design reference (2026-12-14)
+## 11. Design reference (updated 2026-12-15)
 
-Stitch export `stitch_bilingual_grammar_notebook_app_29` (in the repo under `design/reference/lesson-chat/`). It has 7 screens:
+Stitch export `stitch_bilingual_grammar_notebook_app (31)` (in the repo under `design/reference/lesson-chat/`). Screen map: `design/reference/lesson-chat/README.md`.
 
-| Folder | Screen | Use it for |
-|---|---|---|
-| `az_talkie_1` | story replay (test) + story question | §6.7 |
-| `az_talkie_2` | halfway breather with word chips | §5.1 `breather` |
-| `queria_por_favor_az_talkie` | rule turn with pattern card and 3 examples | §6.5 |
-| `az_talkie_3` | «لاقي الصورة» game card | §6.6 |
-| `az_talkie_6` | أسئلة اليوم, speaking question | §6.8 |
-| `az_talkie_4` | lesson end | §6.9 |
-| `az_talkie_5` | resume after leaving | §7 |
+**Shared chrome (wins over the older §11 «شات | صفحات» + segmented step bar):**
 
-Not in this export yet (round 2 of the prompts): the lesson start with the story card, the **word turn with a story hook** (the core screen), the phrase card with «يعني إيه؟» opened, and the micro check in its correct and wrong states. Until they exist, build those from §4 and the shared rules below.
+- **Fixed 390px shell** — `w-[390px]` / `min-w-[390px]` / `max-w-[390px]`, full viewport height, one internal scroller. Does not stretch with the 480px app column. Below 390px viewport, scale the shell; do not reflow internals.
+- **Slim 52px header** on every screen: back arrow, centred `يوم N · Dia N`, trailing **slides/carousel** icon (switch to page mode) + Nour mute. No «شات | صفحات» pill, no step title row, no segmented step bars.
+- **2px continuous progress line** under the header; fill = current step / total, growing from the right (RTL).
+- **Floating 56px round teal ↓ FAB** centred above the bottom edge of the 390 shell (not an in-flow «التالي» pill). Behaviour still §12.2.
 
 **Shared rules taken from the export:**
 
-- **Colours come from the app tokens** (`v2.css` / the "theme design color theme" doc), not from the export's `DESIGN.md`: Stitch shifted the primary to `#004e47` and added a brown secondary `#775a25`. Use primary `#00685f`, and `#b8955a` only for near-miss.
-- **One header for every chat screen**, the one in `az_talkie_4` / `_5` / `_6`: back arrow, «في الكافيه · Dia 3» centred, Nour's speaker icon; under it the «شات | صفحات» toggle and the segmented step bar. Add the current step's name above the bar, as in `az_talkie_3`, with the counter written «٤ / ٦» (not «٦ / ٤»). The bar fills from the right (RTL).
-- **One avatar for Nour everywhere:** the watercolour portrait (from `az_talkie_2` / the rule screen), not a letter «N» / «ن» or the word «نور».
-- **Two kinds of learner bubble:** a tapped reply chip is a small quiet bubble (white, hairline border); a **real answer** (spoken or typed) is the filled teal bubble of `az_talkie_6`, with the result line under it («ممتاز! ✓», or a gold near-miss line).
+- **Colours come from the app tokens** (`v2.css` / the "theme design color theme" doc), not from Stitch `DESIGN.md` hex shifts. Use primary `#00685f`, and `#b8955a` only for near-miss.
+- **One avatar for Nour everywhere:** the watercolour portrait, not a letter «N» / «ن» or the word «نور».
+- **Nour bubbles:** mint tint + hairline border, `rounded-2xl` with a sharper top-start corner, max ~82% width.
+- **Two kinds of learner bubble:** a tapped reply chip is a small quiet bubble (white, hairline border); a **real answer** (spoken or typed) is the filled teal bubble, with the result line under it («ممتاز! ✓», or a gold near-miss line).
 - **Resume is a recap, not a faded thread** (changes §7): reopening shows the small pill «رجعت للدرس · من مكان ما وقفت», a Nour line of a new filler type `resume` («أهلاً بيك تاني! كنا واقفين عند…»), the last item seen as one card with its meaning, and two chips «كمّل الدرس» / «اسمع القصة من الأول». The earlier thread isn't rebuilt; scrolling up loads it collapsed only if the learner asks for it.
-- **Lesson end** follows `az_talkie_4` (Nour line using the learner's name, summary card with «اتضافوا لكروتك ✓», «رجوع للمسار», «راجع الكلمات تاني»), plus the **«بكرة» teaser tile** for the next day, which the export left out.
+- **Lesson end** follows `az_talkie_8` (Nour line using the learner's name, summary card with «اتضافوا لكروتك ✓», «رجوع للمسار», «راجع الكلمات تاني»), plus the **«بكرة» teaser tile** for the next day when available.
 
 **Fixes to make in the build (don't copy from the export):**
 

@@ -198,7 +198,14 @@ async function repairPriorCompletedDays(
     now: Date;
   },
 ): Promise<void> {
-  for (let day = 1; day < opts.upToDay; day++) {
+  const { loadStudyOrder } = await import('@/lib/v2/progress/studyOrder');
+  const index = loadStudyOrder(opts.targetLang);
+  const upToSeq = index.byDay.get(opts.upToDay)?.seq;
+  const priors =
+    upToSeq != null
+      ? index.days.filter((d) => d.seq < upToSeq).map((d) => d.day)
+      : Array.from({ length: Math.max(0, opts.upToDay - 1) }, (_, i) => i + 1);
+  for (const day of priors) {
     const prior = await store.getLesson(opts.userId, opts.targetLang, day);
     if (!prior || prior.status === 'completed') continue;
     if (maybeCompleteFromQuestions(prior, opts.now)) {
@@ -207,19 +214,49 @@ async function repairPriorCompletedDays(
   }
 }
 
+/** Light days have no questions — open completes them and schedules the next seq day. */
+async function completeLightDayIfNeeded(
+  store: ProgressStore,
+  lesson: LessonProgressRecord,
+  timezone: string,
+  localDate: string,
+  now: Date,
+): Promise<{ lesson: LessonProgressRecord; nextDay: LessonProgressRecord | null }> {
+  const { isLightDay, loadStudyOrder } = await import(
+    '@/lib/v2/progress/studyOrder'
+  );
+  const index = loadStudyOrder(lesson.target_lang);
+  if (!isLightDay(index, lesson.day)) {
+    return { lesson, nextDay: null };
+  }
+  if (lesson.status === 'completed') {
+    return { lesson, nextDay: null };
+  }
+  lesson.status = 'completed';
+  lesson.completed_at = now;
+  lesson = await store.upsertLesson(lesson);
+  const nextDay = await scheduleNextDay(store, lesson, timezone, localDate);
+  return { lesson, nextDay };
+}
+
 async function scheduleNextDay(
   store: ProgressStore,
   lesson: LessonProgressRecord,
   timezone: string,
   today: string,
-): Promise<LessonProgressRecord> {
-  const nextDay = lesson.day + 1;
+): Promise<LessonProgressRecord | null> {
+  const { loadStudyOrder, nextDayInSeq } = await import(
+    '@/lib/v2/progress/studyOrder'
+  );
+  const index = loadStudyOrder(lesson.target_lang);
+  const nextDayId = nextDayInSeq(index, lesson.day);
+  if (nextDayId == null) return null;
   let next =
-    (await store.getLesson(lesson.user_id, lesson.target_lang, nextDay)) ??
+    (await store.getLesson(lesson.user_id, lesson.target_lang, nextDayId)) ??
     createEmptyLesson({
       user_id: lesson.user_id,
       target_lang: lesson.target_lang,
-      day: nextDay,
+      day: nextDayId,
       status: 'locked',
     });
   if (next.status === 'locked' || next.status === 'scheduled') {
@@ -323,6 +360,17 @@ export async function handleProgressEvent(
         }
       }
       lesson = await store.upsertLesson(lesson);
+      {
+        const light = await completeLightDayIfNeeded(
+          store,
+          lesson,
+          timezone,
+          localDate,
+          now,
+        );
+        lesson = light.lesson;
+        if (light.nextDay) nextDay = light.nextDay;
+      }
       break;
     }
     case 'resume_set': {
@@ -661,10 +709,22 @@ export async function handleProgressEvent(
         if (event.answer_id) {
           stepSet[`steps.${event.step_index}.answer_id`] = event.answer_id;
         }
-        await V2ReviewSessionModel().updateOne(
-          { user_id: userId, local_date: localDate },
-          { $set: stepSet },
-        );
+        const reviewFilter =
+          event.review_kind === 'week' && event.week != null
+            ? {
+                user_id: userId,
+                kind: 'week' as const,
+                week: event.week,
+                local_date: localDate,
+              }
+            : {
+                user_id: userId,
+                local_date: localDate,
+                $or: [{ kind: 'day' as const }, { kind: { $exists: false } }],
+              };
+        await V2ReviewSessionModel().updateOne(reviewFilter, {
+          $set: stepSet,
+        });
       } catch {
         // session update best-effort
       }
@@ -675,8 +735,21 @@ export async function handleProgressEvent(
         const { V2ReviewSessionModel } = await import(
           '@/lib/v2/mongo/models'
         );
+        const reviewFilter =
+          event.review_kind === 'week' && event.week != null
+            ? {
+                user_id: userId,
+                kind: 'week' as const,
+                week: event.week,
+                local_date: localDate,
+              }
+            : {
+                user_id: userId,
+                local_date: localDate,
+                $or: [{ kind: 'day' as const }, { kind: { $exists: false } }],
+              };
         const sess = await V2ReviewSessionModel()
-          .findOne({ user_id: userId, local_date: localDate })
+          .findOne(reviewFilter)
           .lean();
         if (sess) {
           const roundsDone = Math.max(
@@ -684,25 +757,58 @@ export async function handleProgressEvent(
             event.round,
           );
           const done = roundsDone >= Number(sess.rounds_total ?? 1);
-          await V2ReviewSessionModel().updateOne(
-            { user_id: userId, local_date: localDate },
-            {
-              $set: {
-                rounds_done: roundsDone,
-                status: done ? 'done' : 'open',
-                resume: {
-                  round: done ? roundsDone : roundsDone + 1,
-                  step: 0,
-                },
-                ...(done ? { done_at: now } : {}),
+          await V2ReviewSessionModel().updateOne(reviewFilter, {
+            $set: {
+              rounds_done: roundsDone,
+              status: done ? 'done' : 'open',
+              resume: {
+                round: done ? roundsDone : roundsDone + 1,
+                step: 0,
               },
+              ...(done ? { done_at: now } : {}),
             },
-          );
+          });
           if (event.round === 1) {
-            activity = await bumpActivity(store, userId, localDate, {
-              markStreak: true,
-            });
-            markStreak = true;
+            // Rest day (story / light) weekly review never adds to the streak (23 §2 / §7.4).
+            let onRestDay = false;
+            try {
+              const { isRestDay, loadStudyOrder } = await import(
+                '@/lib/v2/progress/studyOrder'
+              );
+              const { learnerCurrentDay } = await import(
+                '@/lib/v2/progress/learnerDay'
+              );
+              const cur = await learnerCurrentDay(userId, event.target_lang);
+              onRestDay = isRestDay(loadStudyOrder(event.target_lang), cur);
+            } catch {
+              onRestDay = false;
+            }
+            if (!onRestDay) {
+              activity = await bumpActivity(store, userId, localDate, {
+                markStreak: true,
+              });
+              markStreak = true;
+            } else {
+              activity = await bumpActivity(store, userId, localDate, {});
+            }
+          }
+          if (
+            done &&
+            event.review_kind === 'week' &&
+            event.week != null
+          ) {
+            try {
+              const { snapshotWeekReviewAfterCounts } = await import(
+                '@/lib/v2/practice/weekReviewStore'
+              );
+              await snapshotWeekReviewAfterCounts({
+                user_id: userId,
+                week: event.week,
+                local_date: localDate,
+              });
+            } catch {
+              // best-effort
+            }
           }
         }
       } catch {
@@ -731,6 +837,27 @@ export async function handleProgressEvent(
   };
 
   await store.saveIdempotency(userId, event.event_id, event.kind, resultPayload);
+
+  if (markStreak) {
+    try {
+      const { isRestDay, loadStudyOrder } = await import(
+        '@/lib/v2/progress/studyOrder'
+      );
+      const { learnerCurrentDay } = await import(
+        '@/lib/v2/progress/learnerDay'
+      );
+      const targetLang =
+        'target_lang' in event && typeof event.target_lang === 'string'
+          ? event.target_lang
+          : 'pt-PT';
+      const cur = await learnerCurrentDay(userId, targetLang);
+      if (isRestDay(loadStudyOrder(targetLang), cur)) {
+        markStreak = false;
+      }
+    } catch {
+      /* keep markStreak */
+    }
+  }
 
   if (markStreak && opts.onStreakActivity) {
     await opts.onStreakActivity({ userId, localDate, timezone });

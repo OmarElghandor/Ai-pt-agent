@@ -1,6 +1,7 @@
 import { PathRoadmap } from '@/components/v2/path/PathRoadmap';
 import { HomeSummaryHeader } from '@/components/v2/home/HomeSummaryHeader';
 import { DailyReviewCard } from '@/components/v2/home/DailyReviewCard';
+import { HomeWeeksList } from '@/components/v2/home/HomeWeeksList';
 import { InstallAppButton } from '@/components/v2/pwa/InstallAppButton';
 import { getCurrentV2User } from '@/lib/v2/auth/session';
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
@@ -13,6 +14,7 @@ import {
 import { getImageByKey } from '@/lib/v2/images';
 import { storySceneKey } from '@/lib/v2/images/keys';
 import { buildMeSummary } from '@/lib/v2/progress/summary';
+import type { WeeksSummaryBlock } from '@/lib/v2/progress/weekCounts';
 
 export default async function PathPage() {
   const { days } = await buildPathPayload();
@@ -42,6 +44,7 @@ export default async function PathPage() {
     ReturnType<typeof buildMeSummary>
   >['suggestion'];
   let masteryLine: string | null = null;
+  let weeksBlock: WeeksSummaryBlock | null = null;
 
   if (user && mongoConfigured()) {
     await connectMongo();
@@ -57,6 +60,7 @@ export default async function PathPage() {
       currentDaySteps = summary.current_day_steps;
       suggestion = summary.suggestion;
       masteryLine = summary.mastery.line_eg;
+      weeksBlock = summary.weeks;
     } catch {
       /* path stays usable without deck counts */
     }
@@ -110,7 +114,6 @@ export default async function PathPage() {
         />
       ) : null}
       <InstallAppButton />
-      {user ? <DailyReviewCard /> : null}
       <PathRoadmap
         week={weekNum}
         days={weekRows}
@@ -122,7 +125,18 @@ export default async function PathPage() {
         currentDaySteps={currentDaySteps}
         suggestion={suggestion}
         masteryLine={masteryLine}
+        hideCoachDailyReview={Boolean(weeksBlock?.replaces_daily)}
+        weekReviewHref={
+          weeksBlock?.current_week
+            ? `/review?week=${weeksBlock.current_week.number}`
+            : null
+        }
+        showRoadMap={false}
       />
+      {user ? <DailyReviewCard /> : null}
+      {user && weeksBlock ? (
+        <HomeWeeksList weeks={weeksBlock} currentDay={currentDay} />
+      ) : null}
     </main>
   );
 }

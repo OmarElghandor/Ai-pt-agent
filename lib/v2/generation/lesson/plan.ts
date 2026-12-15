@@ -53,6 +53,7 @@ export type DayGeneration = {
 
 export type DayPlan = {
   day: number;
+  seq: number;
   week: number;
   title_tl: string;
   title_ar: string;
@@ -63,6 +64,7 @@ export type DayPlan = {
   early_chunks_tl: string[];
   book_pages: string[];
   is_story: boolean;
+  is_light?: boolean;
   /** Phase test day (A1 on day 56). */
   is_test?: boolean;
   generation?: DayGeneration;
@@ -102,6 +104,7 @@ function dayPlanFromSpec(spec: DaySpec): DayPlan {
   // Intentionally omit: page_plan, new_items, recycle, grammar_focus
   return {
     day: spec.day,
+    seq: spec.seq,
     week: spec.week,
     title_tl: spec.title.tl,
     title_ar: spec.title.ar,
@@ -112,6 +115,7 @@ function dayPlanFromSpec(spec: DaySpec): DayPlan {
     early_chunks_tl: [...(spec.early_chunks_tl ?? [])],
     book_pages: [...(spec.source?.book_pages ?? [])],
     is_story: spec.kind === 'story',
+    is_light: spec.kind === 'light',
     is_test: spec.kind === 'test',
     generation: gen,
   };

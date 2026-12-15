@@ -13,15 +13,22 @@ import {
 
 type ReviewRes = ReviewSession & {
   empty_reason?: ReviewEmptyReason;
+  locked?: boolean;
+  opens_after_day?: number | null;
 };
 
 export function DailyReviewSession({
   dayOverride,
+  week,
+  repeat = false,
   fixture,
   learnerName,
   canRegenerate = false,
 }: {
   dayOverride: number | null;
+  /** When set, load «مراجعة الأسبوع» instead of daily. */
+  week?: number | null;
+  repeat?: boolean;
   fixture?: 'all-types' | null;
   learnerName?: string;
   /** Testing: show the "ولّد من جديد" button (admins / non-production). */
@@ -81,14 +88,18 @@ export function DailyReviewSession({
       return;
     }
     let cancelled = false;
-    const q = dayOverride != null ? `?day=${dayOverride}` : '';
-    void fetch(`/api/v2/review/today${q}`, {
-      headers: {
-        'x-timezone':
-          typeof Intl !== 'undefined'
-            ? Intl.DateTimeFormat().resolvedOptions().timeZone
-            : 'UTC',
-      },
+    const tz =
+      typeof Intl !== 'undefined'
+        ? Intl.DateTimeFormat().resolvedOptions().timeZone
+        : 'UTC';
+    const url =
+      week != null && week > 0
+        ? `/api/v2/review/week?week=${week}${repeat ? '&repeat=1' : ''}${
+            dayOverride != null ? `&day=${dayOverride}` : ''
+          }`
+        : `/api/v2/review/today${dayOverride != null ? `?day=${dayOverride}` : ''}`;
+    void fetch(url, {
+      headers: { 'x-timezone': tz },
     })
       .then(async (res) => {
         if (!res.ok) throw new Error(`review ${res.status}`);
@@ -105,7 +116,7 @@ export function DailyReviewSession({
     return () => {
       cancelled = true;
     };
-  }, [dayOverride, fixtureSession]);
+  }, [dayOverride, week, repeat, fixtureSession]);
 
   if (error) {
     return (
@@ -122,7 +133,30 @@ export function DailyReviewSession({
   }
 
   if (!data || regenerating) {
-    return <ScreenLoading label="بنجهّز مراجعة النهارده…" />;
+    return (
+      <ScreenLoading
+        label={
+          week != null
+            ? 'بنجهّز مراجعة الأسبوع…'
+            : 'بنجهّز مراجعة النهارده…'
+        }
+      />
+    );
+  }
+
+  if (data.locked) {
+    return (
+      <main className="flex flex-1 flex-col gap-4 p-4">
+        <p className="font-[family-name:var(--font-v2-arabic)] text-v2-ink">
+          {data.opens_after_day != null
+            ? `مراجعة الأسبوع بتفتح بعد Dia ${data.opens_after_day}`
+            : 'مراجعة الأسبوع لسه مش مفتوحة.'}
+        </p>
+        <Link href="/path" className="text-v2-primary">
+          رجوع
+        </Link>
+      </main>
+    );
   }
 
   if (data.empty) {

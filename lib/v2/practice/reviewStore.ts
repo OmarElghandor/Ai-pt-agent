@@ -191,7 +191,11 @@ export async function peekTodayReview(opts: {
   }
 
   const existing = await V2ReviewSessionModel()
-    .findOne({ user_id: opts.user_id, local_date })
+    .findOne({
+      user_id: opts.user_id,
+      local_date,
+      $or: [{ kind: 'day' }, { kind: { $exists: false } }],
+    })
     .select('status steps')
     .lean();
   if (existing) {
@@ -267,12 +271,18 @@ export async function getOrCreateTodayReview(opts: {
 
   const completedDaysAll = await loadCompletedDays(opts.user_id, target_lang);
 
+  const daySessionFilter = {
+    user_id: opts.user_id,
+    local_date,
+    $or: [{ kind: 'day' as const }, { kind: { $exists: false } }],
+  };
+
   if (opts.regenerate) {
-    await V2ReviewSessionModel().deleteOne({ user_id: opts.user_id, local_date });
+    await V2ReviewSessionModel().deleteOne(daySessionFilter);
   }
 
   const existing = await V2ReviewSessionModel()
-    .findOne({ user_id: opts.user_id, local_date })
+    .findOne(daySessionFilter)
     .lean();
   if (existing) {
     const stepCount = Array.isArray(existing.steps) ? existing.steps.length : 0;
@@ -284,10 +294,7 @@ export async function getOrCreateTodayReview(opts: {
     const outdated =
       (existing.builder_version ?? '1') !== REVIEW_BUILDER_VERSION && !answeredAny;
     if ((stepCount === 0 && existing.status !== 'done') || outdated) {
-      await V2ReviewSessionModel().deleteOne({
-        user_id: opts.user_id,
-        local_date,
-      });
+      await V2ReviewSessionModel().deleteOne(daySessionFilter);
     } else {
       return {
         ...mapExisting(existing),
@@ -599,6 +606,8 @@ export async function getOrCreateTodayReview(opts: {
   const doc = {
     user_id: opts.user_id,
     local_date,
+    kind: 'day' as const,
+    week: null as number | null,
     window,
     budget_minutes: split.review_minutes,
     has_lesson_today: Boolean(hasLessonToday),
@@ -636,7 +645,7 @@ export async function getOrCreateTodayReview(opts: {
       (err as { code: number }).code === 11000
     ) {
       const again = await V2ReviewSessionModel()
-        .findOne({ user_id: opts.user_id, local_date })
+        .findOne(daySessionFilter)
         .lean();
       if (again) {
         const againSteps = Array.isArray(again.steps) ? again.steps.length : 0;

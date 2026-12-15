@@ -106,6 +106,9 @@ export function PathRoadmap({
   currentDaySteps = null,
   suggestion = null,
   masteryLine = null,
+  hideCoachDailyReview = false,
+  weekReviewHref = null,
+  showRoadMap = true,
 }: {
   week: number;
   /** Days for the initial week (or full catalog if allDays omitted). */
@@ -119,6 +122,12 @@ export function PathRoadmap({
   currentDaySteps?: CurrentDayStepsProp | null;
   suggestion?: { kind: string; text: string } | null;
   masteryLine?: string | null;
+  /** When true, hide coach «مراجعة النهارده» (weekly review replaces it today). */
+  hideCoachDailyReview?: boolean;
+  /** Optional href for «مراجعة الأسبوع» chip when daily is hidden. */
+  weekReviewHref?: string | null;
+  /** When false, keep hero + quick strips only (weeks list replaces the map). */
+  showRoadMap?: boolean;
 }) {
   const catalog = allDays?.length ? allDays : days;
   const weekList = useMemo(() => {
@@ -135,7 +144,7 @@ export function PathRoadmap({
     () =>
       catalog
         .filter((d) => d.week === viewWeek)
-        .sort((a, b) => a.day - b.day),
+        .sort((a, b) => (a.seq ?? a.day) - (b.seq ?? b.day)),
     [catalog, viewWeek],
   );
 
@@ -203,6 +212,7 @@ export function PathRoadmap({
   const mapDayEnd = mapDays[mapDays.length - 1]?.day ?? null;
 
   const bakra = Boolean(current?.bakra || current?.learner_status === 'scheduled');
+  const restDay = Boolean(current?.is_light || current?.is_story);
   const cta = heroCta(currentDaySteps, bakra);
   const stationsDone = currentDaySteps?.done ?? 0;
   const stationsTotal = currentDaySteps?.total ?? 0;
@@ -271,20 +281,53 @@ export function PathRoadmap({
                     متابعة التعلم الحالي
                   </span>
                   <h2 className="mt-0.5 font-[family-name:var(--font-v2-arabic)] text-lg font-bold tracking-tight text-v2-ink">
-                    <span
-                      className="block max-w-full break-words font-[family-name:var(--font-v2-target)] font-semibold line-clamp-2"
-                      dir="ltr"
-                    >
-                      Dia {current.day}:{' '}
-                      {current.situation_tl ?? current.title_tl}
-                    </span>
+                    {restDay ? (
+                      <span className="block font-[family-name:var(--font-v2-arabic)]">
+                        يوم راحة 🌿
+                      </span>
+                    ) : (
+                      <span
+                        className="block max-w-full break-words font-[family-name:var(--font-v2-target)] font-semibold line-clamp-2"
+                        dir="ltr"
+                      >
+                        Dia {current.seq ?? current.day}:{' '}
+                        {current.situation_tl ?? current.title_tl}
+                      </span>
+                    )}
                   </h2>
                   <p className="mt-1 font-[family-name:var(--font-v2-arabic)] text-xs leading-relaxed text-v2-ink-muted">
-                    {current.situation_eg || current.title_ar}
+                    {restDay
+                      ? 'قصة الأسبوع ومراجعة الأسبوع اختياريين — مفيش كلمات جديدة'
+                      : current.situation_eg || current.title_ar}
                   </p>
                 </div>
 
-                {stationsTotal > 0 ? (
+                {restDay ? (
+                  <div className="flex flex-col gap-2 pt-1">
+                    {weekReviewHref ? (
+                      <Link
+                        href={weekReviewHref}
+                        className="flex h-10 w-full items-center justify-center rounded-xl bg-v2-primary px-5 text-sm font-semibold text-white"
+                      >
+                        <span className="font-[family-name:var(--font-v2-arabic)]">
+                          مراجعة الأسبوع
+                        </span>
+                      </Link>
+                    ) : null}
+                    {current.is_story ? (
+                      <Link
+                        href={`/day/${current.day}`}
+                        className="flex h-10 w-full items-center justify-center rounded-xl border border-v2-line bg-v2-card px-5 text-sm font-semibold text-v2-ink"
+                      >
+                        <span className="font-[family-name:var(--font-v2-arabic)]">
+                          قصة الأسبوع
+                        </span>
+                      </Link>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {!restDay && stationsTotal > 0 ? (
                   <div className="flex flex-col gap-2">
                     <p className="font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-ink">
                       {stationsDone === 0
@@ -307,7 +350,8 @@ export function PathRoadmap({
                   </div>
                 ) : null}
 
-                {currentDaySteps?.started &&
+                {!restDay &&
+                currentDaySteps?.started &&
                 !currentDaySteps.completed &&
                 currentDaySteps.last_done_step ? (
                   <p className="font-[family-name:var(--font-v2-arabic)] text-xs text-v2-ink-muted">
@@ -315,44 +359,46 @@ export function PathRoadmap({
                   </p>
                 ) : null}
 
-                <div className="flex flex-col gap-2 pt-1">
-                  {cta.disabled || !cta.href ? (
-                    <button
-                      type="button"
-                      disabled
-                      className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-v2-paper-deep px-5 text-sm font-semibold text-v2-sand"
-                    >
-                      <span className="font-[family-name:var(--font-v2-arabic)]">
-                        {cta.label}
-                      </span>
-                    </button>
-                  ) : (
+                {!restDay ? (
+                  <div className="flex flex-col gap-2 pt-1">
+                    {cta.disabled || !cta.href ? (
+                      <button
+                        type="button"
+                        disabled
+                        className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-v2-paper-deep px-5 text-sm font-semibold text-v2-sand"
+                      >
+                        <span className="font-[family-name:var(--font-v2-arabic)]">
+                          {cta.label}
+                        </span>
+                      </button>
+                    ) : (
+                      <Link
+                        href={cta.href}
+                        className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-v2-primary px-5 text-sm font-semibold text-white shadow-sm transition-colors active:scale-95 hover:bg-v2-primary-strong"
+                      >
+                        <span className="font-[family-name:var(--font-v2-arabic)]">
+                          {cta.label}
+                        </span>
+                        <Icon name="play_arrow" size={20} variant="outlined" fill />
+                      </Link>
+                    )}
+                    {bakra && suggestion?.text ? (
+                      <p className="font-[family-name:var(--font-v2-arabic)] text-xs leading-relaxed text-v2-ink-muted">
+                        {suggestion.text}
+                      </p>
+                    ) : null}
                     <Link
-                      href={cta.href}
-                      className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-v2-primary px-5 text-sm font-semibold text-white shadow-sm transition-colors active:scale-95 hover:bg-v2-primary-strong"
+                      href={
+                        currentDaySteps?.day_map_href ??
+                        current.href ??
+                        `/day/${current.day}`
+                      }
+                      className="text-center font-[family-name:var(--font-v2-arabic)] text-xs font-semibold text-v2-primary hover:underline"
                     >
-                      <span className="font-[family-name:var(--font-v2-arabic)]">
-                        {cta.label}
-                      </span>
-                      <Icon name="play_arrow" size={20} variant="outlined" fill />
+                      شوف كل المحطات
                     </Link>
-                  )}
-                  {bakra && suggestion?.text ? (
-                    <p className="font-[family-name:var(--font-v2-arabic)] text-xs leading-relaxed text-v2-ink-muted">
-                      {suggestion.text}
-                    </p>
-                  ) : null}
-                  <Link
-                    href={
-                      currentDaySteps?.day_map_href ??
-                      current.href ??
-                      `/day/${current.day}`
-                    }
-                    className="text-center font-[family-name:var(--font-v2-arabic)] text-xs font-semibold text-v2-primary hover:underline"
-                  >
-                    شوف كل المحطات
-                  </Link>
-                </div>
+                  </div>
+                ) : null}
               </div>
             </div>
           </section>
@@ -378,22 +424,43 @@ export function PathRoadmap({
             </p>
           ) : null}
           <div className="flex min-w-0 w-full gap-2.5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <Link
-              href="/review"
-              className="flex shrink-0 items-center gap-2 rounded-xl border border-v2-line/40 bg-v2-primary-tint px-3.5 py-2 transition-colors hover:bg-v2-paper-deep"
-            >
-              <span className="flex size-7 items-center justify-center rounded-lg bg-v2-card text-sm shadow-sm">
-                ↻
-              </span>
-              <div>
-                <p className="font-[family-name:var(--font-v2-arabic)] text-xs font-bold text-v2-ink">
-                  مراجعة النهارده
-                </p>
-                <p className="font-[family-name:var(--font-v2-arabic)] text-[10px] text-v2-ink-muted">
-                  أولوية النهارده
-                </p>
-              </div>
-            </Link>
+            {hideCoachDailyReview ? (
+              weekReviewHref ? (
+                <Link
+                  href={weekReviewHref}
+                  className="flex shrink-0 items-center gap-2 rounded-xl border border-v2-line/40 bg-v2-primary-tint px-3.5 py-2 transition-colors hover:bg-v2-paper-deep"
+                >
+                  <span className="flex size-7 items-center justify-center rounded-lg bg-v2-card text-sm shadow-sm">
+                    ↻
+                  </span>
+                  <div>
+                    <p className="font-[family-name:var(--font-v2-arabic)] text-xs font-bold text-v2-ink">
+                      مراجعة الأسبوع
+                    </p>
+                    <p className="font-[family-name:var(--font-v2-arabic)] text-[10px] text-v2-ink-muted">
+                      بدل مراجعة النهارده
+                    </p>
+                  </div>
+                </Link>
+              ) : null
+            ) : (
+              <Link
+                href="/review"
+                className="flex shrink-0 items-center gap-2 rounded-xl border border-v2-line/40 bg-v2-primary-tint px-3.5 py-2 transition-colors hover:bg-v2-paper-deep"
+              >
+                <span className="flex size-7 items-center justify-center rounded-lg bg-v2-card text-sm shadow-sm">
+                  ↻
+                </span>
+                <div>
+                  <p className="font-[family-name:var(--font-v2-arabic)] text-xs font-bold text-v2-ink">
+                    مراجعة النهارده
+                  </p>
+                  <p className="font-[family-name:var(--font-v2-arabic)] text-[10px] text-v2-ink-muted">
+                    أولوية النهارده
+                  </p>
+                </div>
+              </Link>
+            )}
             <Link
               href="/cards"
               className="flex shrink-0 items-center gap-2 rounded-xl border border-v2-line/40 bg-v2-primary-tint px-3.5 py-2 transition-colors hover:bg-v2-paper-deep"
@@ -481,6 +548,7 @@ export function PathRoadmap({
           </div>
         </section>
 
+        {showRoadMap ? (
         <section ref={mapSectionRef} className="pt-4 pb-2">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
@@ -760,6 +828,7 @@ export function PathRoadmap({
             )}
           </div>
         </section>
+        ) : null}
       </div>
     </div>
   );

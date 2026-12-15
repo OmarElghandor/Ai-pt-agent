@@ -102,6 +102,8 @@ export function ReviewChatShell({
         onRoundStop={s.stopSession}
         sessionLessons={s.sessionLessons}
         typingLabel={s.typingLabel}
+        weekCountsBefore={session.week_counts_before}
+        weekCountsAfter={session.week_counts_after}
       />
 
       <ComposerTray

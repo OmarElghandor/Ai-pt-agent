@@ -91,6 +91,9 @@ export const ProgressEventSchema = z.discriminatedUnion('kind', [
   base.extend({
     kind: z.literal('review_step_answered'),
     local_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    /** day (default) or week review session (23-weekly-home). */
+    review_kind: z.enum(['day', 'week']).optional(),
+    week: z.number().int().positive().optional(),
     step_index: z.number().int().nonnegative(),
     lesson_day: z.number().int().positive(),
     item_id: z.string().min(1),
@@ -112,6 +115,8 @@ export const ProgressEventSchema = z.discriminatedUnion('kind', [
   base.extend({
     kind: z.literal('review_round_done'),
     local_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    review_kind: z.enum(['day', 'week']).optional(),
+    week: z.number().int().positive().optional(),
     round: z.number().int().positive(),
   }),
   base.extend({

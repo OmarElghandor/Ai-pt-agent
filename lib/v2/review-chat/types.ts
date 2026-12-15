@@ -85,6 +85,21 @@ export type ReviewSession = {
   completed_days?: number[];
   current_day?: number;
   learner_name?: string;
+  /** day (default) or week (23-weekly-home). */
+  kind?: 'day' | 'week';
+  week?: number;
+  locked?: boolean;
+  opens_after_day?: number | null;
+  week_counts_before?: {
+    studied: number;
+    mastered: number;
+    total: number;
+  } | null;
+  week_counts_after?: {
+    studied: number;
+    mastered: number;
+    total: number;
+  } | null;
 };
 
 export type ThreadMessageKind =

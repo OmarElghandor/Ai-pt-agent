@@ -27,12 +27,16 @@ type LevelBatch = {
   failed_keys: string[];
   jobs_left?: number;
   draining_until?: string | null;
+  pending_enqueue?: boolean;
+  force?: boolean;
+  started_at?: string | null;
   stalled?: boolean;
   stalled_message_eg?: string | null;
 };
 
-/** Page backup (22 §9): kick continue when lock is missing or older than 2 minutes. */
+/** Page backup (22 §9): kick when lock stale, jobs left, or abandoned enqueue. */
 const STALE_LOCK_MS = 2 * 60 * 1000;
+const PENDING_ENQUEUE_MAX_MS = 5 * 60 * 1000;
 
 function shouldKickContinue(b: LevelBatch, nowMs = Date.now()): boolean {
   if (b.status !== 'running') return false;
@@ -40,6 +44,16 @@ function shouldKickContinue(b: LevelBatch, nowMs = Date.now()): boolean {
   const done = b.done ?? 0;
   const failed = b.failed ?? 0;
   const total = b.total ?? 0;
+  if (b.stalled) return true;
+  if (b.pending_enqueue) {
+    const started = b.started_at ? Date.parse(b.started_at) : NaN;
+    if (
+      !Number.isFinite(started) ||
+      nowMs - started >= PENDING_ENQUEUE_MAX_MS
+    ) {
+      return true;
+    }
+  }
   const lockStale = (() => {
     if (b.draining_until == null) return true;
     const t = Date.parse(b.draining_until);

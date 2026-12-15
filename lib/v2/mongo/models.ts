@@ -1119,8 +1119,12 @@ const v2LevelsImageBatchSchema = new Schema(
     keys: { type: [String], required: false, default: [] },
     failed_keys: { type: [String], required: false, default: [] },
     worker_id: { type: String, required: false },
-    /** Drain lock — second drain exits while this is in the future (22 §9). */
+    /** Drain lock — short rolling lease while a drain worker is active (22 §9). */
     draining_until: { type: Date, required: false },
+    /** after() still enqueuing — UI busy flag, not a drain mutex. */
+    pending_enqueue: { type: Boolean, required: false, default: false },
+    /** Force-regenerate every key when orphan/continue re-enqueues. */
+    force: { type: Boolean, required: false, default: false },
     started_at: { type: Date, required: false },
     finished_at: { type: Date, required: false },
   },
@@ -1872,6 +1876,27 @@ const v2ReviewSessionSchema = new Schema(
   {
     user_id: { type: String, required: true, index: true },
     local_date: { type: String, required: true, index: true },
+    /** day = مراجعة النهارده; week = مراجعة الأسبوع (23-weekly-home). */
+    kind: {
+      type: String,
+      required: true,
+      enum: ['day', 'week'],
+      default: 'day',
+      index: true,
+    },
+    /** Set when kind === 'week'. */
+    week: { type: Number, required: false, default: null, index: true },
+    /** Week progress counts snapshotted at build / end (23 §7.4). */
+    week_counts_before: {
+      type: Schema.Types.Mixed,
+      required: false,
+      default: null,
+    },
+    week_counts_after: {
+      type: Schema.Types.Mixed,
+      required: false,
+      default: null,
+    },
     window: { type: Schema.Types.Mixed, default: [] },
     budget_minutes: { type: Number, required: true },
     has_lesson_today: { type: Boolean, required: true, default: true },
@@ -1895,7 +1920,23 @@ const v2ReviewSessionSchema = new Schema(
   { timestamps: true, collection: 'v2_review_sessions' },
 );
 
-v2ReviewSessionSchema.index({ user_id: 1, local_date: 1 }, { unique: true });
+/** Daily coach review: one per user × local date. */
+v2ReviewSessionSchema.index(
+  { user_id: 1, kind: 1, local_date: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { kind: 'day' },
+  },
+);
+/** Weekly review attempts: one per user × week × local date. */
+v2ReviewSessionSchema.index(
+  { user_id: 1, kind: 1, week: 1, local_date: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { kind: 'week', week: { $type: 'number' } },
+  },
+);
+v2ReviewSessionSchema.index({ user_id: 1, kind: 1, week: 1, status: 1 });
 
 export type V2ReviewSessionDoc = InferSchemaType<
   typeof v2ReviewSessionSchema

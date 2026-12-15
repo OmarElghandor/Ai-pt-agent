@@ -287,6 +287,9 @@ export function useReviewChatSession({
             correct: hint_used ? false : correct,
             answer_id,
             local_date: session.local_date,
+            ...(session.kind === 'week'
+              ? { review_kind: 'week' as const, week: session.week }
+              : { review_kind: 'day' as const }),
           });
         }
       }
@@ -481,7 +484,22 @@ export function useReviewChatSession({
         session.steps.indexOf(roundSteps[i]!) === currentStep,
     );
     if (idxInRound === roundSteps.length - 1) {
-      setShowRoundEnd(true);
+      if (!fixtureMode) {
+        postProgressEvent({
+          kind: 'review_round_done',
+          round: step?.round ?? 1,
+          local_date: session.local_date,
+          ...(session.kind === 'week'
+            ? { review_kind: 'week' as const, week: session.week }
+            : { review_kind: 'day' as const }),
+        });
+      }
+      if (next >= session.steps.length) {
+        setShowSessionEnd(true);
+        onSessionChange?.({ status: 'done' });
+      } else {
+        setShowRoundEnd(true);
+      }
       return;
     }
     if (next >= session.steps.length) {
@@ -492,6 +510,9 @@ export function useReviewChatSession({
           kind: 'review_round_done',
           round: step?.round ?? 1,
           local_date: session.local_date,
+          ...(session.kind === 'week'
+            ? { review_kind: 'week' as const, week: session.week }
+            : { review_kind: 'day' as const }),
         });
       }
       return;

@@ -8,7 +8,7 @@ export function NourAvatar({ className }: { className?: string }) {
     <div
       className={
         className ??
-        'h-9 w-9 shrink-0 overflow-hidden rounded-full border border-v2-rule bg-[#defaf3]'
+        'h-9 w-9 shrink-0 overflow-hidden rounded-full border border-v2-rule bg-[var(--color-v2-blob-inner-a)] shadow-sm'
       }
       aria-hidden
     >
@@ -27,9 +27,9 @@ export function NourAvatar({ className }: { className?: string }) {
 
 export function TypingIndicator() {
   return (
-    <div className="flex items-end gap-2">
+    <div className="flex items-start gap-2.5">
       <NourAvatar />
-      <div className="rounded-[20px] bg-[#defaf3] px-4 py-3">
+      <div className="rounded-2xl rounded-tr-sm border border-v2-primary/10 bg-[var(--color-v2-blob-inner-a)]/70 px-4 py-3">
         <span className="inline-flex gap-1">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-v2-ink-muted" />
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-v2-ink-muted [animation-delay:120ms]" />
@@ -71,13 +71,13 @@ export function NourBubbleGroup({
 }) {
   if (!lines.length) return null;
   return (
-    <div className="flex items-end gap-2">
-      {showAvatar ? <NourAvatar /> : <div className="w-9 shrink-0" />}
-      <div className="flex max-w-[85%] flex-col gap-1">
+    <div className="flex max-w-[92%] items-start gap-2.5">
+      {showAvatar ? <NourAvatar /> : <div className="h-9 w-9 shrink-0" />}
+      <div className="flex max-w-[82%] flex-col gap-1.5">
         {lines.map((text, i) => (
           <div
             key={`${i}-${text.slice(0, 12)}`}
-            className="rounded-[20px] bg-[#defaf3] px-3.5 py-2.5 font-[family-name:var(--font-v2-arabic)] text-[15px] leading-relaxed text-v2-ink"
+            className="rounded-2xl rounded-tr-sm border border-[color-mix(in_srgb,var(--color-v2-primary)_12%,transparent)] bg-[var(--color-v2-blob-inner-a)]/70 px-4 py-2.5 font-[family-name:var(--font-v2-arabic)] text-[15px] leading-relaxed text-v2-ink shadow-sm"
           >
             <MixedDirText text={text} />
             {playingIndex === i ? (
@@ -94,8 +94,8 @@ export function NourBubbleGroup({
 
 export function LearnerChipBubble({ text }: { text: string }) {
   return (
-    <div className="flex justify-start">
-      <div className="rounded-full border border-v2-rule bg-white px-3 py-1.5 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink">
+    <div className="flex justify-end">
+      <div className="rounded-2xl rounded-tl-sm border border-v2-rule bg-white px-4 py-2 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink shadow-[0_2px_8px_rgba(23,31,29,0.03)]">
         {text}
       </div>
     </div>
@@ -113,7 +113,10 @@ export function LearnerAnswerBubble({
 }) {
   return (
     <div className="flex flex-col items-start gap-1">
-      <div className="rounded-[20px] bg-v2-primary px-3.5 py-2.5 font-[family-name:var(--font-v2-ui)] text-[15px] text-white">
+      <div
+        dir="ltr"
+        className="max-w-[85%] rounded-[22px] rounded-bl-[6px] bg-v2-primary px-4 py-3 font-[family-name:var(--font-v2-ui)] text-[15px] text-white shadow-[0_6px_16px_-4px_rgba(0,104,95,0.28)]"
+      >
         {text}
       </div>
       {result ? (
@@ -152,7 +155,7 @@ export function ReplyChips({
             className={
               primary
                 ? 'rounded-full bg-v2-primary px-4 py-2 font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-white'
-                : 'rounded-full border border-v2-rule bg-white px-4 py-2 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink'
+                : 'rounded-full border border-v2-rule bg-white px-4 py-1.5 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink hover:border-v2-primary hover:text-v2-primary'
             }
           >
             {chip.label}

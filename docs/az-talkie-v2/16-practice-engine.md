@@ -349,6 +349,7 @@ Rules for the build:
   - "كروت النهارده · ٦ دقايق".
 - Each shows ✓ when done and "جولة ٢ من ٣" while in progress. Before today's review is built, it shows the planned minutes only.
 - On a "بكرة" day the hero suggestion line is the review first.
+- **Week progress and «مراجعة الأسبوع»** (Stitch weeks list + deck tiles on home; weekly review can replace coach «مراجعة النهارده» for that day; review window follows `seq` and skips light days): `23-weekly-home.md`.
 - **Mastery count** in an existing summary card:
   - **(replaced 2026-11-23 by `17` §9.1)** "بتقولها N · بتفهمها M" (produce learned · understand learned, phrases included). Never a CEFR / level label from word counts. Milestone line under it (1000 / 2000 / 3000) — counts only.
   - Legacy lines until W6: "اتحفظت ٤٢ كلمة · و ١٢ جملة" (summary block `mastery`: `mastered_words`, `mastered_phrases`, `recalled`, `reviewing`, `mastered_today`); before the first graduation, "افتكرت N كلمة";

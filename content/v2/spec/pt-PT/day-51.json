@@ -2,7 +2,7 @@
   "spec_version": 1,
   "lang": "pt-PT",
   "day": 51,
-  "week": 7,
+  "week": 8,
   "phase": 1,
   "kind": "lesson",
   "title": {
@@ -290,5 +290,6 @@
   "source": {
     "book_pages": [],
     "extra_units_tl": []
-  }
+  },
+  "seq": 52
 }

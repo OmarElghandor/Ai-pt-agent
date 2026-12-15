@@ -12,6 +12,12 @@ import { RoundEndCard } from './RoundEndCard';
 import { SessionEndCard } from './SessionEndCard';
 import { TypingRow } from './TypingRow';
 
+type WeekCounts = {
+  studied: number;
+  mastered: number;
+  total: number;
+};
+
 type Props = {
   messages: ThreadMessage[];
   expandedRounds: Set<number>;
@@ -20,6 +26,8 @@ type Props = {
   onRoundStop?: () => void;
   sessionLessons?: Array<{ title: string; subtitle?: string; status: string }>;
   typingLabel: string;
+  weekCountsBefore?: WeekCounts | null;
+  weekCountsAfter?: WeekCounts | null;
 };
 
 export function ChatThread({
@@ -30,6 +38,8 @@ export function ChatThread({
   onRoundStop,
   sessionLessons,
   typingLabel,
+  weekCountsBefore,
+  weekCountsAfter,
 }: Props) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -138,6 +148,8 @@ export function ChatThread({
               <SessionEndCard
                 key={m.id}
                 lessons={sessionLessons ?? []}
+                weekCountsBefore={weekCountsBefore}
+                weekCountsAfter={weekCountsAfter}
               />
             );
           default:

@@ -5,14 +5,14 @@
 import { NextResponse, after } from 'next/server';
 import { denyUnlessV2Admin } from '@/lib/v2/generation/adminGate';
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
-import { enqueueLevelsSceneImages } from '@/lib/v2/decks/levelsSceneEnqueue';
 import {
   LEVEL_IMAGES_CONTINUE_HEADER,
   countLevelsScopeJobsLeft,
   drainLevelsSceneUntilIdle,
+  isEnqueueAbandoned,
   isLevelsBatchLevel,
   isOrphanedIncompleteBatch,
-  releaseBatchDrainLock,
+  runLevelImageBatchHandoff,
   type LevelsBatchLevel,
 } from '@/lib/v2/decks/levelsImageBatch';
 import { V2LevelsImageBatchModel } from '@/lib/v2/mongo/models';
@@ -73,6 +73,11 @@ async function kickRunningBatches() {
     const failed = Number(b.failed ?? 0);
     const total = Number(b.total ?? 0);
     const drainingRaw = (b as { draining_until?: Date }).draining_until;
+    const pending_enqueue = Boolean(
+      (b as { pending_enqueue?: boolean }).pending_enqueue,
+    );
+    const force = Boolean((b as { force?: boolean }).force);
+    const started_at = (b as { started_at?: Date }).started_at ?? null;
     const orphaned = isOrphanedIncompleteBatch({
       status: 'running',
       jobs_left: left,
@@ -80,24 +85,35 @@ async function kickRunningBatches() {
       failed,
       total,
       draining_until: drainingRaw ?? null,
+      pending_enqueue,
+      started_at,
     });
-    if (left <= 0 && !orphaned) {
+    const abandoned = isEnqueueAbandoned({
+      pending_enqueue,
+      started_at,
+    });
+    if (left <= 0 && !orphaned && !abandoned) {
       skipped.push({ level, reason: 'no_jobs' });
       continue;
     }
     started.push(level);
     after(async () => {
       try {
-        if (orphaned) {
-          await enqueueLevelsSceneImages(level);
-          await releaseBatchDrainLock(level);
+        if (orphaned || abandoned) {
+          const r = await runLevelImageBatchHandoff(level, { force });
+          console.info(
+            '[v2-admin levels images] cron handoff',
+            level,
+            `orphaned=${orphaned} abandoned=${abandoned} force=${force} processed=${r.processed} done=${r.done}`,
+          );
+        } else {
+          const r = await drainLevelsSceneUntilIdle({ level });
+          console.info(
+            '[v2-admin levels images] cron drain',
+            level,
+            `processed=${r.processed} done=${r.done} locked=${r.locked ?? false}`,
+          );
         }
-        const r = await drainLevelsSceneUntilIdle({ level });
-        console.info(
-          '[v2-admin levels images] cron drain',
-          level,
-          `orphaned=${orphaned} processed=${r.processed} done=${r.done} locked=${r.locked ?? false}`,
-        );
       } catch (err) {
         console.error(
           '[v2-admin levels images] cron drain failed',

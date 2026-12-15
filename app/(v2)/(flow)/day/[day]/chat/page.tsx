@@ -82,7 +82,7 @@ export default async function LessonChatPage({
     .chat_script;
 
   return (
-    <>
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {built ? (
         <LessonProgressBootstrap
           day={built.day}
@@ -99,6 +99,6 @@ export default async function LessonChatPage({
         initialResume={initialResume}
         learnerName={learnerName}
       />
-    </>
+    </div>
   );
 }

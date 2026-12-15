@@ -2,7 +2,7 @@
   "spec_version": 1,
   "lang": "pt-PT",
   "day": 43,
-  "week": 6,
+  "week": 7,
   "phase": 1,
   "kind": "lesson",
   "title": {
@@ -259,5 +259,6 @@
       "Cores",
       "Roupa e Acessórios"
     ]
-  }
+  },
+  "seq": 44
 }

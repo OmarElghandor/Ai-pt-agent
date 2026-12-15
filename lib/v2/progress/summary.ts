@@ -28,6 +28,15 @@ import {
   streakGraceLine,
 } from '@/lib/v2/progress/streak/compute';
 import type { ItemState } from '@/lib/v2/progress/types';
+import { loadCoreItemsFile } from '@/lib/v2/generation/lesson/coreItems';
+import { loadPlan } from '@/lib/v2/generation/lesson/plan';
+import { weeksFromPlan } from '@/lib/v2/progress/weeks';
+import {
+  buildWeeksSummaryBlock,
+  countableItemsByIntroducedDay,
+  type WeekItemState,
+  type WeeksSummaryBlock,
+} from '@/lib/v2/progress/weekCounts';
 
 export type CurrentDayStepsSummary = {
   done: number;
@@ -100,6 +109,8 @@ export type MeSummary = {
     kind: 'topic' | 'problem' | 'deck' | 'convo' | 'review';
     text: string;
   } | null;
+  /** Week progress + deck tiles (23-weekly-home). */
+  weeks: WeeksSummaryBlock;
 };
 
 const cache = new Map<string, { at: number; value: MeSummary }>();
@@ -178,7 +189,11 @@ export async function buildMeSummary(user: V2User): Promise<MeSummary> {
       .select({ module: 1, pack_id: 1, updatedAt: 1 })
       .lean(),
     V2ReviewSessionModel()
-      .findOne({ user_id: user.id, local_date: today })
+      .findOne({
+        user_id: user.id,
+        local_date: today,
+        $or: [{ kind: 'day' }, { kind: { $exists: false } }],
+      })
       .lean(),
   ]);
 
@@ -307,6 +322,110 @@ export async function buildMeSummary(user: V2User): Promise<MeSummary> {
     };
   }
 
+  const plan = loadPlan();
+  const curriculumWeeks = weeksFromPlan(
+    plan.days.map((d) => ({
+      day: d.day,
+      seq: d.seq,
+      week: d.week,
+      is_story: !!d.is_story,
+      is_light: !!d.is_light,
+      is_test: !!d.is_test,
+    })),
+  );
+  const coreFile = loadCoreItemsFile();
+  const itemsByDay = countableItemsByIntroducedDay(coreFile.days);
+  const stateById = new Map<string, WeekItemState>();
+  for (const d of itemDocs) {
+    const id = String(d.item_id);
+    stateById.set(id, {
+      item_id: id,
+      stage: ([1, 2, 3, 4].includes(Number((d as { stage?: number }).stage))
+        ? Number((d as { stage?: number }).stage)
+        : 1) as number,
+      stage_at: ((d as { stage_at?: string | null }).stage_at as string | null) ?? null,
+    });
+  }
+  const completedDaySet = new Set(
+    learnerDays
+      .filter((d) => d.learner_status === 'completed')
+      .map((d) => d.day),
+  );
+  const dayMeta = learnerDays.map((d) => ({
+    day: d.day,
+    seq: d.seq,
+    title_tl: d.title_tl,
+    title_ar: d.title_ar,
+    is_story: d.is_story,
+    is_light: Boolean(d.is_light),
+    learner_status: d.learner_status,
+  }));
+  const currentWeekNum =
+    currentDay != null
+      ? curriculumWeeks.find((w) => w.days.includes(currentDay))?.number
+      : null;
+  let weekReviewSession: {
+    status: 'locked' | 'ready' | 'in_progress' | 'done';
+    rounds_done: number;
+    rounds_total: number;
+    done_at: string | null;
+  } | null = null;
+  let replacesDaily = false;
+  if (currentWeekNum != null) {
+    const weekSess = await V2ReviewSessionModel()
+      .findOne({
+        user_id: user.id,
+        kind: 'week',
+        week: currentWeekNum,
+      })
+      .sort({ updatedAt: -1 })
+      .lean();
+    if (weekSess) {
+      const rounds_done = Number(weekSess.rounds_done ?? 0);
+      const rounds_total = Number(weekSess.rounds_total ?? 3);
+      weekReviewSession = {
+        status:
+          weekSess.status === 'done'
+            ? 'done'
+            : rounds_done > 0
+              ? 'in_progress'
+              : 'ready',
+        rounds_done,
+        rounds_total,
+        done_at: weekSess.done_at
+          ? new Date(weekSess.done_at as Date).toISOString().slice(0, 10)
+          : null,
+      };
+      if (String(weekSess.local_date) === today) {
+        replacesDaily = true;
+      }
+    }
+  }
+
+  const weeks = {
+    ...buildWeeksSummaryBlock({
+      weeks: curriculumWeeks,
+      currentDay,
+      dayMeta,
+      itemsByDay,
+      stateById,
+      todayLocalDate: today,
+      completedDays: completedDaySet,
+      targetLang: user.target_lang || 'pt-PT',
+      weekReview: weekReviewSession,
+    }),
+    replaces_daily: replacesDaily,
+  };
+
+  if (replacesDaily && weeks.week_review?.status !== 'locked') {
+    suggestion = {
+      kind: 'review',
+      text: 'النهارده مراجعة الأسبوع — كمّل الجولات',
+    };
+  }
+
+  const reviewForSummary = replacesDaily ? null : review;
+
   const summary: MeSummary = {
     name: user.name,
     gender: user.gender,
@@ -364,7 +483,7 @@ export async function buildMeSummary(user: V2User): Promise<MeSummary> {
           dr.morning_status === 'done' && dr.evening_status === 'done',
       };
     })(),
-    review,
+    review: reviewForSummary,
     mastery: {
       ...masteryComputed,
       line_eg: masteryLineEg(masteryComputed),
@@ -387,6 +506,7 @@ export async function buildMeSummary(user: V2User): Promise<MeSummary> {
         }
       : null,
     suggestion,
+    weeks,
   };
 
   cache.set(user.id, { at: Date.now(), value: summary });

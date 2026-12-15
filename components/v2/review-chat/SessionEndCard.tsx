@@ -11,14 +11,29 @@ type LessonRow = {
   status: string;
 };
 
+type WeekCounts = {
+  studied: number;
+  mastered: number;
+  total: number;
+};
+
 type Props = {
   lessons: LessonRow[];
   streak?: number;
+  weekCountsBefore?: WeekCounts | null;
+  weekCountsAfter?: WeekCounts | null;
 };
 
-export function SessionEndCard({ lessons, streak }: Props) {
+export function SessionEndCard({
+  lessons,
+  streak,
+  weekCountsBefore,
+  weekCountsAfter,
+}: Props) {
   const title = pickVariant('session_end_title', 0);
   const sub = pickVariant('session_end_sub', 0);
+  const before = weekCountsBefore;
+  const after = weekCountsAfter ?? weekCountsBefore;
 
   return (
     <CoachMessage>
@@ -33,6 +48,13 @@ export function SessionEndCard({ lessons, streak }: Props) {
           <p className="font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
             {sub}
           </p>
+          {before && after ? (
+            <p className="font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-primary">
+              درستها {toArDigits(before.studied)} → {toArDigits(after.studied)} ·
+              اتحفظت {toArDigits(before.mastered)} →{' '}
+              {toArDigits(after.mastered)}
+            </p>
+          ) : null}
         </div>
         <div className="divide-y divide-v2-line overflow-hidden rounded-xl border border-v2-line">
           {lessons.map((row) => (

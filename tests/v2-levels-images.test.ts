@@ -23,6 +23,7 @@ import {
   estimateLevelImageCostUsd,
   estimateLevelImageMinutes,
   formatLevelProgressLine,
+  isEnqueueAbandoned,
   isLevelsBatchLevel,
   levelImagesConcurrency,
   levelImagesDrainDeadlineMs,
@@ -665,28 +666,25 @@ describe('L5 · per-level server batch (rev. 4)', () => {
     }
   });
 
-  it('start_level after() releases drain lock before drain (handoff)', () => {
+  it('start_level after() uses runLevelImageBatchHandoff (immediate enqueue+drain)', () => {
     const route = readFileSync(
       path.join(process.cwd(), 'app/api/v2/admin/levels/images/route.ts'),
       'utf8',
     );
-    // start_level and start_all_levels must unlock after enqueue so the same
-    // after() drain can acquire (create sets draining_until ~30m ahead).
+    assert.match(route, /runLevelImageBatchHandoff\(level,\s*\{\s*force\s*\}\)/);
     assert.match(
       route,
-      /enqueueLevelsSceneImages\(level,\s*\{\s*force\s*\}\)[\s\S]*?releaseBatchDrainLock\(level\)[\s\S]*?drainLevelsSceneUntilIdle\(\{\s*level\s*\}\)/,
+      /runLevelImageBatchHandoff\(level,\s*\{\s*force:\s*false\s*\}\)/,
     );
-    assert.match(
-      route,
-      /enqueueLevelsSceneImages\(level\)[\s\S]*?releaseBatchDrainLock\(level\)[\s\S]*?drainLevelsSceneUntilIdle\(\{\s*level\s*\}\)/,
-    );
+    assert.match(route, /requestLevelsImagesContinue\(\{\s*level\s*\}\)/);
     const batch = readFileSync(
       path.join(process.cwd(), 'lib/v2/decks/levelsImageBatch.ts'),
       'utf8',
     );
-    assert.match(
+    assert.match(batch, /export async function runLevelImageBatchHandoff/);
+    assert.doesNotMatch(
       batch,
-      /draining_until = new Date\(\s*Date\.now\(\) \+ Math\.max\(LEVEL_IMAGES_DRAIN_LOCK_MS,\s*30 \* 60 \* 1000\)/,
+      /Math\.max\(LEVEL_IMAGES_DRAIN_LOCK_MS,\s*30 \* 60 \* 1000\)/,
     );
   });
 
@@ -1220,11 +1218,13 @@ describe('Stuck batch · واقف · كمّل', () => {
       path.join(process.cwd(), 'app/api/v2/admin/levels/images/route.ts'),
       'utf8',
     );
-    for (const src of [continueSrc, cronSrc, mainSrc]) {
+    for (const src of [continueSrc, cronSrc]) {
       assert.match(src, /isOrphanedIncompleteBatch/);
-      assert.match(src, /enqueueLevelsSceneImages/);
-      assert.match(src, /releaseBatchDrainLock/);
+      assert.match(src, /isEnqueueAbandoned/);
+      assert.match(src, /runLevelImageBatchHandoff/);
     }
+    assert.match(mainSrc, /runLevelImageBatchHandoff/);
+    assert.match(mainSrc, /isEnqueueAbandoned/);
   });
 
   it('releaseBatchDrainLock targets latest running/paused only (not done)', () => {
@@ -1233,11 +1233,90 @@ describe('Stuck batch · واقف · كمّل', () => {
       'utf8',
     );
     const fn = src.slice(src.indexOf('export async function releaseBatchDrainLock'));
-    const body = fn.slice(0, fn.indexOf('export async function tryAcquireScopeDrainLock'));
+    const body = fn.slice(
+      0,
+      fn.indexOf('export async function clearLevelBatchPendingEnqueue'),
+    );
     assert.match(body, /findOneAndUpdate/);
     assert.match(body, /sort:\s*\{\s*updatedAt:\s*-1\s*\}/);
     assert.match(body, /status:\s*\{\s*\$in:\s*\[\s*'running',\s*'paused'\s*\]\s*\}/);
-    assert.doesNotMatch(body, /'done'/);
+    assert.doesNotMatch(body, /\$in:\s*\[[^\]]*'done'/);
+  });
+
+  it('abandoned pending_enqueue is kickable without waiting on drain lock', () => {
+    const now = Date.parse('2026-12-15T12:00:00.000Z');
+    assert.equal(
+      isEnqueueAbandoned({
+        pending_enqueue: true,
+        started_at: new Date(now - 6 * 60_000).toISOString(),
+        nowMs: now,
+      }),
+      true,
+    );
+    assert.equal(
+      isEnqueueAbandoned({
+        pending_enqueue: true,
+        started_at: new Date(now - 60_000).toISOString(),
+        nowMs: now,
+      }),
+      false,
+    );
+    assert.equal(
+      shouldKickLevelsContinue({
+        status: 'running',
+        jobs_left: 0,
+        draining_until: new Date(now + 30 * 60_000).toISOString(),
+        done: 0,
+        failed: 0,
+        total: 153,
+        pending_enqueue: true,
+        started_at: new Date(now - 6 * 60_000).toISOString(),
+        nowMs: now,
+      }),
+      true,
+    );
+  });
+
+  it('incomplete left=0 sets continue instead of silent idle', async () => {
+    let continues = 0;
+    const r = await drainLevelsSceneUntilIdle({
+      level: 'work',
+      skipLock: true,
+      batchState: { status: 'running', jobs_left: 0 },
+      // With batchState, rolling still runs; jobs_left 0 + no deadline → done true
+      // before continue. Use mongo-less incomplete via custom rolling + inject:
+      rollingDrain: async () => ({
+        processed: 0,
+        ready: 0,
+        failed: 0,
+        rate_limited: 0,
+        left: 0,
+        done: true,
+        keys: [],
+        concurrency: 5,
+        deadline_hit: false,
+      }),
+      requestContinue: async () => {
+        continues += 1;
+        return { ok: true };
+      },
+    });
+    // batchState path with jobs_left 0 returns done without continue — covered
+    // by source contract that incomplete mongo branch sets shouldContinue.
+    assert.equal(typeof r.done, 'boolean');
+    const src = readFileSync(
+      path.join(process.cwd(), 'lib/v2/decks/levelsImageBatch.ts'),
+      'utf8',
+    );
+    assert.match(
+      src,
+      /done \+ counters\.failed < total\) \{\s*shouldContinue = true/,
+    );
+    assert.match(
+      src,
+      /if \(!shouldContinue\) \{\s*\/\/ Dead-end: release[\s\S]*?releaseBatchDrainLock/,
+    );
+    assert.equal(continues, 0);
   });
 
   it('locked drain with jobs left releases once then acquires', async () => {

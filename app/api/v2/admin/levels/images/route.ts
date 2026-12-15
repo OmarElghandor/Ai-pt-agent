@@ -26,12 +26,14 @@ import {
   estimateLevelImageMinutes,
   getAllLevelBatchSnapshots,
   getLevelBatchSnapshot,
+  isEnqueueAbandoned,
   isLevelsBatchLevel,
   isOrphanedIncompleteBatch,
   levelImagesConcurrency,
   pauseLevelImageBatch,
-  releaseBatchDrainLock,
+  requestLevelsImagesContinue,
   retryFailedLevelImages,
+  runLevelImageBatchHandoff,
   startAllLevelsImageBatches,
   startDeckImageGeneration,
   startLevelImageBatch,
@@ -594,11 +596,7 @@ export async function POST(req: Request) {
     if (started.pending_enqueue) {
       after(async () => {
         try {
-          await enqueueLevelsSceneImages(level, { force });
-          // Start held draining_until for ~30m so enqueue does not look «واقف»;
-          // release so this same after() drain can acquire the lock.
-          await releaseBatchDrainLock(level);
-          const r = await drainLevelsSceneUntilIdle({ level });
+          const r = await runLevelImageBatchHandoff(level, { force });
           console.info(
             '[v2-admin levels images] level drain done',
             level,
@@ -612,6 +610,8 @@ export async function POST(req: Request) {
           );
         }
       });
+      // Backup if after() is dropped — continue starts handoff immediately.
+      void requestLevelsImagesContinue({ level }).catch(() => {});
     }
     const label = level === 'work' ? 'الشغل' : level;
     return NextResponse.json({
@@ -645,9 +645,7 @@ export async function POST(req: Request) {
     for (const level of started.started_levels) {
       after(async () => {
         try {
-          await enqueueLevelsSceneImages(level);
-          await releaseBatchDrainLock(level);
-          const r = await drainLevelsSceneUntilIdle({ level });
+          const r = await runLevelImageBatchHandoff(level, { force: false });
           console.info(
             '[v2-admin levels images] all-levels drain done',
             level,
@@ -661,6 +659,7 @@ export async function POST(req: Request) {
           );
         }
       });
+      void requestLevelsImagesContinue({ level }).catch(() => {});
     }
     return NextResponse.json({
       ...started,
@@ -694,21 +693,29 @@ export async function POST(req: Request) {
         failed: snap.failed,
         total: snap.total,
         draining_until: snap.draining_until,
+        pending_enqueue: snap.pending_enqueue,
+        started_at: snap.started_at,
         // Admin «كمّل» may run even before the 2m stale window once UI shows stalled.
         requireStaleLock: false,
+      });
+    const abandoned =
+      !resumed.ok &&
+      isEnqueueAbandoned({
+        pending_enqueue: snap.pending_enqueue,
+        started_at: snap.started_at,
       });
     const kickRunning =
       !resumed.ok &&
       snap.status === 'running' &&
-      (snap.stalled || snap.jobs_left > 0 || orphaned);
+      (snap.stalled || snap.jobs_left > 0 || orphaned || abandoned);
     if (resumed.ok || kickRunning) {
       after(async () => {
         try {
-          if (orphaned) {
-            await enqueueLevelsSceneImages(level);
-            await releaseBatchDrainLock(level);
+          if (orphaned || abandoned) {
+            await runLevelImageBatchHandoff(level, { force: snap.force });
+          } else {
+            await drainLevelsSceneUntilIdle({ level });
           }
-          await drainLevelsSceneUntilIdle({ level });
         } catch (err) {
           console.error(
             '[v2-admin levels images] continue drain failed',

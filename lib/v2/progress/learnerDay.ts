@@ -1,5 +1,9 @@
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
 import { V2LessonProgressModel } from '@/lib/v2/mongo/models';
+import {
+  currentDayFromCompletedBySeq,
+  loadStudyOrder,
+} from '@/lib/v2/progress/studyOrder';
 
 export const DEFAULT_TARGET_LANG = 'pt-PT';
 
@@ -12,10 +16,16 @@ export function dayOverrideFromSearch(raw: string | null | undefined): number | 
 }
 
 /**
- * Current day = first day that is not completed (16 §3).
- * Pure: completed days → smallest missing positive integer (default 1).
+ * Current day = first day in **seq** order that is not completed (23 §2 / 16 §3).
+ * Falls back to smallest missing positive integer when no study order is passed.
  */
-export function currentDayFromCompleted(completedDays: number[]): number {
+export function currentDayFromCompleted(
+  completedDays: number[],
+  studyOrder = loadStudyOrder(),
+): number {
+  if (studyOrder.days.length) {
+    return currentDayFromCompletedBySeq(completedDays, studyOrder);
+  }
   const set = new Set(
     completedDays
       .filter((d) => Number.isFinite(d) && d >= 1)
@@ -44,7 +54,10 @@ export async function learnerCurrentDay(
     })
     .select('day')
     .lean();
-  return currentDayFromCompleted(completed.map((d) => Number(d.day)));
+  return currentDayFromCompleted(
+    completed.map((d) => Number(d.day)),
+    loadStudyOrder(targetLang),
+  );
 }
 
 export async function resolveLearnerDay(

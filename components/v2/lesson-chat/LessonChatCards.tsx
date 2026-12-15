@@ -30,25 +30,43 @@ export function CollapsedItemRow({
   onExpand: () => void;
 }) {
   const url = itemImageUrl(item);
+  const ar = 'ar' in item ? String(item.ar ?? '') : '';
   return (
     <button
       type="button"
       onClick={onExpand}
-      className="flex w-full items-center gap-3 rounded-2xl border border-v2-rule bg-white px-3 py-2 text-start"
+      className="flex w-full items-center justify-between gap-2 rounded-full border border-v2-rule/60 bg-white px-4 py-2 text-start text-v2-ink-muted transition-colors hover:border-v2-primary/50"
     >
-      <div className="h-10 w-10 overflow-hidden rounded-lg bg-v2-paper">
+      <div className="flex min-w-0 items-center gap-2">
         {url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={url} alt="" className="h-full w-full object-cover" />
+          <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-v2-paper">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={url} alt="" className="h-full w-full object-cover" />
+          </div>
+        ) : (
+          <span className="h-2 w-2 shrink-0 rounded-full bg-v2-primary" />
+        )}
+        <span
+          dir="ltr"
+          className="truncate font-[family-name:var(--font-v2-display)] text-sm font-medium text-v2-ink"
+        >
+          {itemTl(item)}
+        </span>
+        {ar ? (
+          <>
+            <span className="text-v2-ink-muted">·</span>
+            <span className="truncate font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
+              {ar}
+            </span>
+          </>
         ) : null}
       </div>
-      <span
-        dir="ltr"
-        className="flex-1 font-[family-name:var(--font-v2-display)] text-base text-v2-ink"
-      >
-        {itemTl(item)}
+      <span className="flex shrink-0 items-center gap-1">
+        <AudioButton text={itemTl(item)} lang="pt" size="chip" />
+        <span className="text-v2-ink-muted" aria-hidden>
+          ⌄
+        </span>
       </span>
-      <AudioButton text={itemTl(item)} lang="pt" size="chip" />
     </button>
   );
 }

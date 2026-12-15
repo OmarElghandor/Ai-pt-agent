@@ -2,7 +2,7 @@
   "spec_version": 1,
   "lang": "pt-PT",
   "day": 29,
-  "week": 4,
+  "week": 5,
   "phase": 1,
   "kind": "story",
   "title": {
@@ -55,5 +55,6 @@
   "source": {
     "book_pages": [],
     "extra_units_tl": []
-  }
+  },
+  "seq": 35
 }

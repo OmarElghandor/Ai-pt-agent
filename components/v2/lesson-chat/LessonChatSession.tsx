@@ -1,7 +1,13 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import type { Item } from '@/lib/v2/content/items';
 import type { LessonPack, Question } from '@/lib/v2/content/lesson';
 import type { Page } from '@/lib/v2/content/page';
@@ -55,6 +61,51 @@ function typingDelayMs(text: string, skip: boolean): number {
 
 function needsAnswerGate(kind: string): boolean {
   return kind === 'micro_check' || kind === 'day_question';
+}
+
+const SHELL_WIDTH = 390;
+
+/** Fixed 390 shell — scale below 390vw so internals never reflow. */
+function LessonChatFrame({
+  children,
+  fab,
+}: {
+  children: ReactNode;
+  fab?: ReactNode;
+}) {
+  const [scale, setScale] = useState(1);
+
+  useEffect(() => {
+    const update = () => {
+      const w = window.innerWidth;
+      setScale(w < SHELL_WIDTH ? w / SHELL_WIDTH : 1);
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+
+  return (
+    <div
+      className="flex h-[100dvh] w-full items-start justify-center overflow-hidden bg-v2-panel"
+      data-lesson-chat-frame
+    >
+      <div
+        className="relative flex h-[100dvh] w-[390px] min-w-[390px] max-w-[390px] shrink-0 flex-col overflow-hidden bg-v2-paper shadow-sm"
+        style={
+          scale < 1
+            ? {
+                transform: `scale(${scale})`,
+                transformOrigin: 'top center',
+              }
+            : undefined
+        }
+      >
+        {children}
+        {fab}
+      </div>
+    </div>
+  );
 }
 
 export function LessonChatSession({
@@ -350,6 +401,24 @@ export function LessonChatSession({
     return false;
   })();
 
+  const header = (
+    <LessonChatHeader
+      day={day}
+      titleEg={pack.lesson.situation?.eg}
+      stepTitle={active?.stepTitle ?? 'الدرس'}
+      stepIndex={stepIndex}
+      stepCount={steps.length}
+      mode="chat"
+      muted={muted}
+      onToggleMode={onToggleMode}
+      onToggleMute={() => {
+        const next = !muted;
+        setMuted(next);
+        writeNourMute(next);
+      }}
+    />
+  );
+
   if (showResumeGate && active) {
     const lastItem =
       lastItemTurn && typeof lastItemTurn.content.itemId === 'string'
@@ -361,23 +430,9 @@ export function LessonChatSession({
       fallback: pickTemplate('resume', new Set(), day),
     });
     return (
-      <div className="mx-auto flex min-h-dvh max-w-lg flex-col bg-v2-paper">
-        <LessonChatHeader
-          day={day}
-          titleEg={pack.lesson.situation?.eg}
-          stepTitle={active.stepTitle}
-          stepIndex={stepIndex}
-          stepCount={steps.length}
-          mode="chat"
-          muted={muted}
-          onToggleMode={onToggleMode}
-          onToggleMute={() => {
-            const next = !muted;
-            setMuted(next);
-            writeNourMute(next);
-          }}
-        />
-        <div className="flex flex-1 flex-col gap-4 px-4 py-6">
+      <LessonChatFrame>
+        {header}
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-6 pb-8">
           <p className="self-center rounded-full bg-v2-card px-3 py-1 font-[family-name:var(--font-v2-arabic)] text-xs text-v2-ink-muted">
             رجعت للدرس · من مكان ما وقفت
           </p>
@@ -398,31 +453,23 @@ export function LessonChatSession({
             }}
           />
         </div>
-      </div>
+      </LessonChatFrame>
     );
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-lg flex-col bg-v2-paper">
-      <LessonChatHeader
-        day={day}
-        titleEg={pack.lesson.situation?.eg}
-        stepTitle={active?.stepTitle ?? 'الدرس'}
-        stepIndex={stepIndex}
-        stepCount={steps.length}
-        mode="chat"
-        muted={muted}
-        onToggleMode={onToggleMode}
-        onToggleMute={() => {
-          const next = !muted;
-          setMuted(next);
-          writeNourMute(next);
-        }}
-      />
+    <LessonChatFrame
+      fab={
+        active && !showResumeGate ? (
+          <ChatDownArrow dimmed={arrowDimmed} onClick={onArrow} />
+        ) : null
+      }
+    >
+      {header}
 
       <div
         ref={scrollRef}
-        className="flex min-w-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4 pb-8"
+        className="flex min-h-0 min-w-0 flex-1 flex-col gap-3.5 overflow-y-auto px-4 pt-3 pb-28"
       >
         {visible.map((turn) => {
           const isCurrent = turn.index === cursor.activeIndex;
@@ -508,7 +555,10 @@ export function LessonChatSession({
               )}
 
               {(usedChipsByTurn[turn.index] ?? []).map((chip) => (
-                <LearnerChipBubble key={`${turn.index}-${chip.id}`} text={chip.label} />
+                <LearnerChipBubble
+                  key={`${turn.index}-${chip.id}`}
+                  text={chip.label}
+                />
               ))}
 
               {isCurrent && whyOpen && turn.why ? (
@@ -537,18 +587,12 @@ export function LessonChatSession({
                   onPick={onChip}
                 />
               ) : null}
-
-              {isCurrent && revealReady ? (
-                <div className="pb-2">
-                  <ChatDownArrow dimmed={arrowDimmed} onClick={onArrow} />
-                </div>
-              ) : null}
             </div>
           );
         })}
         <div ref={bottomRef} />
       </div>
-    </div>
+    </LessonChatFrame>
   );
 }
 

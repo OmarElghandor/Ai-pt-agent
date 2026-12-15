@@ -139,6 +139,15 @@ export function CardsHome({ dayOverride }: { dayOverride: number | null }) {
   );
 
   useEffect(() => {
+    try {
+      const t = new URLSearchParams(window.location.search).get('tab');
+      if (t && TABS.some(([id]) => id === t)) setTab(t as Tab);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
     const q = apiQuery(dayOverride);
     (async () => {
@@ -539,19 +548,21 @@ export function CardsHome({ dayOverride }: { dayOverride: number | null }) {
         />
       ) : null}
 
-      {showLessons || showVerbs || showThemes || showLearners ? (
+      {showLessons ? (
         <section className="grid grid-cols-2 gap-3 pt-1">
-          {showLessons
-            ? situations.map((deck) => (
-                <SituationTile
-                  key={deck.id}
-                  deck={deck}
-                  dayOverride={dayOverride}
-                  queueIds={queueIds}
-                />
-              ))
-            : null}
+          {situations.map((deck) => (
+            <SituationTile
+              key={deck.id}
+              deck={deck}
+              dayOverride={dayOverride}
+              queueIds={queueIds}
+            />
+          ))}
+        </section>
+      ) : null}
 
+      {showVerbs || showThemes || showLearners ? (
+        <section className="grid grid-cols-2 gap-3 pt-1">
           {showVerbs
             ? verbs.map((v) => (
                 <VerbTile key={v.id} verb={v} dayOverride={dayOverride} />

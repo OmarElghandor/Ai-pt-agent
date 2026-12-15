@@ -33,7 +33,7 @@ export type DayCoreItemKind =
   | 'verb'
   | 'set';
 
-export type DayKind = 'lesson' | 'story' | 'test';
+export type DayKind = 'lesson' | 'story' | 'test' | 'light';
 
 export type DaySetValue = {
   tl: string;
@@ -122,6 +122,8 @@ export type DaySpec = {
   spec_version: number;
   lang: string;
   day: number;
+  /** Study order (1…); unlocking and «Dia N» follow seq, not day id. */
+  seq: number;
   week: number;
   phase: number;
   kind: DayKind;
@@ -250,8 +252,13 @@ function normalizeItem(raw: DaySpecItem): DaySpecItem {
 
 function normalizeSpec(raw: DaySpec): DaySpec {
   const storyImage = asAuthoredImage(raw.story?.image);
+  const seq =
+    typeof raw.seq === 'number' && Number.isFinite(raw.seq) && raw.seq >= 1
+      ? Math.floor(raw.seq)
+      : raw.day;
   return {
     ...raw,
+    seq,
     items: (raw.items ?? []).map(normalizeItem),
     real_world: raw.real_world?.length ? [...raw.real_world] : null,
     flow: raw.flow?.length ? [...raw.flow] : null,
@@ -332,6 +339,7 @@ export function listDaySpecs(lang = DEFAULT_LANG): DaySpec[] {
   if (!days.length) {
     throw new Error(`No day specs in ${dir}`);
   }
+  days.sort((a, b) => a.seq - b.seq || a.day - b.day);
   listCache.set(lang, days);
   return days;
 }
@@ -344,9 +352,16 @@ export function isTestKind(spec: DaySpec): boolean {
   return spec.kind === 'test';
 }
 
+export function isLightKind(spec: DaySpec): boolean {
+  return spec.kind === 'light';
+}
+
 export function isNoNewItemsSpec(spec: DaySpec): boolean {
   return (
-    isStoryKind(spec) || isTestKind(spec) || (spec.items?.length ?? 0) === 0
+    isStoryKind(spec) ||
+    isTestKind(spec) ||
+    isLightKind(spec) ||
+    (spec.items?.length ?? 0) === 0
   );
 }
 

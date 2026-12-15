@@ -8,12 +8,14 @@ export type PathDayStatus = 'published' | 'draft' | 'reviewed' | 'locked';
 
 export type PathDayRow = {
   day: number;
+  seq: number;
   week: number;
   title_tl: string;
   title_ar: string;
   situation_eg: string;
   situation_tl?: string;
   is_story: boolean;
+  is_light?: boolean;
   is_test?: boolean;
   status: PathDayStatus;
   version?: number;
@@ -34,9 +36,11 @@ export type PathWeekPayload = {
   unlockedCount: number;
 };
 
-/** Days belonging to one curriculum week, in day order. */
+/** Days belonging to one curriculum week, in seq order. */
 export function weekDays(days: PathDayRow[], week: number): PathDayRow[] {
-  return days.filter((d) => d.week === week).sort((a, b) => a.day - b.day);
+  return days
+    .filter((d) => d.week === week)
+    .sort((a, b) => a.seq - b.seq || a.day - b.day);
 }
 
 /**
@@ -48,15 +52,17 @@ export function resolveCurrentWeek(days: PathDayRow[]): number {
   if (!unlocked.length) {
     return days[0]?.week ?? 1;
   }
-  const firstUnlocked = unlocked.reduce((a, b) => (a.day <= b.day ? a : b));
+  const firstUnlocked = unlocked.reduce((a, b) =>
+    a.seq <= b.seq ? a : b,
+  );
   return firstUnlocked.week;
 }
 
-/** First unlocked day in the week (SSR current stop). */
+/** First unlocked day in the week (SSR current stop), by seq. */
 export function resolveCurrentDay(weekRows: PathDayRow[]): number | null {
   const unlocked = weekRows.filter((d) => d.status !== 'locked' && d.href);
   if (!unlocked.length) return null;
-  return unlocked.reduce((a, b) => (a.day <= b.day ? a : b)).day;
+  return unlocked.reduce((a, b) => (a.seq <= b.seq ? a : b)).day;
 }
 
 export function buildWeekPathPayload(days: PathDayRow[]): PathWeekPayload {
@@ -90,6 +96,23 @@ export async function buildPathPayload(opts?: {
   const latestByDay = new Map(latest.map((s) => [s.day, s]));
 
   const days: PathDayRow[] = plan.days.map((d) => {
+    if (d.is_light) {
+      return {
+        day: d.day,
+        seq: d.seq,
+        week: d.week,
+        title_tl: d.title_tl,
+        title_ar: d.title_ar,
+        situation_eg: d.situation_eg,
+        situation_tl: d.generation?.situation_tl,
+        is_story: false,
+        is_light: true,
+        is_test: false,
+        status: 'published',
+        href: '/path',
+      };
+    }
+
     const pub = publishedByDay.get(d.day);
     const row = pub ?? latestByDay.get(d.day);
     const situation_tl =
@@ -104,12 +127,14 @@ export async function buildPathPayload(opts?: {
             : 'draft';
       return {
         day: d.day,
+        seq: d.seq,
         week: d.week,
         title_tl: d.title_tl,
         title_ar: d.title_ar,
         situation_eg: row.situation?.eg ?? d.situation_eg,
         situation_tl,
         is_story: d.is_story,
+        is_light: false,
         is_test: Boolean(d.is_test),
         status,
         version: row.version,
@@ -119,12 +144,14 @@ export async function buildPathPayload(opts?: {
 
     return {
       day: d.day,
+      seq: d.seq,
       week: d.week,
       title_tl: d.title_tl,
       title_ar: d.title_ar,
       situation_eg: d.situation_eg,
       situation_tl: d.generation?.situation_tl,
       is_story: d.is_story,
+      is_light: false,
       is_test: Boolean(d.is_test),
       status: 'locked',
       href: null,

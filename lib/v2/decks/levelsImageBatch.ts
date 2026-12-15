@@ -104,6 +104,12 @@ export const LEVEL_IMAGES_STALE_LOCK_MS = 2 * 60 * 1000;
 /** No finished image job in this window → treat a stale-lock run as stalled. */
 export const LEVEL_IMAGES_NO_PROGRESS_MS = 5 * 60 * 1000;
 
+/**
+ * after() never cleared pending_enqueue — treat as abandoned enqueue.
+ * Safety net only; not a delay before generate.
+ */
+export const LEVEL_IMAGES_PENDING_ENQUEUE_MAX_MS = 5 * 60 * 1000;
+
 export const LEVEL_BATCH_STALLED_EG = 'واقف · كمّل';
 
 export function isDrainLockStale(
@@ -141,6 +147,21 @@ export function isLevelsBatchStalled(opts: {
   return now - fin >= LEVEL_IMAGES_NO_PROGRESS_MS;
 }
 
+/** True when after() never cleared pending_enqueue within the grace window. */
+export function isEnqueueAbandoned(opts: {
+  pending_enqueue?: boolean | null;
+  started_at?: Date | string | null;
+  nowMs?: number;
+}): boolean {
+  if (!opts.pending_enqueue) return false;
+  const started =
+    opts.started_at == null ? NaN : Date.parse(String(opts.started_at));
+  if (!Number.isFinite(started)) return true;
+  return (
+    (opts.nowMs ?? Date.now()) - started >= LEVEL_IMAGES_PENDING_ENQUEUE_MAX_MS
+  );
+}
+
 /**
  * Running batch with no open jobs but unfinished counters — enqueue never ran
  * (or was killed). Needs re-enqueue + drain, not drain-only continue.
@@ -155,11 +176,33 @@ export function isOrphanedIncompleteBatch(opts: {
   nowMs?: number;
   /** Default true: only after drain lock is stale (or missing). */
   requireStaleLock?: boolean;
+  pending_enqueue?: boolean | null;
+  started_at?: Date | string | null;
 }): boolean {
   if (opts.status !== 'running') return false;
   if (opts.jobs_left > 0) return false;
   if (opts.total <= 0) return false;
   if (opts.done + opts.failed >= opts.total) return false;
+  // Enqueue still expected — not orphan yet (unless abandoned).
+  if (
+    opts.pending_enqueue &&
+    !isEnqueueAbandoned({
+      pending_enqueue: true,
+      started_at: opts.started_at,
+      nowMs: opts.nowMs,
+    })
+  ) {
+    return false;
+  }
+  if (
+    isEnqueueAbandoned({
+      pending_enqueue: opts.pending_enqueue,
+      started_at: opts.started_at,
+      nowMs: opts.nowMs,
+    })
+  ) {
+    return true;
+  }
   if (opts.requireStaleLock === false) return true;
   return isDrainLockStale(opts.draining_until, opts.nowMs ?? Date.now());
 }
@@ -173,8 +216,19 @@ export function shouldKickLevelsContinue(opts: {
   failed?: number;
   total?: number;
   nowMs?: number;
+  pending_enqueue?: boolean | null;
+  started_at?: Date | string | null;
 }): boolean {
   if (opts.status !== 'running') return false;
+  if (
+    isEnqueueAbandoned({
+      pending_enqueue: opts.pending_enqueue,
+      started_at: opts.started_at,
+      nowMs: opts.nowMs,
+    })
+  ) {
+    return true;
+  }
   if (!isDrainLockStale(opts.draining_until, opts.nowMs ?? Date.now())) {
     return false;
   }
@@ -187,6 +241,8 @@ export function shouldKickLevelsContinue(opts: {
     total: opts.total ?? 0,
     draining_until: opts.draining_until,
     nowMs: opts.nowMs,
+    pending_enqueue: opts.pending_enqueue,
+    started_at: opts.started_at,
     requireStaleLock: false,
   });
 }
@@ -277,7 +333,12 @@ export type LevelsBatchSnapshot = {
   jobs_left: number;
   /** Drain lock expiry (ISO); null when no active drain. */
   draining_until: string | null;
-  /** Drain died while status stayed running — show «واقف · كمّل». */
+  /** after() still enqueuing (not a long mutex). */
+  pending_enqueue: boolean;
+  /** Force flag persisted on the running batch. */
+  force: boolean;
+  started_at: string | null;
+  /** Drain died / enqueue abandoned — show «واقف · كمّل». */
   stalled: boolean;
   stalled_message_eg: string | null;
 };
@@ -314,6 +375,9 @@ export async function getLevelBatchSnapshot(
       busy_message_eg: null,
       jobs_left: 0,
       draining_until: null,
+      pending_enqueue: false,
+      force: false,
+      started_at: null,
       stalled: false,
       stalled_message_eg: null,
     };
@@ -350,6 +414,14 @@ export async function getLevelBatchSnapshot(
   const draining_until = drainingRaw
     ? new Date(drainingRaw).toISOString()
     : null;
+  const pending_enqueue = Boolean(
+    (active as { pending_enqueue?: boolean } | null)?.pending_enqueue,
+  );
+  const forceFlag = Boolean(
+    (active as { force?: boolean } | null)?.force,
+  );
+  const startedRaw = (active as { started_at?: Date } | null)?.started_at;
+  const started_at = startedRaw ? new Date(startedRaw).toISOString() : null;
   const last_finished_at = await latestLevelsScopeJobFinishedAt(level);
   const drainStalled = isLevelsBatchStalled({
     status,
@@ -363,8 +435,14 @@ export async function getLevelBatchSnapshot(
     failed,
     total,
     draining_until,
+    pending_enqueue,
+    started_at,
   });
-  const stalled = drainStalled || orphaned;
+  const abandoned = isEnqueueAbandoned({
+    pending_enqueue,
+    started_at,
+  });
+  const stalled = drainStalled || orphaned || abandoned;
 
   return {
     level,
@@ -400,6 +478,9 @@ export async function getLevelBatchSnapshot(
         : null,
     jobs_left,
     draining_until,
+    pending_enqueue,
+    force: forceFlag,
+    started_at,
     stalled,
     stalled_message_eg: stalled ? LEVEL_BATCH_STALLED_EG : null,
   };
@@ -497,11 +578,8 @@ export async function startLevelImageBatch(
 
   const keys = planned?.plan.keys ?? [];
   const totalKeys = force ? n_missing : keys.length;
-  // Hold the drain lock while after() enqueues large levels (A2/B1 can take
-  // minutes) — avoids false «واقف» before the first jobs exist.
-  const draining_until = new Date(
-    Date.now() + Math.max(LEVEL_IMAGES_DRAIN_LOCK_MS, 30 * 60 * 1000),
-  );
+  // No long draining_until on create — enqueue+drain start immediately in after().
+  // pending_enqueue tracks handoff; short drain lease is set only while draining.
   const batch = await V2LevelsImageBatchModel().create({
     level,
     status: 'running',
@@ -512,7 +590,8 @@ export async function startLevelImageBatch(
     retry_pass: 0,
     keys: force ? planned?.plan.to_generate.map((r) => r.key) ?? keys : keys,
     failed_keys: [],
-    draining_until,
+    pending_enqueue: true,
+    force,
     started_at: new Date(),
   });
 
@@ -970,7 +1049,7 @@ export async function renewBatchDrainLock(
 /**
  * Clear drain lock on the latest active batch only.
  * Never touch `done` rows — updateOne without sort used to hit a done doc and
- * leave the running batch’s 30m startup lock in place (الشغل stuck with jobs queued).
+ * leave the running batch’s lock in place (الشغل stuck with jobs queued).
  */
 export async function releaseBatchDrainLock(
   level: LevelsBatchLevel,
@@ -982,6 +1061,51 @@ export async function releaseBatchDrainLock(
     { $unset: { draining_until: 1 } },
     { sort: { updatedAt: -1 } },
   );
+}
+
+export async function clearLevelBatchPendingEnqueue(
+  level: LevelsBatchLevel,
+): Promise<void> {
+  if (!mongoConfigured()) return;
+  await connectMongo();
+  await V2LevelsImageBatchModel().updateOne(
+    { level, status: 'running' },
+    { $set: { pending_enqueue: false } },
+  );
+}
+
+export async function runningLevelBatchForce(
+  level: LevelsBatchLevel,
+): Promise<boolean> {
+  if (!mongoConfigured()) return false;
+  await connectMongo();
+  const doc = await V2LevelsImageBatchModel()
+    .findOne({ level, status: 'running' })
+    .select({ force: 1 })
+    .sort({ updatedAt: -1 })
+    .lean();
+  return Boolean((doc as { force?: boolean } | null)?.force);
+}
+
+/**
+ * Sole after()-entry for start/continue orphan: enqueue → clear pending →
+ * release lock → drain immediately (no +30m wait).
+ */
+export async function runLevelImageBatchHandoff(
+  level: LevelsBatchLevel,
+  opts?: { force?: boolean },
+): Promise<DrainUntilIdleResult> {
+  const force =
+    opts?.force !== undefined
+      ? Boolean(opts.force)
+      : await runningLevelBatchForce(level);
+  try {
+    await enqueueLevelsSceneImages(level, { force });
+  } finally {
+    await clearLevelBatchPendingEnqueue(level);
+    await releaseBatchDrainLock(level);
+  }
+  return drainLevelsSceneUntilIdle({ level, handoffFromEnqueue: true });
 }
 
 /** Deck-scope advisory lock via a sentinel v2_jobs row (no new table). */
@@ -1102,6 +1226,11 @@ export async function drainLevelsSceneUntilIdle(opts: {
   /** Test inject: open jobs for this level (self-heal gate). */
   countJobsLeft?: () => Promise<number>;
   /**
+   * After enqueue handoff: take the short drain lease without competing
+   * with ourselves (generate immediately).
+   */
+  handoffFromEnqueue?: boolean;
+  /**
    * Test / override: batch status + jobs left without Mongo.
    * When set, skips Mongo batch reads and drives continue from these values.
    */
@@ -1120,23 +1249,48 @@ export async function drainLevelsSceneUntilIdle(opts: {
   }
 
   const nowFn = opts.now ?? Date.now;
-  // batchState alone skips the lock (pure unit tests). tryAcquireLock forces
-  // the acquire/self-heal path even when batchState drives the rest.
-  if (!opts.skipLock && (!opts.batchState || opts.tryAcquireLock)) {
+  if (opts.handoffFromEnqueue && !opts.skipLock && !opts.batchState) {
+    if (mongoConfigured()) {
+      await renewBatchDrainLock(opts.level, nowFn());
+    }
+  } else if (!opts.skipLock && (!opts.batchState || opts.tryAcquireLock)) {
+    // batchState alone skips the lock (pure unit tests). tryAcquireLock forces
+    // the acquire/self-heal path even when batchState drives the rest.
     const acquire = async () =>
       opts.tryAcquireLock
         ? await opts.tryAcquireLock()
         : (await tryAcquireBatchDrainLock(opts.level, nowFn())).acquired;
     let acquired = await acquire();
     if (!acquired) {
-      // Startup 30m lock left on the running batch (release hit a done row) —
-      // if jobs are already queued, clear the active lock and retry once.
       const left = opts.countJobsLeft
         ? await opts.countJobsLeft()
         : mongoConfigured()
           ? await countLevelsScopeJobsLeft(opts.level)
           : 0;
-      if (left > 0) {
+      let orphanish = left > 0;
+      if (!orphanish && mongoConfigured() && !opts.batchState) {
+        const batch = await V2LevelsImageBatchModel()
+          .findOne({ level: opts.level, status: 'running' })
+          .sort({ updatedAt: -1 })
+          .lean();
+        if (batch) {
+          orphanish = isOrphanedIncompleteBatch({
+            status: 'running',
+            jobs_left: left,
+            done: Number(batch.done ?? 0),
+            failed: Number(batch.failed ?? 0),
+            total: Number(batch.total ?? 0),
+            draining_until: (batch as { draining_until?: Date }).draining_until,
+            pending_enqueue: Boolean(
+              (batch as { pending_enqueue?: boolean }).pending_enqueue,
+            ),
+            started_at: (batch as { started_at?: Date }).started_at ?? null,
+            requireStaleLock: false,
+            nowMs: nowFn(),
+          });
+        }
+      }
+      if (orphanish) {
         if (opts.releaseLock) {
           await opts.releaseLock();
         } else if (mongoConfigured()) {
@@ -1145,7 +1299,7 @@ export async function drainLevelsSceneUntilIdle(opts: {
         acquired = await acquire();
       }
       if (!acquired) {
-        if (left > 0) {
+        if (orphanish) {
           const req = opts.requestContinue ?? requestLevelsImagesContinue;
           await req({ level: opts.level });
           return { processed: 0, done: false, locked: true, continued: true };
@@ -1212,25 +1366,26 @@ export async function drainLevelsSceneUntilIdle(opts: {
           .select({ total: 1 })
           .lean();
         const total = Number(batchDoc?.total ?? 0);
-        // Enqueue may still be creating jobs after a fast start — do not
-        // finalize while done+failed is below the planned key total.
+        // Incomplete with no open jobs — chain continue (re-enqueue/orphan heal).
         if (total > 0 && counters.done + counters.failed < total) {
-          return { processed, done: false };
-        }
-        await V2LevelsImageBatchModel().updateOne(
-          { level: opts.level, status: 'running' },
-          {
-            $set: {
-              status: 'done',
-              finished_at: new Date(),
-              done: counters.done,
-              failed: counters.failed,
-              cost_usd: counters.cost_usd,
+          shouldContinue = true;
+        } else {
+          await V2LevelsImageBatchModel().updateOne(
+            { level: opts.level, status: 'running' },
+            {
+              $set: {
+                status: 'done',
+                finished_at: new Date(),
+                done: counters.done,
+                failed: counters.failed,
+                cost_usd: counters.cost_usd,
+                pending_enqueue: false,
+              },
+              $unset: { draining_until: 1 },
             },
-            $unset: { draining_until: 1 },
-          },
-        );
-        return { processed, done: true };
+          );
+          return { processed, done: true };
+        }
       }
 
       const latest = await V2LevelsImageBatchModel()
@@ -1251,7 +1406,8 @@ export async function drainLevelsSceneUntilIdle(opts: {
   } finally {
     if (mongoConfigured() && !opts.skipLock && !opts.batchState) {
       if (!shouldContinue) {
-        await renewBatchDrainLock(opts.level, nowFn());
+        // Dead-end: release (do not renew — that extended stuck windows).
+        await releaseBatchDrainLock(opts.level);
       }
     }
   }

@@ -1,0 +1,43 @@
+{
+  "spec_version": 1,
+  "lang": "pt-PT",
+  "day": 221,
+  "seq": 28,
+  "week": 4,
+  "phase": 1,
+  "kind": "light",
+  "title": {
+    "tl": "Descanso",
+    "ar": "يوم راحة"
+  },
+  "situation": {
+    "eg": "",
+    "tl": null
+  },
+  "example_tl": "",
+  "can_do": [],
+  "grammar": null,
+  "pages": [],
+  "items": [],
+  "real_world": null,
+  "flow": null,
+  "recycle_ids": [],
+  "early_chunks_tl": [],
+  "micro_step": null,
+  "story": {
+    "cast": [],
+    "must_cover": [],
+    "outline": [],
+    "max_new_words": 0
+  },
+  "questions": null,
+  "prompt_notes": {},
+  "tomorrow": {
+    "tl": "Queres Vir?",
+    "eg": "عايز تيجي؟"
+  },
+  "source": {
+    "book_pages": [],
+    "extra_units_tl": []
+  }
+}
