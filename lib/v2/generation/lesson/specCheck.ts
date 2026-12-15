@@ -4,6 +4,7 @@
 import type { Item } from '@/lib/v2/content/items';
 import type { LessonPack, Question } from '@/lib/v2/content/lesson';
 import type { Page } from '@/lib/v2/content/page';
+import { setValueCardId } from '@/lib/v2/content/setHelpers';
 import {
   buildVocabFlow,
   collectVocabCardIds,
@@ -290,19 +291,41 @@ function resolveFlowToken(token: string, rwIds: string[]): string | null {
   return token;
 }
 
+/** Expand a cards-set flow token into value ids (+ optional set recap id). */
+function expandFlowEntryForCards(
+  entry: string,
+  spec: DaySpec,
+): string[] {
+  const core = spec.items.find((i) => i.id === entry);
+  if (!core || core.kind !== 'set' || core.present !== 'cards') {
+    return [entry];
+  }
+  const setType = core.set_type === 'number' ? 'number' : 'words';
+  const valueIds = (core.values ?? []).map((v) =>
+    setValueCardId({ id: core.id, set_type: setType }, v),
+  );
+  return [...valueIds, core.id];
+}
+
 /** Spec.flow entries that must appear in order inside content ids. */
 function flowOrderMatches(
   specFlow: string[],
   contentIds: string[],
   rwIds: string[],
+  spec?: DaySpec,
 ): boolean {
   let cursor = 0;
   for (const entry of specFlow) {
     const resolved = resolveFlowToken(entry, rwIds);
     if (!resolved) return false;
-    const at = contentIds.indexOf(resolved, cursor);
-    if (at < 0) return false;
-    cursor = at + 1;
+    const expanded = spec
+      ? expandFlowEntryForCards(resolved, spec)
+      : [resolved];
+    for (const id of expanded) {
+      const at = contentIds.indexOf(id, cursor);
+      if (at < 0) return false;
+      cursor = at + 1;
+    }
   }
   return true;
 }
@@ -424,7 +447,15 @@ export function checkLessonAgainstSpec(
         }
       }
 
-      if (!stepSet.has(core.id)) {
+      if (core.kind === 'set' && core.present === 'cards') {
+        const setType = core.set_type === 'number' ? 'number' : 'words';
+        for (const v of core.values ?? []) {
+          const vid = setValueCardId({ id: core.id, set_type: setType }, v);
+          if (!stepSet.has(vid)) {
+            missing.push(`item ${vid} not in vocab_flow`);
+          }
+        }
+      } else if (!stepSet.has(core.id)) {
         missing.push(`item ${core.id} not in vocab_flow`);
       }
 
@@ -467,7 +498,7 @@ export function checkLessonAgainstSpec(
 
   // Flow order (when authored)
   if (spec.flow?.length) {
-    if (!flowOrderMatches(spec.flow, stepIds, rwIds)) {
+    if (!flowOrderMatches(spec.flow, stepIds, rwIds, spec)) {
       wrong.push('flow order');
     }
   }

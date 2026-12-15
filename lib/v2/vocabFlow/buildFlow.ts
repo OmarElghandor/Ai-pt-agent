@@ -1,5 +1,9 @@
 import type { Item } from '@/lib/v2/content/items';
-import { wordSetValueId } from '@/lib/v2/content/setHelpers';
+import {
+  isCardsPresent,
+  setValueCardId,
+  wordSetValueId,
+} from '@/lib/v2/content/setHelpers';
 import { itemReadyImageUrl } from '@/lib/v2/findImage/buildRounds';
 import { orderFlowContent, type VocabOrderItem } from './orderItems';
 
@@ -49,6 +53,10 @@ export type VocabFlowSlide =
       storyContext?: VocabFlowStoryContext;
       /** Real-world «بيقولوها كده» tag on the card. */
       realWorldTag?: boolean;
+      /** Picture-card set: Egyptian teach lines shown before the first value. */
+      teachEg?: string[];
+      /** Picture-card set: this set slide is the grid recap (hide teach_eg). */
+      setRecap?: boolean;
     }
   | {
       /** @deprecated Prefer storyContext on item slides (kept for typed exhaustiveness). */
@@ -519,6 +527,63 @@ function toOrderItem(i: Item): VocabOrderItem {
   };
 }
 
+/** Ensure bank has a word row for each cards-set value (stub if missing). */
+function ensureCardsSetValueItems(
+  setItem: Item,
+  byId: Map<string, Item>,
+): string[] {
+  if (setItem.type !== 'set' || !isCardsPresent(setItem)) return [];
+  const ids: string[] = [];
+  for (const v of setItem.values) {
+    const id = setValueCardId(setItem, v);
+    ids.push(id);
+    if (!byId.has(id)) {
+      byId.set(id, {
+        type: 'word',
+        id,
+        tl: v.tl,
+        ar: v.ar,
+        ...(v.tl_f ? { tl_f: v.tl_f } : {}),
+        ...(typeof v.n === 'number' ? { n: v.n } : {}),
+        has_card: true,
+      } as Item);
+    }
+  }
+  return ids;
+}
+
+/**
+ * Expand present:cards set ids into value ids + set id (recap).
+ * Also records teach_eg on the first value id.
+ */
+export function expandCardsSetFlowIds(
+  itemIds: string[],
+  byId: Map<string, Item>,
+  teachForValue?: Map<string, string[]>,
+): string[] {
+  const out: string[] = [];
+  for (const id of itemIds) {
+    const item = byId.get(id);
+    if (item?.type === 'set' && isCardsPresent(item)) {
+      const valueIds = ensureCardsSetValueItems(item, byId);
+      const teach =
+        Array.isArray(item.teach_eg) && item.teach_eg.length
+          ? item.teach_eg.filter((t) => typeof t === 'string' && t.trim())
+          : [];
+      if (teach.length && valueIds[0] && teachForValue) {
+        teachForValue.set(valueIds[0], teach);
+      }
+      for (const vid of valueIds) {
+        if (!out.includes(vid)) out.push(vid);
+      }
+      if (!out.includes(id)) out.push(id);
+      continue;
+    }
+    if (!out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
 /**
  * Build the vocab_flow slide list from ordered card ids + story.
  * Pure / code-only — no model.
@@ -555,12 +620,18 @@ export function buildVocabFlow(opts: {
 }): VocabFlowSlide[] {
   const rand = opts.rand ?? Math.random;
   const byId = new Map(opts.items.map((i) => [i.id, i]));
+  // Include cards-set value rows so expansion / filters can resolve them.
+  for (const it of opts.items) {
+    if (it.type === 'set' && isCardsPresent(it)) {
+      ensureCardsSetValueItems(it, byId);
+    }
+  }
   const uniqueIds = [...new Set(opts.itemIds.filter((id) => byId.has(id)))];
   const rwFromItems = uniqueIds.filter(
     (id) => (byId.get(id) as { real_world?: boolean } | undefined)?.real_world,
   );
   const rwIds = opts.rwIds?.length ? opts.rwIds : rwFromItems;
-  const orderItems = opts.items.map(toOrderItem);
+  const orderItems = [...byId.values()].map(toOrderItem);
 
   let itemIds: string[];
   if (opts.flow?.length) {
@@ -580,6 +651,8 @@ export function buildVocabFlow(opts: {
   } else {
     itemIds = uniqueIds;
   }
+  const teachForValue = new Map<string, string[]>();
+  itemIds = expandCardsSetFlowIds(itemIds, byId, teachForValue);
   const lines = opts.storyLines ?? [];
   const cast = opts.cast ?? [];
   const earlierIds = opts.earlierIds ?? [];
@@ -682,6 +755,8 @@ export function buildVocabFlow(opts: {
     const isRealWorld = Boolean(
       item && (item as { real_world?: boolean }).real_world,
     );
+    const isCardsRecap =
+      item?.type === 'set' && isCardsPresent(item);
     let storyContext: VocabFlowStoryContext | undefined;
     if (item) {
       const line = firstStoryLineForItem(id, lines);
@@ -695,23 +770,32 @@ export function buildVocabFlow(opts: {
         };
       }
     }
+    const teachEg = teachForValue.get(id);
     slides.push({
       kind: 'item',
       itemId: id,
       ...(storyContext ? { storyContext } : {}),
       ...(isRealWorld ? { realWorldTag: true } : {}),
+      ...(teachEg?.length ? { teachEg } : {}),
+      ...(isCardsRecap ? { setRecap: true } : {}),
     });
     seenIds.push(id);
-    chunkIds.push(id);
-    itemsSinceCheck += 1;
+    if (!isCardsRecap) {
+      chunkIds.push(id);
+      itemsSinceCheck += 1;
+    }
 
     for (const tipIndex of tipsAfter.get(id) ?? []) {
       slides.push({ kind: 'tip', tipIndex });
     }
 
-    if (item?.type === 'set') {
+    if (item?.type === 'set' && !isCardsRecap) {
       emitSetValueCheck(item);
       chunkIds = [];
+    } else if (isCardsRecap) {
+      // Grid recap — no forced value check; reset the micro-check chunk.
+      chunkIds = [];
+      itemsSinceCheck = 0;
     }
 
     if (totalItems > 9 && !breatherPlaced && seenIds.length >= halfway) {

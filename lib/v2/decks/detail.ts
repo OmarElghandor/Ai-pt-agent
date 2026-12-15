@@ -6,6 +6,7 @@ import {
   V2OfficialDeckModel,
   V2UserDeckModel,
 } from '@/lib/v2/mongo/models';
+import { itemProgress } from '@/lib/v2/progress/itemProgress';
 import {
   getDeckDetail,
   hydrateCardFaces,
@@ -141,15 +142,26 @@ async function getUgCDeckDetail(opts: {
     }
   }
 
+  const today = new Date().toISOString().slice(0, 10);
   const items: DeckItemRow[] = item_ids.map((item_id) => {
     const st = stateById.get(item_id);
-    const mastered = st?.card?.masteryLevel === 'mastered';
+    const learned = itemProgress(
+      st
+        ? {
+            stage: (st as { stage?: number }).stage ?? 1,
+            stage_at: (st as { stage_at?: string | null }).stage_at ?? null,
+            card: (st as { card?: { dueAt?: string | null } }).card ?? null,
+          }
+        : null,
+      'produce',
+      today,
+    ).learned;
     const sentenceTl = sentenceTlById.get(item_id);
     return {
       item_id,
       tl: sentenceTl || tlById.get(item_id) || item_id,
       type: sentenceTl ? 'phrase' : 'word',
-      status: mastered ? 'graduated' : st ? 'reviewing' : 'new',
+      status: learned ? 'graduated' : st ? 'reviewing' : 'new',
     };
   });
 

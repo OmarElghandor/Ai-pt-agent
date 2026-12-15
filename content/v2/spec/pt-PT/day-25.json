@@ -6,25 +6,25 @@
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "Gostos e Desgostos",
-    "ar": "بحب ومبحبش"
+    "tl": "Ser ou Estar?",
+    "ar": "SER ولا ESTAR"
   },
   "situation": {
-    "eg": "بتحب إيه",
-    "tl": "Gostos"
+    "eg": "ser ولا estar: توصف حاجة ولا حالة",
+    "tl": "Descrever: ser ou estar?"
   },
-  "example_tl": "Gosto de café, mas não gosto de chá.",
+  "example_tl": "Dói-me a cabeça.",
   "can_do": [
-    "تقول بتحب وبتكره إيه",
-    "تسأل صاحبك بيحب إيه",
-    "ترد بـ Eu também / Eu também não"
+    "توصف حاجة بـ ser (O português é difícil)",
+    "تقول حاجة بتوجعك (Dói-me a cabeça)",
+    "تختار ser أو estar في جمل شائعة"
   ],
   "grammar": {
-    "id": "pattern.gostar_de",
-    "rule_eg": "gostar de",
-    "layout": "formula",
+    "id": "pattern.ser_vs_estar",
+    "rule_eg": "ser = مين/إيه الحاجة (هوية، أصل، شغلانة، وصف عام) · estar = فين وعامل إزاي دلوقتي (مكان، حالة)",
+    "layout": "two_columns",
     "pattern_ids": [
-      "pattern.gostar_de"
+      "pattern.ser_vs_estar"
     ]
   },
   "pages": [
@@ -34,164 +34,203 @@
   ],
   "items": [
     {
-      "id": "verb.gostar",
-      "kind": "verb",
-      "tl": "gostar de",
-      "eg": "يحب",
+      "id": "word.glad",
+      "kind": "word",
+      "tl": "feliz",
+      "eg": "فرحان",
       "image": {
-        "kind": "action",
+        "kind": "scene",
         "ratio": "1:1",
         "characters": [
           "graca"
         ],
+        "theme": "leaf_tomato",
+        "prompt": "Dona Graça hugs a bouquet of flowers to her chest with a radiant smile, eyes shining, at her front door."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.sad",
+      "kind": "word",
+      "tl": "triste",
+      "eg": "زعلان",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "tiago"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Tiago sits alone on stairs outside, shoulders down, looking at his phone with a sad face, a light rain falling."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.busy",
+      "kind": "word",
+      "tl": "ocupado",
+      "eg": "مشغول / مشغولة",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "ines"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "Inês juggles a phone at her ear, a laptop open, sticky notes everywhere and a colleague's folder being handed to her, clearly overloaded but coping."
+      },
+      "priority": "situational",
+      "tl_f": "ocupada"
+    },
+    {
+      "id": "phrase.my_head_hurts",
+      "kind": "phrase",
+      "tl": "Dói-me a cabeça.",
+      "eg": "راسي بتوجعني",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "carlos",
+          "sofia"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "At the pharmacy counter Carlos presses a hand to his forehead with a pained frown; Sofia listens carefully and reaches for a small medicine box on the shelf."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.are_you_ok",
+      "kind": "phrase",
+      "tl": "Está bem?",
+      "eg": "إنت كويس؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "yassin"
+        ],
         "theme": "cobalt_lemon",
-        "prompt": "Dona Graça smells a big pot of basil on her windowsill with her eyes closed and a blissful smile, clearly loving it."
+        "prompt": "Yassin trips on the office stairs and catches himself on the rail; Inês rushes over, a hand on his shoulder, looking at him with concern."
       },
       "priority": "essential"
     },
     {
-      "id": "word.cinema",
-      "kind": "word",
-      "tl": "o cinema",
-      "eg": "السينما",
-      "plural_tl": "os cinemas",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A cinema hall drawn as a vignette fading into the white paper: rows of red velvet seats, a big glowing blank screen, a bucket of popcorn on an armrest. No people, no letters."
-      },
-      "priority": "situational"
+      "id": "pattern.ser_vs_estar",
+      "kind": "pattern",
+      "tl": "ser = هوية ووصف · estar = مكان وحالة دلوقتي",
+      "eg": "Sou egípcio / É difícil — Estou cansado / Está em casa",
+      "priority": "useful"
     },
     {
-      "id": "word.beach",
-      "kind": "word",
-      "tl": "a praia",
-      "eg": "البحر / الشط",
-      "plural_tl": "as praias",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A beach vignette fading into the white paper: soft sand, a striped umbrella, a towel, flip-flops and small waves on the shore. No people."
-      },
-      "priority": "situational"
+      "id": "set.adj_basic",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "bom · mau · novo · velho · fácil · difícil",
+      "eg": "صفات وعكسها",
+      "priority": "situational",
+      "ordered": false,
+      "values": [
+        {
+          "tl": "bom",
+          "ar": "جيد",
+          "tl_f": "boa",
+          "id": "set.adj_basic.bom",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A plate with a beautifully cooked meal and steam rising, a hand giving a thumbs up beside it. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "mau",
+          "ar": "سيئ",
+          "tl_f": "má",
+          "id": "set.adj_basic.mau",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A plate with burnt, blackened toast and a little smoke, a hand pushing the plate away. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "novo",
+          "ar": "جديد",
+          "tl_f": "nova",
+          "id": "set.adj_basic.novo",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A shiny brand-new bicycle with a big bow on the handlebars, spotless and gleaming. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "velho",
+          "ar": "قديم",
+          "tl_f": "velha",
+          "id": "set.adj_basic.velho",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "An old rusty bicycle with a flat tyre leaning on a cracked wall. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "fácil",
+          "ar": "سهل",
+          "id": "set.adj_basic.fácil",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A child easily stacking three big soft blocks, smiling, relaxed. No text or symbols."
+          }
+        },
+        {
+          "tl": "difícil",
+          "ar": "صعب",
+          "id": "set.adj_basic.difícil",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A person frowning at a huge tangled ball of rope, trying to untie it, clearly struggling. No text or symbols."
+          }
+        }
+      ],
+      "teach_eg": [
+        "كل صفة وعكسها: bom / mau، novo / velho، fácil / difícil.",
+        "اللي بيخلص بـ o بيبقى a مع المؤنث (boa، nova، velha)، وfácil وdifícil زي ما هم."
+      ],
+      "present": "cards"
     },
     {
-      "id": "word.football",
-      "kind": "word",
-      "tl": "o futebol",
-      "eg": "الكورة",
-      "plural_tl": null,
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A classic black-and-white football resting on green grass beside a pair of football boots with laces tied together. No logos."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.music",
-      "kind": "word",
-      "tl": "a música",
-      "eg": "المزيكا",
-      "plural_tl": "as músicas",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A pair of over-ear headphones resting on an acoustic guitar, a few loose musical notes drawn in soft watercolour floating above them."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.park",
-      "kind": "word",
-      "tl": "o parque",
-      "eg": "الجنينة",
-      "plural_tl": "os parques",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A small park vignette fading into the white paper: green trees, a winding path, a wooden bench and a little pond with ducks. No people."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "phrase.i_like_x",
+      "id": "phrase.portuguese_is_hard",
       "kind": "phrase",
-      "tl": "Gosto de música.",
-      "eg": "بحب المزيكا",
+      "tl": "O português é difícil.",
+      "eg": "البرتغالي صعب",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
-          "nour",
-          "ines"
+          "yassin",
+          "nour"
         ],
-        "theme": "sage_woolred",
-        "prompt": "Nour plays a song from her phone and closes her eyes with a dreamy smile, swaying; Inês, beside her on the sofa, enjoys it too."
+        "theme": "olive_lavender",
+        "prompt": "At a kitchen table covered in grammar notes, Yassin drops his forehead onto an open textbook in comic despair; Nour pats his back, laughing kindly."
       },
       "priority": "useful"
     },
     {
-      "id": "phrase.i_dont_like_x",
+      "id": "phrase.good_idea",
       "kind": "phrase",
-      "tl": "Não gosto de chá.",
-      "eg": "مبحبش الشاي",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "tiago",
-          "graca"
-        ],
-        "theme": "teal_sand",
-        "prompt": "Dona Graça offers Tiago a cup of herbal tea; he makes a polite but clearly unhappy face, pushing it gently back with one hand."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.do_you_like",
-      "kind": "phrase",
-      "tl": "Gostas de futebol?",
-      "eg": "بتحب الكورة؟",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "tiago",
-          "yassin"
-        ],
-        "theme": "rain_slate",
-        "prompt": "Tiago holds up a football in the park and raises his eyebrows at Yassin, inviting; Yassin hesitates, smiling."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.me_too",
-      "kind": "phrase",
-      "tl": "Eu também.",
-      "eg": "وأنا كمان",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "nour",
-          "yassin"
-        ],
-        "theme": "denim_apricot",
-        "prompt": "Nour and Yassin both raise their hands at the same time with excited faces, agreeing, at a café table, pointing at each other."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.me_neither",
-      "kind": "phrase",
-      "tl": "Eu também não.",
-      "eg": "ولا أنا",
+      "tl": "Boa ideia!",
+      "eg": "فكرة حلوة!",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
@@ -199,41 +238,44 @@
           "ines",
           "tiago"
         ],
-        "theme": "coral_lilac",
-        "prompt": "Inês and Tiago both look at a plate of olives with the same disgusted face and push it away together, then burst out laughing."
+        "theme": "denim_apricot",
+        "prompt": "Tiago, at a whiteboard covered in simple shapes, points at a sketch with excitement; Inês snaps her fingers and points back at him, eyes bright."
       },
-      "priority": "useful"
-    },
-    {
-      "id": "pattern.gostar_de",
-      "kind": "pattern",
-      "tl": "gostar + de/do/da + حاجة",
-      "eg": "بحب ومبحبش",
       "priority": "useful"
     }
   ],
   "real_world": null,
-  "flow": null,
+  "flow": [
+    "word.glad",
+    "word.sad",
+    "word.busy",
+    "phrase.my_head_hurts",
+    "phrase.are_you_ok",
+    "set.adj_basic",
+    "phrase.portuguese_is_hard",
+    "phrase.good_idea"
+  ],
   "recycle_ids": [
-    "phrase.i_like_coffee",
-    "word.tea",
-    "pattern.nao_verb",
-    "pattern.ar_endings"
+    "pattern.estar_conj",
+    "phrase.im_tired",
+    "phrase.im_hungry",
+    "pattern.ser_conj",
+    "phrase.im_egyptian",
+    "phrase.how_are_you"
   ],
   "early_chunks_tl": [],
   "micro_step": null,
   "story": {
     "cast": [
       "learner",
-      "tiago"
+      "sofia"
     ],
     "must_cover": [
-      "phrase.i_like_x",
-      "phrase.i_dont_like_x",
-      "phrase.do_you_like",
-      "phrase.me_too",
-      "phrase.me_neither",
-      "pattern.gostar_de"
+      "phrase.my_head_hurts",
+      "phrase.are_you_ok",
+      "phrase.portuguese_is_hard",
+      "phrase.good_idea",
+      "pattern.ser_vs_estar"
     ]
   },
   "questions": {
@@ -241,13 +283,16 @@
   },
   "prompt_notes": {},
   "tomorrow": {
-    "tl": "Prefiro e o Tempo",
-    "eg": "بفضّل والجو"
+    "tl": "Presente Contínuo",
+    "eg": "estar a + فعل"
   },
   "source": {
     "book_pages": [
-      "224",
-      "348"
+      "3",
+      "13",
+      "62",
+      "74",
+      "178"
     ],
     "extra_units_tl": []
   },

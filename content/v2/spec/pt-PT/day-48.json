@@ -2,30 +2,29 @@
   "spec_version": 1,
   "lang": "pt-PT",
   "day": 48,
-  "week": 7,
+  "week": 6,
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "Aqui e Ali",
-    "ar": "هنا وهناك"
+    "tl": "Noutro Tamanho",
+    "ar": "مقاس ولون تاني"
   },
   "situation": {
-    "eg": "بتدوّر على حاجاتك",
-    "tl": "Onde está?"
+    "eg": "محل الهدوم: تطلب مقاس أو لون تاني",
+    "tl": "Trocar tamanho ou cor"
   },
-  "example_tl": "Onde está o telemóvel? Está em cima da mesa.",
+  "example_tl": "Tem noutro tamanho?",
   "can_do": [
-    "تسأل حاجة فين في البيت",
-    "تقول الحاجة فوق / تحت / جوه / ورا حاجة",
-    "تفرّق aqui / aí / ali"
+    "تطلب مقاس أو لون تاني",
+    "تطلب حاجة أرخص أو أكبر",
+    "تفهم الجمع في -ões و-is"
   ],
   "grammar": {
-    "id": "grammar.distance_map",
-    "rule_eg": "aqui · aí · ali · lá بنفس مسافة este · esse · aquele، وحروف المكان + de (em cima da mesa)، وestá للحاجة اللي بتتحرك وfica للمكان الثابت",
-    "layout": "two_columns",
+    "id": "pattern.plural_ao_l",
+    "rule_eg": "-ão→-ões · -l→-is",
+    "layout": "formula",
     "pattern_ids": [
-      "pattern.distance_map",
-      "pattern.place_de"
+      "pattern.plural_ao_l"
     ]
   },
   "pages": [
@@ -35,238 +34,239 @@
   ],
   "items": [
     {
-      "id": "set.here_there",
-      "kind": "set",
-      "set_type": "words",
-      "tl": "aqui · aí · ali · lá",
-      "eg": "هنا وهناك",
-      "priority": "situational",
-      "ordered": true,
-      "values": [
-        {
-          "tl": "aqui",
-          "ar": "هنا"
-        },
-        {
-          "tl": "aí",
-          "ar": "هناك (عندك)"
-        },
-        {
-          "tl": "ali",
-          "ar": "هناك (قريب)"
-        },
-        {
-          "tl": "lá",
-          "ar": "هناك (بعيد)"
-        }
-      ],
-      "teach_eg": [
-        "aqui جنبي، aí جنبك، ali هناك قريب، lá هناك بعيد."
-      ]
+      "id": "word.skirt",
+      "kind": "word",
+      "tl": "a saia",
+      "eg": "الجيبة",
+      "plural_tl": "as saias",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A pleated midi skirt hanging on a hanger, gently swaying."
+      },
+      "priority": "situational"
     },
     {
-      "id": "set.place_preps",
+      "id": "word.dress",
+      "kind": "word",
+      "tl": "o vestido",
+      "eg": "الفستان",
+      "plural_tl": "os vestidos",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A flowing summer dress with a small floral pattern on a hanger."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.hat",
+      "kind": "word",
+      "tl": "o chapéu",
+      "eg": "البرنيطة",
+      "plural_tl": "os chapéus",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A wide-brimmed straw hat with a ribbon band, resting on a small round table."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "set.colours_2",
       "kind": "set",
       "set_type": "words",
-      "tl": "em cima de · debaixo de · dentro de · fora de · atrás de · à frente de · ao lado de · entre",
-      "eg": "مكان الحاجة",
+      "tl": "mais cores",
+      "eg": "ألوان تانية",
       "priority": "situational",
       "ordered": false,
       "values": [
         {
-          "tl": "em cima de",
-          "ar": "فوق"
+          "tl": "cinzento",
+          "ar": "رمادي",
+          "tl_f": "cinzenta",
+          "id": "set.colours.cinzento",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "a grey t-shirt hanging alone on a wooden hanger against a plain white wall, the colour very clear. No text, numbers or symbols."
+          }
         },
         {
-          "tl": "debaixo de",
-          "ar": "تحت"
+          "tl": "castanho",
+          "ar": "بني",
+          "tl_f": "castanha",
+          "id": "set.colours.castanho",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "a brown t-shirt hanging alone on a wooden hanger against a plain white wall, the colour very clear. No text, numbers or symbols."
+          }
         },
         {
-          "tl": "dentro de",
-          "ar": "داخل"
+          "tl": "cor-de-rosa",
+          "ar": "وردي",
+          "id": "set.colours.cor_de_rosa",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "a pink t-shirt hanging alone on a wooden hanger against a plain white wall, the colour very clear. No text, numbers or symbols."
+          }
         },
         {
-          "tl": "fora de",
-          "ar": "خارج"
-        },
-        {
-          "tl": "atrás de",
-          "ar": "خلف"
-        },
-        {
-          "tl": "à frente de",
-          "ar": "أمام"
-        },
-        {
-          "tl": "ao lado de",
-          "ar": "بجانب"
-        },
-        {
-          "tl": "entre",
-          "ar": "بين"
+          "tl": "cor de laranja",
+          "ar": "برتقالي",
+          "id": "set.colours.cor_de_laranja",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "an orange t-shirt hanging alone on a wooden hanger against a plain white wall, the colour very clear. No text, numbers or symbols."
+          }
         }
       ],
       "teach_eg": [
-        "كلها بتخلص بـ de، وde + o = do، de + a = da: em cima da mesa، atrás do sofá.",
-        "entre من غير de: entre a cama e a porta."
-      ]
+        "ألوان تانية: cinzento (رمادي)، castanho (بني)، cor-de-rosa (وردي)، cor de laranja (برتقالي).",
+        "cor-de-rosa وcor de laranja مبيتغيروش مع المؤنث: a saia cor-de-rosa."
+      ],
+      "present": "cards"
     },
     {
-      "id": "phrase.where_is_phone",
+      "id": "phrase.other_size",
       "kind": "phrase",
-      "tl": "Onde está o telemóvel?",
-      "eg": "الموبايل فين؟",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "tiago",
-          "ines"
-        ],
-        "theme": "leaf_tomato",
-        "prompt": "Tiago searches frantically through sofa cushions with a panicked face; Inês, holding a coffee, watches him."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.on_the_table",
-      "kind": "phrase",
-      "tl": "Está em cima da mesa.",
-      "eg": "على الترابيزة",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "ines",
-          "tiago"
-        ],
-        "theme": "rust_mustard",
-        "prompt": "Inês points calmly at the coffee table where the phone is lying in plain sight; Tiago facepalms."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.right_by_you",
-      "kind": "phrase",
-      "tl": "Está aí, ao teu lado.",
-      "eg": "عندك أهو، جنبك",
+      "tl": "Tem noutro tamanho?",
+      "eg": "فيه مقاس تاني؟",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "nour",
-          "yassin"
+          "rita"
         ],
-        "theme": "terracotta_espresso",
-        "prompt": "Yassin pats his pockets, lost; Nour laughs and points at his keys lying on the chair right beside him."
+        "theme": "olive_lavender",
+        "prompt": "In a clothing shop, Nour holds up a jacket that is clearly too small and asks Rita, the shop assistant, who checks the rack."
       },
       "priority": "useful"
     },
     {
-      "id": "phrase.behind_door",
+      "id": "phrase.other_colour",
       "kind": "phrase",
-      "tl": "Está atrás da porta.",
-      "eg": "ورا الباب",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "graca",
-          "carlos"
-        ],
-        "theme": "rain_slate",
-        "prompt": "Dona Graça points behind her front door where an umbrella hangs on a hook; Carlos, looking for it, smiles."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.in_the_bag",
-      "kind": "phrase",
-      "tl": "Está dentro do saco.",
-      "eg": "جوه الكيس",
+      "tl": "Tem noutra cor?",
+      "eg": "فيه لون تاني؟",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "ines",
-          "yassin"
+          "rita"
         ],
-        "theme": "denim_apricot",
-        "prompt": "Inês opens her shopping bag and shows Yassin the bread inside; he grins in relief."
+        "theme": "terracotta_espresso",
+        "prompt": "Inês holds up a bright orange sweater with a hesitant face and points at the blue ones on display; Rita smiles and pulls one out."
       },
       "priority": "useful"
     },
     {
-      "id": "phrase.come_here",
+      "id": "pattern.plural_ao_l",
+      "kind": "pattern",
+      "tl": "-ão→-ões · -l→-is",
+      "eg": "جمع -ão و-l",
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.smaller",
       "kind": "phrase",
-      "tl": "Anda cá!",
-      "eg": "تعالى هنا!",
+      "tl": "Tem mais pequeno?",
+      "eg": "فيه أصغر؟",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
-          "manuel",
-          "tiago"
+          "tiago",
+          "rita"
         ],
-        "theme": "olive_lavender",
-        "prompt": "Manuel waves Tiago over eagerly from behind his café counter with a big 'come here' gesture, holding up a fresh pastry."
+        "theme": "teal_sand",
+        "prompt": "Tiago stands at the fitting room curtain in a shirt that drowns him; Rita offers him a smaller one, laughing."
       },
       "priority": "useful"
     },
     {
-      "id": "pattern.distance_map",
-      "kind": "pattern",
-      "tl": "aqui = este · aí = esse · ali / lá = aquele",
-      "eg": "المكان والإشارة بنفس المسافة",
+      "id": "phrase.bigger",
+      "kind": "phrase",
+      "tl": "Tem maior?",
+      "eg": "فيه أكبر؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "carlos",
+          "rita"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "Carlos struggles to button a tight jacket, holding his breath; Rita hands him a bigger size with a kind smile."
+      },
       "priority": "useful"
     },
     {
-      "id": "pattern.place_de",
-      "kind": "pattern",
-      "tl": "em cima / debaixo / dentro / atrás + de + o/a = do/da",
-      "eg": "حروف المكان + de",
+      "id": "phrase.cheaper",
+      "kind": "phrase",
+      "tl": "Tem mais barato?",
+      "eg": "فيه أرخص؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "rita"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Yassin looks at a blank price tag on a jacket and grimaces, asking Rita with a hopeful look; Rita points to a sale rack."
+      },
       "priority": "useful"
     }
   ],
   "real_world": null,
   "flow": [
-    "set.here_there",
-    "set.place_preps",
-    "phrase.where_is_phone",
-    "phrase.on_the_table",
-    "phrase.right_by_you",
-    "phrase.behind_door",
-    "phrase.in_the_bag",
-    "phrase.come_here"
+    "word.skirt",
+    "word.dress",
+    "word.hat",
+    "set.colours_2",
+    "phrase.other_colour",
+    "phrase.other_size",
+    "phrase.smaller",
+    "phrase.bigger",
+    "phrase.cheaper"
   ],
   "recycle_ids": [
-    "pattern.demonstratives",
-    "set.demonstratives",
-    "pattern.contractions",
-    "word.table",
-    "word.door",
-    "word.bag",
-    "word.mobile",
-    "phrase.next_to",
-    "verb.levar",
-    "verb.encontrar"
+    "pattern.adj_agreement",
+    "phrase.blue_sweater_big",
+    "pattern.plural_s",
+    "pattern.article_gender",
+    "phrase.how_much_does_it_cost"
   ],
-  "early_chunks_tl": [],
+  "early_chunks_tl": [
+    "Tem mais pequeno?",
+    "Tem maior?",
+    "Tem mais barato?"
+  ],
   "micro_step": null,
   "story": {
     "cast": [
       "learner",
-      "nour"
+      "sofia"
     ],
     "must_cover": [
-      "phrase.where_is_phone",
-      "phrase.on_the_table",
-      "phrase.right_by_you",
-      "phrase.behind_door",
-      "phrase.in_the_bag",
-      "phrase.come_here",
-      "pattern.distance_map",
-      "pattern.place_de"
+      "phrase.other_size",
+      "phrase.other_colour",
+      "phrase.smaller",
+      "phrase.bigger",
+      "phrase.cheaper",
+      "pattern.plural_ao_l"
     ]
   },
   "questions": {
@@ -274,12 +274,16 @@
   },
   "prompt_notes": {},
   "tomorrow": {
-    "tl": "Comparativos",
-    "eg": "المقارنة"
+    "tl": "Adjetivos 2",
+    "eg": "توصف حاجة"
   },
   "source": {
-    "book_pages": [],
+    "book_pages": [
+      "68",
+      "76",
+      "80–82"
+    ],
     "extra_units_tl": []
   },
-  "seq": 48
+  "seq": 49
 }

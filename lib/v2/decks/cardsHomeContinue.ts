@@ -12,6 +12,8 @@ import {
 import { getAuthDb } from '@/lib/v2/auth/getAuthDb';
 import { findV2UserDoc } from '@/lib/v2/auth/v2UserDoc';
 import { normalizePractice, type V2User } from '@/lib/v2/auth/types';
+import { itemProgress } from '@/lib/v2/progress/itemProgress';
+import { userLocalDate } from '@/lib/v2/progress/userLocalDate';
 
 export type CardsContinueChip = {
   deck_id: string;
@@ -101,12 +103,26 @@ export async function buildCardsHomeContinue(opts: {
 
     let learned = 0;
     if (item_ids.length) {
+      const today = userLocalDate('Africa/Cairo');
       const states = await V2ItemStateModel()
         .find({ user_id: opts.userId, item_id: { $in: item_ids } })
-        .select({ item_id: 1, stage: 1 })
+        .select({ item_id: 1, stage: 1, stage_at: 1, 'card.dueAt': 1 })
         .lean();
       for (const st of states) {
-        if (stageOf(st as Record<string, unknown>) >= 2) learned += 1;
+        const rec = st as Record<string, unknown>;
+        if (
+          itemProgress(
+            {
+              stage: stageOf(rec),
+              stage_at: (rec.stage_at as string | null) ?? null,
+              card: (rec.card as { dueAt?: string | null }) ?? null,
+            },
+            'produce',
+            today,
+          ).studied
+        ) {
+          learned += 1;
+        }
       }
     }
 

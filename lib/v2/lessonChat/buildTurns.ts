@@ -305,14 +305,19 @@ export function buildLessonChatTurns(
       const chips: ReplyChip[] = [CHIP_AGAIN];
       if (why) chips.push(CHIP_WHY);
 
-      // set: teach_eg as Nour bubbles before the card (23).
-      const teachLines =
+      // set / picture-cards: teach_eg as Nour bubbles (on the set, or first value).
+      const teachFromSlide =
+        slide.kind === 'item' && slide.teachEg?.length ? slide.teachEg : null;
+      const teachFromSet =
+        slide.kind === 'item' &&
         item?.type === 'set' &&
+        !slide.setRecap &&
         Array.isArray((item as { teach_eg?: string[] }).teach_eg)
           ? (item as { teach_eg: string[] }).teach_eg
-              .map((t) => t.trim())
-              .filter(Boolean)
-          : [];
+          : null;
+      const teachLines = (teachFromSlide ?? teachFromSet ?? [])
+        .map((t) => t.trim())
+        .filter(Boolean);
       const teacherWithTeach: TeacherBubble[] = [...teacher];
       for (const line of teachLines) {
         if (teacherWithTeach.length >= 2) break;

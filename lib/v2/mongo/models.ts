@@ -113,7 +113,43 @@ const V2_JOB_STATUSES = [
   'skipped',
   /** Admin-paused (work-deck image drain); resume sets back to queued. */
   'paused',
+  /** Waiting on a failed hard dependency; never claimed. */
+  'blocked',
+  /** Cancelled by admin batch cancel; finished work is kept. */
+  'cancelled',
 ] as const;
+
+/** Fixed failure codes for bulk generation (24 §7.2). */
+export const V2_JOB_FAILURE_CODES = [
+  'rate_limit',
+  'timeout',
+  'provider_error',
+  'parse_error',
+  'validation',
+  'spec_lint',
+  'cost_cap',
+  'no_sheet',
+  'killed',
+  'unknown',
+] as const;
+
+export type V2JobFailureCode = (typeof V2_JOB_FAILURE_CODES)[number];
+
+const v2JobFailureSchema = new Schema(
+  {
+    code: {
+      type: String,
+      required: true,
+      enum: V2_JOB_FAILURE_CODES,
+    },
+    message_eg: { type: String, required: true },
+    detail: { type: String, required: false },
+    raw_output: { type: Schema.Types.Mixed, required: false },
+    attempt: { type: Number, required: true },
+    at: { type: Date, required: true },
+  },
+  { _id: false },
+);
 
 const v2JobAttemptSchema = new Schema(
   {
@@ -148,7 +184,11 @@ const v2JobSchema = new Schema(
     version: { type: Number, required: true },
     page_index: { type: Number, required: false },
     page_id: { type: String, required: false },
-    depends_on: { type: [{ type: Schema.Types.ObjectId, ref: 'V2Job' }], default: [] },
+    /**
+     * Dependency edges. Legacy bare ObjectId values are treated as hard.
+     * Prefer `{ job, edge: 'hard'|'soft' }` (24 §4.1).
+     */
+    depends_on: { type: [Schema.Types.Mixed], default: [] },
     input_hash: { type: String, required: false },
     status: {
       type: String,
@@ -156,6 +196,17 @@ const v2JobSchema = new Schema(
       enum: V2_JOB_STATUSES,
       index: true,
     },
+    /** Bulk batch this job belongs to (24). */
+    batch_id: { type: String, required: false, index: true },
+    /** Failed hard dep that blocked this job. */
+    blocked_by: {
+      type: Schema.Types.ObjectId,
+      ref: 'V2Job',
+      required: false,
+      index: true,
+    },
+    /** Structured failure (24 §7.2). */
+    failure: { type: v2JobFailureSchema, required: false },
     /** Legacy bag; prefer first-class fields below. */
     progress: { type: Schema.Types.Mixed, required: false },
     provider: { type: String, required: false },
@@ -182,6 +233,7 @@ const v2JobSchema = new Schema(
 v2JobSchema.index({ status: 1, kind: 1, createdAt: 1 });
 v2JobSchema.index({ lesson_id: 1, version: 1, kind: 1 });
 v2JobSchema.index({ day: 1, target_lang: 1, version: 1 });
+v2JobSchema.index({ batch_id: 1, status: 1, day: 1 });
 
 export type V2JobDoc = InferSchemaType<typeof v2JobSchema> & {
   _id: mongoose.Types.ObjectId;
@@ -197,7 +249,18 @@ export function V2JobModel(): Model<V2JobDoc> {
     const kindPath = cached.schema.path('kind') as
       | (mongoose.SchemaType & { enumValues?: string[] })
       | undefined;
+    const statusPath = cached.schema.path('status') as
+      | (mongoose.SchemaType & { enumValues?: string[] })
+      | undefined;
     const hasNewFields = Boolean(cached.schema.path('handoff'));
+    const hasBatchFields = Boolean(
+      cached.schema.path('batch_id') && cached.schema.path('failure'),
+    );
+    const statusEnums = statusPath?.enumValues;
+    const staleStatusEnum =
+      !Array.isArray(statusEnums) ||
+      !statusEnums.includes('blocked') ||
+      !statusEnums.includes('cancelled');
     const staleTypeEnum =
       Array.isArray(typePath?.enumValues) && typePath.enumValues.length > 0;
     const kindEnums = kindPath?.enumValues;
@@ -205,7 +268,14 @@ export function V2JobModel(): Model<V2JobDoc> {
       !Array.isArray(kindEnums) ||
       kindEnums.length !== V2_JOB_KINDS.length ||
       V2_JOB_KINDS.some((k) => !kindEnums.includes(k));
-    if (staleTypeEnum || !kindPath || !hasNewFields || staleKindEnum) {
+    if (
+      staleTypeEnum ||
+      !kindPath ||
+      !hasNewFields ||
+      !hasBatchFields ||
+      staleStatusEnum ||
+      staleKindEnum
+    ) {
       delete (mongoose.models as Record<string, unknown>).V2Job;
       delete (mongoose.connection.models as Record<string, unknown>).V2Job;
     } else {
@@ -213,6 +283,81 @@ export function V2JobModel(): Model<V2JobDoc> {
     }
   }
   return mongoose.model<V2JobDoc>('V2Job', v2JobSchema);
+}
+
+const V2_BATCH_STATUSES = [
+  'running',
+  'paused',
+  'cancelled',
+  'done',
+] as const;
+
+export type V2BatchStatus = (typeof V2_BATCH_STATUSES)[number];
+
+const v2BatchDrainHeartbeatSchema = new Schema(
+  {
+    until: { type: Date, required: false },
+    at: { type: Date, required: false },
+  },
+  { _id: false },
+);
+
+const v2BatchDayLintSchema = new Schema(
+  {
+    day: { type: Number, required: true },
+    lint_errors: { type: [String], required: true, default: [] },
+  },
+  { _id: false },
+);
+
+const v2BatchSchema = new Schema(
+  {
+    id: { type: String, required: true, unique: true, index: true },
+    target_lang: { type: String, required: true, default: 'pt-PT' },
+    days: { type: [Number], required: true, default: [] },
+    include_images: { type: Boolean, required: true, default: true },
+    status: {
+      type: String,
+      required: true,
+      enum: V2_BATCH_STATUSES,
+      default: 'running',
+      index: true,
+    },
+    created_by: { type: String, required: false },
+    cost_usd: { type: Number, required: true, default: 0 },
+    estimate_usd: { type: Number, required: false },
+    estimate_images: { type: Number, required: false },
+    /** Days that failed lint and were not queued. */
+    lint_skipped: { type: [v2BatchDayLintSchema], required: false, default: [] },
+    /** Joined days that already had an active run. */
+    joined_days: { type: [Number], required: false, default: [] },
+    capped: { type: Boolean, required: false, default: false },
+    cap_message: { type: String, required: false },
+    drain_heartbeat: {
+      type: new Schema(
+        {
+          text: { type: v2BatchDrainHeartbeatSchema, required: false },
+          images: { type: v2BatchDrainHeartbeatSchema, required: false },
+        },
+        { _id: false },
+      ),
+      required: false,
+    },
+  },
+  { timestamps: true, collection: 'v2_batches' },
+);
+
+v2BatchSchema.index({ status: 1, createdAt: -1 });
+
+export type V2BatchDoc = InferSchemaType<typeof v2BatchSchema> & {
+  _id: mongoose.Types.ObjectId;
+};
+
+export function V2BatchModel(): Model<V2BatchDoc> {
+  return (
+    (mongoose.models.V2Batch as Model<V2BatchDoc>) ||
+    mongoose.model<V2BatchDoc>('V2Batch', v2BatchSchema)
+  );
 }
 
 const v2GenSampleRunSchema = new Schema(

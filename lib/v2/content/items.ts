@@ -44,18 +44,19 @@ function idPrefixed(prefix: string) {
     });
 }
 
-/** word.* , verb lemma (verb.falar), or generated set value card (set.months.janeiro). */
+/** word.* , num.* (picture-card numbers), verb lemma, or set.<name>.<slug>. */
 const WORD_OR_VERB_LEMMA_ID = z
   .string()
   .min(1)
   .refine(
     (id) =>
       id.startsWith('word.') ||
+      id.startsWith('num.') ||
       (/^verb\.[a-z_]+$/i.test(id) && !id.includes(':')) ||
       /^set\.[^.]+\.[^.]+/.test(id),
     {
       message:
-        'id must be word.*, verb.<lemma> (no tense:person), or set.<name>.<slug>',
+        'id must be word.*, num.*, verb.<lemma> (no tense:person), or set.<name>.<slug>',
     },
   );
 
@@ -85,6 +86,8 @@ const WordItemSchema = z.object({
   tl_f: z.string().optional(),
   lemma: z.string().optional(),
   gender: z.enum(['m', 'f', 'n']).optional(),
+  /** Digit for number picture-cards (present: cards, set_type number). */
+  n: z.number().optional(),
   /** Legacy plural field; prefer plural_tl. */
   plural: z.string().optional(),
   /** Plural form in the target language (filled by future generations). */
@@ -287,6 +290,8 @@ const SetItemSchema = z.object({
   type: z.literal('set'),
   id: z.string().min(1),
   set_type: z.enum(['number', 'words']),
+  /** cards = one card per value + grid recap; grid (default) = one set step. */
+  present: z.enum(['cards', 'grid']).optional(),
   ordered: z.boolean().optional().default(false),
   tl: z.string().min(1),
   ar: z.string().min(1).optional(),

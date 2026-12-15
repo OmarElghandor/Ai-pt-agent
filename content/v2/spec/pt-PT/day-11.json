@@ -6,25 +6,26 @@
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "Os Vizinhos",
-    "ar": "الجيران وtu وvocê"
+    "tl": "Números 3 e a Idade",
+    "ar": "الأرقام 3 والسن"
   },
   "situation": {
-    "eg": "الجيران: tu ولا o senhor",
-    "tl": "Os vizinhos"
+    "eg": "تقول سنك وتسأل عن سن حد",
+    "tl": "Dizer a idade"
   },
-  "example_tl": "Até logo!",
+  "example_tl": "Tenho trinta e dois anos.",
   "can_do": [
-    "تسلّم على جارك وترحّب بحد جديد",
-    "تختار tu أو o senhor حسب الشخص",
-    "تعتذر وترد على الاعتذار بـ Não faz mal"
+    "تعدّ العشرات لحد 100",
+    "تقول أي رقم لحد 100 (vinte e um، trinta e dois)",
+    "تقول سنك وتسأل عن السن"
   ],
   "grammar": {
-    "id": "pattern.infinitive",
-    "rule_eg": "tu / você / o senhor + المصدر",
-    "layout": "two_columns",
+    "id": "pattern.tenho_x_anos",
+    "rule_eg": "العشرات لحد 100 + تركيب الرقم (vinte e um)، وTenho + رقم + anos (السن بـ ter)",
+    "layout": "formula",
     "pattern_ids": [
-      "pattern.infinitive"
+      "pattern.number_compose",
+      "pattern.tenho_x_anos"
     ]
   },
   "pages": [
@@ -34,207 +35,292 @@
   ],
   "items": [
     {
-      "id": "word.neighbour_m",
-      "kind": "word",
-      "tl": "o vizinho",
-      "eg": "الجار",
-      "plural_tl": "os vizinhos",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "carlos",
-          "yassin"
-        ],
-        "theme": "rust_mustard",
-        "prompt": "Two front doors side by side on a building landing: Carlos steps out of his door with a bag of rubbish just as Yassin steps out of the next door; they notice each other and nod. Medium shot showing both doors."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.neighbour_f",
-      "kind": "word",
-      "tl": "a vizinha",
-      "eg": "الجارة",
-      "plural_tl": "as vizinhas",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "graca",
-          "yassin"
-        ],
-        "theme": "coral_lilac",
-        "prompt": "On the landing, Dona Graça leans out of her open front door, right next to Yassin's door, and hands him a plate of homemade cookies covered with a cloth; he takes it, touched."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.you_tu",
-      "kind": "word",
-      "tl": "tu",
-      "eg": "إنت (للصحاب والعيلة)",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "tiago",
-          "yassin"
-        ],
-        "theme": "terracotta_espresso",
-        "prompt": "Tiago and Yassin, close friends, bump fists and laugh on a sofa with game controllers in their hands; Tiago points casually at Yassin as he jokes. Relaxed, informal."
-      },
-      "priority": "essential"
-    },
-    {
-      "id": "word.you_voce",
-      "kind": "word",
-      "tl": "você",
-      "eg": "إنت (رسمي شوية)",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "ines",
-          "nour"
-        ],
-        "theme": "mint_blossom",
-        "prompt": "At a co-working table, Inês turns to Nour, whom she has just met, with a friendly but slightly reserved open-hand gesture, asking her something; Nour smiles back. Polite, new acquaintance mood."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "set.you_formal",
+      "id": "numbers.tens",
       "kind": "set",
-      "set_type": "words",
-      "tl": "o senhor · a senhora",
-      "eg": "حضرتك",
-      "priority": "situational",
-      "ordered": false,
+      "set_type": "number",
+      "present": "cards",
+      "ordered": true,
+      "tl": "30–100",
+      "eg": "العشرات لحد 100",
+      "priority": "useful",
       "values": [
         {
-          "tl": "o senhor",
-          "ar": "حضرتك (لرجل)"
+          "n": 30,
+          "id": "num.30",
+          "tl": "trinta",
+          "ar": "ثلاثون",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly 3 neat stacks of ten identical coins each, standing in one row on a plain wooden table, every stack clearly ten coins high. No numbers or writing on the coins."
+          }
         },
         {
-          "tl": "a senhora",
-          "ar": "حضرتك (لسيدة)"
+          "n": 40,
+          "id": "num.40",
+          "tl": "quarenta",
+          "ar": "أربعون",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly 4 neat stacks of ten identical coins each, standing in one row on a plain wooden table, every stack clearly ten coins high. No numbers or writing on the coins."
+          }
+        },
+        {
+          "n": 50,
+          "id": "num.50",
+          "tl": "cinquenta",
+          "ar": "خمسون",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly 5 neat stacks of ten identical coins each, standing in one row on a plain wooden table, every stack clearly ten coins high. No numbers or writing on the coins."
+          }
+        },
+        {
+          "n": 60,
+          "id": "num.60",
+          "tl": "sessenta",
+          "ar": "ستون",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly 6 neat stacks of ten identical coins each, standing in one row on a plain wooden table, every stack clearly ten coins high. No numbers or writing on the coins."
+          }
+        },
+        {
+          "n": 70,
+          "id": "num.70",
+          "tl": "setenta",
+          "ar": "سبعون",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly 7 neat stacks of ten identical coins each, standing in one row on a plain wooden table, every stack clearly ten coins high. No numbers or writing on the coins."
+          }
+        },
+        {
+          "n": 80,
+          "id": "num.80",
+          "tl": "oitenta",
+          "ar": "ثمانون",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly 8 neat stacks of ten identical coins each, standing in one row on a plain wooden table, every stack clearly ten coins high. No numbers or writing on the coins."
+          }
+        },
+        {
+          "n": 90,
+          "id": "num.90",
+          "tl": "noventa",
+          "ar": "تسعون",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly 9 neat stacks of ten identical coins each, standing in one row on a plain wooden table, every stack clearly ten coins high. No numbers or writing on the coins."
+          }
+        },
+        {
+          "n": 100,
+          "id": "num.100",
+          "tl": "cem",
+          "ar": "مئة",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly 10 neat stacks of ten identical coins each, standing in one row on a plain wooden table, every stack clearly ten coins high. No numbers or writing on the coins."
+          }
         }
       ],
       "teach_eg": [
-        "لراجل أكبر منك o senhor، ولست a senhora: O senhor fala inglês?"
+        "العشرات أغلبها بيخلص بـ enta: trinta, quarenta, cinquenta, sessenta, setenta, oitenta, noventa. و100 = cem.",
+        "خلي بالك من treze (13) وtrinta (30)، وcatorze (14) وquarenta (40): بيتلخبطوا في السمع."
       ]
     },
     {
-      "id": "phrase.see_you_later",
-      "kind": "phrase",
-      "tl": "Até logo!",
-      "eg": "أشوفك بعدين",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "ines",
-          "yassin"
-        ],
-        "theme": "sage_woolred",
-        "prompt": "At the building's front door, Inês, leaving with her bike helmet in her hand, gives Yassin a quick wave over her shoulder; Yassin waves back from the steps."
-      },
-      "priority": "essential"
+      "id": "pattern.number_compose",
+      "kind": "pattern",
+      "tl": "vinte e um · trinta e dois",
+      "eg": "العشرات + e + الآحاد",
+      "priority": "useful",
+      "slots": [
+        {
+          "kind": "number",
+          "from": [
+            "numbers.tens",
+            "numbers.11_20"
+          ],
+          "only": [
+            20,
+            30,
+            40,
+            50,
+            60,
+            70,
+            80,
+            90
+          ]
+        },
+        {
+          "tl": "e"
+        },
+        {
+          "kind": "number",
+          "from": [
+            "numbers.1_10"
+          ],
+          "min": 1,
+          "max": 9
+        }
+      ],
+      "examples_tl": [
+        "vinte e um",
+        "trinta e dois",
+        "quarenta e cinco",
+        "noventa e nove"
+      ],
+      "examples_ar": [
+        "واحد وعشرون",
+        "اثنان وثلاثون",
+        "خمسة وأربعون",
+        "تسعة وتسعون"
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "vinte um",
+          "right": "vinte e um",
+          "why_eg": "لازم e بين العشرات والآحاد."
+        }
+      ]
     },
     {
-      "id": "phrase.welcome",
+      "id": "phrase.how_old",
       "kind": "phrase",
-      "tl": "Bem-vindo!",
-      "eg": "أهلاً بيك (Bem-vinda للست)",
-      "tl_f": "Bem-vinda!",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "carlos",
-          "yassin"
-        ],
-        "theme": "plum_ivory",
-        "prompt": "Carlos, the landlord, opens the door of a bright empty flat and sweeps his arm toward the inside with a broad welcoming smile; Yassin, holding a suitcase and a box, looks in with excitement."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.no_problem",
-      "kind": "phrase",
-      "tl": "Não faz mal.",
-      "eg": "مش مشكلة",
+      "tl": "Quantos anos tem?",
+      "eg": "عندك كام سنة؟ (بأدب)",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "graca",
-          "yassin"
+          "tiago"
         ],
-        "theme": "leaf_tomato",
-        "prompt": "In the stairwell, Yassin has just knocked over Dona Graça's empty plant pot and looks horrified; she waves a hand calmly and smiles kindly, picking up the pot."
+        "theme": "mint_blossom",
+        "prompt": "In the building's stairwell, Dona Graça holds Tiago's arm and peers up at him through her round glasses with friendly curiosity, asking him something; Tiago grins, a little shy. Close two-shot."
       },
-      "priority": "essential"
+      "priority": "useful"
     },
     {
-      "id": "pattern.infinitive",
-      "kind": "pattern",
-      "tl": "falar = الفعل في المصدر",
-      "eg": "يعني إيه فعل ومصدر",
+      "id": "phrase.i_am_x_years",
+      "kind": "phrase",
+      "tl": "Tenho trinta e dois anos.",
+      "eg": "عندي ٣٢ سنة",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "ines"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "At a small office birthday, Yassin stands in front of a cake with a few lit candles, holding up both hands to show his age with a proud grin; Inês claps, laughing."
+      },
       "priority": "useful"
+    },
+    {
+      "id": "pattern.tenho_x_anos",
+      "kind": "pattern",
+      "tl": "Tenho + رقم + anos",
+      "eg": "السن بـ ter مش بـ ser",
+      "priority": "useful",
+      "slots": [
+        {
+          "tl": "Tenho"
+        },
+        {
+          "kind": "number",
+          "from": [
+            "numbers.1_10",
+            "numbers.11_20",
+            "numbers.tens"
+          ],
+          "min": 1
+        },
+        {
+          "tl": "anos"
+        }
+      ],
+      "examples_tl": [
+        "Tenho vinte anos.",
+        "Tenho trinta e dois anos.",
+        "Tenho dezoito anos.",
+        "Tenho quarenta e cinco anos."
+      ],
+      "examples_ar": [
+        "عمري عشرون سنة.",
+        "عمري اثنان وثلاثون سنة.",
+        "عمري ثمانية عشر سنة.",
+        "عمري خمسة وأربعون سنة."
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "Sou trinta e dois anos.",
+          "right": "Tenho trinta e dois anos.",
+          "why_eg": "السن بـ ter (عندي)، مش بـ ser."
+        }
+      ]
     }
   ],
   "real_world": null,
   "flow": [
-    "word.neighbour_m",
-    "word.neighbour_f",
-    "word.you_tu",
-    "word.you_voce",
-    "set.you_formal",
-    "phrase.see_you_later",
-    "phrase.welcome",
-    "phrase.no_problem"
+    "numbers.tens",
+    "phrase.how_old",
+    "phrase.i_am_x_years"
   ],
   "recycle_ids": [
-    "pattern.nao_verb",
-    "phrase.excuse_me",
-    "phrase.can_you_repeat",
-    "phrase.good_morning",
-    "phrase.how_are_you",
-    "phrase.bye",
-    "verb.dizer",
-    "phrase.say_again",
-    "phrase.got_it"
+    "numbers.1_10",
+    "numbers.11_20",
+    "pattern.teens"
   ],
   "early_chunks_tl": [],
   "micro_step": null,
   "story": {
     "cast": [
       "learner",
-      "graca"
+      "tiago"
     ],
     "must_cover": [
-      "phrase.see_you_later",
-      "phrase.welcome",
-      "phrase.no_problem",
-      "pattern.infinitive"
+      "phrase.how_old",
+      "phrase.i_am_x_years",
+      "pattern.number_compose",
+      "pattern.tenho_x_anos"
     ]
   },
   "questions": {
-    "count": 13
+    "count": 15
   },
-  "prompt_notes": {},
+  "prompt_notes": {
+    "items": "Compose numbers with e: vinte e um, trinta e dois. Age uses ter: Tenho … anos (never Sou … anos).",
+    "story": "Tiago and Yassin talk about their ages. Every line needs its full Arabic translation.",
+    "questions": "Number questions are built by code; write none.",
+    "real_world": "At most 3 phrases. Numbers only up to 100."
+  },
   "tomorrow": {
-    "tl": "Verbos -AR 1",
-    "eg": "أفعال -AR"
+    "tl": "Introdução aos Verbos",
+    "eg": "مقدمة الأفعال"
   },
   "source": {
     "book_pages": [
-      "18",
-      "63",
-      "65",
-      "113"
+      "25"
     ],
     "extra_units_tl": []
   },

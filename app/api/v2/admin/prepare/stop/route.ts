@@ -17,14 +17,14 @@ export async function POST(req: Request) {
 
   const runId = body?.run_id?.trim();
   if (runId) {
-    const ok = requestPrepareRangeStop(runId);
+    const ok = await requestPrepareRangeStop(runId);
     return NextResponse.json({ stopped: ok, run_id: runId });
   }
 
-  const active = listActivePrepareRanges();
+  const active = await listActivePrepareRanges();
   let n = 0;
   for (const r of active) {
-    if (requestPrepareRangeStop(r.run_id)) n += 1;
+    if (await requestPrepareRangeStop(r.run_id)) n += 1;
   }
   return NextResponse.json({ stopped: n > 0, count: n });
 }

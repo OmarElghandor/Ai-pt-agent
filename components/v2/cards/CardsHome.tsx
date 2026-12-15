@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { Icon } from '@/components/v2/Icon';
 import { ScreenLoading } from '@/components/v2/ScreenLoading';
+import { WeekProgressBar } from '@/components/v2/home/WeekProgressBar';
 import { WorkDeckTab } from '@/components/v2/cards/WorkDeckTab';
 import { apiQuery, cardsHref } from '@/components/v2/cards/href';
 import { toArDigits } from '@/lib/v2/formatAr';
@@ -19,6 +20,7 @@ import type {
   SituationDeckSummary,
   VerbDeckSummary,
 } from '@/lib/v2/decks';
+import { chunkLevelsDecks } from '@/lib/v2/decks/levelsWeekChunks';
 import {
   clearLevelsHomeCache,
   loadLevelsHomeProgressive,
@@ -99,11 +101,6 @@ function titleMatches(q: string, ...titles: Array<string | null | undefined>) {
   const needle = q.trim().toLowerCase();
   if (!needle) return true;
   return titles.some((t) => (t ?? '').toLowerCase().includes(needle));
-}
-
-function masteredPct(graduated: number, total: number) {
-  if (total <= 0) return 0;
-  return Math.round((graduated / total) * 100);
 }
 
 function pickShorter(a: string, b: string) {
@@ -738,7 +735,7 @@ function EmptyHint({ text }: { text: string }) {
   );
 }
 
-/** Stitch footer: «N كارت» + mastered % + thin bar. */
+/** Tile footer: counts only — «درستها N من M» + thin bar (24 §2.5). */
 function MasteryFooter({
   graduated,
   total,
@@ -746,28 +743,27 @@ function MasteryFooter({
   graduated: number;
   total: number;
 }) {
-  const pct = masteredPct(graduated, total);
-  const width = total > 0 ? Math.max(0, Math.min(100, pct)) : 0;
+  const width =
+    total > 0
+      ? Math.max(0, Math.min(100, Math.round((graduated / total) * 100)))
+      : 0;
   return (
     <div className="space-y-1.5 pt-1">
       <div className="flex items-center justify-between text-[#5F6B67]">
         <span className="font-[family-name:var(--font-v2-arabic)] text-[10px] font-bold tracking-wide">
           {toArDigits(total)} كارت
         </span>
-        <span
-          className="font-[family-name:var(--font-v2-arabic)] text-[10px] font-bold text-v2-primary"
-          dir="ltr"
-        >
-          {pct}%
+        <span className="font-[family-name:var(--font-v2-arabic)] text-[10px] font-bold text-v2-primary">
+          درستها {toArDigits(graduated)} من {toArDigits(total)}
         </span>
       </div>
       <div
         className="h-1.5 w-full overflow-hidden rounded-full bg-[#e5e9e8]"
         role="progressbar"
-        aria-valuenow={pct}
+        aria-valuenow={graduated}
         aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label={`${toArDigits(graduated)} من ${toArDigits(total)}`}
+        aria-valuemax={total}
+        aria-label={`درستها ${toArDigits(graduated)} من ${toArDigits(total)}`}
       >
         <div
           className="h-full rounded-full bg-v2-primary transition-[width]"
@@ -896,6 +892,77 @@ function VerbTile({
   );
 }
 
+function LevelsWeekSection({
+  week,
+  decks,
+  total,
+  learned,
+  open,
+  onToggle,
+  deckHref,
+  pathDeckRef,
+}: {
+  week: number;
+  decks: LevelsDeckRow[];
+  total: number;
+  learned: number;
+  open: boolean;
+  onToggle: () => void;
+  deckHref: (deckRef: string) => string;
+  pathDeckRef: RefObject<HTMLDivElement | null>;
+}) {
+  return (
+    <section
+      className="overflow-hidden rounded-2xl border border-[#D5DEDA] bg-white"
+      data-levels-week={week}
+    >
+      <button
+        type="button"
+        onClick={onToggle}
+        className="flex w-full items-center gap-2 px-3.5 py-3 text-start"
+        aria-expanded={open}
+      >
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="font-[family-name:var(--font-v2-arabic)] text-sm font-bold text-v2-ink">
+              الأسبوع {toArDigits(week)}
+            </h3>
+            <span className="rounded-md bg-v2-paper-deep px-2 py-0.5 font-[family-name:var(--font-v2-arabic)] text-[11px] font-semibold text-v2-ink-muted">
+              {toArDigits(decks.length)} ديكات
+            </span>
+          </div>
+          <p className="font-[family-name:var(--font-v2-arabic)] text-[11px] text-v2-ink-muted">
+            درستها {toArDigits(learned)} من {toArDigits(total)}
+          </p>
+          <WeekProgressBar
+            total={total}
+            studied={learned}
+            mastered={0}
+          />
+        </div>
+        <Icon
+          name={open ? 'expand_less' : 'expand_more'}
+          size={24}
+          variant="outlined"
+          className="shrink-0 text-v2-ink-muted"
+        />
+      </button>
+      {open ? (
+        <div className="grid grid-cols-2 gap-3 border-t border-[#D5DEDA] px-3 pb-3 pt-3">
+          {decks.map((deck) => (
+            <LevelsDeckTile
+              key={deck.key}
+              deck={deck}
+              href={deckHref(deck.deck_ref)}
+              tileRef={deck.is_current ? pathDeckRef : undefined}
+            />
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 function LevelsTabPanel({
   home,
   loading,
@@ -915,6 +982,11 @@ function LevelsTabPanel({
 }) {
   const deckHref = (deckRef: string) =>
     cardsHref('/cards/review', dayOverride, { deck: deckRef });
+  const searching = Boolean(searchQ.trim());
+  const chunks = searching ? [] : chunkLevelsDecks(filteredDecks, 6);
+  /** Weeks the learner collapsed — all others stay open by default. */
+  const [closedWeeks, setClosedWeeks] = useState<Set<number>>(() => new Set());
+
   if (loading) return <EmptyHint text="بنحمّل المستويات…" />;
   if (!home || home.empty) {
     return (
@@ -944,8 +1016,6 @@ function LevelsTabPanel({
     );
   }
 
-  const searching = Boolean(searchQ.trim());
-
   return (
     <div className="space-y-4 pt-1">
       <header className="space-y-1.5 rounded-2xl border border-[#D5DEDA] bg-white p-4">
@@ -967,7 +1037,7 @@ function LevelsTabPanel({
         <EmptyHint
           text={searching ? 'مفيش نتيجة للبحث.' : 'مفيش مجموعات في المستوى ده.'}
         />
-      ) : (
+      ) : searching ? (
         <section className="grid grid-cols-2 gap-3">
           {filteredDecks.map((deck) => (
             <LevelsDeckTile
@@ -978,6 +1048,29 @@ function LevelsTabPanel({
             />
           ))}
         </section>
+      ) : (
+        <div className="flex flex-col gap-3" data-levels-weeks="1">
+          {chunks.map((chunk) => (
+            <LevelsWeekSection
+              key={chunk.week}
+              week={chunk.week}
+              decks={chunk.decks}
+              total={chunk.total}
+              learned={chunk.learned}
+              open={!closedWeeks.has(chunk.week)}
+              onToggle={() =>
+                setClosedWeeks((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(chunk.week)) next.delete(chunk.week);
+                  else next.add(chunk.week);
+                  return next;
+                })
+              }
+              deckHref={deckHref}
+              pathDeckRef={pathDeckRef}
+            />
+          ))}
+        </div>
       )}
     </div>
   );

@@ -1,4 +1,12 @@
 import { V2JobModel } from '@/lib/v2/mongo/models';
+import { blockHardDependents } from '@/lib/v2/generation/batches/deps';
+import {
+  buildFailure,
+  classifyJobError,
+  MAX_TRANSIENT_ATTEMPTS,
+  RATE_LIMIT_BACKOFF_MS,
+  type JobFailure,
+} from '@/lib/v2/generation/batches/failures';
 import type { CallTiming } from '../cost';
 import type { TokenBreakdown } from '../budgets';
 import type { JobCallInputMeta } from './call';
@@ -126,13 +134,23 @@ export async function finishJobSuccess(opts: {
 export async function finishJobFailed(
   jobId: string,
   message: string,
+  failure?: JobFailure,
 ): Promise<void> {
+  const structured =
+    failure ??
+    buildFailure({
+      code: 'unknown',
+      detail: message,
+      attempt: 1,
+      message_eg: message,
+    });
   await V2JobModel().updateOne(
     { _id: jobId },
     {
       $set: {
         status: 'failed',
         error: message,
+        failure: structured,
         finished_at: new Date(),
       },
       $unset: {
@@ -142,6 +160,71 @@ export async function finishJobFailed(
       },
     },
   );
+  await blockHardDependents(jobId);
+}
+
+/**
+ * Classify an error: requeue with backoff for transient, or fail + block hard deps.
+ * Returns 'requeued' | 'failed'.
+ */
+export async function finishJobError(
+  jobId: string,
+  err: unknown,
+  opts?: { attempt?: number; raw_output?: unknown },
+): Promise<'requeued' | 'failed'> {
+  const classified = classifyJobError(err);
+  const message = err instanceof Error ? err.message : String(err);
+  const attempt = opts?.attempt ?? 1;
+
+  if (classified.kind === 'transient') {
+    if (!classified.countAttempt) {
+      // 429: not counted as an attempt
+      await V2JobModel().updateOne(
+        { _id: jobId },
+        {
+          $set: {
+            status: 'queued',
+            not_before: new Date(Date.now() + RATE_LIMIT_BACKOFF_MS),
+            error: message,
+          },
+          $unset: {
+            worker_id: 1,
+            lease_expires_at: 1,
+            'progress.current_prompt': 1,
+          },
+        },
+      );
+      return 'requeued';
+    }
+    if (attempt < MAX_TRANSIENT_ATTEMPTS) {
+      const backoff = RATE_LIMIT_BACKOFF_MS * attempt;
+      await V2JobModel().updateOne(
+        { _id: jobId },
+        {
+          $set: {
+            status: 'queued',
+            not_before: new Date(Date.now() + backoff),
+            error: message,
+          },
+          $unset: {
+            worker_id: 1,
+            lease_expires_at: 1,
+            'progress.current_prompt': 1,
+          },
+        },
+      );
+      return 'requeued';
+    }
+  }
+
+  const failure = buildFailure({
+    code: classified.code,
+    detail: message,
+    raw_output: opts?.raw_output,
+    attempt,
+  });
+  await finishJobFailed(jobId, failure.message_eg, failure);
+  return 'failed';
 }
 
 /**

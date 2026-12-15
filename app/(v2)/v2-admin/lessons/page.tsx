@@ -721,10 +721,10 @@ export default function V2AdminPage() {
 
       <section className="space-y-3 rounded-v2-row border border-v2-rule bg-v2-card px-3 py-3">
         <h2 className="font-[family-name:var(--font-v2-arabic)] text-base font-semibold text-v2-ink">
-          جهّز الأيام الجاية
+          ولّد الأيام (دفعة)
         </h2>
         <p className="font-[family-name:var(--font-v2-arabic)] text-xs text-v2-ink-muted">
-          prepare_day لكل يوم ناقص · concurrency 2 · يقف عند سقف التكلفة
+          دفعة في الشغل · نصوص + صور · ترجع فوراً والدراين يكمّل لوحده
         </p>
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-xs text-v2-ink-muted">

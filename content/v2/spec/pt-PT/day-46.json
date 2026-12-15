@@ -2,59 +2,207 @@
   "spec_version": 1,
   "lang": "pt-PT",
   "day": 46,
-  "week": 7,
+  "week": 6,
   "phase": 1,
-  "kind": "story",
+  "kind": "lesson",
   "title": {
-    "tl": "A Visita da Família",
-    "ar": "قصة ٦"
+    "tl": "Possessivos 2",
+    "ar": "العيلة الكبيرة وبتاعك"
   },
   "situation": {
-    "eg": "",
-    "tl": null
+    "eg": "صور العيلة: جدك وعمك وولاد عمك",
+    "tl": "Fotos da família"
   },
-  "example_tl": "A Visita da Família",
-  "can_do": [],
-  "grammar": null,
-  "pages": [
-    "story"
+  "example_tl": "Tenho dois irmãos. A minha mãe mora no Cairo.",
+  "can_do": [
+    "تتكلم عن جدك وعمك وولاد عمك",
+    "تسأل عن عيلة حد بأدب (o seu / a sua)"
   ],
-  "items": [],
+  "grammar": {
+    "id": "grammar.possessive_seu",
+    "rule_eg": "o teu / o seu · a tua / a sua",
+    "layout": "formula",
+    "pattern_ids": [
+      "pattern.possessive_seu"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "set.family_2",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "mais família",
+      "eg": "العيلة الكبيرة",
+      "priority": "situational",
+      "ordered": false,
+      "values": [
+        {
+          "tl": "o avô",
+          "ar": "الجد",
+          "id": "word.grandparents",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [
+              "graca"
+            ],
+            "theme": "terracotta_espresso",
+            "prompt": "Dona Graça and her white-haired husband sit on a sofa with a little grandchild between them, reading a picture book together."
+          }
+        },
+        {
+          "tl": "a avó",
+          "ar": "الجدة",
+          "id": "word.grandmother",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A grandmother in her seventies with grey hair knitting in an armchair, smiling warmly. No text or symbols."
+          }
+        },
+        {
+          "tl": "o tio",
+          "ar": "العم / الخال",
+          "id": "word.uncle_aunt",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [
+              "carlos",
+              "sofia"
+            ],
+            "theme": "plum_ivory",
+            "prompt": "Carlos and Sofia, as uncle and aunt, arrive at a family door with gifts, greeted by a jumping little niece."
+          }
+        },
+        {
+          "tl": "a tia",
+          "ar": "العمة / الخالة",
+          "id": "word.aunt",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A woman in her forties bringing a cake to a family table, smiling at a child who is her niece. No text or symbols."
+          }
+        },
+        {
+          "tl": "o primo",
+          "ar": "ابن العم",
+          "id": "word.cousin",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [
+              "tiago",
+              "nour"
+            ],
+            "theme": "olive_lavender",
+            "prompt": "At a big family lunch, Tiago and Nour, as cousins, sit side by side, sharing a plate and a joke."
+          }
+        },
+        {
+          "tl": "a prima",
+          "ar": "بنت العم",
+          "id": "word.cousin_f",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Two young women of similar age laughing together at a family lunch, one of them in focus. No text or symbols."
+          }
+        }
+      ],
+      "teach_eg": [
+        "العيلة الكبيرة: o avô / a avó، o tio / a tia، o primo / a prima.",
+        "الراجل بـ o والست بـ a، والكلمة بتخلص بـ o للراجل وa للست."
+      ],
+      "present": "cards"
+    },
+    {
+      "id": "phrase.my_grandfather_age",
+      "kind": "phrase",
+      "tl": "O meu avô tem oitenta anos.",
+      "eg": "جدي عنده تمانين سنة",
+      "priority": "useful",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "An old man with white hair and a walking stick smiling in front of a small birthday cake with candles, family around him. No text or symbols."
+      }
+    },
+    {
+      "id": "phrase.your_aunt_lives",
+      "kind": "phrase",
+      "tl": "A sua tia mora aqui?",
+      "eg": "عمتك ساكنة هنا؟",
+      "priority": "useful",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "yassin",
+          "nour"
+        ],
+        "prompt": "Two people looking at a family photo on a phone; one points at a woman in the photo and asks a question, the other nods. No text or symbols."
+      }
+    },
+    {
+      "id": "pattern.possessive_seu",
+      "kind": "pattern",
+      "tl": "o teu / o seu · a tua / a sua",
+      "eg": "بتاعك",
+      "priority": "useful"
+    }
+  ],
   "real_world": null,
-  "flow": null,
+  "flow": [
+    "set.family_2",
+    "phrase.my_grandfather_age",
+    "phrase.your_aunt_lives"
+  ],
   "recycle_ids": [
-    "phrase.what_time",
-    "phrase.what_time_open",
-    "phrase.what_will_you_do",
-    "phrase.ill_stay_home",
-    "phrase.need_prescription",
-    "phrase.my_mother_lives",
-    "pattern.horas",
-    "pattern.possessive"
+    "set.family",
+    "pattern.possessive",
+    "numbers.tens"
   ],
   "early_chunks_tl": [],
   "micro_step": null,
   "story": {
     "cast": [
-      "learner"
+      "learner",
+      "nour"
     ],
-    "must_cover": [],
-    "outline": [
-      "Omar’s family is coming; he plans what they will do at what time.",
-      "He buys cough syrup at the pharmacy for his mother.",
-      "They shop for clothes together."
-    ],
-    "max_new_words": 3
+    "must_cover": [
+      "phrase.my_grandfather_age",
+      "phrase.your_aunt_lives",
+      "pattern.possessive_seu"
+    ]
   },
-  "questions": null,
-  "prompt_notes": {},
+  "questions": {
+    "count": 13
+  },
+  "prompt_notes": {
+    "story": "Looking at family photos with Nour. Use o seu / a sua when asking about her family.",
+    "real_world": "At most 3 phrases."
+  },
   "tomorrow": {
-    "tl": "Isto e Aquilo",
-    "eg": "ده وده"
+    "tl": "Adjetivos 1",
+    "eg": "الصفات والألوان"
   },
   "source": {
-    "book_pages": [],
+    "book_pages": [
+      "64",
+      "72"
+    ],
     "extra_units_tl": []
   },
-  "seq": 49
+  "seq": 47
 }

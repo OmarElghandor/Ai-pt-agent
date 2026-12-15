@@ -1,0 +1,74 @@
+/**
+ * Dual-pool batch drain. Admin session OR DRAIN_SECRET header (24 §6.1).
+ * External cron: POST every 5 minutes with DRAIN_SECRET.
+ */
+
+import { NextResponse, after } from 'next/server';
+import { denyUnlessV2Admin } from '@/lib/v2/generation/adminGate';
+import { mongoConfigured } from '@/lib/mongo';
+import {
+  drainBatches,
+  drainSecretOk,
+  countBatchWorkLeft,
+  type DrainPool,
+} from '@/lib/v2/generation/batches/drain';
+import { DRAIN_DEADLINE_MS } from '@/lib/v2/generation/batches/concurrency';
+
+export const runtime = 'nodejs';
+export const maxDuration = 300;
+
+async function authorize(req: Request): Promise<Response | null> {
+  if (drainSecretOk(req)) return null;
+  return denyUnlessV2Admin();
+}
+
+export async function POST(req: Request) {
+  const denied = await authorize(req);
+  if (denied) return denied;
+  if (!mongoConfigured()) {
+    return NextResponse.json({ error: 'MongoDB not configured' }, { status: 503 });
+  }
+
+  const body = (await req.json().catch(() => ({}))) as {
+    pool?: DrainPool | 'all';
+    batch_id?: string;
+  };
+  const pool = body.pool ?? 'all';
+  const left = await countBatchWorkLeft(body.batch_id);
+  if (left === 0) {
+    return NextResponse.json({
+      ok: true,
+      started: false,
+      reason: 'no_work',
+      results: [],
+    });
+  }
+
+  // Run drain in after() so the HTTP response returns quickly for cron;
+  // for secret/admin kicks we still want work to proceed.
+  const run = drainBatches({
+    pool,
+    deadlineMs: DRAIN_DEADLINE_MS,
+    batchId: body.batch_id,
+  });
+
+  // If called with secret (cron / self-chain), do the work in this invocation
+  // via after so maxDuration applies to the drain.
+  after(async () => {
+    try {
+      await run;
+    } catch (err) {
+      console.error(
+        '[v2-batches] drain failed',
+        err instanceof Error ? err.message : err,
+      );
+    }
+  });
+
+  return NextResponse.json({
+    ok: true,
+    started: true,
+    pool,
+    work_left: left,
+  });
+}

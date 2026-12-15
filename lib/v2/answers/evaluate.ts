@@ -9,8 +9,10 @@ import {
   applyStageEvidence,
   bumpLevelsForSkill,
   bumpSkill,
+  coreLessonItemIds,
   createItemState,
   endOfTomorrow,
+  isDeckOnlyItem,
   situationId,
   tryGraduate,
   type ItemState,
@@ -289,17 +291,20 @@ function evaluateCardReview(
         ...state,
         card: nextCard,
       };
-      state = tryGraduate(state);
+      const deckOnly = isDeckOnlyItem(state.item_id, coreLessonItemIds());
+      state = tryGraduate(state, { deckOnly });
     }
+    const deckOnly = isDeckOnlyItem(state.item_id, coreLessonItemIds());
     if (rating === 'again') {
       state = applyStageEvidence(state, {
         kind: 'miss',
         localDate: ctx.localDate,
         fromCard: true,
+        deckOnly,
         answerId: payload.answer_id,
       });
     } else if (!payload.hint && (rating === 'hard' || rating === 'easy')) {
-      // Card recognition only — never a situation, never past stage 2
+      // Card recognition; deck-only may advance 2→3 / 3→4 (24 §2.2)
       state = applyStageEvidence(state, {
         kind: 'recognition',
         localDate: ctx.localDate,
@@ -307,6 +312,7 @@ function evaluateCardReview(
         firstTry: true,
         fromCard: true,
         hint: false,
+        deckOnly,
         answerId: payload.answer_id,
       });
     }

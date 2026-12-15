@@ -40,7 +40,7 @@ The dashboard does **not** use the 390px learner frame. It lives under `/v2-admi
 
 - Bulk actions on mobile use a sticky bottom action bar ("٨ متحددين · ولّد").
 - All long actions keep working after the tab closes (jobs, §6). The page only shows them.
-- Tables: sticky header, sticky first column (day / title), virtualised rows (114 days + decks), keyboard: `/` focuses search, `j/k` moves between rows, `Enter` opens the drawer.
+- Tables: sticky header, sticky first column (day / title), virtualised rows (122 days + decks), keyboard: `/` focuses search, `j/k` moves between rows, `Enter` opens the drawer.
 
 ### 2.3 Home (الرئيسية)
 
@@ -59,7 +59,7 @@ Under them: **"محتاج منك"** — one list of everything waiting on Omar (
 
 ### 3.1 Lessons table — `/v2-admin/lessons`
 
-- One row per plan day (1–114): day, `title_tl` + `title_ar`, phase, situation, **stage chips** (one per stage of §3.3, coloured by status), warnings count, cards status, images "x/y ready", cost, updated, published yes/no.
+- One row per plan day (1–122): day, `title_tl` + `title_ar`, phase, situation, **stage chips** (one per stage of §3.3, coloured by status), warnings count, cards status, images "x/y ready", cost, updated, published yes/no.
 - Filters: phase, status ("ما اتولدش", "شغال", "فشل", "محتاج مراجعة", "منشور"), has stale stages, has missing images, story days only.
 - **Select many → "ولّد الدروس"**: queues a generation run per selected day (§3.4). Also "ولّد من يوم … لـ يوم …".
 - A day whose core-items are not approved shows a calm lock "الـ core-items لسه مش متراجعة" and can't be selected (lesson data is reviewed before generation, so nothing is generated twice).

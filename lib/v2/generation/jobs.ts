@@ -5,6 +5,7 @@ import type { Page } from '@/lib/v2/content/page';
 import type { Micro, Question, SpeakPrompt } from '@/lib/v2/content/lesson';
 import { allowIdsForPage } from './lesson/pageAllow';
 import { buildLessonBrief } from './lesson/brief';
+import { itemIdTypeTl } from './lesson/hash';
 import {
   claimReadyJobs,
   enqueueLessonDag,
@@ -84,6 +85,7 @@ import { fixDialoguePage } from './lesson/dialogueChecks';
 import { storyIdFor } from '@/lib/v2/content/story';
 import { modeForPreset } from '@/lib/v2/content/page';
 import {
+  finishJobError,
   finishJobFailed,
   finishJobSkipped,
   finishJobSuccess,
@@ -108,6 +110,7 @@ export type EnqueueResult = {
 export async function enqueueGenerateLesson(opts: {
   day: number;
   targetLang?: string;
+  batchId?: string;
 }): Promise<EnqueueResult> {
   const target_lang = opts.targetLang ?? 'pt-PT';
   const known = await loadKnownItems({ day: opts.day, targetLang: target_lang });
@@ -115,6 +118,7 @@ export async function enqueueGenerateLesson(opts: {
     day: opts.day,
     targetLang: target_lang,
     known,
+    batchId: opts.batchId,
   });
   return {
     jobId: dag.jobIds[0]!,
@@ -543,8 +547,8 @@ export async function processLessonJob(
       },
     );
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    await finishJobFailed(job.id, message);
+    const attempt = Array.isArray(job.attempts) ? job.attempts.length + 1 : 1;
+    await finishJobError(job.id, err, { attempt });
     throw err;
   } finally {
     clearInterval(heartbeatTimer);
@@ -904,13 +908,22 @@ async function processLessonJobBody(
           Boolean((storyHandoff as StoryHandoff).story_id)
             ? (storyHandoff as StoryHandoff)
             : undefined;
+        const itemsById = new Map(items.map((it) => [it.id, it]));
         const result = await runOutlineJob({
           brief,
-          items: itemDigest.map((i) => ({
-            id: i.id,
-            type: i.type,
-            tl: i.tl,
-          })),
+          items: itemDigest.map((i) => {
+            const full = itemsById.get(i.id);
+            const known = itemIdTypeTl(
+              full ?? { id: i.id, type: i.type, tl: i.tl },
+            );
+            return (
+              known ?? {
+                id: i.id,
+                type: i.type,
+                tl: i.tl,
+              }
+            );
+          }),
           story: storyReady,
         });
         if (result.fatals?.length) {
@@ -2001,29 +2014,52 @@ async function processLessonJobBody(
         console.info(
           `[v2-gen] day ${job.day} assemble done flagged=${result.flagged} jobs=${allJobs.length}`,
         );
-        // Queue missing images for items with authored prompts (never skip silently).
+        // Queue images: full missing set for bulk batches with include_images;
+        // otherwise only authored-prompt keys (legacy single-day path).
         try {
           const { enqueueLessonImages } = await import('@/lib/v2/images');
-          const { storySceneKey } = await import('@/lib/v2/images/keys');
-          const { getAuthoredItemImage, getAuthoredStoryImage } = await import(
-            '@/lib/v2/generation/lesson/coreItems'
-          );
-          const authoredKeys: string[] = [];
-          for (const it of result.pack.items ?? []) {
-            if (getAuthoredItemImage(job.day, it.id)) authoredKeys.push(it.id);
+          const { V2BatchModel } = await import('@/lib/v2/mongo/models');
+          let enqueueAllMissing = false;
+          if (job.batch_id) {
+            const batch = await V2BatchModel()
+              .findOne({ id: job.batch_id })
+              .select({ include_images: 1 })
+              .lean();
+            enqueueAllMissing = Boolean(batch?.include_images);
           }
-          if (getAuthoredStoryImage(job.day)) {
-            authoredKeys.push(storySceneKey(job.day, job.target_lang));
-          }
-          if (authoredKeys.length) {
+          if (enqueueAllMissing) {
             const imgQ = await enqueueLessonImages({
               day: job.day,
               targetLang: job.target_lang,
-              keys: authoredKeys,
+              batchId: job.batch_id ?? undefined,
+              assembleJobId: job.id,
+              confirmOverCap: true,
             });
             console.info(
-              `[v2-gen] day ${job.day} authored-image enqueue keys=${imgQ.keys.length} missing=${imgQ.missingCount}`,
+              `[v2-gen] day ${job.day} batch-image enqueue keys=${imgQ.keys.length} missing=${imgQ.missingCount}`,
             );
+          } else {
+            const { storySceneKey } = await import('@/lib/v2/images/keys');
+            const { getAuthoredItemImage, getAuthoredStoryImage } = await import(
+              '@/lib/v2/generation/lesson/coreItems'
+            );
+            const authoredKeys: string[] = [];
+            for (const it of result.pack.items ?? []) {
+              if (getAuthoredItemImage(job.day, it.id)) authoredKeys.push(it.id);
+            }
+            if (getAuthoredStoryImage(job.day)) {
+              authoredKeys.push(storySceneKey(job.day, job.target_lang));
+            }
+            if (authoredKeys.length) {
+              const imgQ = await enqueueLessonImages({
+                day: job.day,
+                targetLang: job.target_lang,
+                keys: authoredKeys,
+              });
+              console.info(
+                `[v2-gen] day ${job.day} authored-image enqueue keys=${imgQ.keys.length} missing=${imgQ.missingCount}`,
+              );
+            }
           }
         } catch (err) {
           console.warn(

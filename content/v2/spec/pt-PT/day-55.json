@@ -2,55 +2,318 @@
   "spec_version": 1,
   "lang": "pt-PT",
   "day": 55,
-  "week": 8,
+  "week": 7,
   "phase": 1,
-  "kind": "story",
+  "kind": "lesson",
   "title": {
-    "tl": "Um Dia Normal",
-    "ar": "قصة ٧"
+    "tl": "Comparativos",
+    "ar": "المقارنة"
   },
   "situation": {
-    "eg": "",
-    "tl": null
+    "eg": "بتختار بين شقتين",
+    "tl": "Comparar duas casas"
   },
-  "example_tl": "Um Dia Normal",
-  "can_do": [],
-  "grammar": null,
-  "pages": [
-    "story"
+  "example_tl": "Este é mais barato do que aquele. Qual é melhor?",
+  "can_do": [
+    "تقارن حاجتين (mais / menos … do que)",
+    "تسأل أنهي أحسن أو أرخص",
+    "تتكلم عن الإيجار (a renda)"
   ],
-  "items": [],
+  "grammar": {
+    "id": "pattern.comparative",
+    "rule_eg": "mais / menos … do que، tão … como، والشواذ melhor · pior · maior، وo mais …",
+    "layout": "two_columns",
+    "pattern_ids": [
+      "pattern.comparative",
+      "pattern.as_as",
+      "pattern.superlative"
+    ]
+  },
+  "pages": [
+    "story",
+    "vocab_flow",
+    "pattern"
+  ],
+  "items": [
+    {
+      "id": "set.comparatives",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "melhor · pior · maior · mais pequeno",
+      "eg": "أفضل وأسوأ وأكبر وأصغر",
+      "priority": "situational",
+      "ordered": false,
+      "values": [
+        {
+          "tl": "melhor",
+          "ar": "أفضل",
+          "id": "set.comparatives.melhor",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Two coffee cups side by side, one plain and one with beautiful latte art and a small gold star sticker shape next to it. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "pior",
+          "ar": "أسوأ",
+          "id": "set.comparatives.pior",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Two umbrellas side by side, one fine and one broken and torn, the broken one slightly in front. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "maior",
+          "ar": "أكبر",
+          "id": "set.comparatives.maior",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Two houses side by side, one clearly much bigger than the other, the big one in focus. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "mais pequeno",
+          "ar": "أصغر",
+          "tl_f": "mais pequena",
+          "id": "set.comparatives.mais_pequeno",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Two dogs side by side, one big and one very small, the small one in focus. No text, numbers or symbols."
+          }
+        }
+      ],
+      "teach_eg": [
+        "دول مبيقولوش فيهم mais: melhor مش mais bom، وmaior بس mais pequeno عادي في البرتغال."
+      ],
+      "present": "cards"
+    },
+    {
+      "id": "set.other",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "o outro · a outra",
+      "eg": "الآخر",
+      "priority": "situational",
+      "ordered": false,
+      "values": [
+        {
+          "tl": "o outro",
+          "ar": "الآخر"
+        },
+        {
+          "tl": "a outra",
+          "ar": "الأخرى"
+        }
+      ],
+      "teach_eg": [
+        "o outro apartamento، a outra casa."
+      ]
+    },
+    {
+      "id": "word.apartment",
+      "kind": "word",
+      "tl": "o apartamento",
+      "eg": "الشقة",
+      "plural_tl": "os apartamentos",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small bright apartment vignette fading into the white paper: a front door opening onto a living room, a kitchenette, a balcony with plants. No people."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.rent",
+      "kind": "word",
+      "tl": "a renda",
+      "eg": "الإيجار",
+      "plural_tl": "as rendas",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [],
+        "theme": "mint_blossom",
+        "prompt": "Close-up of a hand handing a set of keys across a table while the other hand passes over an envelope of money. Only hands, a flat interior behind blurred."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.cheaper_than",
+      "kind": "phrase",
+      "tl": "Este é mais barato do que aquele.",
+      "eg": "ده أرخص من ده",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "rita"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "In an electronics shop, Yassin points from one phone to another with blank tags; Rita nods at the simpler one."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.as_big_as",
+      "kind": "phrase",
+      "tl": "É tão grande como o outro.",
+      "eg": "كبير زي التاني بالظبط",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "carlos"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Carlos and Tiago measure two sofas side by side with a tape measure, both surprised they are the same."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.which_better",
+      "kind": "phrase",
+      "tl": "Qual é melhor?",
+      "eg": "أنهي أحسن؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "manuel"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "Inês holds two pastries up to Manuel at the café counter, one in each hand, asking; Manuel points to one with a wink."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.which_cheapest",
+      "kind": "phrase",
+      "tl": "Qual é o mais barato?",
+      "eg": "أنهي الأرخص؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "rita"
+        ],
+        "theme": "olive_lavender",
+        "prompt": "Nour studies three bags on a shelf and asks Rita with a tight-budget face; Rita points to the simplest bag."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.comparative",
+      "kind": "pattern",
+      "tl": "mais / menos + صفة + do que",
+      "eg": "المقارنة",
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.as_as",
+      "kind": "pattern",
+      "tl": "tão + صفة + como",
+      "eg": "زي بعض",
+      "priority": "useful",
+      "examples_tl": [
+        "É tão caro como o outro.",
+        "A sala é tão grande como o quarto.",
+        "A rua é tão calma como esta."
+      ],
+      "examples_ar": [
+        "إنه غالٍ مثل الآخر.",
+        "الصالة كبيرة مثل الغرفة.",
+        "الشارع هادئ مثل هذا."
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "tão grande que o outro",
+          "right": "tão grande como o outro",
+          "why_eg": "مع tão بنقول como، مش que."
+        }
+      ]
+    },
+    {
+      "id": "pattern.superlative",
+      "kind": "pattern",
+      "tl": "o / a mais + صفة",
+      "eg": "الأكتر",
+      "priority": "useful",
+      "examples_tl": [
+        "o mais barato",
+        "a mais calma",
+        "o apartamento mais pequeno"
+      ],
+      "examples_ar": [
+        "الأرخص",
+        "الأهدأ",
+        "أصغر شقة"
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "o mais bom",
+          "right": "o melhor",
+          "why_eg": "bom بتبقى melhor، مش mais bom."
+        }
+      ]
+    }
+  ],
   "real_world": null,
-  "flow": null,
+  "flow": [
+    "word.apartment",
+    "word.rent",
+    "phrase.cheaper_than",
+    "set.other",
+    "phrase.as_big_as",
+    "set.comparatives",
+    "phrase.which_better",
+    "phrase.which_cheapest"
+  ],
   "recycle_ids": [
-    "phrase.can_i_try",
-    "phrase.how_much_this_one",
-    "phrase.i_put_on_jacket",
-    "phrase.i_have_breakfast",
-    "phrase.what_did_you_do",
-    "phrase.i_bought_bread",
+    "set.price_adj",
+    "set.size_adj",
+    "set.adj_basic",
     "pattern.demonstratives",
-    "pattern.reflexive_me"
+    "phrase.cheaper",
+    "phrase.bigger",
+    "set.question_words",
+    "verb.levar",
+    "verb.encontrar"
   ],
   "early_chunks_tl": [],
   "micro_step": null,
   "story": {
     "cast": [
-      "learner"
+      "learner",
+      "carlos"
     ],
-    "must_cover": [],
-    "outline": [
-      "Omar’s morning routine before work.",
-      "He chooses between this and that at a shop.",
-      "He tells a friend what he did yesterday."
-    ],
-    "max_new_words": 3
+    "must_cover": [
+      "phrase.cheaper_than",
+      "phrase.as_big_as",
+      "phrase.which_better",
+      "phrase.which_cheapest",
+      "pattern.comparative"
+    ]
   },
-  "questions": null,
+  "questions": {
+    "count": 15
+  },
   "prompt_notes": {},
   "tomorrow": {
-    "tl": "Teste A1",
-    "eg": "اختبار المرحلة ١"
+    "tl": "Problemas em Casa",
+    "eg": "مشاكل في البيت"
   },
   "source": {
     "book_pages": [],

@@ -6,288 +6,282 @@
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "Vire à Esquerda",
-    "ar": "يمين وشمال"
+    "tl": "Bilhetes e Paragens",
+    "ar": "التذاكر والمحطات"
   },
   "situation": {
-    "eg": "تفهم الاتجاهات",
-    "tl": "Seguir direções"
+    "eg": "المواصلات: التذكرة والمحطة",
+    "tl": "Bilhetes e paragens"
   },
-  "example_tl": "Vire à esquerda.",
+  "example_tl": "Estou na paragem.",
   "can_do": [
-    "تفهم Vire / Siga em frente",
-    "توصف مكان جنب إيه",
-    "تكرر الاتجاه علشان تتأكد",
-    "تفهم الأول / التاني / التالت شارع (a primeira à direita)"
+    "تشتري تذكرة لمكان",
+    "تقول إنت فين (Estou na paragem)",
+    "تسأل على تاكسي أو المطار"
   ],
-  "grammar": null,
+  "grammar": {
+    "id": "pattern.de_transport",
+    "rule_eg": "de + وسيلة (de metro) · a pé",
+    "layout": "two_columns",
+    "pattern_ids": [
+      "pattern.de_transport"
+    ]
+  },
   "pages": [
     "story",
-    "vocab_flow"
+    "vocab_flow",
+    "pattern"
   ],
   "items": [
     {
-      "id": "word.bank",
+      "id": "word.bus_stop",
       "kind": "word",
-      "tl": "o banco",
-      "eg": "البنك",
-      "plural_tl": "os bancos",
+      "tl": "a paragem",
+      "eg": "المحطة (أتوبيس)",
+      "plural_tl": "as paragens",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A bank branch front vignette fading into the white paper: glass doors, a cash machine with a blank screen in the wall, steps. No letters, no logos."
+        "prompt": "A bus stop shelter vignette: a glass shelter with a bench, a pole with a blank sign plate, a little bin and a puddle. No people, no letters."
       },
       "priority": "situational"
     },
     {
-      "id": "word.hospital",
+      "id": "word.taxi",
       "kind": "word",
-      "tl": "o hospital",
-      "eg": "المستشفى",
-      "plural_tl": "os hospitais",
+      "tl": "o táxi",
+      "eg": "التاكسي",
+      "plural_tl": "os táxis",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A hospital building vignette fading into the white paper: a wide entrance with automatic doors, an ambulance parked outside, a plain cross shape on the building. No letters."
+        "prompt": "A classic taxi car with a roof light, three-quarter view, at the curb with its door slightly open. No letters or numbers."
       },
       "priority": "situational"
     },
     {
-      "id": "word.corner",
+      "id": "word.airport",
       "kind": "word",
-      "tl": "a esquina",
-      "eg": "الناصية",
-      "plural_tl": "as esquinas",
+      "tl": "o aeroporto",
+      "eg": "المطار",
+      "plural_tl": "os aeroportos",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A street corner seen from above at an angle: two pavements meeting, a lamp post on the corner, a small café table and a cat sitting right on the corner. No signs."
+        "prompt": "An airport terminal vignette fading into the white paper: big glass windows, a plane taxiing outside, a luggage trolley with suitcases inside. No people, no signs."
       },
       "priority": "situational"
     },
     {
-      "id": "word.square",
+      "id": "word.bike",
       "kind": "word",
-      "tl": "a praça",
-      "eg": "الميدان",
-      "plural_tl": "as praças",
+      "tl": "a bicicleta",
+      "eg": "العجلة",
+      "plural_tl": "as bicicletas",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A wide open town square vignette fading into the white paper: paved ground, a fountain in the middle, trees and benches around the sides, pigeons. No landmarks."
+        "prompt": "A city bicycle with a front basket and a bell, standing on its kickstand."
       },
       "priority": "situational"
     },
     {
-      "id": "phrase.turn_left",
+      "id": "phrase.at_the_stop",
       "kind": "phrase",
-      "tl": "Vire à esquerda.",
-      "eg": "لف شمال",
+      "tl": "Estou na paragem.",
+      "eg": "أنا في المحطة",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
-          "carlos",
-          "yassin"
-        ],
-        "theme": "rain_slate",
-        "prompt": "On a street, Carlos points left with his arm while Yassin, holding a paper map, turns his head that way, nodding."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.go_straight",
-      "kind": "phrase",
-      "tl": "Siga em frente.",
-      "eg": "امشي على طول",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "graca",
-          "nour"
-        ],
-        "theme": "terracotta_espresso",
-        "prompt": "Dona Graça points straight ahead along a long street with her whole hand flat; Nour follows her gaze, holding her phone."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.next_to",
-      "kind": "phrase",
-      "tl": "Fica ao lado do banco.",
-      "eg": "جنب البنك",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "manuel",
+          "ines",
           "tiago"
         ],
-        "theme": "denim_apricot",
-        "prompt": "Manuel, at his café door, points to the building right next to the café (a bank front with blank sign); Tiago looks where he points."
+        "theme": "leaf_tomato",
+        "prompt": "Inês stands at a bus stop talking on her phone and pointing at the shelter; on the other end, Tiago, walking fast to meet her, holds his phone. Split composition."
       },
       "priority": "useful"
     },
     {
-      "id": "phrase.far_from_here",
+      "id": "phrase.ticket_to",
       "kind": "phrase",
-      "tl": "É longe daqui?",
-      "eg": "بعيد من هنا؟",
+      "tl": "Um bilhete para Sintra, por favor.",
+      "eg": "تذكرة لسينترا لو سمحت",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "nour",
-          "ines"
-        ],
-        "theme": "plum_ivory",
-        "prompt": "Nour, tired with shopping bags, asks Inês with a weary face; Inês looks at her phone map (blank screen), thinking."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.right_there",
-      "kind": "phrase",
-      "tl": "É logo ali.",
-      "eg": "هناك أهو، قريب",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "tiago",
-          "graca"
+          "rita"
         ],
         "theme": "rust_mustard",
-        "prompt": "Dona Graça, a little lost, asks Tiago; he laughs and points just a few steps away to a door very close by."
+        "prompt": "At a train station ticket window, Nour leans toward the glass holding up one finger; Rita, inside the window, is about to print a ticket."
       },
       "priority": "useful"
     },
     {
-      "id": "set.ordinals",
-      "kind": "set",
-      "set_type": "words",
-      "tl": "primeiro · segundo · terceiro · quarto · quinto",
-      "eg": "الأول لحد الخامس",
-      "priority": "useful",
-      "ordered": true,
-      "values": [
-        {
-          "tl": "primeiro",
-          "ar": "الأول",
-          "tl_f": "primeira",
-          "n": 1
-        },
-        {
-          "tl": "segundo",
-          "ar": "الثاني",
-          "tl_f": "segunda",
-          "n": 2
-        },
-        {
-          "tl": "terceiro",
-          "ar": "الثالث",
-          "tl_f": "terceira",
-          "n": 3
-        },
-        {
-          "tl": "quarto",
-          "ar": "الرابع",
-          "tl_f": "quarta",
-          "n": 4
-        },
-        {
-          "tl": "quinto",
-          "ar": "الخامس",
-          "tl_f": "quinta",
-          "n": 5
-        }
+      "id": "verb.esperar",
+      "kind": "verb",
+      "tl": "esperar",
+      "eg": "يستنى",
+      "forms_tl": [
+        "espero",
+        "estou à espera"
       ],
-      "teach_eg": [
-        "الترتيب بيتغير مع المؤنث: o primeiro andar بس a primeira rua.",
-        "في الاتجاهات بتسمعها كتير: É a segunda à esquerda."
-      ]
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "yassin"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Yassin waits leaning against a wall, checking his watch and looking down the street, foot tapping."
+      },
+      "priority": "essential"
     },
     {
-      "id": "phrase.first_right",
+      "id": "phrase.waiting_bus",
       "kind": "phrase",
-      "tl": "É a primeira à direita.",
-      "eg": "أول شارع يمين",
-      "priority": "useful",
-      "note_eg": "primeira / segunda / terceira = الأول / التاني / التالت (مؤنث عشان a rua)",
+      "tl": "Estou à espera do autocarro.",
+      "eg": "أنا مستني الأتوبيس",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "graca",
-          "yassin"
+          "carlos"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Dona Graça and Carlos sit side by side on a bus stop bench, both leaning forward to look down the empty road, Graça clutching her basket."
+      },
+      "priority": "useful",
+      "uses": [
+        "verb.esperar"
+      ]
+    },
+    {
+      "id": "word.line",
+      "kind": "word",
+      "tl": "a linha",
+      "eg": "الخط (مترو / قطر)",
+      "plural_tl": "as linhas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A simple metro line map drawn as coloured lines with round dots for stations, crossing and branching, on a white card. No names, no letters."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.train_late",
+      "kind": "phrase",
+      "tl": "O comboio está atrasado.",
+      "eg": "القطر متأخر",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "ines"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "On a crowded platform, Yassin points at the empty tracks and taps his watch with frustration; Inês sighs, holding a coffee."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.missed_bus",
+      "kind": "phrase",
+      "tl": "Perdi o autocarro.",
+      "eg": "الأتوبيس فاتني",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "nour"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "Tiago runs toward a bus that is pulling away from the stop, arm stretched out; Nour, at the stop, watches him with a sympathetic wince."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.line_to_centre",
+      "kind": "phrase",
+      "tl": "Esta linha vai para o centro?",
+      "eg": "الخط ده رايح وسط البلد؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "carlos"
         ],
         "theme": "coral_lilac",
-        "prompt": "On a quiet residential street Dona Graça points ahead and to the right toward the first side street, her other hand holding a shopping basket; Yassin follows her finger with his eyes, nodding. Medium shot, late-afternoon light, helpful neighbourly mood. No signs or writing."
-      }
+        "prompt": "On a metro platform, Nour points at a coloured line map on the wall and asks Carlos with a questioning look; Carlos leans in to check. No letters on the map."
+      },
+      "priority": "useful",
+      "uses": [
+        "word.line"
+      ]
+    },
+    {
+      "id": "pattern.de_transport",
+      "kind": "pattern",
+      "tl": "de + وسيلة (de metro) · a pé",
+      "eg": "بالمواصلات",
+      "priority": "useful"
     }
   ],
   "real_world": null,
-  "flow": [
-    "word.hospital",
-    "word.corner",
-    "word.square",
-    "phrase.turn_left",
-    "phrase.go_straight",
-    "word.bank",
-    "phrase.next_to",
-    "phrase.far_from_here",
-    "phrase.right_there",
-    "set.ordinals",
-    "phrase.first_right"
-  ],
+  "flow": null,
   "recycle_ids": [
-    "pattern.onde_fica",
-    "phrase.where_is_station",
-    "phrase.is_it_near",
     "pattern.contractions",
-    "phrase.excuse_me",
-    "phrase.can_you_help_me",
-    "phrase.slower",
-    "verb.esperar"
+    "phrase.go_to_centre",
+    "phrase.on_foot",
+    "verb.ir",
+    "phrase.shall_we_go",
+    "set.question_words",
+    "verb.achar",
+    "phrase.its_settled"
   ],
   "early_chunks_tl": [],
   "micro_step": null,
   "story": {
     "cast": [
       "learner",
-      "graca"
+      "rita"
     ],
     "must_cover": [
-      "phrase.turn_left",
-      "phrase.go_straight",
-      "phrase.next_to",
-      "phrase.far_from_here",
-      "phrase.right_there",
-      "phrase.first_right"
+      "phrase.at_the_stop",
+      "phrase.ticket_to",
+      "phrase.waiting_bus",
+      "phrase.train_late",
+      "phrase.missed_bus",
+      "phrase.line_to_centre",
+      "pattern.de_transport"
     ]
   },
   "questions": {
-    "count": 14
+    "count": 15
   },
-  "prompt_notes": {
-    "story": "Use one ordinal direction: É a primeira / segunda à direita (feminine, a rua)."
-  },
+  "prompt_notes": {},
   "tomorrow": {
-    "tl": "Que Dia É Hoje?",
-    "eg": "الأيام وفترات اليوم"
+    "tl": "Primeira Viagem a Portugal",
+    "eg": "الاتجاهات"
   },
   "source": {
     "book_pages": [
-      "16",
-      "24",
-      "32"
+      "28",
+      "89–91"
     ],
     "extra_units_tl": []
   },
-  "seq": 34
+  "seq": 35
 }

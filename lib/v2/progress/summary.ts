@@ -265,7 +265,10 @@ export async function buildMeSummary(user: V2User): Promise<MeSummary> {
     };
   }
 
-  const levels = countHomeNumbers(itemDocs.map((d) => docToState(d as unknown as Record<string, unknown>)));
+  const levels = countHomeNumbers(
+    itemDocs.map((d) => docToState(d as unknown as Record<string, unknown>)),
+    { today },
+  );
 
   const deckCards = deck?.cards ?? [];
   const rated = deckCards.filter((c) => c.rating).length;

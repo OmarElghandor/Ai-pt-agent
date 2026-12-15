@@ -1,6 +1,7 @@
 export {
   buildVocabFlow,
   collectVocabCardIds,
+  expandCardsSetFlowIds,
   interleaveRealWorldIds,
   normalizeTlForCompare,
   storyLineAddsContext,

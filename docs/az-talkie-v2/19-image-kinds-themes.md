@@ -69,7 +69,7 @@ Rules:
 
 Days 1–6 have authored images for every word, verb and phrase. Days 1–2 kept their prompts and got `kind` and `theme`. Days 3–6 are new. The remaining days get prompts in batches after the pilot looks right.
 
-**(2026-11-27) All of phase 1 (days 1–56) is authored:** every word, verb and phrase has an image (157 object, 44 action, 287 scene), and no lesson repeats a theme. Two daytime themes were added (`denim_apricot`, `olive_lavender`), so long daytime lessons don't run out of themes. How the hard items were handled:
+**(2026-11-27; phase 1 extended 2026-12-15 to days 1–62) Phase 1 image authorship (days 1–56 at the time) :** every word, verb and phrase has an image (157 object, 44 action, 287 scene), and no lesson repeats a theme. Two daytime themes were added (`denim_apricot`, `olive_lavender`), so long daytime lessons don't run out of themes. How the hard items were handled:
 - **No numbers or letters, even for numbers and time:** counting is shown with fingers, eggs and counters; clocks have tick marks only, with the hands at the right position; banknotes and coins are blank.
 - **Days of the week:** a blank weekly planner with the day's column highlighted (Monday = first column), plus one small prop per day.
 - **Pronouns, demonstratives, here/there:** pointing scenes where the distance or the person pointed at carries the meaning.

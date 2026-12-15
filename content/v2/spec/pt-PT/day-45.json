@@ -2,29 +2,28 @@
   "spec_version": 1,
   "lang": "pt-PT",
   "day": 45,
-  "week": 7,
+  "week": 6,
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "Adjetivos 2",
-    "ar": "توصف حاجة"
+    "tl": "A Família",
+    "ar": "العيلة"
   },
   "situation": {
-    "eg": "توصف شقتك والحي",
-    "tl": "Descrever a casa e o bairro"
+    "eg": "العيلة",
+    "tl": "A família"
   },
-  "example_tl": "O quarto é um bocado pequeno. É como no Cairo.",
+  "example_tl": "Tenho dois irmãos. A minha mãe mora no Cairo.",
   "can_do": [
-    "توصف شقتك والحي",
-    "تقول حاجة كتير أو شوية (demasiado, um bocado)",
-    "تقارن بحاجة تعرفها (como no Cairo)"
+    "تتكلم عن عيلتك القريبة",
+    "تقول o meu / a minha"
   ],
   "grammar": {
-    "id": "pattern.degree_adj",
-    "rule_eg": "muito / bastante / demasiado / um bocado + صفة، وassim (كده) وcomo (زي) وigual a / diferente de / parecido com",
+    "id": "grammar.possessive",
+    "rule_eg": "الملكية (o meu, a minha)",
     "layout": "two_columns",
     "pattern_ids": [
-      "pattern.degree_adj"
+      "pattern.possessive"
     ]
   },
   "pages": [
@@ -34,193 +33,156 @@
   ],
   "items": [
     {
-      "id": "set.place_adj",
+      "id": "set.family",
       "kind": "set",
       "set_type": "words",
-      "tl": "bonito · feio · limpo · sujo · calmo · barulhento",
-      "eg": "توصف مكان",
+      "tl": "a família",
+      "eg": "العيلة",
       "priority": "situational",
       "ordered": false,
       "values": [
         {
-          "tl": "bonito",
-          "ar": "جميل",
-          "tl_f": "bonita"
+          "tl": "a mãe",
+          "ar": "الأم",
+          "id": "word.mother",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [
+              "nour"
+            ],
+            "theme": "leaf_tomato",
+            "prompt": "Nour, as a young mother, hugs her small child tightly in a kitchen, both laughing, flour on the table."
+          }
         },
         {
-          "tl": "feio",
-          "ar": "قبيح",
-          "tl_f": "feia"
+          "tl": "o pai",
+          "ar": "الأب",
+          "id": "word.father",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [
+              "carlos"
+            ],
+            "theme": "rust_mustard",
+            "prompt": "Carlos carries his young son on his shoulders in a park, both laughing, the boy holding a balloon."
+          }
         },
         {
-          "tl": "limpo",
-          "ar": "نظيف",
-          "tl_f": "limpa"
+          "tl": "o irmão",
+          "ar": "الأخ",
+          "id": "word.brother",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [
+              "tiago"
+            ],
+            "theme": "denim_apricot",
+            "prompt": "Tiago and his look-alike younger brother wrestle playfully on a sofa, grinning, with a game controller dropped on the floor."
+          }
         },
         {
-          "tl": "sujo",
-          "ar": "متسخ",
-          "tl_f": "suja"
+          "tl": "a irmã",
+          "ar": "الأخت",
+          "id": "word.sister",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [
+              "ines"
+            ],
+            "theme": "sage_woolred",
+            "prompt": "Inês and her look-alike younger sister brush each other's hair, sitting on a bed, laughing."
+          }
         },
         {
-          "tl": "calmo",
-          "ar": "هادئ",
-          "tl_f": "calma"
+          "tl": "os filhos",
+          "ar": "الأبناء",
+          "id": "word.children",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [
+              "carlos"
+            ],
+            "theme": "mint_blossom",
+            "prompt": "Carlos sits on a park bench with his three young children around him eating ice creams, one on his lap."
+          }
         },
         {
-          "tl": "barulhento",
-          "ar": "صاخب",
-          "tl_f": "barulhenta"
+          "tl": "o marido",
+          "ar": "الزوج",
+          "id": "word.husband_wife",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [
+              "manuel",
+              "graca"
+            ],
+            "theme": "cobalt_lemon",
+            "prompt": "Manuel and Dona Graça, as an older married couple, walk arm in arm along a quiet street, wedding rings visible, smiling at each other."
+          }
+        },
+        {
+          "tl": "a mulher",
+          "ar": "الزوجة",
+          "id": "word.wife",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A married couple in their thirties standing close, the woman in focus smiling, a wedding ring visible on her hand. No text or symbols."
+          }
         }
       ],
       "teach_eg": [
-        "كل صفة وعكسها: bonito / feio، limpo / sujo، calmo / barulhento.",
-        "مع المؤنث بتبقى a: a rua é calma، a cozinha é limpa."
-      ]
-    },
-    {
-      "id": "word.neighbourhood",
-      "kind": "word",
-      "tl": "o bairro",
-      "eg": "الحي / المنطقة",
-      "plural_tl": "os bairros",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A little neighbourhood vignette fading into the white paper: a few houses, a corner café, a small grocery with fruit crates, trees and a bench along a street. No signs, no landmarks."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "set.degree",
-      "kind": "set",
-      "set_type": "words",
-      "tl": "muito · bastante · demasiado · um bocado",
-      "eg": "قد إيه",
-      "priority": "situational",
-      "ordered": true,
-      "values": [
-        {
-          "tl": "muito",
-          "ar": "جدًا"
-        },
-        {
-          "tl": "bastante",
-          "ar": "كثيرًا / إلى حد كبير"
-        },
-        {
-          "tl": "demasiado",
-          "ar": "أكثر من اللازم"
-        },
-        {
-          "tl": "um bocado",
-          "ar": "قليلًا"
-        }
+        "العيلة القريبة: a mãe، o pai، o irmão، a irmã، os filhos، o marido، a mulher.",
+        "os pais يعني الأب والأم مع بعض، وos irmãos ممكن تبقى إخوات ولاد وبنات."
       ],
-      "teach_eg": [
-        "قبل الصفة: muito caro (غالي أوي)، bastante caro (غالي شوية كبيرة)، demasiado caro (غالي زيادة عن اللزوم)، um bocado caro (غالي شوية)."
-      ]
+      "present": "cards"
     },
     {
-      "id": "word.assim",
-      "kind": "word",
-      "tl": "assim",
-      "eg": "كده",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "manuel",
-          "tiago"
-        ],
-        "theme": "sage_woolred",
-        "prompt": "Manuel shows Tiago how to tamp coffee into a portafilter, guiding his hands to do it just like this; Tiago watches closely."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.como_like",
-      "kind": "word",
-      "tl": "como",
-      "eg": "زي",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "nour",
-          "tiago"
-        ],
-        "theme": "teal_sand",
-        "prompt": "Nour and Tiago stand side by side striking the exact same pose like a mirror, laughing."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "set.similarity",
-      "kind": "set",
-      "set_type": "words",
-      "tl": "igual a · diferente de · parecido com",
-      "eg": "زي ومختلف",
-      "priority": "situational",
-      "ordered": false,
-      "values": [
-        {
-          "tl": "igual a",
-          "ar": "مثل / مطابق لـ"
-        },
-        {
-          "tl": "diferente de",
-          "ar": "مختلف عن"
-        },
-        {
-          "tl": "parecido com",
-          "ar": "شبيه بـ"
-        }
-      ],
-      "teach_eg": [
-        "كل واحدة ليها حرف جر ثابت: igual a، diferente de، parecido com."
-      ]
-    },
-    {
-      "id": "phrase.its_like_this",
+      "id": "phrase.i_have_two_brothers",
       "kind": "phrase",
-      "tl": "É assim.",
-      "eg": "هو كده",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "ines",
-          "yassin"
-        ],
-        "theme": "rust_mustard",
-        "prompt": "Inês shows Yassin how to fold a paper map correctly, demonstrating with her hands; Yassin copies her."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.like_in_cairo",
-      "kind": "phrase",
-      "tl": "É como no Cairo.",
-      "eg": "زي في القاهرة",
+      "tl": "Tenho dois irmãos.",
+      "eg": "عندي اتنين إخوات",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "yassin",
-          "nour"
+          "ines"
         ],
-        "theme": "olive_lavender",
-        "prompt": "In a busy, noisy street market, Yassin and Nour look at each other and laugh with recognition, surrounded by crowds and colour."
+        "theme": "coral_lilac",
+        "prompt": "Yassin shows Inês a family photo on his phone (blank glow) and holds up two fingers proudly; Inês leans in smiling."
       },
       "priority": "useful"
     },
     {
-      "id": "phrase.too_noisy",
+      "id": "phrase.my_mother_lives",
       "kind": "phrase",
-      "tl": "A rua é demasiado barulhenta.",
-      "eg": "الشارع دوشة زيادة",
+      "tl": "A minha mãe mora no Cairo.",
+      "eg": "أمي ساكنة في القاهرة",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "graca"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Nour shows Dona Graça a photo of her mother on her phone (blank glow), her hand on her heart, a little homesick; Graça pats her arm warmly."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.do_you_have_kids",
+      "kind": "phrase",
+      "tl": "Tem filhos?",
+      "eg": "عندك ولاد؟",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
@@ -228,55 +190,33 @@
           "graca",
           "carlos"
         ],
-        "theme": "leaf_tomato",
-        "prompt": "Dona Graça covers her ears at her window as a loud truck and roadworks pass in the street below; Carlos, in the next window, shakes his head."
+        "theme": "rain_slate",
+        "prompt": "In the stairwell, Dona Graça asks Carlos with a curious smile; Carlos pulls out his wallet to show a photo."
       },
       "priority": "useful"
     },
     {
-      "id": "phrase.a_bit_small",
-      "kind": "phrase",
-      "tl": "O quarto é um bocado pequeno.",
-      "eg": "الأوضة صغيرة شوية",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "yassin",
-          "carlos"
-        ],
-        "theme": "cobalt_lemon",
-        "prompt": "In a tiny bedroom, Yassin stretches his arms and almost touches both walls; Carlos, the landlord at the door, shrugs with an awkward smile."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "pattern.degree_adj",
+      "id": "pattern.possessive",
       "kind": "pattern",
-      "tl": "muito · bastante · demasiado · um bocado + صفة",
-      "eg": "قد إيه",
+      "tl": "o meu · a minha · os meus · as minhas",
+      "eg": "بتاعي",
       "priority": "useful"
     }
   ],
   "real_world": null,
   "flow": [
-    "word.assim",
-    "set.similarity",
-    "phrase.its_like_this",
-    "word.como_like",
-    "phrase.like_in_cairo",
-    "set.place_adj",
-    "word.neighbourhood",
-    "set.degree",
-    "phrase.too_noisy",
-    "phrase.a_bit_small"
+    "set.family",
+    "phrase.i_have_two_brothers",
+    "phrase.my_mother_lives",
+    "phrase.do_you_have_kids"
   ],
   "recycle_ids": [
-    "set.size_adj",
-    "pattern.adj_agreement",
-    "set.adj_basic",
-    "word.house",
-    "word.bedroom"
+    "verb.ter",
+    "verb.morar",
+    "phrase.im_from_cairo",
+    "numbers.1_10",
+    "verb.chegar",
+    "verb.sair"
   ],
   "early_chunks_tl": [],
   "micro_step": null,
@@ -286,11 +226,10 @@
       "nour"
     ],
     "must_cover": [
-      "phrase.its_like_this",
-      "phrase.like_in_cairo",
-      "phrase.too_noisy",
-      "phrase.a_bit_small",
-      "pattern.degree_adj"
+      "phrase.i_have_two_brothers",
+      "phrase.my_mother_lives",
+      "phrase.do_you_have_kids",
+      "pattern.possessive"
     ]
   },
   "questions": {
@@ -298,11 +237,14 @@
   },
   "prompt_notes": {},
   "tomorrow": {
-    "tl": "A Visita da Família",
-    "eg": "قصة ٦"
+    "tl": "Possessivos 2",
+    "eg": "العيلة الكبيرة وبتاعك"
   },
   "source": {
-    "book_pages": [],
+    "book_pages": [
+      "64",
+      "72"
+    ],
     "extra_units_tl": []
   },
   "seq": 46

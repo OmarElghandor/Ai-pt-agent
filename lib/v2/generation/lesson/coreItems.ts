@@ -107,9 +107,11 @@ export type CoreItem = {
   }>;
   /** set: optional Egyptian note. */
   note_eg?: string;
-  /** set: Egyptian teach lines above the grid. */
+  /** set: Egyptian teach lines above the grid / before picture cards. */
   teach_eg?: string[];
   set_type?: 'number' | 'words';
+  /** cards = one card per value + grid recap; grid (default) = one set step. */
+  present?: 'cards' | 'grid';
   ordered?: boolean;
   /** Pattern: authored example TLs (model writes none). */
   examples_tl?: string[];
@@ -140,7 +142,7 @@ export type CoreItemsDay = {
   day: number;
   title_tl?: string;
   is_story: boolean;
-  /** Phase test day (A1 on day 56) — no new items. */
+  /** Phase test day (A1 on day 62) — no new items. */
   is_test?: boolean;
   core_items: CoreItem[];
   recycle_ids: string[];
@@ -303,12 +305,15 @@ export function validateCoreItemsFile(
       day.flow.forEach((entry, i) => {
         if (entry && !flowIndex.has(entry)) flowIndex.set(entry, i);
       });
+      const recycle = new Set(day.recycle_ids ?? []);
       for (const [key, uses] of usesOf.entries()) {
         const selfIdx = flowIndex.get(key);
         if (selfIdx == null) continue; // not in flow — skip
         for (const u of uses) {
           const uIdx = flowIndex.get(u);
           if (uIdx == null) {
+            // Recycled ids are never cards/flow entries today.
+            if (recycle.has(u)) continue;
             issues.push({
               path: `days[${day.day}].flow`,
               rule: 'flow_uses_missing',
@@ -464,11 +469,17 @@ export function getAuthoredItemImage(
   const entry = getCoreItemsDay(day, filePath);
   const item = entry.core_items.find((c) => c.id === itemId);
   if (item) return asAuthoredImage(item?.image, item?.kind);
-  // Word-set value cards: image lives on the value inside the parent set.
+  // Set value cards (words sets + present:cards including numbers): image on the value.
   for (const core of entry.core_items) {
-    if (core.kind !== 'set' || core.set_type === 'number') continue;
+    if (core.kind !== 'set') continue;
+    if (core.set_type === 'number' && core.present !== 'cards') continue;
     for (const v of core.values ?? []) {
-      if (wordSetValueId(core.id, v) === itemId) {
+      const vid =
+        (typeof v.id === 'string' && v.id.trim()) ||
+        (core.set_type === 'number' && typeof v.n === 'number'
+          ? `num.${v.n}`
+          : wordSetValueId(core.id, v));
+      if (vid === itemId) {
         return asAuthoredImage(v.image as AuthoredImage | undefined, 'word');
       }
     }

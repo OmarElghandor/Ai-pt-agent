@@ -2,158 +2,139 @@
   "spec_version": 1,
   "lang": "pt-PT",
   "day": 15,
-  "week": 3,
+  "week": 2,
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "Verbos -ER",
-    "ar": "أفعال -ER"
+    "tl": "Onde Mora?",
+    "ar": "ساكن فين وبتدرس إيه"
   },
   "situation": {
-    "eg": "في المطعم: تاخد ترابيزة وتطلب",
-    "tl": "Pedir no restaurante"
+    "eg": "ساكن فين وبتدرس إيه",
+    "tl": "Onde mora?"
   },
-  "example_tl": "Como sopa e bebo água.",
+  "example_tl": "Moro em Lisboa.",
   "can_do": [
-    "تطلب ترابيزة لعدد الناس",
-    "تطلب طبق اليوم أو حاجة من المنيو",
-    "تقول بتاكل وبتشرب إيه بأفعال -er"
+    "تقول ساكن فين وقريب من إيه",
+    "تسأل حد ساكن فين",
+    "تقول بتشتغل في شركة أو بتدرس"
   ],
-  "grammar": {
-    "id": "pattern.er_endings",
-    "rule_eg": "نهايات -er في المضارع (Comidas e Bebidas)",
-    "layout": "table",
-    "pattern_ids": [
-      "pattern.er_endings"
-    ]
-  },
+  "grammar": null,
   "pages": [
     "story",
-    "vocab_flow",
-    "pattern"
+    "vocab_flow"
   ],
   "items": [
     {
-      "id": "verb.comer",
+      "id": "verb.morar",
       "kind": "verb",
-      "tl": "comer",
-      "eg": "ياكل",
+      "tl": "morar",
+      "eg": "يسكن",
       "image": {
         "kind": "action",
         "ratio": "1:1",
         "characters": [
-          "tiago"
+          "yassin"
         ],
-        "theme": "rain_slate",
-        "prompt": "Tiago happily takes a big forkful of food from a plate of rice and vegetables, mouth open, eyes delighted. Waist-up at a restaurant table."
+        "theme": "olive_lavender",
+        "prompt": "Yassin, in comfortable clothes, sits on the sofa of his small flat with a cup of tea, books and plants around him, at home and at ease, smiling."
       },
       "priority": "essential"
     },
     {
-      "id": "verb.beber",
+      "id": "verb.estudar",
       "kind": "verb",
-      "tl": "beber",
-      "eg": "يشرب",
+      "tl": "estudar",
+      "eg": "يذاكر / يدرس",
       "image": {
         "kind": "action",
         "ratio": "1:1",
         "characters": [
-          "ines"
+          "nour"
         ],
-        "theme": "denim_apricot",
-        "prompt": "Inês drinks a big glass of cold water after a run, head tilted back slightly, eyes closed, sports bag on her shoulder."
+        "theme": "terracotta_espresso",
+        "prompt": "Nour studies at a kitchen table late, surrounded by open books, highlighted notes and a laptop, chewing on her pen in concentration."
       },
-      "priority": "essential"
+      "priority": "useful"
     },
     {
-      "id": "word.restaurant",
+      "id": "word.work",
       "kind": "word",
-      "tl": "o restaurante",
-      "eg": "المطعم",
-      "plural_tl": "os restaurantes",
+      "tl": "o trabalho",
+      "eg": "الشغل",
+      "plural_tl": "os trabalhos",
       "image": {
-        "kind": "object",
+        "kind": "scene",
         "ratio": "1:1",
-        "characters": [],
-        "prompt": "A small cosy restaurant drawn as a vignette fading into the white paper: a few tables with checked cloths, chairs, a hanging lamp, a little bar at the back and a potted plant by the door. No people, no writing."
+        "characters": [
+          "yassin"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Yassin, at his desk, is buried in work: a tall pile of folders on one side, a laptop open, a phone ringing, and him typing fast. Busy but in control."
       },
       "priority": "situational"
     },
     {
-      "id": "word.menu",
+      "id": "word.school",
       "kind": "word",
-      "tl": "a ementa",
-      "eg": "المنيو",
-      "plural_tl": "as ementas",
+      "tl": "a escola",
+      "eg": "المدرسة",
+      "plural_tl": "as escolas",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "An open restaurant menu in a simple dark cover, the pages showing only soft blank lines and tiny food drawings instead of text, resting on a table beside a folded napkin and cutlery."
+        "prompt": "A small school building drawn as a vignette fading into the white paper: a low building with big windows, a playground with a slide, a few small backpacks on a bench by the gate. No people, no writing."
       },
       "priority": "situational"
     },
     {
-      "id": "word.soup",
+      "id": "word.city",
       "kind": "word",
-      "tl": "a sopa",
-      "eg": "الشوربة",
-      "plural_tl": "as sopas",
+      "tl": "a cidade",
+      "eg": "المدينة",
+      "plural_tl": "as cidades",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A deep white bowl of thick green vegetable soup with a swirl of olive oil, a soup spoon beside it, steam rising, a slice of bread on the side."
+        "prompt": "A generic city drawn as a vignette fading into the white paper: a dense cluster of apartment buildings of different heights, little balconies, a few trees and a street with tiny cars. No landmarks, no signs, no people."
       },
       "priority": "situational"
     },
     {
-      "id": "word.fish",
+      "id": "word.country",
       "kind": "word",
-      "tl": "o peixe",
-      "eg": "السمك",
-      "plural_tl": "os peixes",
+      "tl": "o país",
+      "eg": "البلد",
+      "plural_tl": "os países",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A whole grilled fish with crispy silver skin and grill marks on a long plate, lemon halves, a sprig of herbs and a few boiled potatoes beside it."
+        "prompt": "A hand-drawn paper map of land and sea with soft painted borders, one country area shaded in a warm colour, with rivers and mountains drawn lightly, a compass and a pencil lying on the corner. No names or letters."
       },
       "priority": "situational"
     },
     {
-      "id": "word.meat",
+      "id": "word.company",
       "kind": "word",
-      "tl": "a carne",
-      "eg": "اللحمة",
-      "plural_tl": "as carnes",
+      "tl": "a empresa",
+      "eg": "الشركة",
+      "plural_tl": "as empresas",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A juicy grilled steak with grill marks on a wooden board, a few slices cut to show the inside, a sprig of rosemary, a sharp knife and a fork beside it."
+        "prompt": "A modern office building entrance drawn as a vignette fading into the white paper: glass doors, a reception desk visible inside, potted plants at the door, a blank sign shape above. No people, no letters."
       },
       "priority": "situational"
     },
     {
-      "id": "word.dish_of_day",
-      "kind": "word",
-      "tl": "o prato do dia",
-      "eg": "طبق اليوم",
-      "plural_tl": "os pratos do dia",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A small chalkboard easel standing next to a steaming full plate of a homestyle meal (stew with rice and vegetables), the chalkboard showing only a drawn plate shape and squiggles, no letters."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "phrase.table_for_two",
+      "id": "phrase.i_live_in_lisbon",
       "kind": "phrase",
-      "tl": "Uma mesa para dois, por favor.",
-      "eg": "ترابيزة لاتنين لو سمحت",
+      "tl": "Moro em Lisboa.",
+      "eg": "ساكن في لشبونة",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
@@ -161,77 +142,88 @@
           "yassin",
           "manuel"
         ],
-        "theme": "terracotta_espresso",
-        "prompt": "At a restaurant entrance, Yassin holds up two fingers to Manuel, now a waiter with menus under his arm; Manuel gestures toward an empty table for two by the window. A friend waits just behind him."
+        "theme": "denim_apricot",
+        "prompt": "On his small balcony overlooking a hilly street of generic old buildings, Yassin opens his arms toward the view with a proud smile; Manuel, his visitor, holds a coffee and admires it. No landmarks."
       },
       "priority": "useful"
     },
     {
-      "id": "phrase.for_me",
+      "id": "phrase.where_do_you_live",
       "kind": "phrase",
-      "tl": "Para mim, o prato do dia.",
-      "eg": "ليا أنا، طبق اليوم",
+      "tl": "Onde mora?",
+      "eg": "ساكن فين؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "nour"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Waiting together at a bus stop, Inês turns to Nour and asks something with a friendly curious look; Nour, holding her bag, is about to point down the street."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.near_here",
+      "kind": "phrase",
+      "tl": "Moro perto daqui.",
+      "eg": "ساكن قريب من هنا",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "nour",
-          "manuel"
+          "ines"
         ],
-        "theme": "plum_ivory",
-        "prompt": "At the restaurant table, Nour taps her own chest and points at the small chalkboard nearby while ordering; Manuel writes on his pad, nodding."
+        "theme": "mint_blossom",
+        "prompt": "Nour points to a building just across the street, very close, with a happy smile; Inês follows her finger and looks pleasantly surprised."
       },
-      "priority": "useful"
-    },
-    {
-      "id": "pattern.er_endings",
-      "kind": "pattern",
-      "tl": "-o · -es · -e · -emos · -em",
-      "eg": "نهايات -er",
       "priority": "useful"
     }
   ],
   "real_world": null,
   "flow": null,
   "recycle_ids": [
-    "word.water",
-    "pattern.queria_um_uma",
     "pattern.ar_endings",
-    "phrase.card_ok"
+    "phrase.i_work_in_a_cafe",
+    "phrase.where_do_you_work",
+    "word.you_tu",
+    "word.you_voce",
+    "word.coffee",
+    "pattern.nao_verb",
+    "verb.dizer",
+    "phrase.say_again",
+    "phrase.got_it"
   ],
-  "early_chunks_tl": [
-    "A conta, por favor"
-  ],
+  "early_chunks_tl": [],
   "micro_step": null,
   "story": {
     "cast": [
       "learner",
-      "manuel"
+      "sofia"
     ],
     "must_cover": [
-      "phrase.table_for_two",
-      "phrase.for_me",
-      "pattern.er_endings"
+      "phrase.i_live_in_lisbon",
+      "phrase.where_do_you_live",
+      "phrase.near_here"
     ]
   },
   "questions": {
-    "count": 15
+    "count": 13
   },
   "prompt_notes": {},
   "tomorrow": {
-    "tl": "A Conta, por Favor",
-    "eg": "الحلو والحساب"
+    "tl": "Uma Tarde no Mercado",
+    "eg": "قصة ٢"
   },
   "source": {
     "book_pages": [
-      "17",
-      "27",
-      "37",
-      "121–123"
+      "67",
+      "95–98",
+      "114–119"
     ],
-    "extra_units_tl": [
-      "Comidas e Bebidas"
-    ]
+    "extra_units_tl": []
   },
   "seq": 15
 }

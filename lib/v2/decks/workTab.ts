@@ -8,6 +8,7 @@ import {
   V2UserDeckModel,
 } from '@/lib/v2/mongo/models';
 import { countHomeNumbers } from '@/lib/v2/progress/levels';
+import { itemProgress } from '@/lib/v2/progress/itemProgress';
 import type { ItemState } from '@/lib/v2/progress';
 import { addDeckToUser } from './public';
 import {
@@ -64,11 +65,6 @@ function levelsFromDoc(doc: Record<string, unknown>): ItemState['levels'] {
   };
 }
 
-function isLearned(levels: ItemState['levels']): boolean {
-  return (
-    levels.said >= 2 || levels.understood >= 2 || levels.heard >= 2
-  );
-}
 
 /** Split ids into due vs unseen for today's work-deck session preview. */
 export function splitDueAndUnseen(
@@ -192,9 +188,12 @@ export async function getWorkDeckTabHome(opts: {
     }),
   );
 
-  const { says, understands } = countHomeNumbers([...stateById.values()]);
-
   const now = opts.now ?? new Date();
+  const today = opts.local_date;
+  const { says, understands } = countHomeNumbers([...stateById.values()], {
+    today,
+    now,
+  });
   const deckSplit = splitDueAndUnseen(item_ids, stateById, now);
 
   const userDeck = await V2UserDeckModel()
@@ -237,7 +236,7 @@ export async function getWorkDeckTabHome(opts: {
     let learned = 0;
     for (const id of ids) {
       const st = stateById.get(id);
-      if (st && isLearned(st.levels)) learned += 1;
+      if (itemProgress(st, 'produce', today, now).studied) learned += 1;
     }
     const split = splitDueAndUnseen(ids, stateById, now);
     const groupNewKey = newCardsByDayKey(opts.local_date, g.id);

@@ -2,29 +2,29 @@
   "spec_version": 1,
   "lang": "pt-PT",
   "day": 37,
-  "week": 6,
+  "week": 5,
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "Documentos e Marcações",
-    "ar": "الورق والمعاملات"
+    "tl": "Que Dia É Hoje?",
+    "ar": "الأيام وفترات اليوم"
   },
   "situation": {
-    "eg": "في مكتب خدمة: ميعاد وورق",
-    "tl": "No atendimento"
+    "eg": "أيام الأسبوع",
+    "tl": "Os dias da semana"
   },
-  "example_tl": "Que documentos são necessários?",
+  "example_tl": "Hoje é segunda. De manhã trabalho.",
   "can_do": [
-    "تقول إن عندك ميعاد وتوري ورقك",
-    "تسأل محتاج أنهي ورق",
-    "تسأل الموضوع هياخد وقت قد إيه"
+    "تقول النهارده إيه",
+    "تقول هتعمل حاجة يوم كذا",
+    "تقول الصبح / بعد الضهر / بالليل"
   ],
   "grammar": {
-    "id": "questions.que_noun",
-    "rule_eg": "Que + اسم? للسؤال عن أنهي حاجة · Preciso de + حاجة",
+    "id": "pattern.days_periods",
+    "rule_eg": "أيام الأسبوع + de manhã / à tarde / à noite (Períodos de Tempo)",
     "layout": "formula",
     "pattern_ids": [
-      "pattern.que_noun"
+      "pattern.days_periods"
     ]
   },
   "pages": [
@@ -34,194 +34,214 @@
   ],
   "items": [
     {
-      "id": "word.document",
-      "kind": "word",
-      "tl": "o documento",
-      "eg": "المستند / الورقة",
-      "plural_tl": "os documentos",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A neat stack of official papers held with a paper clip, a stamp and an ink pad beside them, a pen resting on top. The pages show only grey lines, no readable text."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "word.passport",
-      "kind": "word",
-      "tl": "o passaporte",
-      "eg": "الباسبور",
-      "plural_tl": "os passaportes",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A closed passport booklet with a plain dark cover and no emblem or writing, beside a boarding pass with no text."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.nif",
-      "kind": "word",
-      "tl": "o NIF (número de contribuinte)",
-      "eg": "الرقم الضريبي",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A small plain card with a blank photo square and rows of grey lines, lying on top of a tax-form envelope. No readable numbers or letters."
-      },
+      "id": "set.weekdays",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "segunda-feira … domingo",
+      "eg": "أيام الأسبوع",
       "priority": "situational",
-      "plural_tl": null
+      "ordered": true,
+      "values": [
+        {
+          "tl": "segunda-feira",
+          "ar": "الاثنين",
+          "id": "word.monday",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "An open weekly planner page with seven blank columns side by side and no writing, the first column from the left washed in a warm highlight colour, a cup of strong coffee and an alarm clock without numbers next to it. No letters or numbers anywhere."
+          }
+        },
+        {
+          "tl": "terça-feira",
+          "ar": "الثلاثاء",
+          "id": "word.tuesday",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "An open weekly planner page with seven blank columns side by side and no writing, the second column from the left washed in a warm highlight colour, a small potted plant and a pen beside it. No letters or numbers anywhere."
+          }
+        },
+        {
+          "tl": "quarta-feira",
+          "ar": "الأربعاء",
+          "id": "word.wednesday",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "An open weekly planner page with seven blank columns side by side and no writing, the third, middle column from the left washed in a warm highlight colour, a little seesaw drawing balanced in the middle above it. No letters or numbers anywhere."
+          }
+        },
+        {
+          "tl": "quinta-feira",
+          "ar": "الخميس",
+          "id": "word.thursday",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "An open weekly planner page with seven blank columns side by side and no writing, the fourth column from the left washed in a warm highlight colour, a stack of folders and a pencil next to it. No letters or numbers anywhere."
+          }
+        },
+        {
+          "tl": "sexta-feira",
+          "ar": "الجمعة",
+          "id": "word.friday",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "An open weekly planner page with seven blank columns side by side and no writing, the fifth column from the left washed in a warm highlight colour, a slice of pizza and a pair of sunglasses next to it. No letters or numbers anywhere."
+          }
+        },
+        {
+          "tl": "sábado",
+          "ar": "السبت",
+          "id": "word.saturday",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "An open weekly planner page with seven blank columns side by side and no writing, the sixth column from the left washed in a warm highlight colour, a shopping basket with fruit and a bicycle bell next to it. No letters or numbers anywhere."
+          }
+        },
+        {
+          "tl": "domingo",
+          "ar": "الأحد",
+          "id": "word.sunday",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "An open weekly planner page with seven blank columns side by side and no writing, the seventh, last column from the left washed in a warm highlight colour, a teapot and a newspaper with no text next to it. No letters or numbers anywhere."
+          }
+        }
+      ],
+      "teach_eg": [
+        "الأسبوع في البرتغال بيبدأ يوم الاتنين: segunda-feira.",
+        "من الاتنين للجمعة مرقّمين وبيخلصوا بـ feira: segunda (التاني)، terça، quarta، quinta، sexta. وفي الكلام بيشيلوا feira: na segunda.",
+        "السبت sábado والحد domingo، ودول من غير feira."
+      ],
+      "present": "cards"
     },
     {
-      "id": "word.form",
-      "kind": "word",
-      "tl": "o formulário",
-      "eg": "الاستمارة",
-      "plural_tl": "os formulários",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A printed form on a clipboard with empty boxes and lines to fill in, a pen clipped on, a few boxes ticked. No readable text."
-      },
-      "priority": "situational"
+      "id": "set.day_periods",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "de manhã · à tarde · à noite",
+      "eg": "أجزاء اليوم",
+      "priority": "situational",
+      "ordered": true,
+      "values": [
+        {
+          "tl": "de manhã",
+          "ar": "في الصباح",
+          "id": "set.day_periods.de_manhã",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A kitchen window in the early morning, soft low sunlight, a cup of coffee and a slice of toast on the table. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "à tarde",
+          "ar": "بعد الظهر",
+          "id": "set.day_periods.à_tarde",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A park bench in the afternoon, bright high sun, short shadows, a bottle of water on the bench. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "à noite",
+          "ar": "في الليل",
+          "id": "set.day_periods.à_noite",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A street at night under warm street lamps, a dark blue sky with the moon, lit windows. No text, numbers or symbols."
+          }
+        }
+      ],
+      "teach_eg": [
+        "de manhã الصبح لحد الضهر، à tarde من الضهر للمغرب، à noite بالليل.",
+        "زي التحيات: Bom dia الصبح، Boa tarde بعد الضهر، Boa noite بالليل."
+      ],
+      "present": "cards"
     },
     {
-      "id": "word.proof",
-      "kind": "word",
-      "tl": "o comprovativo",
-      "eg": "الإيصال / الإثبات",
-      "plural_tl": "os comprovativos",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A thin paper receipt curling out of a small printer, with a round official stamp mark on it and a paper clip. No readable text."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "phrase.which_documents",
+      "id": "phrase.what_day",
       "kind": "phrase",
-      "tl": "Que documentos são necessários?",
-      "eg": "محتاج أنهي ورق؟",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "yassin",
-          "rita"
-        ],
-        "theme": "denim_apricot",
-        "prompt": "At a government office desk, Yassin holds a plastic folder and asks Rita with a worried face; Rita counts off on her fingers."
-      },
-      "priority": "useful",
-      "uses": [
-        "word.document"
-      ]
-    },
-    {
-      "id": "phrase.help_fill_form",
-      "kind": "phrase",
-      "tl": "Pode ajudar-me a preencher o formulário?",
-      "eg": "ممكن تساعدني أملا الاستمارة؟",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "nour",
-          "carlos"
-        ],
-        "theme": "coral_lilac",
-        "prompt": "Nour holds out a long form and a pen to Carlos with a pleading smile; Carlos puts on his glasses to read it."
-      },
-      "priority": "useful",
-      "uses": [
-        "word.form"
-      ]
-    },
-    {
-      "id": "phrase.how_long",
-      "kind": "phrase",
-      "tl": "Quanto tempo demora?",
-      "eg": "هياخد وقت قد إيه؟",
+      "tl": "Que dia é hoje?",
+      "eg": "النهارده إيه؟",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "tiago",
-          "rita"
+          "ines"
         ],
-        "theme": "leaf_tomato",
-        "prompt": "Tiago, sitting with a numbered ticket (blank) in a waiting room, asks Rita at the desk with a tired look; she spreads her hands, unsure."
+        "theme": "rain_slate",
+        "prompt": "Tiago, half-asleep at his desk, asks Inês with a confused face; Inês laughs and points at a desk calendar (blank)."
       },
-      "priority": "essential"
+      "priority": "useful"
     },
     {
-      "id": "phrase.no_answer_yet",
+      "id": "phrase.today_is_monday",
       "kind": "phrase",
-      "tl": "Ainda não recebi resposta.",
-      "eg": "لسه مجاليش رد",
+      "tl": "Hoje é segunda.",
+      "eg": "النهارده الاتنين",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "yassin",
-          "ines"
+          "manuel"
         ],
-        "theme": "terracotta_espresso",
-        "prompt": "Yassin refreshes his blank email screen on his laptop with a frustrated face; Inês looks over his shoulder."
+        "theme": "mint_blossom",
+        "prompt": "Morning at the café: Yassin, looking sleepy, leans on the counter with a sigh; Manuel hands him an extra-strong coffee with a knowing smile."
       },
       "priority": "useful"
     },
     {
-      "id": "phrase.need_proof",
-      "kind": "phrase",
-      "tl": "Preciso de um comprovativo.",
-      "eg": "محتاج إيصال",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "rita",
-          "nour"
-        ],
-        "theme": "mint_blossom",
-        "prompt": "Rita, at an office desk, taps a form and asks Nour for one more paper; Nour digs in her bag."
-      },
-      "priority": "useful",
-      "uses": [
-        "word.proof"
-      ]
-    },
-    {
-      "id": "pattern.que_noun",
+      "id": "pattern.days_periods",
       "kind": "pattern",
-      "tl": "Que + اسم + …? (Que documentos…?)",
-      "eg": "تسأل أنهي حاجة",
+      "tl": "na + يوم · de manhã / à tarde",
+      "eg": "إمتى في الأسبوع",
       "priority": "useful"
     }
   ],
   "real_world": null,
-  "flow": null,
-  "recycle_ids": [],
+  "flow": [
+    "set.weekdays",
+    "set.day_periods",
+    "phrase.what_day",
+    "phrase.today_is_monday"
+  ],
+  "recycle_ids": [
+    "phrase.see_you_tomorrow",
+    "pattern.queria_um_uma",
+    "set.question_words",
+    "verb.esperar"
+  ],
   "early_chunks_tl": [],
   "micro_step": null,
   "story": {
     "cast": [
       "learner",
-      "rita"
+      "ines"
     ],
     "must_cover": [
-      "phrase.which_documents",
-      "phrase.help_fill_form",
-      "phrase.how_long",
-      "phrase.no_answer_yet",
-      "phrase.need_proof",
-      "pattern.que_noun"
+      "phrase.what_day",
+      "phrase.today_is_monday",
+      "pattern.days_periods"
     ]
   },
   "questions": {
@@ -229,12 +249,14 @@
   },
   "prompt_notes": {},
   "tomorrow": {
-    "tl": "O Fim de Semana",
-    "eg": "قصة ٥"
+    "tl": "Datas e Consultas",
+    "eg": "التاريخ والمواعيد"
   },
   "source": {
     "book_pages": [],
-    "extra_units_tl": []
+    "extra_units_tl": [
+      "Períodos de Tempo"
+    ]
   },
   "seq": 38
 }

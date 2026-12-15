@@ -1,5 +1,6 @@
 import type { CardRating, CardSrs, ItemState, SkillSrs } from './types';
 import type { Skill } from '@/lib/v2/content/lesson';
+import { isDeckOnlyItem } from '@/lib/v2/progress/deckOnly';
 
 export const EASY_LADDER = [1, 3, 7, 14, 21] as const;
 
@@ -74,7 +75,15 @@ export function applyCardRating(
     };
   }
   if (rating === 'hard') {
-    const interval = Math.max(1, Math.ceil(Math.max(card.interval, 1) * 1.2));
+    // New card (interval 0): same first step as «سهل» (1 day). Later: ×1.2,
+    // never longer than the easy ladder step for the same prior interval (24 §2.3).
+    const prior = card.interval;
+    const easyForPrior = nextEasyInterval(prior);
+    const hardRaw =
+      prior <= 0
+        ? 1
+        : Math.max(1, Math.ceil(prior * 1.2));
+    const interval = Math.min(hardRaw, easyForPrior);
     return {
       ...card,
       interval,
@@ -123,10 +132,13 @@ export function applySkillRating(
 
 /**
  * Graduation:
- * - Official / lesson items: interval ≥ 21 AND usedCorrectlyIn in ≥2 situations.
- * - Custom-only items (`ugc.*`): interval ≥ 21 alone (12 §2.6 / 00 §5).
+ * - Lesson core items: interval ≥ 21 AND usedCorrectlyIn in ≥2 situations.
+ * - Deck-only (vocab levels, work, themed, ugc): interval ≥ 21 alone (12 §2.6 / 24 §2.2).
  */
-export function tryGraduate(state: ItemState): ItemState {
+export function tryGraduate(
+  state: ItemState,
+  opts?: { deckOnly?: boolean; coreLessonIds?: ReadonlySet<string> },
+): ItemState {
   if (
     state.card.masteryLevel === 'mastered' &&
     !state.card.knowCheckDueAt
@@ -135,10 +147,12 @@ export function tryGraduate(state: ItemState): ItemState {
   }
   if (state.card.masteryLevel === 'mastered') return state;
 
-  const customOnly = state.item_id.startsWith('ugc.');
+  const deckOnly =
+    opts?.deckOnly ??
+    isDeckOnlyItem(state.item_id, opts?.coreLessonIds ?? null);
   const intervalOk = state.card.interval >= 21;
   const situationsOk = state.usedCorrectlyIn.length >= 2;
-  if (intervalOk && (customOnly || situationsOk)) {
+  if (intervalOk && (deckOnly || situationsOk)) {
     return {
       ...state,
       card: {

@@ -33,6 +33,25 @@ export function wordSetValueId(
   return `${setId}.${slugTl(value.tl)}`;
 }
 
+/** Bank / flashcard id for a set value (picture-cards and words-set members). */
+export function setValueCardId(
+  set: { id: string; set_type?: string },
+  value: Pick<SetValueLike, 'tl' | 'id' | 'n'>,
+): string {
+  if (typeof value.id === 'string' && value.id.trim()) return value.id.trim();
+  if (set.set_type === 'number' && typeof value.n === 'number') {
+    return `num.${value.n}`;
+  }
+  return wordSetValueId(set.id, value);
+}
+
+/** True when the set teaches each value as its own vocab-flow card. */
+export function isCardsPresent(set: {
+  present?: string | null;
+}): boolean {
+  return set.present === 'cards';
+}
+
 /** Stable ref for SRS / tests / audio. */
 export function setValueRef(
   set: { id: string; set_type?: string },

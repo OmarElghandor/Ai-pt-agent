@@ -2,31 +2,29 @@
   "spec_version": 1,
   "lang": "pt-PT",
   "day": 39,
-  "week": 6,
+  "week": 5,
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "Que Horas São?",
-    "ar": "الساعة"
+    "tl": "Documentos e Marcações",
+    "ar": "الورق والمعاملات"
   },
   "situation": {
-    "eg": "مواعيد الفتح",
-    "tl": "Horários"
+    "eg": "في مكتب خدمة: ميعاد وورق",
+    "tl": "No atendimento"
   },
-  "example_tl": "A que horas abre? São duas horas.",
+  "example_tl": "Que documentos são necessários?",
   "can_do": [
-    "تسأل الساعة كام وتفهم الرد (É uma · São duas)",
-    "تسأل المحل بيفتح إمتى",
-    "تفهم إن المكان مقفول",
-    "تفهم الأرقام فوق 100"
+    "تقول إن عندك ميعاد وتوري ورقك",
+    "تسأل محتاج أنهي ورق",
+    "تسأل الموضوع هياخد وقت قد إيه"
   ],
   "grammar": {
-    "id": "pattern.horas",
-    "rule_eg": "الساعة (مؤنث: uma · duas horas) + الأرقام فوق 100 (Números 2)",
+    "id": "questions.que_noun",
+    "rule_eg": "Que + اسم? للسؤال عن أنهي حاجة · Preciso de + حاجة",
     "layout": "formula",
     "pattern_ids": [
-      "pattern.horas",
-      "pattern.big_numbers"
+      "pattern.que_noun"
     ]
   },
   "pages": [
@@ -36,261 +34,137 @@
   ],
   "items": [
     {
-      "id": "numbers.100_plus",
-      "kind": "set",
-      "tl": "100+",
-      "eg": "الأرقام فوق 100",
-      "priority": "useful",
-      "values": [
-        {
-          "tl": "cem",
-          "ar": "مئة",
-          "n": 100
-        },
-        {
-          "tl": "cento e um",
-          "ar": "مئة وواحد",
-          "tl_f": "cento e uma",
-          "n": 101
-        },
-        {
-          "tl": "duzentos",
-          "ar": "مئتان",
-          "tl_f": "duzentas",
-          "n": 200
-        },
-        {
-          "tl": "trezentos",
-          "ar": "ثلاثمئة",
-          "tl_f": "trezentas",
-          "n": 300
-        },
-        {
-          "tl": "quatrocentos",
-          "ar": "أربعمئة",
-          "tl_f": "quatrocentas",
-          "n": 400
-        },
-        {
-          "tl": "quinhentos",
-          "ar": "خمسمئة",
-          "tl_f": "quinhentas",
-          "n": 500
-        },
-        {
-          "tl": "seiscentos",
-          "ar": "ستمئة",
-          "tl_f": "seiscentas",
-          "n": 600
-        },
-        {
-          "tl": "setecentos",
-          "ar": "سبعمئة",
-          "tl_f": "setecentas",
-          "n": 700
-        },
-        {
-          "tl": "oitocentos",
-          "ar": "ثمانمئة",
-          "tl_f": "oitocentas",
-          "n": 800
-        },
-        {
-          "tl": "novecentos",
-          "ar": "تسعمئة",
-          "tl_f": "novecentas",
-          "n": 900
-        },
-        {
-          "tl": "mil",
-          "ar": "ألف",
-          "n": 1000
-        },
-        {
-          "tl": "dois mil",
-          "ar": "ألفان",
-          "tl_f": "duas mil",
-          "n": 2000
-        }
-      ],
-      "note_eg": "100 لوحدها cem، وبعدها cento e…: cento e vinte.",
+      "id": "word.document",
+      "kind": "word",
+      "tl": "o documento",
+      "eg": "المستند / الورقة",
+      "plural_tl": "os documentos",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A big glass jar packed full of hundreds of small colourful buttons, with a few handfuls spilling out in front, suggesting a very large count. No numbers."
+        "prompt": "A neat stack of official papers held with a paper clip, a stamp and an ink pad beside them, a pen resting on top. The pages show only grey lines, no readable text."
       },
-      "teach_eg": [
-        "100 لوحدها cem، ولو بعدها رقم تبقى cento e…: cento e vinte (120).",
-        "المئات من 200 لـ 900 بتتغير مع المؤنث: duzentos euros بس duzentas pessoas.",
-        "mil يعني 1000 ومبيتغيرش: mil euros، dois mil euros."
-      ],
-      "set_type": "number",
-      "ordered": true
+      "priority": "useful"
     },
     {
-      "id": "set.time_parts",
-      "kind": "set",
-      "set_type": "words",
-      "tl": "e um quarto · e meia · menos um quarto · meio-dia · meia-noite",
-      "eg": "أجزاء الساعة",
+      "id": "word.passport",
+      "kind": "word",
+      "tl": "o passaporte",
+      "eg": "الباسبور",
+      "plural_tl": "os passaportes",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A closed passport booklet with a plain dark cover and no emblem or writing, beside a boarding pass with no text."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.nif",
+      "kind": "word",
+      "tl": "o NIF (número de contribuinte)",
+      "eg": "الرقم الضريبي",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small plain card with a blank photo square and rows of grey lines, lying on top of a tax-form envelope. No readable numbers or letters."
+      },
       "priority": "situational",
-      "ordered": false,
-      "values": [
-        {
-          "tl": "e um quarto",
-          "ar": "والربع"
-        },
-        {
-          "tl": "e meia",
-          "ar": "والنصف"
-        },
-        {
-          "tl": "menos um quarto",
-          "ar": "إلا ربعًا"
-        },
-        {
-          "tl": "meio-dia",
-          "ar": "الظهر (الساعة 12)"
-        },
-        {
-          "tl": "meia-noite",
-          "ar": "منتصف الليل"
-        }
-      ],
-      "teach_eg": [
-        "بعد الساعة تقول e um quarto (والربع) أو e meia (ونص).",
-        "قبل الساعة الجاية تقول menos um quarto (إلا ربع): São três menos um quarto = اتنين وتلت ربع.",
-        "12 الضهر meio-dia و12 بالليل meia-noite: É meio-dia."
-      ]
+      "plural_tl": null
     },
     {
-      "id": "phrase.what_time",
-      "kind": "phrase",
-      "tl": "Que horas são?",
-      "eg": "الساعة كام؟",
+      "id": "word.form",
+      "kind": "word",
+      "tl": "o formulário",
+      "eg": "الاستمارة",
+      "plural_tl": "os formulários",
       "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "tiago",
-          "graca"
-        ],
-        "theme": "coral_lilac",
-        "prompt": "At a bus stop, Tiago taps his bare wrist and asks Dona Graça with a questioning look; she lifts her sleeve to check her small wristwatch."
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A printed form on a clipboard with empty boxes and lines to fill in, a pen clipped on, a few boxes ticked. No readable text."
       },
-      "priority": "useful"
+      "priority": "situational"
     },
     {
-      "id": "phrase.its_one",
-      "kind": "phrase",
-      "tl": "É uma hora.",
-      "eg": "الساعة واحدة",
+      "id": "word.proof",
+      "kind": "word",
+      "tl": "o comprovativo",
+      "eg": "الإيصال / الإثبات",
+      "plural_tl": "os comprovativos",
       "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "ines",
-          "yassin"
-        ],
-        "theme": "sage_woolred",
-        "prompt": "Inês points at the office wall clock, both hands pointing at the one o'clock position, and mimes eating; Yassin grabs his lunch bag, smiling. Clock without numbers."
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A thin paper receipt curling out of a small printer, with a round official stamp mark on it and a paper clip. No readable text."
       },
-      "priority": "useful"
+      "priority": "situational"
     },
     {
-      "id": "phrase.its_nine_thirty",
+      "id": "phrase.which_documents",
       "kind": "phrase",
-      "tl": "São nove e meia.",
-      "eg": "الساعة تسعة ونص",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "carlos",
-          "yassin"
-        ],
-        "theme": "plum_ivory",
-        "prompt": "Carlos taps his watch with a stern but kind look as Yassin rushes into the office with his backpack, a wall clock behind showing half past nine with the hands only."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.what_time_open",
-      "kind": "phrase",
-      "tl": "A que horas abre?",
-      "eg": "بيفتح الساعة كام؟",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "nour",
-          "manuel"
-        ],
-        "theme": "ochre_sky",
-        "prompt": "Early morning, Nour stands outside a shop with the shutter half-down, asking Manuel, who is sweeping the pavement in front of his café next door."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.at_nine",
-      "kind": "phrase",
-      "tl": "Às nove.",
-      "eg": "الساعة تسعة",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "manuel",
-          "nour"
-        ],
-        "theme": "leaf_tomato",
-        "prompt": "Manuel holds up nine fingers with a friendly smile, broom in his other hand; Nour nods and looks at her watch."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.closed",
-      "kind": "phrase",
-      "tl": "Está fechado.",
-      "eg": "مقفول",
+      "tl": "Que documentos são necessários?",
+      "eg": "محتاج أنهي ورق؟",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "yassin",
-          "tiago"
+          "rita"
         ],
-        "theme": "rain_slate",
-        "prompt": "Yassin and Tiago stand in front of a shop with its metal shutter fully down and the lights off, both with disappointed faces, Tiago rattling the door handle."
+        "theme": "denim_apricot",
+        "prompt": "At a government office desk, Yassin holds a plastic folder and asks Rita with a worried face; Rita counts off on her fingers."
       },
-      "priority": "useful"
+      "priority": "useful",
+      "uses": [
+        "word.document"
+      ]
     },
     {
-      "id": "verb.chegar",
-      "kind": "verb",
-      "tl": "chegar",
-      "eg": "يوصل",
-      "forms_tl": [
-        "chega",
-        "chego"
-      ],
+      "id": "phrase.help_fill_form",
+      "kind": "phrase",
+      "tl": "Pode ajudar-me a preencher o formulário?",
+      "eg": "ممكن تساعدني أملا الاستمارة؟",
       "image": {
-        "kind": "action",
-        "ratio": "1:1",
+        "kind": "scene",
+        "ratio": "4:3",
         "characters": [
-          "nour"
+          "nour",
+          "carlos"
         ],
-        "theme": "rust_mustard",
-        "prompt": "Nour arrives through airport arrival doors pulling a suitcase, waving happily toward someone waiting off-frame."
+        "theme": "coral_lilac",
+        "prompt": "Nour holds out a long form and a pen to Carlos with a pleading smile; Carlos puts on his glasses to read it."
+      },
+      "priority": "useful",
+      "uses": [
+        "word.form"
+      ]
+    },
+    {
+      "id": "phrase.how_long",
+      "kind": "phrase",
+      "tl": "Quanto tempo demora?",
+      "eg": "هياخد وقت قد إيه؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "rita"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "Tiago, sitting with a numbered ticket (blank) in a waiting room, asks Rita at the desk with a tired look; she spreads her hands, unsure."
       },
       "priority": "essential"
     },
     {
-      "id": "phrase.when_arrive",
+      "id": "phrase.no_answer_yet",
       "kind": "phrase",
-      "tl": "A que horas chega?",
-      "eg": "بيوصل الساعة كام؟",
+      "tl": "Ainda não recebi resposta.",
+      "eg": "لسه مجاليش رد",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
@@ -298,178 +172,69 @@
           "yassin",
           "ines"
         ],
-        "theme": "olive_lavender",
-        "prompt": "At an airport arrivals hall, Yassin holds flowers and asks Inês, who is checking a big blank arrivals board, with an eager look."
+        "theme": "terracotta_espresso",
+        "prompt": "Yassin refreshes his blank email screen on his laptop with a frustrated face; Inês looks over his shoulder."
       },
-      "priority": "useful",
-      "uses": [
-        "verb.chegar"
-      ]
+      "priority": "useful"
     },
     {
-      "id": "verb.sair",
-      "kind": "verb",
-      "tl": "sair",
-      "eg": "يطلع / يمشي",
-      "forms_tl": [
-        "sai",
-        "saio"
-      ],
-      "image": {
-        "kind": "action",
-        "ratio": "1:1",
-        "characters": [
-          "carlos"
-        ],
-        "theme": "denim_apricot",
-        "prompt": "Carlos steps out of his building's front door into the street, putting on his hat, the door closing behind him."
-      },
-      "priority": "essential"
-    },
-    {
-      "id": "phrase.when_leave",
+      "id": "phrase.need_proof",
       "kind": "phrase",
-      "tl": "A que horas sai o comboio?",
-      "eg": "القطر بيطلع الساعة كام؟",
+      "tl": "Preciso de um comprovativo.",
+      "eg": "محتاج إيصال",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
-          "graca",
-          "rita"
+          "rita",
+          "nour"
         ],
-        "theme": "terracotta_espresso",
-        "prompt": "At a train station ticket window, Dona Graça leans toward the glass asking Rita, who points at a big clock behind her (no numbers)."
+        "theme": "mint_blossom",
+        "prompt": "Rita, at an office desk, taps a form and asks Nour for one more paper; Nour digs in her bag."
       },
       "priority": "useful",
       "uses": [
-        "verb.sair"
+        "word.proof"
       ]
     },
     {
-      "id": "pattern.horas",
+      "id": "pattern.que_noun",
       "kind": "pattern",
-      "tl": "É uma · São duas / três… + horas (+ e meia)",
-      "eg": "الساعة (مؤنث: uma, duas)",
-      "priority": "useful",
-      "examples_tl": [
-        "É uma hora.",
-        "São duas horas.",
-        "São nove e meia.",
-        "É meio-dia."
-      ],
-      "examples_ar": [
-        "الساعة الواحدة.",
-        "الساعة الثانية.",
-        "الساعة التاسعة والنصف.",
-        "الساعة الثانية عشرة ظهرًا."
-      ],
-      "common_mistakes": [
-        {
-          "wrong": "São dois horas.",
-          "right": "São duas horas.",
-          "why_eg": "horas مؤنث، فـ duas مش dois."
-        },
-        {
-          "wrong": "São uma hora.",
-          "right": "É uma hora.",
-          "why_eg": "الساعة واحدة بـ É، والباقي بـ São."
-        }
-      ]
-    },
-    {
-      "id": "pattern.big_numbers",
-      "kind": "pattern",
-      "tl": "cento e vinte e cinco · mil e quinhentos",
-      "eg": "تركيب الأرقام الكبيرة بـ e",
-      "priority": "useful",
-      "examples_tl": [
-        "cento e vinte e cinco",
-        "duzentos e cinquenta",
-        "mil e quinhentos",
-        "dois mil e vinte e seis"
-      ],
-      "examples_ar": [
-        "مئة وخمسة وعشرون",
-        "مئتان وخمسون",
-        "ألف وخمسمئة",
-        "ألفان وستة وعشرون"
-      ],
-      "common_mistakes": [
-        {
-          "wrong": "cem e vinte",
-          "right": "cento e vinte",
-          "why_eg": "cem لوحدها بس، ولو بعدها رقم تبقى cento."
-        },
-        {
-          "wrong": "dois mil vinte e seis",
-          "right": "dois mil e vinte e seis",
-          "why_eg": "بين الألف والباقي بنحط e."
-        }
-      ]
+      "tl": "Que + اسم + …? (Que documentos…?)",
+      "eg": "تسأل أنهي حاجة",
+      "priority": "useful"
     }
   ],
   "real_world": null,
-  "flow": [
-    "phrase.what_time",
-    "phrase.its_one",
-    "set.time_parts",
-    "phrase.its_nine_thirty",
-    "phrase.what_time_open",
-    "phrase.at_nine",
-    "phrase.closed",
-    "verb.chegar",
-    "phrase.when_arrive",
-    "verb.sair",
-    "phrase.when_leave",
-    "numbers.100_plus"
-  ],
-  "recycle_ids": [
-    "numbers.tens",
-    "set.day_periods",
-    "verb.abrir",
-    "set.question_words",
-    "phrase.how_long"
-  ],
+  "flow": null,
+  "recycle_ids": [],
   "early_chunks_tl": [],
   "micro_step": null,
   "story": {
     "cast": [
       "learner",
-      "manuel"
+      "rita"
     ],
     "must_cover": [
-      "phrase.what_time",
-      "phrase.its_one",
-      "phrase.its_nine_thirty",
-      "phrase.what_time_open",
-      "phrase.at_nine",
-      "phrase.closed",
-      "phrase.when_arrive",
-      "phrase.when_leave",
-      "pattern.horas",
-      "pattern.big_numbers"
+      "phrase.which_documents",
+      "phrase.help_fill_form",
+      "phrase.how_long",
+      "phrase.no_answer_yet",
+      "phrase.need_proof",
+      "pattern.que_noun"
     ]
   },
   "questions": {
     "count": 15
   },
-  "prompt_notes": {
-    "items": "Hours are feminine: É uma hora, São duas horas. 100 = cem; 101+ = cento e … Years are said as numbers: dois mil e vinte e seis.",
-    "story": "Use at least one time with duas.",
-    "real_world": "At most 3 phrases."
-  },
+  "prompt_notes": {},
   "tomorrow": {
-    "tl": "Futuro Informal",
-    "eg": "المستقبل القريب"
+    "tl": "O Fim de Semana",
+    "eg": "قصة ٥"
   },
   "source": {
-    "book_pages": [
-      "70"
-    ],
-    "extra_units_tl": [
-      "Números 2"
-    ]
+    "book_pages": [],
+    "extra_units_tl": []
   },
-  "seq": 39
+  "seq": 40
 }

@@ -6,18 +6,18 @@
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "A Casa",
-    "ar": "أوض البيت"
+    "tl": "A Conta, por Favor",
+    "ar": "الحلو والحساب"
   },
   "situation": {
-    "eg": "البيت: أوضه وروتين الصبح",
-    "tl": "A minha casa"
+    "eg": "في المطعم: الحلو والحساب",
+    "tl": "A conta no restaurante"
   },
-  "example_tl": "Acordo cedo.",
+  "example_tl": "A conta, por favor.",
   "can_do": [
-    "توصف أوض بيتك",
-    "تقول بتصحى بدري ولا متأخر",
-    "تحكي الحاجة اللي بتعملها الصبح"
+    "تطلب حلو أو مشروب بعد الأكل",
+    "تطلب الحساب",
+    "تقول Bom apetite! وترد عليها"
   ],
   "grammar": null,
   "pages": [
@@ -26,217 +26,245 @@
   ],
   "items": [
     {
-      "id": "verb.decidir",
+      "id": "verb.aprender",
       "kind": "verb",
-      "tl": "decidir",
-      "eg": "يقرر",
-      "image": {
-        "kind": "action",
-        "ratio": "1:1",
-        "characters": [
-          "nour"
-        ],
-        "theme": "mint_blossom",
-        "prompt": "Nour holds up two dresses on hangers, one in each hand, looking from one to the other and biting her lip as she decides, in front of an open wardrobe."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "verb.acordar",
-      "kind": "verb",
-      "tl": "acordar",
-      "eg": "يصحى (-ar للمقارنة)",
+      "tl": "aprender",
+      "eg": "يتعلم",
       "image": {
         "kind": "action",
         "ratio": "1:1",
         "characters": [
           "yassin"
         ],
-        "theme": "leaf_tomato",
-        "prompt": "Yassin wakes up in bed, stretching both arms high with a big yawn, hair messy, the alarm clock (no numbers) ringing on the bedside table, soft early light."
+        "theme": "terracotta_espresso",
+        "prompt": "Yassin, headphones on, repeats words from a phone app and writes them carefully in a notebook, lips moving, eyebrows raised with effort."
       },
       "priority": "useful"
     },
     {
-      "id": "word.kitchen",
+      "id": "word.chicken",
       "kind": "word",
-      "tl": "a cozinha",
-      "eg": "المطبخ",
-      "plural_tl": "as cozinhas",
+      "tl": "o frango",
+      "eg": "الفراخ",
+      "plural_tl": "os frangos",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A small home kitchen drawn as a vignette fading into the white paper: a stove with a pot, a sink, a few cabinets, a kettle, hanging utensils and a bowl of fruit on the counter. No people."
+        "prompt": "A golden roasted chicken half with crispy skin on a plate with roast potatoes and a lemon wedge, a few herbs scattered, juices glistening."
       },
       "priority": "situational"
     },
     {
-      "id": "word.bathroom",
+      "id": "word.salad",
       "kind": "word",
-      "tl": "a casa de banho",
-      "eg": "الحمام",
-      "plural_tl": "as casas de banho",
+      "tl": "a salada",
+      "eg": "السلطة",
+      "plural_tl": "as saladas",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A small bathroom drawn as a vignette fading into the white paper: a sink with a mirror, a toilet, a shower with a curtain, towels on a rail and a toothbrush cup. No people."
+        "prompt": "A wooden bowl of fresh mixed salad: lettuce, tomato wedges, cucumber slices, red onion rings and olives, a small jug of olive oil beside it."
       },
       "priority": "situational"
     },
     {
-      "id": "word.living_room",
+      "id": "word.dessert",
       "kind": "word",
-      "tl": "a sala",
-      "eg": "الصالة",
-      "plural_tl": "as salas",
+      "tl": "a sobremesa",
+      "eg": "الحلو",
+      "plural_tl": "as sobremesas",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A cosy living room drawn as a vignette fading into the white paper: a sofa with cushions, a coffee table, a rug, a floor lamp, a bookshelf and a big plant. No people."
+        "prompt": "A small glass bowl of creamy pudding with a caramel layer and a spoon in it, beside a slice of chocolate cake on a little plate, a dessert fork and a few crumbs."
       },
       "priority": "situational"
     },
     {
-      "id": "word.bed",
+      "id": "word.wine",
       "kind": "word",
-      "tl": "a cama",
-      "eg": "السرير",
-      "plural_tl": "as camas",
+      "tl": "o vinho",
+      "eg": "النبيذ",
+      "plural_tl": "os vinhos",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A double bed with a wooden headboard, fluffy pillows and a soft duvet folded back at one corner, a small blanket at the foot."
+        "prompt": "A bottle of red wine with a plain blank label and a glass of red wine beside it, a few drops on the paper and a cork with a corkscrew."
       },
       "priority": "situational"
     },
     {
-      "id": "word.sofa",
+      "id": "word.table",
       "kind": "word",
-      "tl": "o sofá",
-      "eg": "الكنبة",
-      "plural_tl": "os sofás",
+      "tl": "a mesa",
+      "eg": "الترابيزة",
+      "plural_tl": "as mesas",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A comfortable three-seater sofa in soft fabric with a few cushions and a folded throw blanket on one arm."
+        "prompt": "A simple wooden table with four legs and a soft grain, slightly from above, an empty white tablecloth half-folded on one corner. No chairs, nothing on top."
       },
       "priority": "situational"
     },
     {
-      "id": "phrase.i_wake_early",
+      "id": "phrase.the_bill",
       "kind": "phrase",
-      "tl": "Acordo cedo.",
-      "eg": "بصحى بدري",
+      "tl": "A conta, por favor.",
+      "eg": "الحساب لو سمحت",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
-          "yassin",
+          "carlos",
+          "manuel"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "At the end of a restaurant dinner, Carlos raises his hand and mimes writing in the air to Manuel, who is passing with a tray, asking for the bill; empty plates on the table."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.enjoy_meal",
+      "kind": "phrase",
+      "tl": "Bom apetite!",
+      "eg": "بالهنا والشفا",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "manuel",
+          "ines"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Manuel sets a steaming plate on the table in front of Inês with a warm, proud smile and a little open-hand flourish; Inês looks at her plate with delight."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "verb.pedir",
+      "kind": "verb",
+      "tl": "pedir",
+      "eg": "يطلب",
+      "forms_tl": [
+        "peço",
+        "pede"
+      ],
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
           "tiago"
         ],
-        "theme": "rain_slate",
-        "prompt": "In the flat they share, Yassin, already dressed and drinking coffee in the kitchen at dawn, greets Tiago, who stumbles in half-asleep in his pyjamas; pale sky through the window."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "word.internet",
-      "kind": "word",
-      "tl": "a internet",
-      "eg": "الإنترنت",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A small home wi-fi router with little glowing lights on a shelf, soft curved signal waves drawn in watercolour around it, a cable curling away. No writing."
-      },
-      "priority": "useful",
-      "plural_tl": null
-    },
-    {
-      "id": "phrase.no_internet",
-      "kind": "phrase",
-      "tl": "Não tenho internet.",
-      "eg": "معنديش نت",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "tiago",
-          "yassin"
-        ],
         "theme": "coral_lilac",
-        "prompt": "Tiago holds his laptop up toward the ceiling in frustration, looking for signal; Yassin, behind him, unplugs and replugs the router with a sigh."
+        "prompt": "Tiago, at a restaurant table, points to something on an open menu while looking up and speaking to someone off-frame, ordering."
       },
-      "priority": "useful",
-      "uses": [
-        "word.internet"
-      ]
+      "priority": "essential"
     },
     {
-      "id": "phrase.wifi_password",
+      "id": "phrase.ask_for_bill",
       "kind": "phrase",
-      "tl": "Qual é a palavra-passe do wi-fi?",
-      "eg": "باسورد الواي فاي إيه؟",
+      "tl": "Vou pedir a conta.",
+      "eg": "هطلب الحساب",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "nour",
-          "manuel"
+          "ines"
         ],
-        "theme": "cobalt_lemon",
-        "prompt": "At the café counter, Nour holds up her phone and asks Manuel with a hopeful smile; Manuel points to a small blank card stuck by the till."
+        "theme": "olive_lavender",
+        "prompt": "After lunch, Nour picks up her bag and tells Inês she'll go ask for the bill, turning toward the counter with her card in her hand; Inês nods, finishing her coffee."
       },
       "priority": "useful",
       "uses": [
-        "word.internet"
+        "verb.pedir"
+      ]
+    },
+    {
+      "id": "verb.trazer",
+      "kind": "verb",
+      "tl": "trazer",
+      "eg": "يجيب",
+      "forms_tl": [
+        "traz",
+        "trazer"
+      ],
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "manuel"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "Manuel walks toward the viewer carrying a tray with two plates and a jug of water, balancing it carefully with a proud smile, bringing it to a table."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.bring_menu",
+      "kind": "phrase",
+      "tl": "Pode trazer a ementa?",
+      "eg": "ممكن تجيب المنيو؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "manuel"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Seated at an empty restaurant table, Yassin catches Manuel's eye and mimes opening a book with both hands; Manuel nods and reaches for a menu from the counter."
+      },
+      "priority": "useful",
+      "uses": [
+        "verb.trazer"
       ]
     }
   ],
   "real_world": null,
   "flow": null,
   "recycle_ids": [
-    "pattern.ir_endings",
-    "phrase.i_open_window",
-    "phrase.i_sleep_little",
     "pattern.er_endings",
+    "phrase.table_for_two",
+    "phrase.for_me",
+    "word.water",
+    "pattern.queria_um_uma",
     "pattern.ar_endings",
-    "verb.trabalhar",
-    "verb.pedir",
-    "verb.trazer"
+    "phrase.card_ok"
   ],
   "early_chunks_tl": [],
   "micro_step": null,
   "story": {
     "cast": [
       "learner",
-      "nour"
+      "manuel"
     ],
     "must_cover": [
-      "phrase.i_wake_early",
-      "phrase.no_internet",
-      "phrase.wifi_password"
+      "phrase.the_bill",
+      "phrase.enjoy_meal",
+      "phrase.ask_for_bill",
+      "phrase.bring_menu"
     ]
   },
   "questions": {
-    "count": 14
+    "count": 15
   },
   "prompt_notes": {},
   "tomorrow": {
-    "tl": "Verbos Ser e Estar 1",
-    "eg": "SER"
+    "tl": "Verbos -IR",
+    "eg": "أفعال -IR"
   },
   "source": {
     "book_pages": [
-      "4",
-      "5",
-      "124–127"
+      "17",
+      "27",
+      "37",
+      "121–123"
     ],
     "extra_units_tl": []
   },

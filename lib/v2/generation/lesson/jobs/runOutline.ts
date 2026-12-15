@@ -469,14 +469,27 @@ function postProcessOutline(
   {
     const vf = pages.find((p) => p.preset === 'vocab_flow');
     if (vf) {
+      // Value rows emitted for picture-card / words sets are bank flashcards,
+      // not separate vocab_flow introduces — the parent set id expands in buildFlow.
+      const setValueCardIds = new Set<string>();
+      for (const it of opts.items) {
+        if (it.type !== 'set') continue;
+        for (const v of it.values ?? []) {
+          if (typeof v.id === 'string' && v.id.trim()) {
+            setValueCardIds.add(v.id.trim());
+          }
+        }
+      }
       const isTodayCard = (id: string) => {
         if (recycle.has(id) || id.startsWith('pattern.')) return false;
+        if (setValueCardIds.has(id)) return false;
         if (todayCore.size > 0) return todayCore.has(id);
         // Fallback: non-recycle word/phrase/verb/set from bank
         return (
           id.startsWith('word.') ||
           id.startsWith('phrase.') ||
           id.startsWith('numbers.') ||
+          id.startsWith('set.') ||
           (/^verb\.[a-z_]+$/i.test(id) && !id.includes(':'))
         );
       };

@@ -39,7 +39,13 @@ export type TodayCost = {
 
 export type AttentionItem = {
   id: string;
-  kind: 'lesson_review' | 'flagged_image' | 'reported_deck' | 'failed_job';
+  kind:
+    | 'lesson_review'
+    | 'flagged_image'
+    | 'reported_deck'
+    | 'failed_job'
+    | 'batch_failure'
+    | 'batch_stale_drain';
   label: string;
   href: string;
   action_label: string;
@@ -336,6 +342,36 @@ export async function loadDashboardSummary(
       href: `/v2-admin/library/${j.episode_slug}`,
       action_label: 'افتح',
     });
+  }
+
+  try {
+    const { listNeedsAttentionFailures, listBatches, getBatchSummary } =
+      await import('@/lib/v2/generation/batches/summary');
+    const batchFails = await listNeedsAttentionFailures(30);
+    for (const f of batchFails) {
+      needs_you.push({
+        id: `batch-fail-${f.job_id}`,
+        kind: 'batch_failure',
+        label: `دفعة · يوم ${f.day} · ${f.kind} · ${f.message_eg}`,
+        href: `/v2-admin/jobs?batch=${encodeURIComponent(f.batch_id)}&job=${encodeURIComponent(f.job_id)}`,
+        action_label: 'شغّل تاني',
+      });
+    }
+    const batches = await listBatches(5);
+    for (const b of batches.filter((x) => x.status === 'running')) {
+      const s = await getBatchSummary(b.id);
+      if (s?.drain.stale_queued) {
+        needs_you.push({
+          id: `batch-stale-${b.id}`,
+          kind: 'batch_stale_drain',
+          label: `الدفعة واقفة · مفيش drain من ١٠ دقايق`,
+          href: `/v2-admin/jobs?batch=${encodeURIComponent(b.id)}`,
+          action_label: 'كمّل دلوقتي',
+        });
+      }
+    }
+  } catch {
+    /* batches optional */
   }
 
   const mergedJobs: JobSummaryRow[] = [

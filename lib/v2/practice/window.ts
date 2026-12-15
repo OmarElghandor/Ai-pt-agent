@@ -70,7 +70,7 @@ export function cardsWeightForPosition(position: 1 | 2 | 3): number {
 /**
  * Default phase-1 story days (00 / 04). Pure helper for callers without a path load.
  */
-export const PHASE1_STORY_DAYS = new Set([7, 14, 21, 29, 38, 46, 55]);
+export const PHASE1_STORY_DAYS = new Set([7, 16, 23, 31, 40, 51, 61]);
 
 /**
  * Practice window = all lesson days of one curriculum week (23-weekly-home §7).

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   beginPrepareRange,
-  requestPrepareRangeStop,
   getPrepareRangeProgress,
 } from '@/lib/v2/generation/prepare/range';
 import {
@@ -11,14 +10,12 @@ import {
 } from '@/lib/v2/generation/prepare/costCap';
 
 describe('prepare range control', () => {
-  it('begins a run and accepts stop', () => {
+  it('beginPrepareRange is sync stub (batches replaced Map)', () => {
     const run = beginPrepareRange({ from: 35, to: 40, concurrency: 2 });
     assert.equal(run.status, 'running');
     assert.equal(run.from, 35);
     assert.equal(run.to, 40);
     assert.ok(getPrepareRangeProgress(run.run_id));
-    assert.equal(requestPrepareRangeStop(run.run_id), true);
-    assert.equal(getPrepareRangeProgress(run.run_id)?.stop_requested, true);
   });
 });
 

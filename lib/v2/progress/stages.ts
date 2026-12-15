@@ -1,8 +1,10 @@
 /**
  * Mastery stages (16 §6): اتعرّفت → راجعتها → افتكرتها → اتحفظت.
  * Pure — only `/api/v2/answers` (and helpers it calls) write these fields.
+ * Deck-only rules: 24-srs-counts-audit §2.2.
  */
 
+import { isDeckOnlyItem } from '@/lib/v2/progress/deckOnly';
 import type { ItemState } from './types';
 
 export type MasteryStage = 1 | 2 | 3 | 4;
@@ -32,6 +34,11 @@ export type StageEvidence = {
   situationId?: string | null;
   /** Cards never count as a situation. */
   fromCard?: boolean;
+  /**
+   * Deck-only item (not a lesson core item). Cards can advance 2→3;
+   * interval ≥ 21 alone can advance 3→4.
+   */
+  deckOnly?: boolean;
   /** Essential items need 3 situations for stage 4. */
   essential?: boolean;
   /** Hint on a card forces no recognition advance (متوسط/سهل without hint only). */
@@ -97,6 +104,19 @@ function withStageMove(
   };
 }
 
+function deckOnlyOf(state: ItemState, evidence: StageEvidence): boolean {
+  if (evidence.deckOnly != null) return evidence.deckOnly;
+  return isDeckOnlyItem(state.item_id);
+}
+
+/**
+ * Stamp intro day without advancing stage. First evidence always writes stage_at.
+ */
+function stampIntroDay(next: ItemState, localDate: string): ItemState {
+  if (next.stage_at) return next;
+  return { ...next, stage_at: localDate };
+}
+
 /**
  * Apply one piece of evidence. Same-day advances stop at the next stage only.
  * Works for words, phrases, and patterns (`pattern.*` item ids).
@@ -117,15 +137,19 @@ export function applyStageEvidence(
     usedCorrectlyIn: [...(state.usedCorrectlyIn ?? [])],
   };
 
+  const deckOnly = deckOnlyOf(state, evidence);
+
   if (evidence.kind === 'seen') {
     if (!next.stage || next.stage < 1) {
       next = withStageMove(next, stage, 1, evidence);
     }
+    next = stampIntroDay(next, evidence.localDate);
     return next;
   }
 
   if (evidence.kind === 'know') {
     // عارفها → stage 3, never 4
+    next = stampIntroDay(next, evidence.localDate);
     const target: MasteryStage = 3;
     if (stage < target) {
       next = {
@@ -133,7 +157,6 @@ export function applyStageEvidence(
         first_recall_at: next.first_recall_at ?? evidence.localDate,
       };
     } else if (stage === 4) {
-      // know does not keep 4; clamp to 3 for this rating path
       next = withStageMove(next, stage, 3, evidence);
     }
     return next;
@@ -146,35 +169,73 @@ export function applyStageEvidence(
     if (stage === 3) {
       return withStageMove(next, stage, 2, evidence);
     }
-    // stage 2 miss → stay 2; stage 1 → stay 1
     return next;
   }
 
   const correct = evidence.correct !== false;
   const firstTry = evidence.firstTry !== false;
-  if (!correct || !firstTry) return next;
+  if (!correct || !firstTry) {
+    return stampIntroDay(next, evidence.localDate);
+  }
 
   if (evidence.kind === 'recognition') {
-    if (evidence.hint) return next;
-    if (stage >= 2) {
-      // Recognition alone never advances past 2
-      if (!next.first_recognition_at) {
-        next = { ...next, first_recognition_at: evidence.localDate };
+    if (evidence.hint) {
+      return stampIntroDay(next, evidence.localDate);
+    }
+
+    // First evidence stamps intro day; stage 1 → 2 needs a later day.
+    if (stage === 1) {
+      if (!next.stage_at) {
+        return stampIntroDay(next, evidence.localDate);
       }
+      if (next.stage_at === evidence.localDate) return next;
+      next = {
+        ...withStageMove(next, stage, 2, evidence),
+        first_recognition_at: next.first_recognition_at ?? evidence.localDate,
+      };
       return next;
     }
-    // stage 1 → 2 needs a different local day from stage_at (intro day)
-    if (stageAt && stageAt === evidence.localDate) return next;
-    next = {
-      ...withStageMove(next, stage, 2, evidence),
-      first_recognition_at: next.first_recognition_at ?? evidence.localDate,
-    };
+
+    if (!next.first_recognition_at) {
+      next = { ...next, first_recognition_at: evidence.localDate };
+    }
+
+    // Deck-only: card recognition on a later day than stage 2 → stage 3.
+    if (
+      stage === 2 &&
+      deckOnly &&
+      evidence.fromCard &&
+      next.stage_at &&
+      next.stage_at !== evidence.localDate
+    ) {
+      next = {
+        ...withStageMove(next, stage, 3, evidence),
+        first_recall_at: next.first_recall_at ?? evidence.localDate,
+      };
+      return next;
+    }
+
+    // Deck-only: interval ≥ 21 on a later day than stage 3 → stage 4.
+    if (
+      stage === 3 &&
+      deckOnly &&
+      next.card.interval >= 21 &&
+      next.stage_at &&
+      next.stage_at !== evidence.localDate
+    ) {
+      next = withStageMove(next, stage, 4, evidence);
+      return next;
+    }
+
+    // Recognition alone never advances past 2 for lesson items.
     return next;
   }
 
   if (evidence.kind === 'production') {
     // Cards never count as situations
-    if (evidence.fromCard) return next;
+    if (evidence.fromCard) {
+      return stampIntroDay(next, evidence.localDate);
+    }
 
     if (evidence.situationId && !evidence.fromCard) {
       if (!next.usedCorrectlyIn.includes(evidence.situationId)) {
@@ -186,12 +247,10 @@ export function applyStageEvidence(
     }
 
     if (stage < 2) {
-      // production without recognition: still need stage 2 first on a prior day —
-      // same-day recognition+production → 2 only is handled by applying recognition first.
-      // If somehow production arrives at stage 1, treat as recognition-equivalent only up to 2
-      // when prior day allows, else no skip to 3.
-      const prior = stageAt;
-      if (!prior || prior !== evidence.localDate) {
+      if (!next.stage_at) {
+        return stampIntroDay(next, evidence.localDate);
+      }
+      if (next.stage_at !== evidence.localDate) {
         next = {
           ...withStageMove(next, stage, 2, evidence),
           first_recognition_at: next.first_recognition_at ?? evidence.localDate,
@@ -202,7 +261,6 @@ export function applyStageEvidence(
 
     if (stage === 2) {
       if (stageAt && stageAt === evidence.localDate) {
-        // same day as stage 2 → cannot go to 3
         return next;
       }
       next = {
@@ -220,13 +278,10 @@ export function applyStageEvidence(
       const need = situationsNeeded(Boolean(evidence.essential));
       const intervalOk = next.card.interval >= 21;
       const situationsOk = next.usedCorrectlyIn.length >= need;
-      // Cards never pushed situations; custom-only can graduate on interval in tryGraduate,
-      // but stage 4 for curriculum needs situations. Custom-only: interval alone for stage 4.
-      const customOnly = next.item_id.startsWith('ugc.');
       if (
         stage === 3 &&
         intervalOk &&
-        (customOnly || situationsOk) &&
+        (deckOnly || situationsOk) &&
         (!stageAt || stageAt !== evidence.localDate)
       ) {
         next = withStageMove(next, stage, 4, evidence);
@@ -244,13 +299,11 @@ export function inferStageFromState(state: ItemState): ItemState {
   let stageAt: string | null = null;
   let firstRecognition: string | null = state.first_recognition_at ?? null;
   let firstRecall: string | null = state.first_recall_at ?? null;
+  const deckOnly = isDeckOnlyItem(state.item_id);
 
   if (state.card.masteryLevel === 'mastered' && state.card.interval >= 21) {
     const need = 2;
-    if (
-      state.item_id.startsWith('ugc.') ||
-      state.usedCorrectlyIn.length >= need
-    ) {
+    if (deckOnly || state.usedCorrectlyIn.length >= need) {
       stage = 4;
     } else {
       stage = 3;

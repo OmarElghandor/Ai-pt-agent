@@ -2,208 +2,156 @@
   "spec_version": 1,
   "lang": "pt-PT",
   "day": 50,
-  "week": 8,
+  "week": 6,
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "Problemas em Casa",
-    "ar": "مشاكل في البيت"
+    "tl": "Assim e Como",
+    "ar": "كده وزي"
   },
   "situation": {
-    "eg": "بتكلم صاحب الشقة على عطل",
-    "tl": "Um problema em casa"
+    "eg": "تقارن لشبونة بالقاهرة",
+    "tl": "Comparar com casa"
   },
-  "example_tl": "Não há água quente.",
+  "example_tl": "O quarto é um bocado pequeno. É como no Cairo.",
   "can_do": [
-    "تشرح مشكلة في الشقة",
-    "تقول حاجة مش شغالة أو مفيش حاجة",
-    "تسأل الإيجار شامل إيه"
+    "تقول إن حاجة شبه حاجة أو مختلفة عنها",
+    "تقول «كده» و«زي»"
   ],
-  "grammar": {
-    "id": "existence.ha",
-    "rule_eg": "Há / Não há + اسم (فيه / مفيش) · … não funciona",
-    "layout": "formula",
-    "pattern_ids": [
-      "pattern.ha_nao_ha"
-    ]
-  },
+  "grammar": null,
   "pages": [
     "story",
-    "vocab_flow",
-    "pattern"
+    "vocab_flow"
   ],
   "items": [
     {
-      "id": "word.landlord",
+      "id": "word.assim",
       "kind": "word",
-      "tl": "o senhorio",
-      "eg": "صاحب الشقة",
+      "tl": "assim",
+      "eg": "كده",
       "image": {
         "kind": "scene",
         "ratio": "1:1",
         "characters": [
-          "carlos",
-          "yassin"
+          "manuel",
+          "tiago"
         ],
-        "theme": "olive_lavender",
-        "prompt": "Carlos stands in a flat doorway holding a ring of keys and a folder, the owner, explaining something to Yassin, the tenant."
-      },
-      "priority": "situational",
-      "plural_tl": "os senhorios · as senhorias",
-      "tl_f": "a senhoria"
-    },
-    {
-      "id": "word.bill",
-      "kind": "word",
-      "tl": "a fatura",
-      "eg": "الفاتورة",
-      "plural_tl": "as faturas",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "An open envelope with a utility bill sliding out, showing only lines and a small bar chart shape, next to a lightbulb and a water drop drawn in watercolour. No readable text."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "word.breakdown",
-      "kind": "word",
-      "tl": "a avaria",
-      "eg": "العطل",
-      "plural_tl": "as avarias",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A washing machine with its door open, water pooling on the floor, a spanner and a few tools beside it."
+        "theme": "sage_woolred",
+        "prompt": "Manuel shows Tiago how to tamp coffee into a portafilter, guiding his hands to do it just like this; Tiago watches closely."
       },
       "priority": "situational"
     },
     {
-      "id": "word.hot_water",
-      "kind": "word",
-      "tl": "a água quente",
-      "eg": "المية السخنة",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A tap running with steaming hot water into a sink, steam curling up, a red dot on the tap handle."
-      },
+      "id": "set.similarity",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "igual a · diferente de · parecido com",
+      "eg": "زي ومختلف",
       "priority": "situational",
-      "plural_tl": null
-    },
-    {
-      "id": "phrase.no_hot_water",
-      "kind": "phrase",
-      "tl": "Não há água quente.",
-      "eg": "مفيش مية سخنة",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "yassin",
-          "carlos"
-        ],
-        "theme": "denim_apricot",
-        "prompt": "Yassin, wrapped in a towel and shivering, holds his phone to his ear; Carlos, on the other end in his office, frowns. Split composition."
-      },
-      "priority": "useful",
-      "uses": [
-        "word.hot_water"
+      "ordered": false,
+      "values": [
+        {
+          "tl": "igual a",
+          "ar": "مثل / مطابق لـ"
+        },
+        {
+          "tl": "diferente de",
+          "ar": "مختلف عن"
+        },
+        {
+          "tl": "parecido com",
+          "ar": "شبيه بـ"
+        }
+      ],
+      "teach_eg": [
+        "كل واحدة ليها حرف جر ثابت: igual a، diferente de، parecido com."
       ]
     },
     {
-      "id": "phrase.machine_broken",
+      "id": "phrase.its_like_this",
       "kind": "phrase",
-      "tl": "A máquina não funciona.",
-      "eg": "الغسالة مش شغالة",
+      "tl": "É assim.",
+      "eg": "هو كده",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
-          "nour",
-          "carlos"
-        ],
-        "theme": "cobalt_lemon",
-        "prompt": "Nour points at her washing machine with water on the floor; Carlos crouches to look inside with a torch."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.talk_to_landlord",
-      "kind": "phrase",
-      "tl": "Preciso de falar com o senhorio.",
-      "eg": "محتاج أكلم صاحب الشقة",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "tiago",
+          "ines",
           "yassin"
         ],
-        "theme": "coral_lilac",
-        "prompt": "Tiago, with a bucket under a dripping ceiling, tells Yassin something urgent; Yassin pulls out his phone to call."
+        "theme": "rust_mustard",
+        "prompt": "Inês shows Yassin how to fold a paper map correctly, demonstrating with her hands; Yassin copies her."
       },
-      "priority": "useful",
-      "uses": [
-        "word.landlord"
-      ]
+      "priority": "useful"
     },
     {
-      "id": "phrase.rent_includes",
+      "id": "word.como_like",
+      "kind": "word",
+      "tl": "como",
+      "eg": "زي",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "nour",
+          "tiago"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Nour and Tiago stand side by side striking the exact same pose like a mirror, laughing."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.like_in_cairo",
       "kind": "phrase",
-      "tl": "A renda inclui as despesas?",
-      "eg": "الإيجار شامل المصاريف؟",
+      "tl": "É como no Cairo.",
+      "eg": "زي في القاهرة",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "yassin",
-          "carlos"
+          "nour"
         ],
-        "theme": "leaf_tomato",
-        "prompt": "In an empty flat, Yassin points at the light switch and the tap with a questioning face; Carlos, holding a contract, nods."
+        "theme": "olive_lavender",
+        "prompt": "In a busy, noisy street market, Yassin and Nour look at each other and laugh with recognition, surrounded by crowds and colour."
       },
-      "priority": "useful"
-    },
-    {
-      "id": "pattern.ha_nao_ha",
-      "kind": "pattern",
-      "tl": "Há / Não há + اسم",
-      "eg": "فيه / مفيش",
       "priority": "useful"
     }
   ],
   "real_world": null,
-  "flow": null,
+  "flow": [
+    "word.assim",
+    "phrase.its_like_this",
+    "word.como_like",
+    "set.similarity",
+    "phrase.like_in_cairo"
+  ],
   "recycle_ids": [
-    "verb.levar",
-    "verb.encontrar"
+    "set.place_adj",
+    "set.degree"
   ],
   "early_chunks_tl": [],
   "micro_step": null,
   "story": {
     "cast": [
       "learner",
-      "carlos"
+      "tiago"
     ],
     "must_cover": [
-      "phrase.no_hot_water",
-      "phrase.machine_broken",
-      "phrase.talk_to_landlord",
-      "phrase.rent_includes",
-      "pattern.ha_nao_ha"
+      "phrase.its_like_this",
+      "phrase.like_in_cairo"
     ]
   },
   "questions": {
-    "count": 13
+    "count": 8
   },
-  "prompt_notes": {},
+  "prompt_notes": {
+    "real_world": "At most 3 phrases."
+  },
   "tomorrow": {
-    "tl": "Saber e Conhecer",
-    "eg": "saber ولا conhecer"
+    "tl": "A Visita da Família",
+    "eg": "قصة ٦"
   },
   "source": {
     "book_pages": [],

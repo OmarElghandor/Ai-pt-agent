@@ -2,31 +2,29 @@
   "spec_version": 1,
   "lang": "pt-PT",
   "day": 49,
-  "week": 8,
+  "week": 6,
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "Comparativos",
-    "ar": "المقارنة"
+    "tl": "Adjetivos 2",
+    "ar": "توصف حاجة"
   },
   "situation": {
-    "eg": "بتختار بين شقتين",
-    "tl": "Comparar duas casas"
+    "eg": "توصف شقتك والحي",
+    "tl": "Descrever a casa e o bairro"
   },
-  "example_tl": "Este é mais barato do que aquele. Qual é melhor?",
+  "example_tl": "O quarto é um bocado pequeno. É como no Cairo.",
   "can_do": [
-    "تقارن حاجتين (mais / menos … do que)",
-    "تسأل أنهي أحسن أو أرخص",
-    "تتكلم عن الإيجار (a renda)"
+    "توصف شقتك والحي",
+    "تقول حاجة كتير أو شوية (demasiado, um bocado)",
+    "تقارن بحاجة تعرفها (como no Cairo)"
   ],
   "grammar": {
-    "id": "pattern.comparative",
-    "rule_eg": "mais / menos … do que، tão … como، والشواذ melhor · pior · maior، وo mais …",
+    "id": "pattern.degree_adj",
+    "rule_eg": "muito / bastante / demasiado / um bocado + صفة، وassim (كده) وcomo (زي) وigual a / diferente de / parecido com",
     "layout": "two_columns",
     "pattern_ids": [
-      "pattern.comparative",
-      "pattern.as_as",
-      "pattern.superlative"
+      "pattern.degree_adj"
     ]
   },
   "pages": [
@@ -36,246 +34,205 @@
   ],
   "items": [
     {
-      "id": "set.comparatives",
+      "id": "set.place_adj",
       "kind": "set",
       "set_type": "words",
-      "tl": "melhor · pior · maior · mais pequeno",
-      "eg": "أفضل وأسوأ وأكبر وأصغر",
+      "tl": "bonito · feio · limpo · sujo · calmo · barulhento",
+      "eg": "توصف مكان",
       "priority": "situational",
       "ordered": false,
       "values": [
         {
-          "tl": "melhor",
-          "ar": "أفضل"
+          "tl": "bonito",
+          "ar": "جميل",
+          "tl_f": "bonita",
+          "id": "set.place_adj.bonito",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A pretty little street with flower boxes on the windows and clean pavement, sunny. No text, numbers or symbols."
+          }
         },
         {
-          "tl": "pior",
-          "ar": "أسوأ"
+          "tl": "feio",
+          "ar": "قبيح",
+          "tl_f": "feia",
+          "id": "set.place_adj.feio",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "An ugly grey wall with peeling paint and a broken window. No text, numbers or symbols."
+          }
         },
         {
-          "tl": "maior",
-          "ar": "أكبر"
+          "tl": "limpo",
+          "ar": "نظيف",
+          "tl_f": "limpa",
+          "id": "set.place_adj.limpo",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A spotless clean kitchen counter shining in the light. No text, numbers or symbols."
+          }
         },
         {
-          "tl": "mais pequeno",
-          "ar": "أصغر",
-          "tl_f": "mais pequena"
+          "tl": "sujo",
+          "ar": "متسخ",
+          "tl_f": "suja",
+          "id": "set.place_adj.sujo",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A dirty kitchen counter with crumbs, stains and dirty plates. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "calmo",
+          "ar": "هادئ",
+          "tl_f": "calma",
+          "id": "set.place_adj.calmo",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A quiet empty street early morning, one cat sleeping on a step. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "barulhento",
+          "ar": "صاخب",
+          "tl_f": "barulhenta",
+          "id": "set.place_adj.barulhento",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A busy noisy street with traffic, a car horn, a drill at a roadworks site, people covering their ears. No text, numbers or symbols."
+          }
         }
       ],
       "teach_eg": [
-        "دول مبيقولوش فيهم mais: melhor مش mais bom، وmaior بس mais pequeno عادي في البرتغال."
-      ]
-    },
-    {
-      "id": "set.other",
-      "kind": "set",
-      "set_type": "words",
-      "tl": "o outro · a outra",
-      "eg": "الآخر",
-      "priority": "situational",
-      "ordered": false,
-      "values": [
-        {
-          "tl": "o outro",
-          "ar": "الآخر"
-        },
-        {
-          "tl": "a outra",
-          "ar": "الأخرى"
-        }
+        "كل صفة وعكسها: bonito / feio، limpo / sujo، calmo / barulhento.",
+        "مع المؤنث بتبقى a: a rua é calma، a cozinha é limpa."
       ],
-      "teach_eg": [
-        "o outro apartamento، a outra casa."
-      ]
+      "present": "cards"
     },
     {
-      "id": "word.apartment",
+      "id": "word.neighbourhood",
       "kind": "word",
-      "tl": "o apartamento",
-      "eg": "الشقة",
-      "plural_tl": "os apartamentos",
+      "tl": "o bairro",
+      "eg": "الحي / المنطقة",
+      "plural_tl": "os bairros",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A small bright apartment vignette fading into the white paper: a front door opening onto a living room, a kitchenette, a balcony with plants. No people."
+        "prompt": "A little neighbourhood vignette fading into the white paper: a few houses, a corner café, a small grocery with fruit crates, trees and a bench along a street. No signs, no landmarks."
       },
       "priority": "situational"
     },
     {
-      "id": "word.rent",
-      "kind": "word",
-      "tl": "a renda",
-      "eg": "الإيجار",
-      "plural_tl": "as rendas",
-      "image": {
-        "kind": "action",
-        "ratio": "1:1",
-        "characters": [],
-        "theme": "mint_blossom",
-        "prompt": "Close-up of a hand handing a set of keys across a table while the other hand passes over an envelope of money. Only hands, a flat interior behind blurred."
-      },
-      "priority": "situational"
+      "id": "set.degree",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "muito · bastante · demasiado · um bocado",
+      "eg": "قد إيه",
+      "priority": "situational",
+      "ordered": true,
+      "values": [
+        {
+          "tl": "muito",
+          "ar": "جدًا"
+        },
+        {
+          "tl": "bastante",
+          "ar": "كثيرًا / إلى حد كبير"
+        },
+        {
+          "tl": "demasiado",
+          "ar": "أكثر من اللازم"
+        },
+        {
+          "tl": "um bocado",
+          "ar": "قليلًا"
+        }
+      ],
+      "teach_eg": [
+        "قبل الصفة: muito caro (غالي أوي)، bastante caro (غالي شوية كبيرة)، demasiado caro (غالي زيادة عن اللزوم)، um bocado caro (غالي شوية)."
+      ]
     },
     {
-      "id": "phrase.cheaper_than",
+      "id": "phrase.too_noisy",
       "kind": "phrase",
-      "tl": "Este é mais barato do que aquele.",
-      "eg": "ده أرخص من ده",
+      "tl": "A rua é demasiado barulhenta.",
+      "eg": "الشارع دوشة زيادة",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "graca",
+          "carlos"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "Dona Graça covers her ears at her window as a loud truck and roadworks pass in the street below; Carlos, in the next window, shakes his head."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.a_bit_small",
+      "kind": "phrase",
+      "tl": "O quarto é um bocado pequeno.",
+      "eg": "الأوضة صغيرة شوية",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "yassin",
-          "rita"
-        ],
-        "theme": "terracotta_espresso",
-        "prompt": "In an electronics shop, Yassin points from one phone to another with blank tags; Rita nods at the simpler one."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.as_big_as",
-      "kind": "phrase",
-      "tl": "É tão grande como o outro.",
-      "eg": "كبير زي التاني بالظبط",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "tiago",
           "carlos"
         ],
-        "theme": "plum_ivory",
-        "prompt": "Carlos and Tiago measure two sofas side by side with a tape measure, both surprised they are the same."
+        "theme": "cobalt_lemon",
+        "prompt": "In a tiny bedroom, Yassin stretches his arms and almost touches both walls; Carlos, the landlord at the door, shrugs with an awkward smile."
       },
       "priority": "useful"
     },
     {
-      "id": "phrase.which_better",
-      "kind": "phrase",
-      "tl": "Qual é melhor?",
-      "eg": "أنهي أحسن؟",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "ines",
-          "manuel"
-        ],
-        "theme": "coral_lilac",
-        "prompt": "Inês holds two pastries up to Manuel at the café counter, one in each hand, asking; Manuel points to one with a wink."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.which_cheapest",
-      "kind": "phrase",
-      "tl": "Qual é o mais barato?",
-      "eg": "أنهي الأرخص؟",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "nour",
-          "rita"
-        ],
-        "theme": "olive_lavender",
-        "prompt": "Nour studies three bags on a shelf and asks Rita with a tight-budget face; Rita points to the simplest bag."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "pattern.comparative",
+      "id": "pattern.degree_adj",
       "kind": "pattern",
-      "tl": "mais / menos + صفة + do que",
-      "eg": "المقارنة",
+      "tl": "muito · bastante · demasiado · um bocado + صفة",
+      "eg": "قد إيه",
       "priority": "useful"
-    },
-    {
-      "id": "pattern.as_as",
-      "kind": "pattern",
-      "tl": "tão + صفة + como",
-      "eg": "زي بعض",
-      "priority": "useful",
-      "examples_tl": [
-        "É tão caro como o outro.",
-        "A sala é tão grande como o quarto.",
-        "A rua é tão calma como esta."
-      ],
-      "examples_ar": [
-        "إنه غالٍ مثل الآخر.",
-        "الصالة كبيرة مثل الغرفة.",
-        "الشارع هادئ مثل هذا."
-      ],
-      "common_mistakes": [
-        {
-          "wrong": "tão grande que o outro",
-          "right": "tão grande como o outro",
-          "why_eg": "مع tão بنقول como، مش que."
-        }
-      ]
-    },
-    {
-      "id": "pattern.superlative",
-      "kind": "pattern",
-      "tl": "o / a mais + صفة",
-      "eg": "الأكتر",
-      "priority": "useful",
-      "examples_tl": [
-        "o mais barato",
-        "a mais calma",
-        "o apartamento mais pequeno"
-      ],
-      "examples_ar": [
-        "الأرخص",
-        "الأهدأ",
-        "أصغر شقة"
-      ],
-      "common_mistakes": [
-        {
-          "wrong": "o mais bom",
-          "right": "o melhor",
-          "why_eg": "bom بتبقى melhor، مش mais bom."
-        }
-      ]
     }
   ],
   "real_world": null,
   "flow": [
-    "word.apartment",
-    "word.rent",
-    "phrase.cheaper_than",
-    "set.other",
-    "phrase.as_big_as",
-    "set.comparatives",
-    "phrase.which_better",
-    "phrase.which_cheapest"
+    "word.neighbourhood",
+    "set.place_adj",
+    "set.degree",
+    "phrase.too_noisy",
+    "phrase.a_bit_small"
   ],
   "recycle_ids": [
-    "set.price_adj",
     "set.size_adj",
+    "pattern.adj_agreement",
     "set.adj_basic",
-    "pattern.demonstratives",
-    "phrase.cheaper",
-    "phrase.bigger",
-    "set.question_words",
-    "verb.levar",
-    "verb.encontrar"
+    "word.house",
+    "word.bedroom"
   ],
   "early_chunks_tl": [],
   "micro_step": null,
   "story": {
     "cast": [
       "learner",
-      "carlos"
+      "nour"
     ],
     "must_cover": [
-      "phrase.cheaper_than",
-      "phrase.as_big_as",
-      "phrase.which_better",
-      "phrase.which_cheapest",
-      "pattern.comparative"
+      "phrase.too_noisy",
+      "phrase.a_bit_small",
+      "pattern.degree_adj"
     ]
   },
   "questions": {
@@ -283,8 +240,8 @@
   },
   "prompt_notes": {},
   "tomorrow": {
-    "tl": "Problemas em Casa",
-    "eg": "مشاكل في البيت"
+    "tl": "Assim e Como",
+    "eg": "كده وزي"
   },
   "source": {
     "book_pages": [],

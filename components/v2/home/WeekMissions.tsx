@@ -19,10 +19,13 @@ export function WeekMissions({
   weeks,
   currentDay,
   currentDaySteps,
+  currentDaySeq = null,
 }: {
   weeks: WeeksSummaryBlock;
   currentDay: number | null;
   currentDaySteps: CurrentDaySteps;
+  /** Study-order Dia number; falls back to day id. */
+  currentDaySeq?: number | null;
 }) {
   const current = weeks.current_week;
   const weekProgress =
@@ -39,6 +42,9 @@ export function WeekMissions({
     currentDaySteps?.next_step?.href ??
     currentDaySteps?.first_step_href ??
     (currentDay != null ? dayMapHref(currentDay) : null);
+  const diaNum = currentDaySeq ?? currentDay;
+  const opensAfterSeq =
+    review?.opens_after_seq ?? review?.opens_after_day ?? null;
 
   return (
     <section
@@ -82,7 +88,8 @@ export function WeekMissions({
               className="flex items-center justify-between gap-2 rounded-xl bg-v2-primary-tint px-3 py-2.5"
             >
               <span className="font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-ink">
-                درس النهارده · Dia {toArDigits(currentDay)}
+                درس النهارده · Dia{' '}
+                {toArDigits(diaNum ?? currentDay)}
               </span>
               <span className="font-[family-name:var(--font-v2-arabic)] text-xs text-v2-primary">
                 {currentDaySteps?.next_step ? 'كمّل' : 'ابدأ'}
@@ -100,8 +107,8 @@ export function WeekMissions({
               aria-disabled="true"
             >
               مراجعة الأسبوع
-              {review?.opens_after_day != null
-                ? ` · بتفتح بعد Dia ${toArDigits(review.opens_after_day)}`
+              {opensAfterSeq != null
+                ? ` · بتفتح بعد Dia ${toArDigits(opensAfterSeq)}`
                 : ' · لسه'}
             </p>
           ) : (
@@ -127,10 +134,10 @@ export function WeekMissions({
           )}
 
           <Link
-            href="/cards?tab=lessons"
+            href="/cards?tab=levels"
             className="block text-center font-[family-name:var(--font-v2-arabic)] text-xs font-semibold text-v2-primary"
           >
-            كروت الأسبوع في الكروت
+            كروت الأسبوع في المستويات
           </Link>
         </div>
       ) : null}

@@ -43,10 +43,15 @@
     ],
     "owner": "code",
     "rule": "Related words are taught together as one set (numbers, weekdays, months, seasons, colours, family, pronouns, question words, place words, opposites). A word or verb tl never lists several words ('·', '/', '…', commas); gender forms use tl_f.",
-    "values": "each value: tl, ar, optional tl_f, n (numbers), id + image (word sets, one flashcard per value id)",
+    "values": "each value: tl, ar, optional tl_f, n (numbers), id + image (cards sets and word sets; one flashcard per value id)",
     "max_values": 13,
     "lesson": "a set is one step in the vocab flow: teach_eg lines, then a grid of all values (tap to hear). Questions on sets are built by code from the values.",
-    "counts_as": "one core item"
+    "counts_as": "one core item",
+    "present": {
+      "grid": "one step: teach_eg then a grid of all values; counts as one core item",
+      "cards": "teach_eg, then one card per value (image + word + meaning + audio) like any item, micro checks every 3 cards, then the grid as a recap; each value counts as one core item and gets its own flashcard"
+    },
+    "numbers": "numbers are taught as cards: 1–10 (day 8), 11–20 (day 9), tens to 100 (day 11), zero with phone numbers (day 32), 100+ as a grid with the hours (day 41)"
   },
   "forbidden_tl": []
 }

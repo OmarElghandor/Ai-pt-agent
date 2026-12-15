@@ -2,30 +2,29 @@
   "spec_version": 1,
   "lang": "pt-PT",
   "day": 42,
-  "week": 7,
+  "week": 6,
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "Possessivos",
-    "ar": "الملكية"
+    "tl": "Horários e Números Grandes",
+    "ar": "المواعيد والأرقام الكبيرة"
   },
   "situation": {
-    "eg": "العيلة",
-    "tl": "A família"
+    "eg": "مواعيد الفتح والقطر",
+    "tl": "Horários"
   },
-  "example_tl": "Tenho dois irmãos. A minha mãe mora no Cairo.",
+  "example_tl": "A que horas abre? São duas horas.",
   "can_do": [
-    "تتكلم عن عيلتك",
-    "تسأل حد عنده ولاد ولا لأ",
-    "تستخدم o meu / a minha"
+    "تسأل المحل بيفتح إمتى",
+    "تفهم إن المكان مقفول",
+    "تفهم الأرقام فوق 100 والسنين"
   ],
   "grammar": {
-    "id": "grammar.possessive",
-    "rule_eg": "الملكية (o meu, a minha)",
-    "layout": "two_columns",
+    "id": "grammar.big_numbers",
+    "rule_eg": "الأرقام الكبيرة: cento e…، duzentos/duzentas، mil، والسنين",
+    "layout": "formula",
     "pattern_ids": [
-      "pattern.possessive",
-      "pattern.possessive_seu"
+      "pattern.big_numbers"
     ]
   },
   "pages": [
@@ -35,174 +34,157 @@
   ],
   "items": [
     {
-      "id": "set.family",
+      "id": "numbers.100_plus",
       "kind": "set",
-      "set_type": "words",
-      "tl": "a família",
-      "eg": "العيلة",
-      "priority": "situational",
-      "ordered": false,
+      "tl": "100+",
+      "eg": "الأرقام فوق 100",
+      "priority": "useful",
       "values": [
         {
-          "tl": "a mãe",
-          "ar": "الأم",
-          "id": "word.mother",
-          "image": {
-            "kind": "scene",
-            "ratio": "1:1",
-            "characters": [
-              "nour"
-            ],
-            "theme": "leaf_tomato",
-            "prompt": "Nour, as a young mother, hugs her small child tightly in a kitchen, both laughing, flour on the table."
-          }
+          "tl": "cem",
+          "ar": "مئة",
+          "n": 100
         },
         {
-          "tl": "o pai",
-          "ar": "الأب",
-          "id": "word.father",
-          "image": {
-            "kind": "scene",
-            "ratio": "1:1",
-            "characters": [
-              "carlos"
-            ],
-            "theme": "rust_mustard",
-            "prompt": "Carlos carries his young son on his shoulders in a park, both laughing, the boy holding a balloon."
-          }
+          "tl": "cento e um",
+          "ar": "مئة وواحد",
+          "tl_f": "cento e uma",
+          "n": 101
         },
         {
-          "tl": "o irmão",
-          "ar": "الأخ",
-          "id": "word.brother",
-          "image": {
-            "kind": "scene",
-            "ratio": "1:1",
-            "characters": [
-              "tiago"
-            ],
-            "theme": "denim_apricot",
-            "prompt": "Tiago and his look-alike younger brother wrestle playfully on a sofa, grinning, with a game controller dropped on the floor."
-          }
+          "tl": "duzentos",
+          "ar": "مئتان",
+          "tl_f": "duzentas",
+          "n": 200
         },
         {
-          "tl": "a irmã",
-          "ar": "الأخت",
-          "id": "word.sister",
-          "image": {
-            "kind": "scene",
-            "ratio": "1:1",
-            "characters": [
-              "ines"
-            ],
-            "theme": "sage_woolred",
-            "prompt": "Inês and her look-alike younger sister brush each other's hair, sitting on a bed, laughing."
-          }
+          "tl": "trezentos",
+          "ar": "ثلاثمئة",
+          "tl_f": "trezentas",
+          "n": 300
         },
         {
-          "tl": "os filhos",
-          "ar": "الأبناء",
-          "id": "word.children",
-          "image": {
-            "kind": "scene",
-            "ratio": "1:1",
-            "characters": [
-              "carlos"
-            ],
-            "theme": "mint_blossom",
-            "prompt": "Carlos sits on a park bench with his three young children around him eating ice creams, one on his lap."
-          }
+          "tl": "quatrocentos",
+          "ar": "أربعمئة",
+          "tl_f": "quatrocentas",
+          "n": 400
         },
         {
-          "tl": "o marido",
-          "ar": "الزوج",
-          "id": "word.husband_wife",
-          "image": {
-            "kind": "scene",
-            "ratio": "1:1",
-            "characters": [
-              "manuel",
-              "graca"
-            ],
-            "theme": "cobalt_lemon",
-            "prompt": "Manuel and Dona Graça, as an older married couple, walk arm in arm along a quiet street, wedding rings visible, smiling at each other."
-          }
+          "tl": "quinhentos",
+          "ar": "خمسمئة",
+          "tl_f": "quinhentas",
+          "n": 500
         },
         {
-          "tl": "a mulher",
-          "ar": "الزوجة",
-          "id": "word.wife"
+          "tl": "seiscentos",
+          "ar": "ستمئة",
+          "tl_f": "seiscentas",
+          "n": 600
         },
         {
-          "tl": "o avô",
-          "ar": "الجد",
-          "id": "word.grandparents",
-          "image": {
-            "kind": "scene",
-            "ratio": "1:1",
-            "characters": [
-              "graca"
-            ],
-            "theme": "terracotta_espresso",
-            "prompt": "Dona Graça and her white-haired husband sit on a sofa with a little grandchild between them, reading a picture book together."
-          }
+          "tl": "setecentos",
+          "ar": "سبعمئة",
+          "tl_f": "setecentas",
+          "n": 700
         },
         {
-          "tl": "a avó",
-          "ar": "الجدة",
-          "id": "word.grandmother"
+          "tl": "oitocentos",
+          "ar": "ثمانمئة",
+          "tl_f": "oitocentas",
+          "n": 800
         },
         {
-          "tl": "o tio",
-          "ar": "العم / الخال",
-          "id": "word.uncle_aunt",
-          "image": {
-            "kind": "scene",
-            "ratio": "1:1",
-            "characters": [
-              "carlos",
-              "sofia"
-            ],
-            "theme": "plum_ivory",
-            "prompt": "Carlos and Sofia, as uncle and aunt, arrive at a family door with gifts, greeted by a jumping little niece."
-          }
+          "tl": "novecentos",
+          "ar": "تسعمئة",
+          "tl_f": "novecentas",
+          "n": 900
         },
         {
-          "tl": "a tia",
-          "ar": "العمة / الخالة",
-          "id": "word.aunt"
+          "tl": "mil",
+          "ar": "ألف",
+          "n": 1000
         },
         {
-          "tl": "o primo",
-          "ar": "ابن العم",
-          "id": "word.cousin",
-          "image": {
-            "kind": "scene",
-            "ratio": "1:1",
-            "characters": [
-              "tiago",
-              "nour"
-            ],
-            "theme": "olive_lavender",
-            "prompt": "At a big family lunch, Tiago and Nour, as cousins, sit side by side, sharing a plate and a joke."
-          }
-        },
-        {
-          "tl": "a prima",
-          "ar": "بنت العم",
-          "id": "word.cousin_f"
+          "tl": "dois mil",
+          "ar": "ألفان",
+          "tl_f": "duas mil",
+          "n": 2000
         }
       ],
+      "note_eg": "100 لوحدها cem، وبعدها cento e…: cento e vinte.",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A big glass jar packed full of hundreds of small colourful buttons, with a few handfuls spilling out in front, suggesting a very large count. No numbers."
+      },
       "teach_eg": [
-        "أغلب كلمات العيلة الراجل بـ o والست بـ a: o irmão / a irmã، o tio / a tia، o primo / a prima.",
-        "o pai والأم a mãe، والجمع os pais يعني الأب والأم مع بعض."
-      ]
+        "100 لوحدها cem، ولو بعدها رقم تبقى cento e…: cento e vinte (120).",
+        "المئات من 200 لـ 900 بتتغير مع المؤنث: duzentos euros بس duzentas pessoas.",
+        "mil يعني 1000 ومبيتغيرش: mil euros، dois mil euros."
+      ],
+      "set_type": "number",
+      "ordered": true
     },
     {
-      "id": "phrase.i_have_two_brothers",
+      "id": "phrase.what_time_open",
       "kind": "phrase",
-      "tl": "Tenho dois irmãos.",
-      "eg": "عندي اتنين إخوات",
+      "tl": "A que horas abre?",
+      "eg": "بيفتح الساعة كام؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "manuel"
+        ],
+        "theme": "ochre_sky",
+        "prompt": "Early morning, Nour stands outside a shop with the shutter half-down, asking Manuel, who is sweeping the pavement in front of his café next door."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.closed",
+      "kind": "phrase",
+      "tl": "Está fechado.",
+      "eg": "مقفول",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "tiago"
+        ],
+        "theme": "rain_slate",
+        "prompt": "Yassin and Tiago stand in front of a shop with its metal shutter fully down and the lights off, both with disappointed faces, Tiago rattling the door handle."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "verb.chegar",
+      "kind": "verb",
+      "tl": "chegar",
+      "eg": "يوصل",
+      "forms_tl": [
+        "chega",
+        "chego"
+      ],
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "nour"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "Nour arrives through airport arrival doors pulling a suitcase, waving happily toward someone waiting off-frame."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.when_arrive",
+      "kind": "phrase",
+      "tl": "A que horas chega?",
+      "eg": "بيوصل الساعة كام؟",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
@@ -210,104 +192,138 @@
           "yassin",
           "ines"
         ],
-        "theme": "coral_lilac",
-        "prompt": "Yassin shows Inês a family photo on his phone (blank glow) and holds up two fingers proudly; Inês leans in smiling."
+        "theme": "olive_lavender",
+        "prompt": "At an airport arrivals hall, Yassin holds flowers and asks Inês, who is checking a big blank arrivals board, with an eager look."
       },
-      "priority": "useful"
+      "priority": "useful",
+      "uses": [
+        "verb.chegar"
+      ]
     },
     {
-      "id": "phrase.my_mother_lives",
-      "kind": "phrase",
-      "tl": "A minha mãe mora no Cairo.",
-      "eg": "أمي ساكنة في القاهرة",
+      "id": "verb.sair",
+      "kind": "verb",
+      "tl": "sair",
+      "eg": "يطلع / يمشي",
+      "forms_tl": [
+        "sai",
+        "saio"
+      ],
       "image": {
-        "kind": "scene",
-        "ratio": "4:3",
+        "kind": "action",
+        "ratio": "1:1",
         "characters": [
-          "nour",
-          "graca"
+          "carlos"
         ],
-        "theme": "teal_sand",
-        "prompt": "Nour shows Dona Graça a photo of her mother on her phone (blank glow), her hand on her heart, a little homesick; Graça pats her arm warmly."
+        "theme": "denim_apricot",
+        "prompt": "Carlos steps out of his building's front door into the street, putting on his hat, the door closing behind him."
       },
-      "priority": "useful"
+      "priority": "essential"
     },
     {
-      "id": "phrase.do_you_have_kids",
+      "id": "phrase.when_leave",
       "kind": "phrase",
-      "tl": "Tem filhos?",
-      "eg": "عندك ولاد؟",
+      "tl": "A que horas sai o comboio?",
+      "eg": "القطر بيطلع الساعة كام؟",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "graca",
-          "carlos"
+          "rita"
         ],
-        "theme": "rain_slate",
-        "prompt": "In the stairwell, Dona Graça asks Carlos with a curious smile; Carlos pulls out his wallet to show a photo."
+        "theme": "terracotta_espresso",
+        "prompt": "At a train station ticket window, Dona Graça leans toward the glass asking Rita, who points at a big clock behind her (no numbers)."
       },
-      "priority": "useful"
+      "priority": "useful",
+      "uses": [
+        "verb.sair"
+      ]
     },
     {
-      "id": "pattern.possessive",
+      "id": "pattern.big_numbers",
       "kind": "pattern",
-      "tl": "o meu · a minha · os meus · as minhas",
-      "eg": "بتاعي",
-      "priority": "useful"
-    },
-    {
-      "id": "pattern.possessive_seu",
-      "kind": "pattern",
-      "tl": "o teu / o seu · a tua / a sua",
-      "eg": "بتاعك",
-      "priority": "useful"
+      "tl": "cento e vinte e cinco · mil e quinhentos",
+      "eg": "تركيب الأرقام الكبيرة بـ e",
+      "priority": "useful",
+      "examples_tl": [
+        "cento e vinte e cinco",
+        "duzentos e cinquenta",
+        "mil e quinhentos",
+        "dois mil e vinte e seis"
+      ],
+      "examples_ar": [
+        "مئة وخمسة وعشرون",
+        "مئتان وخمسون",
+        "ألف وخمسمئة",
+        "ألفان وستة وعشرون"
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "cem e vinte",
+          "right": "cento e vinte",
+          "why_eg": "cem لوحدها بس، ولو بعدها رقم تبقى cento."
+        },
+        {
+          "wrong": "dois mil vinte e seis",
+          "right": "dois mil e vinte e seis",
+          "why_eg": "بين الألف والباقي بنحط e."
+        }
+      ]
     }
   ],
   "real_world": null,
   "flow": [
-    "set.family",
-    "phrase.i_have_two_brothers",
-    "phrase.my_mother_lives",
-    "phrase.do_you_have_kids"
+    "phrase.what_time_open",
+    "phrase.closed",
+    "verb.chegar",
+    "phrase.when_arrive",
+    "verb.sair",
+    "phrase.when_leave",
+    "numbers.100_plus"
   ],
   "recycle_ids": [
-    "verb.ter",
-    "verb.morar",
-    "phrase.im_from_cairo",
-    "numbers.0_10",
-    "verb.chegar",
-    "verb.sair"
+    "numbers.tens",
+    "set.day_periods",
+    "verb.abrir",
+    "set.question_words",
+    "phrase.how_long",
+    "set.time_parts",
+    "pattern.horas"
   ],
   "early_chunks_tl": [],
   "micro_step": null,
   "story": {
     "cast": [
       "learner",
-      "nour"
+      "manuel"
     ],
     "must_cover": [
-      "phrase.i_have_two_brothers",
-      "phrase.my_mother_lives",
-      "phrase.do_you_have_kids",
-      "pattern.possessive",
-      "pattern.possessive_seu"
+      "phrase.what_time_open",
+      "phrase.closed",
+      "phrase.when_arrive",
+      "phrase.when_leave",
+      "pattern.big_numbers"
     ]
   },
   "questions": {
-    "count": 11
+    "count": 12
   },
-  "prompt_notes": {},
+  "prompt_notes": {
+    "items": "100 = cem; 101+ = cento e … Years are said as numbers: dois mil e vinte e seis.",
+    "real_world": "At most 3 phrases."
+  },
   "tomorrow": {
-    "tl": "Adjetivos 1",
-    "eg": "الصفات والألوان"
+    "tl": "Futuro Informal",
+    "eg": "المستقبل القريب"
   },
   "source": {
     "book_pages": [
-      "64",
-      "72"
+      "70"
     ],
-    "extra_units_tl": []
+    "extra_units_tl": [
+      "Números 2"
+    ]
   },
   "seq": 43
 }

@@ -2,29 +2,28 @@
   "spec_version": 1,
   "lang": "pt-PT",
   "day": 54,
-  "week": 8,
+  "week": 7,
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "O Que Fizeste Ontem?",
-    "ar": "مقدمة الماضي"
+    "tl": "Em Cima e Debaixo",
+    "ar": "فوق وتحت"
   },
   "situation": {
-    "eg": "امبارح عملت إيه",
-    "tl": "O que fizeste ontem?"
+    "eg": "بتدور على حاجات في البيت",
+    "tl": "Procurar coisas em casa"
   },
-  "example_tl": "Fui ao supermercado. Comprei pão.",
+  "example_tl": "Onde está o telemóvel? Está em cima da mesa.",
   "can_do": [
-    "تسأل حد عمل إيه امبارح",
-    "تقول ٣–٤ حاجات عملتها امبارح",
-    "تقول معملتش حاجة"
+    "تقول الحاجة فين: فوق، تحت، جوه، ورا…",
+    "تعرف do / da بعد de"
   ],
   "grammar": {
-    "id": "pattern.past_five",
-    "rule_eg": "الماضي التام لـ 5 أفعال (fui, fiz, estive, comprei, comi)",
-    "layout": "table",
+    "id": "grammar.place_de",
+    "rule_eg": "em cima / debaixo / dentro / atrás + de + o/a = do/da",
+    "layout": "formula",
     "pattern_ids": [
-      "pattern.past_five"
+      "pattern.place_de"
     ]
   },
   "pages": [
@@ -34,40 +33,114 @@
   ],
   "items": [
     {
-      "id": "word.market",
-      "kind": "word",
-      "tl": "o mercado",
-      "eg": "السوق",
-      "plural_tl": "os mercados",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "An open-air market stall vignette fading into the white paper: crates of fruit and vegetables under a striped awning, a scale and paper bags. No people, no signs."
-      },
-      "priority": "situational"
+      "id": "set.place_preps",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "em cima de · debaixo de · dentro de · fora de · atrás de · à frente de · ao lado de · entre",
+      "eg": "مكان الحاجة",
+      "priority": "situational",
+      "ordered": false,
+      "values": [
+        {
+          "tl": "em cima de",
+          "ar": "فوق",
+          "id": "set.place_preps.em_cima_de",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A red ball on top of a wooden box. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "debaixo de",
+          "ar": "تحت",
+          "id": "set.place_preps.debaixo_de",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A red ball under a wooden table. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "dentro de",
+          "ar": "داخل",
+          "id": "set.place_preps.dentro_de",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A red ball inside an open wooden box. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "fora de",
+          "ar": "خارج",
+          "id": "set.place_preps.fora_de",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A red ball on the floor outside an open wooden box. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "atrás de",
+          "ar": "خلف",
+          "id": "set.place_preps.atrás_de",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A red ball half hidden behind a wooden box. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "à frente de",
+          "ar": "أمام",
+          "id": "set.place_preps.à_frente_de",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A red ball in front of a wooden box. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "ao lado de",
+          "ar": "بجانب",
+          "id": "set.place_preps.ao_lado_de",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A red ball next to a wooden box. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "entre",
+          "ar": "بين",
+          "id": "set.place_preps.entre",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A red ball between two wooden boxes. No text, numbers or symbols."
+          }
+        }
+      ],
+      "teach_eg": [
+        "كلها بتخلص بـ de، وde + o = do، de + a = da: em cima da mesa، atrás do sofá.",
+        "entre من غير de: entre a cama e a porta."
+      ],
+      "present": "cards"
     },
     {
-      "id": "verb.comprar",
-      "kind": "verb",
-      "tl": "comprar",
-      "eg": "يشتري",
-      "image": {
-        "kind": "action",
-        "ratio": "1:1",
-        "characters": [
-          "nour"
-        ],
-        "theme": "sage_woolred",
-        "prompt": "Nour pays at a market stall, handing over money and receiving a bag of fruit, smiling."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.what_did_you_do",
+      "id": "phrase.on_the_table",
       "kind": "phrase",
-      "tl": "O que fizeste ontem?",
-      "eg": "عملت إيه امبارح؟",
+      "tl": "Está em cima da mesa.",
+      "eg": "على الترابيزة",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
@@ -75,67 +148,33 @@
           "ines",
           "tiago"
         ],
-        "theme": "mint_blossom",
-        "prompt": "Monday morning at the office coffee machine, Inês asks Tiago with a curious smile; Tiago, holding his cup, is about to tell a story."
+        "theme": "rust_mustard",
+        "prompt": "Inês points calmly at the coffee table where the phone is lying in plain sight; Tiago facepalms."
       },
       "priority": "useful"
     },
     {
-      "id": "phrase.i_went_to_supermarket",
+      "id": "phrase.behind_door",
       "kind": "phrase",
-      "tl": "Fui ao supermercado.",
-      "eg": "رحت السوبر ماركت",
+      "tl": "Está atrás da porta.",
+      "eg": "ورا الباب",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
-          "yassin",
-          "graca"
-        ],
-        "theme": "teal_sand",
-        "prompt": "Yassin, carrying full shopping bags up the stairs, tells Dona Graça; she nods approvingly at the groceries."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.i_bought_bread",
-      "kind": "phrase",
-      "tl": "Comprei pão.",
-      "eg": "اشتريت عيش",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "nour",
-          "ines"
-        ],
-        "theme": "rain_slate",
-        "prompt": "Nour proudly holds up a fresh loaf of bread to Inês in the kitchen; Inês smells it happily."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.i_ate_out",
-      "kind": "phrase",
-      "tl": "Comi fora.",
-      "eg": "أكلت برة",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "tiago",
+          "graca",
           "carlos"
         ],
-        "theme": "terracotta_espresso",
-        "prompt": "Tiago describes a big meal to Carlos with his hands, mimicking a huge plate, Carlos laughing."
+        "theme": "rain_slate",
+        "prompt": "Dona Graça points behind her front door where an umbrella hangs on a hook; Carlos, looking for it, smiles."
       },
       "priority": "useful"
     },
     {
-      "id": "phrase.i_was_home",
+      "id": "phrase.in_the_bag",
       "kind": "phrase",
-      "tl": "Estive em casa.",
-      "eg": "كنت في البيت",
+      "tl": "Está dentro do saco.",
+      "eg": "جوه الكيس",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
@@ -143,75 +182,56 @@
           "ines",
           "yassin"
         ],
-        "theme": "leaf_tomato",
-        "prompt": "Inês tells Yassin about her quiet weekend, miming a cosy blanket around her shoulders; Yassin nods."
+        "theme": "denim_apricot",
+        "prompt": "Inês opens her shopping bag and shows Yassin the bread inside; he grins in relief."
       },
       "priority": "useful"
     },
     {
-      "id": "phrase.i_did_nothing",
-      "kind": "phrase",
-      "tl": "Não fiz nada.",
-      "eg": "معملتش حاجة",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "tiago",
-          "ines"
-        ],
-        "theme": "rust_mustard",
-        "prompt": "Tiago shrugs with a lazy, guilty grin and empty palms; Inês shakes her head, amused."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "pattern.past_five",
+      "id": "pattern.place_de",
       "kind": "pattern",
-      "tl": "fui · fiz · estive · comprei · comi",
-      "eg": "الماضي لـ 5 أفعال",
+      "tl": "em cima / debaixo / dentro / atrás + de + o/a = do/da",
+      "eg": "حروف المكان + de",
       "priority": "useful"
     }
   ],
   "real_world": null,
-  "flow": null,
+  "flow": [
+    "set.place_preps",
+    "phrase.on_the_table",
+    "phrase.behind_door",
+    "phrase.in_the_bag"
+  ],
   "recycle_ids": [
-    "set.relative_days",
-    "word.supermarket",
-    "word.bread",
-    "pattern.contractions",
-    "phrase.not_sure",
-    "phrase.dont_remember"
+    "set.here_there",
+    "phrase.where_is_phone"
   ],
   "early_chunks_tl": [],
   "micro_step": null,
   "story": {
     "cast": [
       "learner",
-      "tiago"
+      "nour"
     ],
     "must_cover": [
-      "phrase.what_did_you_do",
-      "phrase.i_went_to_supermarket",
-      "phrase.i_bought_bread",
-      "phrase.i_ate_out",
-      "phrase.i_was_home",
-      "phrase.i_did_nothing",
-      "pattern.past_five"
+      "phrase.on_the_table",
+      "phrase.behind_door",
+      "phrase.in_the_bag",
+      "pattern.place_de"
     ]
   },
   "questions": {
-    "count": 13
+    "count": 15
   },
-  "prompt_notes": {},
+  "prompt_notes": {
+    "real_world": "At most 3 phrases."
+  },
   "tomorrow": {
-    "tl": "Um Dia Normal",
-    "eg": "قصة ٧"
+    "tl": "Comparativos",
+    "eg": "المقارنة"
   },
   "source": {
-    "book_pages": [
-      "130–133"
-    ],
+    "book_pages": [],
     "extra_units_tl": []
   },
   "seq": 55

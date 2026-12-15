@@ -1,0 +1,87 @@
+# Picture-card sets + 62 days, 2026-12-15
+
+Builds on numbers-cards-1215 (numbers over days 8–11).
+
+- day 10 (pre-renumber): set.price_adj → cards (2)
+- day 13 (pre-renumber): set.you_formal → cards (2)
+- day 25 (pre-renumber): set.adj_basic → cards (6)
+- day 28 (pre-renumber): set.seasons → cards (4)
+- day 36 (pre-renumber): set.ordinals → cards (3)
+- day 37 (pre-renumber): set.weekdays → cards (7)
+- day 37 (pre-renumber): set.day_periods → cards (3)
+- day 41 (pre-renumber): set.time_parts → cards (5)
+- colours split: 6 cards on Adjetivos 1, 4 cards on Noutro Tamanho (set.colours_2); grande/pequeno stays grid
+- day 51 (pre-renumber): set.comparatives → cards (4)
+- split Que Horas São? into time (time_parts cards) + Horários e Números Grandes
+- split Possessivos into A Família (7 cards) + Possessivos 2 (6 cards, 2 new phrases)
+- day 47 (pre-renumber): set.place_adj → cards (6)
+- split Adjetivos 2 into place adjectives (6 cards) + Assim e Como (short, no grammar page)
+- day 50 (pre-renumber): set.here_there → cards (4)
+- day 50 (pre-renumber): set.place_preps → cards (8)
+- split Aqui e Ali into here/there (4 cards) + Em Cima e Debaixo (8 cards)
+
+Stories: [7, 16, 23, 31, 40, 51, 61]. A1 test: [62].
+
+Day titles:
+- 1: Apresentar-se
+- 2: Tudo Bem?
+- 3: Conversação Básica
+- 4: Mais Alguma Coisa?
+- 5: Gramática Básica
+- 6: Plurais
+- 7: O Primeiro Dia
+- 8: Números 1
+- 9: Números 2
+- 10: Pagar
+- 11: Números 3 e a Idade
+- 12: Introdução aos Verbos
+- 13: Os Vizinhos
+- 14: Verbos -AR 1
+- 15: Onde Mora?
+- 16: Uma Tarde no Mercado
+- 17: Verbos -ER
+- 18: A Conta, por Favor
+- 19: Verbos -IR
+- 20: A Casa
+- 21: Verbos Ser e Estar 1
+- 22: O Que Faz?
+- 23: A Aula de Português
+- 24: Verbos Ser e Estar 2
+- 25: Ser ou Estar?
+- 26: Presente Contínuo
+- 27: Gostos e Desgostos
+- 28: Prefiro e o Tempo
+- 29: Verbos Comuns e Irregulares
+- 30: Queres Vir?
+- 31: Uma Noite de Tempestade
+- 32: Perguntas
+- 33: Preposições 1
+- 34: Bilhetes e Paragens
+- 35: Primeira Viagem a Portugal
+- 36: Vire à Esquerda
+- 37: Que Dia É Hoje?
+- 38: Datas e Consultas
+- 39: Documentos e Marcações
+- 40: O Fim de Semana
+- 41: Que Horas São?
+- 42: Horários e Números Grandes
+- 43: Futuro Informal
+- 44: Verbos no Infinitivo 1
+- 45: A Família
+- 46: Possessivos 2
+- 47: Adjetivos 1
+- 48: Noutro Tamanho
+- 49: Adjetivos 2
+- 50: Assim e Como
+- 51: A Visita da Família
+- 52: Isto e Aquilo
+- 53: Aqui e Ali
+- 54: Em Cima e Debaixo
+- 55: Comparativos
+- 56: Problemas em Casa
+- 57: Saber e Conhecer
+- 58: Verbo Pôr
+- 59: Todos e Ninguém
+- 60: O Que Fizeste Ontem?
+- 61: Um Dia Normal
+- 62: Teste A1

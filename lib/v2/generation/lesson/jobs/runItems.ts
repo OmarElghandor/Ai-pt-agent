@@ -1,6 +1,6 @@
 import { shouldForceNoCard } from '@/lib/v2/content/flashcards';
 import { ItemSchema, type Item } from '@/lib/v2/content/items';
-import { wordSetValueId } from '@/lib/v2/content/setHelpers';
+import { isCardsPresent, setValueCardId } from '@/lib/v2/content/setHelpers';
 import { validateLessonPack } from '@/lib/v2/content/validate';
 import type { LessonBrief } from '../brief';
 import {
@@ -310,10 +310,13 @@ function coreItemStub(core: CoreItem, _bank: Item[]): Item | null {
         ? core.teach_eg.filter((t) => typeof t === 'string' && t.trim())
         : undefined;
     const setType = core.set_type === 'number' ? 'number' : 'words';
+    const present = core.present === 'cards' ? 'cards' : core.present === 'grid' ? 'grid' : undefined;
+    const cardsMode = isCardsPresent({ present });
     return {
       type: 'set',
       id: core.id,
       set_type: setType,
+      ...(present ? { present } : {}),
       ordered: Boolean(core.ordered),
       tl: core.tl,
       ar: core.ar || core.eg || core.tl,
@@ -325,8 +328,8 @@ function coreItemStub(core: CoreItem, _bank: Item[]): Item | null {
         ar: v.ar,
         ...(typeof v.n === 'number' ? { n: v.n } : {}),
         ...(v.tl_f ? { tl_f: v.tl_f } : {}),
-        ...(setType === 'words'
-          ? { id: wordSetValueId(core.id, v) }
+        ...(setType === 'words' || cardsMode
+          ? { id: setValueCardId({ id: core.id, set_type: setType }, v) }
           : v.id
             ? { id: v.id }
             : {}),
@@ -337,13 +340,20 @@ function coreItemStub(core: CoreItem, _bank: Item[]): Item | null {
   return null;
 }
 
-/** Word flashcards for every words-set value (authored or generated id). */
+/**
+ * Flashcard rows for set values:
+ * - words sets: every value
+ * - present:cards (including number sets): every value
+ */
 export function wordCardsFromSets(coreItems: CoreItem[]): Item[] {
   const out: Item[] = [];
   for (const core of coreItems) {
-    if (core.kind !== 'set' || core.set_type === 'number') continue;
+    if (core.kind !== 'set') continue;
+    const cardsMode = isCardsPresent(core);
+    if (core.set_type === 'number' && !cardsMode) continue;
+    const setType = core.set_type === 'number' ? 'number' : 'words';
     for (const v of core.values ?? []) {
-      const id = wordSetValueId(core.id, v);
+      const id = setValueCardId({ id: core.id, set_type: setType }, v);
       const gender = /^(a|as|uma|umas)\s+/i.test(v.tl)
         ? ('f' as const)
         : /^(o|os|um|uns)\s+/i.test(v.tl)
@@ -355,6 +365,7 @@ export function wordCardsFromSets(coreItems: CoreItem[]): Item[] {
         tl: v.tl,
         ar: v.ar,
         ...(v.tl_f ? { tl_f: v.tl_f } : {}),
+        ...(typeof v.n === 'number' ? { n: v.n } : {}),
         ...(gender ? { gender } : {}),
         has_card: true,
       } as Item);

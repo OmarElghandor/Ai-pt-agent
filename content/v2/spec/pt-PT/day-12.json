@@ -6,25 +6,25 @@
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "Verbos -AR 1",
-    "ar": "أفعال -AR"
+    "tl": "Introdução aos Verbos",
+    "ar": "مقدمة الأفعال"
   },
   "situation": {
-    "eg": "بتشتغل فين",
-    "tl": "Onde trabalha?"
+    "eg": "لما مش فاهم: تطلب يعيد أو يبطّأ",
+    "tl": "Quando não percebo"
   },
-  "example_tl": "Trabalho num café. Moro em Lisboa.",
+  "example_tl": "Não percebo. Fala português?",
   "can_do": [
-    "تقول بتشتغل فين",
-    "تسأل حد بيشتغل فين",
-    "تصرّف فعل -ar مع eu / ele / nós"
+    "تقول إنك مش فاهم",
+    "تطلب يعيد أو يتكلم أبطأ",
+    "تقول إنك بتتكلم برتغالي شوية"
   ],
   "grammar": {
-    "id": "pattern.ar_endings",
-    "rule_eg": "نهايات -ar في المضارع مع الضماير الخمسة (Verbos Comuns 1)",
-    "layout": "table",
+    "id": "pattern.nao_verb",
+    "rule_eg": "يعني إيه فعل ومصدر، وtu / você / o senhor (Tu e Você)، والنفي não / nunca (Advérbios 1)",
+    "layout": "two_columns",
     "pattern_ids": [
-      "pattern.ar_endings"
+      "pattern.nao_verb"
     ]
   },
   "pages": [
@@ -34,106 +34,27 @@
   ],
   "items": [
     {
-      "id": "set.pronouns",
-      "kind": "set",
-      "set_type": "words",
-      "tl": "eu · ele · ela · nós · vocês · eles · elas",
-      "eg": "الضمائر",
-      "priority": "essential",
-      "ordered": true,
-      "values": [
-        {
-          "tl": "eu",
-          "ar": "أنا",
-          "id": "word.pron_eu"
-        },
-        {
-          "tl": "ele",
-          "ar": "هو",
-          "id": "word.pron_ele_ela"
-        },
-        {
-          "tl": "ela",
-          "ar": "هي",
-          "id": "word.pron_ela"
-        },
-        {
-          "tl": "nós",
-          "ar": "نحن",
-          "id": "word.pron_nos"
-        },
-        {
-          "tl": "vocês",
-          "ar": "أنتم",
-          "id": "word.pron_voces"
-        },
-        {
-          "tl": "eles",
-          "ar": "هم",
-          "id": "word.pron_eles_elas"
-        },
-        {
-          "tl": "elas",
-          "ar": "هن",
-          "id": "word.pron_elas"
-        }
-      ],
-      "teach_eg": [
-        "الضماير اللي هنصرّف معاها الأفعال: eu، ele / ela، nós، eles / elas.",
-        "vocês (إنتو) بتاخد نفس تصريف eles: vocês trabalham. وtu وvocê اتعلمناهم في درس الجيران."
-      ]
-    },
-    {
-      "id": "verb.falar",
-      "kind": "verb",
-      "tl": "falar",
-      "eg": "يتكلم",
-      "image": {
-        "kind": "action",
-        "ratio": "1:1",
-        "characters": [
-          "ines"
-        ],
-        "theme": "cobalt_lemon",
-        "prompt": "Inês talks animatedly into a phone call, one hand gesturing in the air, mouth open mid-sentence, laughing. Waist-up at her desk."
-      },
-      "priority": "essential"
-    },
-    {
-      "id": "verb.trabalhar",
-      "kind": "verb",
-      "tl": "trabalhar",
-      "eg": "يشتغل",
-      "image": {
-        "kind": "action",
-        "ratio": "1:1",
-        "characters": [
-          "yassin"
-        ],
-        "theme": "rust_mustard",
-        "prompt": "Yassin works focused at a laptop with papers spread around, one hand on the keyboard and a pen in his mouth, a cold coffee beside him."
-      },
-      "priority": "essential"
-    },
-    {
-      "id": "word.office",
-      "kind": "word",
-      "tl": "o escritório",
-      "eg": "المكتب",
-      "plural_tl": "os escritórios",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A small open-plan office corner drawn as a vignette fading into the white paper: a desk with a laptop, a desk lamp, a potted plant, a swivel chair and a shelf with folders. No people, no writing on anything."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "phrase.i_work_in_a_cafe",
+      "id": "phrase.excuse_me",
       "kind": "phrase",
-      "tl": "Trabalho num café.",
-      "eg": "بشتغل في كافيه",
+      "tl": "Desculpe.",
+      "eg": "لو سمحت / آسف",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "graca"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "On a quiet street, Yassin steps toward Dona Graça with one hand slightly raised and an apologetic smile to get her attention; she turns toward him, holding her shopping basket."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.can_you_repeat",
+      "kind": "phrase",
+      "tl": "Pode repetir?",
+      "eg": "ممكن تعيد؟",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
@@ -141,16 +62,50 @@
           "nour",
           "manuel"
         ],
-        "theme": "mint_blossom",
-        "prompt": "Nour, wearing a dark apron over her clothes, wipes the café counter and chats cheerfully with Manuel, who is stacking cups beside her; both clearly working."
+        "theme": "olive_lavender",
+        "prompt": "At the café counter Nour leans in with her hand cupped behind her ear and a polite, slightly lost smile; Manuel, mid-sentence, leans forward to say it again."
       },
-      "priority": "useful"
+      "priority": "essential"
     },
     {
-      "id": "phrase.where_do_you_work",
+      "id": "phrase.slower",
       "kind": "phrase",
-      "tl": "Onde trabalha?",
-      "eg": "بتشتغل فين؟",
+      "tl": "Mais devagar, por favor.",
+      "eg": "براحة شوية لو سمحت",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "carlos"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "In the office, Carlos talks fast with both hands moving; Yassin, holding a notebook, raises one hand palm-down in a gentle 'slow down' gesture with an embarrassed smile."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.i_dont_understand",
+      "kind": "phrase",
+      "tl": "Não percebo.",
+      "eg": "مش فاهم",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "rita"
+        ],
+        "theme": "cobalt_lemon",
+        "prompt": "At an office reception desk, Rita points at a form while explaining; Yassin stares at it with a confused frown, scratching his head. Over-the-shoulder from behind Rita."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.do_you_speak_pt",
+      "kind": "phrase",
+      "tl": "Fala português?",
+      "eg": "بتتكلم برتغالي؟",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
@@ -158,125 +113,157 @@
           "tiago",
           "nour"
         ],
-        "theme": "terracotta_espresso",
-        "prompt": "At a friend's small party, Tiago, holding a glass of juice, asks Nour something with curious eyebrows; Nour is about to answer, a plate of snacks in her hand."
+        "theme": "denim_apricot",
+        "prompt": "At a bus stop, Tiago turns to Nour with a friendly open-hand gesture, asking her something; Nour, holding her phone, looks up, about to answer."
       },
       "priority": "useful"
     },
     {
-      "id": "word.colleague",
-      "kind": "word",
-      "tl": "o colega",
-      "eg": "الزميل · الزميلة",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "ines",
-          "tiago"
-        ],
-        "theme": "coral_lilac",
-        "prompt": "Inês and Tiago sit side by side at neighbouring desks and lean together over one laptop, Inês pointing at the screen while Tiago nods. Same lanyards around their necks."
-      },
-      "priority": "useful",
-      "plural_tl": "os colegas · as colegas",
-      "tl_f": "a colega"
-    },
-    {
-      "id": "word.boss",
-      "kind": "word",
-      "tl": "o chefe",
-      "eg": "المدير · المديرة",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "carlos",
-          "yassin"
-        ],
-        "theme": "plum_ivory",
-        "prompt": "Carlos stands at the head of a small office, arms folded, reviewing a document Yassin hands him; Yassin waits respectfully. Carlos clearly in charge."
-      },
-      "priority": "useful",
-      "plural_tl": "os chefes · as chefes",
-      "tl_f": "a chefe"
-    },
-    {
-      "id": "word.meeting",
-      "kind": "word",
-      "tl": "a reunião",
-      "eg": "الاجتماع",
-      "plural_tl": "as reuniões",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A small meeting table seen from slightly above: several chairs pulled in, notebooks, pens, glasses of water, a closed laptop and a small jug in the middle. Empty room, no people, no writing."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "phrase.i_have_a_meeting",
+      "id": "phrase.a_little",
       "kind": "phrase",
-      "tl": "Tenho uma reunião.",
-      "eg": "عندي اجتماع",
+      "tl": "Falo um pouco.",
+      "eg": "بتكلم شوية",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
-          "ines",
+          "nour",
           "tiago"
         ],
-        "theme": "sage_woolred",
-        "prompt": "Inês hurries past Tiago's desk with a laptop and notebook under her arm, tapping her wristwatch and making an apologetic face; Tiago, who wanted to chat, raises his hands in understanding."
+        "theme": "teal_sand",
+        "prompt": "Nour shows a tiny gap between her thumb and finger with a modest, laughing face; Tiago grins and nods encouragingly. Close two-shot at the bus stop."
       },
-      "priority": "useful",
+      "priority": "useful"
+    },
+    {
+      "id": "word.never",
+      "kind": "word",
+      "tl": "nunca",
+      "eg": "أبداً",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "tiago",
+          "ines"
+        ],
+        "theme": "sage_woolred",
+        "prompt": "In the office kitchen, Inês offers Tiago a cup of very dark coffee; Tiago shakes his head firmly and crosses his hands in front of him with a dramatic 'no way, ever' face; Inês laughs."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.i_dont_know",
+      "kind": "phrase",
+      "tl": "Não sei.",
+      "eg": "مش عارف (جملة جاهزة، saber يوم 49)",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "graca",
+          "yassin"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "On the street, Yassin holds an open paper map and points at it, asking; Dona Graça shrugs both shoulders with open palms and a sorry smile."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "verb.dizer",
+      "kind": "verb",
+      "tl": "dizer",
+      "eg": "يقول",
+      "forms_tl": [
+        "diz",
+        "dizer"
+      ],
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "ines"
+        ],
+        "theme": "rain_slate",
+        "prompt": "Inês leans toward someone off-frame with a hand beside her mouth, saying something clearly, her lips mid-word and eyebrows raised. Waist-up, office background softly blurred."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "phrase.say_again",
+      "kind": "phrase",
+      "tl": "Pode dizer outra vez?",
+      "eg": "ممكن تقولها تاني؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "sofia"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "At a pharmacy counter Sofia explains something about a small medicine box; Yassin leans forward with his head tilted and one finger raised, asking her to say it once more."
+      },
+      "priority": "essential",
       "uses": [
-        "word.meeting"
+        "verb.dizer"
       ]
     },
     {
-      "id": "pattern.ar_endings",
+      "id": "phrase.got_it",
+      "kind": "phrase",
+      "tl": "Já percebi.",
+      "eg": "فهمت خلاص",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "carlos"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "In the office, Carlos finishes explaining something on a laptop screen (blank); Yassin snaps his fingers with a bright 'aha' face, finally understanding, and Carlos smiles in relief."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "pattern.nao_verb",
       "kind": "pattern",
-      "tl": "-o · -as · -a · -amos · -am",
-      "eg": "نهايات -ar",
+      "tl": "Não + فعل",
+      "eg": "النفي",
       "priority": "useful"
     }
   ],
   "real_world": null,
-  "flow": [
-    "set.pronouns",
-    "verb.falar",
-    "verb.trabalhar",
-    "word.office",
-    "phrase.i_work_in_a_cafe",
-    "phrase.where_do_you_work",
-    "word.colleague",
-    "word.boss",
-    "word.meeting",
-    "phrase.i_have_a_meeting"
-  ],
+  "flow": null,
   "recycle_ids": [
-    "word.you_tu",
-    "word.you_voce",
-    "word.coffee",
-    "pattern.nao_verb",
-    "verb.dizer",
-    "phrase.say_again",
-    "phrase.got_it"
+    "phrase.good_morning",
+    "phrase.how_are_you",
+    "phrase.bye",
+    "verb.dar"
   ],
-  "early_chunks_tl": [],
+  "early_chunks_tl": [
+    "Desculpe",
+    "Pode repetir?",
+    "Não sei."
+  ],
   "micro_step": null,
   "story": {
     "cast": [
       "learner",
-      "tiago"
+      "graca"
     ],
     "must_cover": [
-      "phrase.i_work_in_a_cafe",
-      "phrase.where_do_you_work",
-      "phrase.i_have_a_meeting",
-      "pattern.ar_endings"
+      "phrase.excuse_me",
+      "phrase.can_you_repeat",
+      "phrase.slower",
+      "phrase.i_dont_understand",
+      "phrase.do_you_speak_pt",
+      "phrase.a_little",
+      "phrase.i_dont_know",
+      "phrase.say_again",
+      "phrase.got_it",
+      "pattern.nao_verb"
     ]
   },
   "questions": {
@@ -284,17 +271,19 @@
   },
   "prompt_notes": {},
   "tomorrow": {
-    "tl": "Onde Mora?",
-    "eg": "ساكن فين وبتدرس إيه"
+    "tl": "Os Vizinhos",
+    "eg": "الجيران وtu وvocê"
   },
   "source": {
     "book_pages": [
-      "67",
-      "95–98",
-      "114–119"
+      "18",
+      "63",
+      "65",
+      "113"
     ],
     "extra_units_tl": [
-      "Verbos Comuns 1"
+      "Tu e Você",
+      "Advérbios 1"
     ]
   },
   "seq": 12

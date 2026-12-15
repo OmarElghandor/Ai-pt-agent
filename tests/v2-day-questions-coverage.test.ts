@@ -211,7 +211,7 @@ describe('day questions: today first (day-4 regression)', () => {
   it('treats numbers.set#n as on-lesson when the set is core', () => {
     const numberSet = {
       type: 'set',
-      id: 'numbers.0_10',
+      id: 'numbers.1_10',
       set_type: 'number',
       ordered: true,
       tl: '0–10',
@@ -231,13 +231,13 @@ describe('day questions: today first (day-4 regression)', () => {
         use: 'both',
         page_index: 1,
         page_id: 'p1_vocab_flow',
-        tests: ['numbers.0_10#8'],
-        prompt: { audio_ref: 'numbers.0_10#8' },
+        tests: ['numbers.1_10#8'],
+        prompt: { audio_ref: 'numbers.1_10#8' },
         options: ['7', '8', '9', '10'],
         answer: 1,
       } as Question,
     ];
-    const result = validateDayQuestionQuotas(questions, ['numbers.0_10'], {
+    const result = validateDayQuestionQuotas(questions, ['numbers.1_10'], {
       items: numberBank,
       plannedCount: 1,
     });
@@ -256,8 +256,8 @@ describe('day questions: today first (day-4 regression)', () => {
         use: 'both',
         page_index: 1,
         page_id: 'p1_vocab_flow',
-        tests: ['numbers.0_10#8'],
-        prompt: { audio_ref: 'numbers.0_10#8' },
+        tests: ['numbers.1_10#8'],
+        prompt: { audio_ref: 'numbers.1_10#8' },
         options: ['7', '8', '9', '10'],
         answer: 1,
       } as Question,
@@ -269,7 +269,7 @@ describe('day questions: today first (day-4 regression)', () => {
     assert.equal(result.ok, false);
     assert.ok(
       result.fatals.some(
-        (f) => f.startsWith('off_lesson') && f.includes('numbers.0_10#8'),
+        (f) => f.startsWith('off_lesson') && f.includes('numbers.1_10#8'),
       ),
       result.fatals.join('; '),
     );

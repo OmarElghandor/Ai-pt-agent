@@ -14,6 +14,7 @@ import {
   V2OfficialDeckModel,
 } from '@/lib/v2/mongo/models';
 import type { ItemState } from '@/lib/v2/progress';
+import { itemProgress } from '@/lib/v2/progress/itemProgress';
 import { loadWeakItemIds } from '@/lib/v2/progress/weakItems';
 import { itemTargetText } from '@/lib/v2/render/speechTarget';
 import {
@@ -132,12 +133,20 @@ function isWeakItem(
   return weakIds.has(itemId) || (state?.weakToolIds?.length ?? 0) > 0;
 }
 
+function isGraduatedLearned(
+  state: ItemState | undefined,
+  today: string,
+): boolean {
+  return itemProgress(state, 'produce', today).learned;
+}
+
 function stateStatus(
   itemId: string,
   state: ItemState | undefined,
   weakIds: Set<string>,
+  today: string,
 ): DeckItemRow['status'] {
-  if (state?.card.masteryLevel === 'mastered') return 'graduated';
+  if (isGraduatedLearned(state, today)) return 'graduated';
   if (isWeakItem(itemId, state, weakIds)) return 'weak';
   if (!state) return 'new';
   if (state.card.interval > 0 || state.card.dueAt) return 'reviewing';
@@ -177,6 +186,10 @@ function docToLightState(doc: Record<string, unknown>): ItemState {
     weakToolIds: Array.isArray(doc.weakToolIds)
       ? (doc.weakToolIds as string[])
       : [],
+    stage: ([1, 2, 3, 4].includes(Number(doc.stage))
+      ? Number(doc.stage)
+      : 1) as ItemState['stage'],
+    stage_at: (doc.stage_at as string | null) ?? null,
   };
 }
 
@@ -282,6 +295,7 @@ export async function buildDecksListing(opts: {
   const stateById = new Map(states.map((s) => [s.item_id, s]));
   const weakIds = await loadWeakItemIds(opts.user_id);
 
+  const todayLocal = new Date().toISOString().slice(0, 10);
   let understood = 0;
   let said = 0;
   let graduatedTotal = 0;
@@ -291,19 +305,19 @@ export async function buildDecksListing(opts: {
     if (!s) continue;
     understood += s.levels.understood > 0 ? 1 : 0;
     said += s.levels.said > 0 ? 1 : 0;
-    if (s.card.masteryLevel === 'mastered') graduatedTotal += 1;
+    if (isGraduatedLearned(s, todayLocal)) graduatedTotal += 1;
     if (isWeakItem(item.id, s, weakIds)) weakCount += 1;
   }
 
   const situations: SituationDeckSummary[] = plan.days.map((d) => {
     const items = byDay.get(d.day) ?? [];
-    const graduated = items.filter(
-      (i) => stateById.get(i.id)?.card.masteryLevel === 'mastered',
+    const graduated = items.filter((i) =>
+      isGraduatedLearned(stateById.get(i.id), todayLocal),
     ).length;
     const today = items.filter((i) => {
       const st = stateById.get(i.id);
       if (!st) return d.day === opts.currentDay;
-      if (st.card.masteryLevel === 'mastered') return false;
+      if (isGraduatedLearned(st, todayLocal)) return false;
       return true;
     }).length;
 
@@ -330,7 +344,7 @@ export async function buildDecksListing(opts: {
   const seed = loadConjugationSeed();
   const verbs: VerbDeckSummary[] = seed.verbs
     .filter((v) => v.verified && stateById.has(`verb.${v.lemma}`))
-    .map((v) => verbSummary(v, byId, stateById));
+    .map((v) => verbSummary(v, byId, stateById, todayLocal));
 
   return {
     currentDay: opts.currentDay,
@@ -347,6 +361,7 @@ function verbSummary(
   v: SeedVerb,
   byId: Map<string, Item>,
   stateById: Map<string, ItemState>,
+  todayLocal: string,
 ): VerbDeckSummary {
   const itemId = `verb.${v.lemma}`;
   const item = byId.get(itemId);
@@ -365,7 +380,7 @@ function verbSummary(
         : v.meaning_ar,
     verbClass: endingClass ?? 'irregular',
     irregular,
-    graduated: state?.card.masteryLevel === 'mastered' ? 1 : 0,
+    graduated: isGraduatedLearned(state, todayLocal) ? 1 : 0,
     total: 1,
   };
 }
@@ -388,6 +403,7 @@ export async function getDeckDetail(opts: {
   }
   const stateById = new Map(states.map((s) => [s.item_id, s]));
   const weakIds = await loadWeakItemIds(opts.user_id);
+  const todayLocal = new Date().toISOString().slice(0, 10);
 
   if (opts.deckId === 'weak') {
     const weakItems = [...byId.values()].filter((i) =>
@@ -401,7 +417,9 @@ export async function getDeckDetail(opts: {
       total: weakItems.length,
       today: weakItems.length,
       graduated: 0,
-      items: weakItems.map((i) => rowFromItem(i, stateById.get(i.id), weakIds)),
+      items: weakItems.map((i) =>
+        rowFromItem(i, stateById.get(i.id), weakIds, todayLocal),
+      ),
     };
   }
 
@@ -419,8 +437,8 @@ export async function getDeckDetail(opts: {
     } catch {
       publishedSituation = undefined;
     }
-    const graduated = items.filter(
-      (i) => stateById.get(i.id)?.card.masteryLevel === 'mastered',
+    const graduated = items.filter((i) =>
+      isGraduatedLearned(stateById.get(i.id), todayLocal),
     ).length;
     return {
       id: opts.deckId,
@@ -433,10 +451,13 @@ export async function getDeckDetail(opts: {
       title_ar: plan.title_ar ?? '',
       situation_eg: plan.situation_eg ?? publishedSituation?.eg,
       total: items.length,
-      today: items.filter((i) => stateById.get(i.id)?.card.masteryLevel !== 'mastered')
-        .length,
+      today: items.filter(
+        (i) => !isGraduatedLearned(stateById.get(i.id), todayLocal),
+      ).length,
       graduated,
-      items: items.map((i) => rowFromItem(i, stateById.get(i.id), weakIds)),
+      items: items.map((i) =>
+        rowFromItem(i, stateById.get(i.id), weakIds, todayLocal),
+      ),
       needs_generate: items.length === 0,
     };
   }
@@ -459,6 +480,7 @@ export async function getDeckDetail(opts: {
         lemma,
       } as Item);
     const state = stateById.get(itemId);
+    const learned = isGraduatedLearned(state, todayLocal);
     return {
       id: opts.deckId,
       kind: 'verb',
@@ -466,9 +488,9 @@ export async function getDeckDetail(opts: {
       // Listing shows the meaning. Detail rows and this title do not.
       title_ar: '',
       total: 1,
-      today: state?.card.masteryLevel === 'mastered' ? 0 : 1,
-      graduated: state?.card.masteryLevel === 'mastered' ? 1 : 0,
-      items: [rowFromItem(fakeItem, state, weakIds)],
+      today: learned ? 0 : 1,
+      graduated: learned ? 1 : 0,
+      items: [rowFromItem(fakeItem, state, weakIds, todayLocal)],
     };
   }
 
@@ -480,13 +502,14 @@ function rowFromItem(
   item: Item,
   state: ItemState | undefined,
   weakIds: Set<string>,
+  todayLocal: string,
 ): DeckItemRow {
   return {
     item_id: item.id,
     tl: itemTargetText(item) ?? item.id,
     gender: item.type === 'word' ? item.gender : undefined,
     type: item.type,
-    status: stateStatus(item.id, state, weakIds),
+    status: stateStatus(item.id, state, weakIds, todayLocal),
   };
 }
 

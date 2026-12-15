@@ -10,18 +10,18 @@
     "ar": "الأرقام 1"
   },
   "situation": {
-    "eg": "بكام؟ تفهم الأسعار",
+    "eg": "بكام؟ أسعار لحد 10 يورو",
     "tl": "Perguntar o preço"
   },
-  "example_tl": "São doze euros.",
+  "example_tl": "É um euro.",
   "can_do": [
-    "تفهم السعر لما يتقال بالأرقام لحد 20",
-    "تقول السعر: É um euro / São … euros",
+    "تعدّ من 1 لـ 10",
+    "تفهم السعر لحد 10 يورو",
     "ترفض بأدب: Não, obrigado"
   ],
   "grammar": {
     "id": "grammar.sao_x_euros",
-    "rule_eg": "الأرقام 0–20 (um/uma · dois/duas) + السعر: É um euro · São + رقم + euros",
+    "rule_eg": "الأرقام 1–10 (um/uma · dois/duas) + السعر: É um euro · São + رقم + euros",
     "layout": "formula",
     "pattern_ids": [
       "pattern.sao_x_euros"
@@ -34,156 +34,142 @@
   ],
   "items": [
     {
-      "id": "numbers.0_10",
+      "id": "numbers.1_10",
       "kind": "set",
-      "tl": "0–10",
-      "eg": "الأرقام من 0 لـ 10",
+      "set_type": "number",
+      "present": "cards",
+      "ordered": true,
+      "tl": "1–10",
+      "eg": "الأرقام من 1 لـ 10",
       "priority": "essential",
       "values": [
         {
-          "n": 0,
-          "tl": "zero",
-          "ar": "صفر"
-        },
-        {
           "n": 1,
+          "id": "num.1",
           "tl": "um",
-          "tl_f": "uma",
-          "ar": "واحد"
+          "ar": "واحد",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly one white coffee cup on a saucer placed apart on a plain wooden table so each one is easy to count. Nothing else on the table. No numbers or writing."
+          },
+          "tl_f": "uma"
         },
         {
           "n": 2,
+          "id": "num.2",
           "tl": "dois",
-          "tl_f": "duas",
-          "ar": "اثنان"
+          "ar": "اثنان",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly two red apples placed apart on a plain wooden table so each one is easy to count. Nothing else on the table. No numbers or writing."
+          },
+          "tl_f": "duas"
         },
         {
           "n": 3,
+          "id": "num.3",
           "tl": "três",
-          "ar": "ثلاثة"
+          "ar": "ثلاثة",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly three oranges placed apart on a plain wooden table so each one is easy to count. Nothing else on the table. No numbers or writing."
+          }
         },
         {
           "n": 4,
+          "id": "num.4",
           "tl": "quatro",
-          "ar": "أربعة"
+          "ar": "أربعة",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly four bread rolls placed apart on a plain wooden table so each one is easy to count. Nothing else on the table. No numbers or writing."
+          }
         },
         {
           "n": 5,
+          "id": "num.5",
           "tl": "cinco",
-          "ar": "خمسة"
+          "ar": "خمسة",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly five yellow lemons placed apart on a plain wooden table so each one is easy to count. Nothing else on the table. No numbers or writing."
+          }
         },
         {
           "n": 6,
+          "id": "num.6",
           "tl": "seis",
-          "ar": "ستة"
+          "ar": "ستة",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly six eggs placed apart on a plain wooden table so each one is easy to count. Nothing else on the table. No numbers or writing."
+          }
         },
         {
           "n": 7,
+          "id": "num.7",
           "tl": "sete",
-          "ar": "سبعة"
+          "ar": "سبعة",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly seven green pears placed apart on a plain wooden table so each one is easy to count. Nothing else on the table. No numbers or writing."
+          }
         },
         {
           "n": 8,
+          "id": "num.8",
           "tl": "oito",
-          "ar": "ثمانية"
+          "ar": "ثمانية",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly eight tomatoes placed apart on a plain wooden table so each one is easy to count. Nothing else on the table. No numbers or writing."
+          }
         },
         {
           "n": 9,
+          "id": "num.9",
           "tl": "nove",
-          "ar": "تسعة"
+          "ar": "تسعة",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly nine small bananas placed apart on a plain wooden table so each one is easy to count. Nothing else on the table. No numbers or writing."
+          }
         },
         {
           "n": 10,
+          "id": "num.10",
           "tl": "dez",
-          "ar": "عشرة"
+          "ar": "عشرة",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly ten plums placed apart on a plain wooden table so each one is easy to count. Nothing else on the table. No numbers or writing."
+          }
         }
       ],
-      "note_eg": "واحد واتنين بيتغيروا مع المؤنث: um euro بس uma água، dois euros بس duas águas.",
-      "image": {
-        "kind": "action",
-        "ratio": "1:1",
-        "characters": [],
-        "theme": "coral_lilac",
-        "prompt": "Two open hands held up toward the viewer with all ten fingers spread, as if counting to ten, a few small coloured dots of watercolour floating around the fingertips like counted beads. Only hands and wrists, no faces."
-      },
       "teach_eg": [
-        "دول أساس كل الأرقام، اسمعهم واحد واحد وكرّرهم.",
-        "um وdois بس اللي بيتغيروا مع المؤنث: um euro بس uma água، dois euros بس duas águas."
-      ],
-      "set_type": "number",
-      "ordered": true
-    },
-    {
-      "id": "numbers.11_20",
-      "kind": "set",
-      "tl": "11–20",
-      "eg": "الأرقام من 11 لـ 20",
-      "priority": "useful",
-      "values": [
-        {
-          "n": 11,
-          "tl": "onze",
-          "ar": "أحد عشر"
-        },
-        {
-          "n": 12,
-          "tl": "doze",
-          "ar": "اثنا عشر"
-        },
-        {
-          "n": 13,
-          "tl": "treze",
-          "ar": "ثلاثة عشر"
-        },
-        {
-          "n": 14,
-          "tl": "catorze",
-          "ar": "أربعة عشر"
-        },
-        {
-          "n": 15,
-          "tl": "quinze",
-          "ar": "خمسة عشر"
-        },
-        {
-          "n": 16,
-          "tl": "dezasseis",
-          "ar": "ستة عشر"
-        },
-        {
-          "n": 17,
-          "tl": "dezassete",
-          "ar": "سبعة عشر"
-        },
-        {
-          "n": 18,
-          "tl": "dezoito",
-          "ar": "ثمانية عشر"
-        },
-        {
-          "n": 19,
-          "tl": "dezanove",
-          "ar": "تسعة عشر"
-        },
-        {
-          "n": 20,
-          "tl": "vinte",
-          "ar": "عشرون"
-        }
-      ],
-      "note_eg": "في البرتغال بيكتبوها dezasseis وdezassete وdezanove (البرازيلي dezesseis).",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A cardboard egg tray holding a full dozen brown eggs in neat rows, with a few more single eggs lined up beside the tray, inviting you to count them. No numbers or writing anywhere."
-      },
-      "teach_eg": [
-        "من 11 لـ 15 كلهم بيخلصوا بـ ze: onze, doze, treze, catorze, quinze.",
-        "من 16 لـ 19 هما dez + الرقم: dezasseis (10+6)، dezassete (10+7)، dezoito (10+8)، dezanove (10+9). وvinte يعني 20."
-      ],
-      "set_type": "number",
-      "ordered": true
+        "الأرقام من 1 لـ 10، كل رقم مع صورته: اسمعه وعدّ الحاجات اللي في الصورة.",
+        "um وdois بس اللي ليهم مؤنث: um euro بس uma água، dois euros بس duas águas."
+      ]
     },
     {
       "id": "word.euro",
@@ -196,34 +182,6 @@
         "ratio": "1:1",
         "characters": [],
         "prompt": "A few shiny gold-and-silver coins and two folded paper banknotes fanned out, drawn with blank faces: the notes show only soft colour bands and abstract shapes, the coins only a plain rim. No numbers, letters or symbols."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.cent",
-      "kind": "word",
-      "tl": "o cêntimo",
-      "eg": "السنت",
-      "plural_tl": "os cêntimos",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A small pile of tiny copper-coloured coins spilling out of a little cloth coin purse, a few single coins lying flat, much smaller than a fingertip-sized coin would look. Plain faces, no numbers or symbols."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.price",
-      "kind": "word",
-      "tl": "o preço",
-      "eg": "السعر",
-      "plural_tl": "os preços",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A crate of red apples with a small blank kraft-paper price tag on a wooden stick pushed into the fruit, the tag empty with only a little string loop. No numbers or writing on it."
       },
       "priority": "situational"
     },
@@ -242,45 +200,6 @@
         ],
         "theme": "terracotta_espresso",
         "prompt": "At a small café counter Manuel holds up one finger with a friendly smile while Yassin places a single coin on the counter next to a small cup of coffee. Close two-shot, waist-up, warm morning light. Coin face blank, no numbers or writing."
-      }
-    },
-    {
-      "id": "phrase.its_x_euros",
-      "kind": "phrase",
-      "tl": "São doze euros.",
-      "eg": "12 يورو",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "manuel",
-          "nour"
-        ],
-        "theme": "mint_blossom",
-        "prompt": "At a market stall, Manuel holds up both hands to show a number with his fingers while smiling, a paper bag of fruit on the scale between them; Nour opens her purse, counting coins, nodding."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.euros_and_cents",
-      "kind": "phrase",
-      "tl": "São três euros e vinte.",
-      "eg": "3 يورو و20 سنت",
-      "priority": "useful",
-      "uses": [
-        "numbers.0_10",
-        "numbers.11_20",
-        "word.cent"
-      ],
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "rita",
-          "nour"
-        ],
-        "theme": "leaf_tomato",
-        "prompt": "At a fruit stall Rita reads the weight on a small scale and turns to Nour, who counts a few coins and small copper cents into her palm. Medium shot, overcast daylight, focused but friendly mood. Scale display blank, no numbers or writing."
       }
     },
     {
@@ -320,8 +239,7 @@
         {
           "kind": "number",
           "from": [
-            "numbers.0_10",
-            "numbers.11_20"
+            "numbers.1_10"
           ],
           "min": 2
         },
@@ -333,13 +251,13 @@
         "É um euro.",
         "São dois euros.",
         "São cinco euros.",
-        "São doze euros."
+        "São dez euros."
       ],
       "examples_ar": [
         "يورو واحد.",
         "يوروان.",
         "خمسة يوروهات.",
-        "اثنا عشر يورو."
+        "عشرة يوروهات."
       ],
       "common_mistakes": [
         {
@@ -348,8 +266,8 @@
           "why_eg": "يورو واحد بـ É، مش São."
         },
         {
-          "wrong": "É doze euros.",
-          "right": "São doze euros.",
+          "wrong": "É dois euros.",
+          "right": "São dois euros.",
           "why_eg": "أكتر من يورو واحد بـ São."
         }
       ]
@@ -357,14 +275,9 @@
   ],
   "real_world": null,
   "flow": [
-    "numbers.0_10",
+    "numbers.1_10",
     "word.euro",
     "phrase.its_one_euro",
-    "numbers.11_20",
-    "phrase.its_x_euros",
-    "word.cent",
-    "phrase.euros_and_cents",
-    "word.price",
     "phrase.no_thanks"
   ],
   "recycle_ids": [
@@ -386,24 +299,22 @@
     ],
     "must_cover": [
       "phrase.its_one_euro",
-      "phrase.its_x_euros",
-      "phrase.euros_and_cents",
       "phrase.no_thanks",
       "pattern.sao_x_euros"
     ]
   },
   "questions": {
-    "count": 14
+    "count": 15
   },
   "prompt_notes": {
-    "items": "Numbers come only from the number_set values. Do not invent number examples.",
-    "story": "The shop owner is Manuel; Yassin is the learner. Prices up to 20 only (no trinta/cinquenta). One price with É um euro; every price of 2+ euros uses São (never \"O queijo é doze euros\"). Every line needs its full Arabic translation.",
+    "items": "Numbers come only from the set values. Do not invent number examples.",
+    "story": "The shop owner is Manuel; Yassin is the learner. Prices from 1 to 10 euros only (no onze, doze, vinte…). One price with É um euro; every price of 2+ euros uses São. Every line needs its full Arabic translation.",
     "questions": "Number questions are built by code; write none.",
-    "real_world": "At most 3 phrases. Numbers only up to 20 (no trinta, cinquenta…): tens come on day 9."
+    "real_world": "At most 3 phrases. Numbers only from 1 to 10."
   },
   "tomorrow": {
-    "tl": "Pagar e a Idade",
-    "eg": "الدفع والسن"
+    "tl": "Números 2",
+    "eg": "الأرقام 2"
   },
   "source": {
     "book_pages": [

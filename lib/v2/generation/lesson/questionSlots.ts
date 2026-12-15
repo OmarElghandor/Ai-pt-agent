@@ -107,7 +107,7 @@ export function coverageAliases(testId: string, bank: Item[]): Set<string> {
   const out = new Set<string>([testId]);
   const root = testId.replace(/\.ex\.\d+$/, '');
   if (root !== testId) out.add(root);
-  // Concrete number value refs (numbers.0_10#8) cover the parent set.
+  // Concrete number value refs (numbers.1_10#8) cover the parent set.
   const numberRef = parseNumberValueRef(testId);
   if (numberRef) out.add(numberRef.setId);
   // Word-set value ids cover the parent set.

@@ -4,11 +4,20 @@ import {
   V2JobModel,
   V2StoryModel,
   type V2JobDoc,
+  type V2JobFailureCode,
   type V2JobKind,
 } from '@/lib/v2/mongo/models';
 import type { Item } from '@/lib/v2/content/items';
 import type { LessonPack } from '@/lib/v2/content/lesson';
 import { modeForPreset, type Page } from '@/lib/v2/content/page';
+import {
+  depIdStrings,
+  depsReadyWithEdges,
+  hardDep,
+  requeueFailedAndUnblock,
+  softDep,
+  type DepEdge,
+} from '@/lib/v2/generation/batches/deps';
 import { buildLessonBrief, type LessonBrief } from './brief';
 import { inputHash, itemIdTypeTl, type KnownIdTl } from './hash';
 import type { StoryHandoff } from './handoffs';
@@ -26,6 +35,15 @@ export function lessonIdFor(day: number, targetLang = 'pt-PT'): string {
   return `${targetLang}.d${String(day).padStart(2, '0')}`;
 }
 
+export type JobFailureView = {
+  code: V2JobFailureCode;
+  message_eg: string;
+  detail?: string | null;
+  raw_output?: unknown;
+  attempt: number;
+  at: Date | string;
+};
+
 export type JobView = {
   id: string;
   kind: V2JobKind;
@@ -40,6 +58,9 @@ export type JobView = {
   status: string;
   progress: unknown;
   error: string | null;
+  batch_id?: string | null;
+  blocked_by?: string | null;
+  failure?: JobFailureView | null;
   provider?: string | null;
   model?: string | null;
   started_at?: Date | string | null;
@@ -52,9 +73,11 @@ export type JobView = {
   usd_estimate?: number | null;
   issues?: unknown;
   attempts?: unknown[];
+  not_before?: Date | string | null;
 };
 
 export function docToJobView(doc: V2JobDoc): JobView {
+  const failureRaw = (doc as { failure?: JobFailureView | null }).failure;
   return {
     id: String(doc._id),
     kind: doc.kind as V2JobKind,
@@ -64,11 +87,26 @@ export function docToJobView(doc: V2JobDoc): JobView {
     version: doc.version,
     page_index: doc.page_index ?? null,
     page_id: doc.page_id ?? null,
-    depends_on: (doc.depends_on ?? []).map((id) => String(id)),
+    depends_on: depIdStrings(doc.depends_on as unknown[]),
     input_hash: doc.input_hash ?? null,
     status: doc.status,
     progress: doc.progress ?? null,
     error: doc.error ?? null,
+    batch_id: (doc as { batch_id?: string | null }).batch_id ?? null,
+    blocked_by: (doc as { blocked_by?: mongoose.Types.ObjectId | null })
+      .blocked_by
+      ? String((doc as { blocked_by: mongoose.Types.ObjectId }).blocked_by)
+      : null,
+    failure: failureRaw
+      ? {
+          code: failureRaw.code,
+          message_eg: failureRaw.message_eg,
+          detail: failureRaw.detail ?? null,
+          raw_output: failureRaw.raw_output,
+          attempt: failureRaw.attempt,
+          at: failureRaw.at,
+        }
+      : null,
     provider: doc.provider ?? null,
     model: doc.model ?? null,
     started_at: doc.started_at ?? null,
@@ -81,6 +119,7 @@ export function docToJobView(doc: V2JobDoc): JobView {
     usd_estimate: doc.usd_estimate ?? null,
     issues: doc.issues ?? null,
     attempts: (doc.attempts as unknown[]) ?? [],
+    not_before: (doc as { not_before?: Date | null }).not_before ?? null,
   };
 }
 
@@ -205,6 +244,8 @@ export async function enqueueLessonDag(opts: {
   day: number;
   targetLang?: string;
   known: KnownIdTl[];
+  /** Tag all jobs with this bulk batch id (24). */
+  batchId?: string;
 }): Promise<EnqueueDagResult> {
   if (!mongoConfigured()) throw new Error('MongoDB not configured');
   await connectMongo();
@@ -212,6 +253,7 @@ export async function enqueueLessonDag(opts: {
   const lesson_id = lessonIdFor(opts.day, target_lang);
   const spec = getDaySpec(target_lang, opts.day);
   const brief = buildLessonBrief(spec);
+  const batchFields = opts.batchId ? { batch_id: opts.batchId } : {};
 
   const draft = await resetDraftForRegen({
     day: opts.day,
@@ -234,6 +276,7 @@ export async function enqueueLessonDag(opts: {
       timing: [],
       job_graph: true,
       text_ready: false,
+      ...(opts.batchId ? { batch_id: opts.batchId } : {}),
     },
   });
 
@@ -266,6 +309,7 @@ export async function enqueueLessonDag(opts: {
     early: brief.early_chunks_tl ?? [],
   });
 
+  // Hard/soft edges per 24 §4.1
   const itemsJob = await Job.create({
     kind: 'items',
     lesson_id,
@@ -275,6 +319,7 @@ export async function enqueueLessonDag(opts: {
     status: 'queued',
     depends_on: [],
     input_hash: itemsHash,
+    ...batchFields,
   });
 
   const storyJob = await Job.create({
@@ -284,10 +329,12 @@ export async function enqueueLessonDag(opts: {
     target_lang,
     version,
     status: 'queued',
-    depends_on: [itemsJob._id],
-    input_hash: '', // filled when items done
+    depends_on: [hardDep(itemsJob._id)],
+    input_hash: '',
+    ...batchFields,
   });
 
+  // story → outline is soft (day continues without a story)
   const outlineJob = await Job.create({
     kind: 'outline',
     lesson_id,
@@ -295,11 +342,11 @@ export async function enqueueLessonDag(opts: {
     target_lang,
     version,
     status: 'queued',
-    depends_on: [storyJob._id],
-    input_hash: '', // filled when story done
+    depends_on: [softDep(storyJob._id), hardDep(itemsJob._id)],
+    input_hash: '',
+    ...batchFields,
   });
 
-  // Fan-out shells — page + per-page questions created after outline.
   const microJob = await Job.create({
     kind: 'micro',
     lesson_id,
@@ -307,8 +354,9 @@ export async function enqueueLessonDag(opts: {
     target_lang,
     version,
     status: 'queued',
-    depends_on: [outlineJob._id],
+    depends_on: [hardDep(outlineJob._id)],
     input_hash: '',
+    ...batchFields,
   });
 
   const dailyJob = await Job.create({
@@ -318,11 +366,11 @@ export async function enqueueLessonDag(opts: {
     target_lang,
     version,
     status: 'queued',
-    depends_on: [outlineJob._id],
+    depends_on: [hardDep(outlineJob._id)],
     input_hash: '',
+    ...batchFields,
   });
 
-  // Soft add-on: after items, parallel with pages (00 §4 / 07).
   const realWorldJob = await Job.create({
     kind: 'real_world',
     lesson_id,
@@ -330,11 +378,12 @@ export async function enqueueLessonDag(opts: {
     target_lang,
     version,
     status: 'queued',
-    depends_on: [itemsJob._id],
+    depends_on: [hardDep(itemsJob._id)],
     input_hash: '',
+    ...batchFields,
   });
 
-  // Day-level questions job — soft-depends on real_world (00 §7 2026-11-03).
+  // outline hard; real_world soft for questions
   const questionsJob = await Job.create({
     kind: 'questions',
     lesson_id,
@@ -342,11 +391,11 @@ export async function enqueueLessonDag(opts: {
     target_lang,
     version,
     status: 'queued',
-    depends_on: [outlineJob._id, realWorldJob._id],
+    depends_on: [hardDep(outlineJob._id), softDep(realWorldJob._id)],
     input_hash: '',
+    ...batchFields,
   });
 
-  // Continuity + assemble deps filled in expandPageJobs once page critics exist
   const continuityJob = await Job.create({
     kind: 'continuity',
     lesson_id,
@@ -355,13 +404,14 @@ export async function enqueueLessonDag(opts: {
     version,
     status: 'queued',
     depends_on: [
-      outlineJob._id,
-      microJob._id,
-      dailyJob._id,
-      questionsJob._id,
-      realWorldJob._id,
+      hardDep(outlineJob._id),
+      softDep(microJob._id),
+      softDep(dailyJob._id),
+      softDep(questionsJob._id),
+      softDep(realWorldJob._id),
     ],
     input_hash: '',
+    ...batchFields,
   });
 
   const assembleJob = await Job.create({
@@ -372,13 +422,15 @@ export async function enqueueLessonDag(opts: {
     version,
     status: 'queued',
     depends_on: [
-      continuityJob._id,
-      microJob._id,
-      dailyJob._id,
-      questionsJob._id,
-      realWorldJob._id,
+      softDep(continuityJob._id),
+      softDep(microJob._id),
+      softDep(dailyJob._id),
+      softDep(questionsJob._id),
+      softDep(realWorldJob._id),
+      hardDep(outlineJob._id),
     ],
     input_hash: '',
+    ...batchFields,
   });
 
   const langCheckJob = await Job.create({
@@ -388,11 +440,11 @@ export async function enqueueLessonDag(opts: {
     target_lang,
     version,
     status: 'queued',
-    depends_on: [assembleJob._id],
+    depends_on: [softDep(assembleJob._id)],
     input_hash: '',
+    ...batchFields,
   });
 
-  /** Soft: teacher fillers for lesson chat (23). Day ships if this fails. */
   const chatScriptJob = await Job.create({
     kind: 'chat_script',
     lesson_id,
@@ -400,8 +452,9 @@ export async function enqueueLessonDag(opts: {
     target_lang,
     version,
     status: 'queued',
-    depends_on: [assembleJob._id],
+    depends_on: [softDep(assembleJob._id)],
     input_hash: '',
+    ...batchFields,
   });
 
   await updateDraft({
@@ -499,6 +552,9 @@ export async function expandPageJobs(opts: {
     page_index: { $ne: null },
   });
 
+  const batchId = (outlineJob as { batch_id?: string }).batch_id;
+  const batchFields = batchId ? { batch_id: batchId } : {};
+
   const pageIds: mongoose.Types.ObjectId[] = [];
   const criticIds: mongoose.Types.ObjectId[] = [];
   for (const entry of opts.outline.pages) {
@@ -513,6 +569,7 @@ export async function expandPageJobs(opts: {
     const allowedIds = new Set([...entry.introduces, ...entry.assumes]);
     const allowed = opts.items.filter((i) => allowedIds.has(i.id));
     const hash = hashPageJob(brief, entry, allowed);
+    // outline → page is hard
     const pageJob = await Job.create({
       kind: 'page',
       lesson_id,
@@ -522,11 +579,13 @@ export async function expandPageJobs(opts: {
       page_index: entry.index,
       page_id: entry.page_id,
       status: 'queued',
-      depends_on: [outlineJob._id],
+      depends_on: [hardDep(outlineJob._id)],
       input_hash: hash,
+      ...batchFields,
     });
     pageIds.push(pageJob._id as mongoose.Types.ObjectId);
 
+    // page → critic soft (one page fail doesn't kill the day via critic)
     const criticJob = await Job.create({
       kind: 'critic',
       lesson_id,
@@ -536,8 +595,9 @@ export async function expandPageJobs(opts: {
       page_index: entry.index,
       page_id: entry.page_id,
       status: 'queued',
-      depends_on: [pageJob._id],
+      depends_on: [softDep(pageJob._id)],
       input_hash: inputHash({ kind: 'critic', brief, entry, pageHash: hash }),
+      ...batchFields,
     });
     criticIds.push(criticJob._id as mongoose.Types.ObjectId);
   }
@@ -548,9 +608,10 @@ export async function expandPageJobs(opts: {
     kind: 'questions',
     $or: [{ page_index: null }, { page_index: { $exists: false } }],
   });
-  const qDeps = [outlineJob._id, realWorldJob?._id].filter(
-    Boolean,
-  ) as mongoose.Types.ObjectId[];
+  const qDeps: DepEdge[] = [
+    hardDep(outlineJob._id),
+    ...(realWorldJob ? [softDep(realWorldJob._id)] : []),
+  ];
   const rwIdsForHash = opts.items
     .filter(
       (i) =>
@@ -573,6 +634,7 @@ export async function expandPageJobs(opts: {
         opts.outline.pages,
         rwIdsForHash,
       ),
+      ...batchFields,
     });
   } else {
     await Job.updateOne(
@@ -586,36 +648,41 @@ export async function expandPageJobs(opts: {
             rwIdsForHash,
           ),
           depends_on: qDeps,
+          ...batchFields,
         },
       },
     );
   }
 
-  const contDeps = [
-    ...criticIds,
-    questionsJob._id,
-    microJob?._id,
-    dailyJob?._id,
-    realWorldJob?._id,
-  ].filter(Boolean) as mongoose.Types.ObjectId[];
+  const contDeps: DepEdge[] = [
+    ...criticIds.map((id) => softDep(id)),
+    softDep(questionsJob._id),
+    ...(microJob ? [softDep(microJob._id)] : []),
+    ...(dailyJob ? [softDep(dailyJob._id)] : []),
+    ...(realWorldJob ? [softDep(realWorldJob._id)] : []),
+    hardDep(outlineJob._id),
+  ];
 
   await Job.updateOne(
     { _id: continuityJob._id },
-    { $set: { depends_on: contDeps } },
+    { $set: { depends_on: contDeps, ...batchFields } },
   );
 
-  const assembleDeps = [
-    continuityJob._id,
-    ...pageIds,
-    questionsJob._id,
-    microJob?._id,
-    dailyJob?._id,
-    realWorldJob?._id,
-  ].filter(Boolean) as mongoose.Types.ObjectId[];
+  // pages soft for assemble; outline hard
+  const assembleDeps: DepEdge[] = [
+    softDep(continuityJob._id),
+    ...pageIds.map((id) => softDep(id)),
+    ...criticIds.map((id) => softDep(id)),
+    softDep(questionsJob._id),
+    ...(microJob ? [softDep(microJob._id)] : []),
+    ...(dailyJob ? [softDep(dailyJob._id)] : []),
+    ...(realWorldJob ? [softDep(realWorldJob._id)] : []),
+    hardDep(outlineJob._id),
+  ];
 
   await Job.updateOne(
     { _id: assembleJob._id },
-    { $set: { depends_on: assembleDeps } },
+    { $set: { depends_on: assembleDeps, ...batchFields } },
   );
 }
 
@@ -663,25 +730,12 @@ async function tryClaimJob(
   return updated ? docToJobView(updated as V2JobDoc) : null;
 }
 
-/** Hard deps need `done`. Soft jobs (story) may finish as `skipped` and still unblock. */
-async function depsReady(
-  deps: mongoose.Types.ObjectId[] | string[],
-): Promise<boolean> {
-  if (!deps.length) return true;
-  const depDocs = await V2JobModel().find({ _id: { $in: deps } });
-  return (
-    depDocs.length === deps.length &&
-    depDocs.every((d) => d.status === 'done' || d.status === 'skipped')
-  );
-}
-
 /** Image jobs — only claimed when `filter.kinds` includes them (admin images button). */
 export const IMAGE_JOB_KINDS: readonly V2JobKind[] = ['image_specs', 'image'];
 
 /**
  * Claim up to `limit` ready queued jobs.
- * Prefer zero-dep roots first so new day `items` jobs are not starved behind
- * a long FIFO window of blocked page/outline jobs from older versions.
+ * Round-robin across days so one day's fan-out cannot starve others (24 §5).
  *
  * Default (no `kinds` filter): **skips image / image_specs**. Lesson text never
  * waits on images (`00` §10); image drains pass `kinds` explicitly.
@@ -691,7 +745,47 @@ export type ClaimJobsFilter = {
   version?: number;
   targetLang?: string;
   kinds?: V2JobKind[];
+  batchId?: string;
+  /** Only jobs that belong to some bulk batch (24). */
+  hasBatchId?: boolean;
+  /** When true, skip round-robin and use FIFO (legacy single-day drains). */
+  fifo?: boolean;
 };
+
+/**
+ * Round-robin: pick the oldest ready job from each day in turn.
+ * Pure helper exported for tests.
+ */
+export function pickRoundRobinByDay<T extends { day: number; id: string }>(
+  ready: T[],
+  limit: number,
+): T[] {
+  if (limit <= 0 || !ready.length) return [];
+  const byDay = new Map<number, T[]>();
+  for (const job of ready) {
+    const list = byDay.get(job.day) ?? [];
+    list.push(job);
+    byDay.set(job.day, list);
+  }
+  const days = [...byDay.keys()].sort((a, b) => a - b);
+  const claimed: T[] = [];
+  const claimedIds = new Set<string>();
+  while (claimed.length < limit) {
+    let progressed = false;
+    for (const day of days) {
+      if (claimed.length >= limit) break;
+      const list = byDay.get(day);
+      if (!list?.length) continue;
+      const next = list.shift()!;
+      if (claimedIds.has(next.id)) continue;
+      claimed.push(next);
+      claimedIds.add(next.id);
+      progressed = true;
+    }
+    if (!progressed) break;
+  }
+  return claimed;
+}
 
 export async function claimReadyJobs(
   workerId: string,
@@ -709,13 +803,17 @@ export async function claimReadyJobs(
   if (filter?.day != null) scope.day = filter.day;
   if (filter?.version != null) scope.version = filter.version;
   if (filter?.targetLang) scope.target_lang = filter.targetLang;
+  if (filter?.batchId) scope.batch_id = filter.batchId;
+  else if (filter?.hasBatchId) {
+    scope.batch_id = { $exists: true, $nin: [null, ''] };
+  }
   if (filter?.kinds?.length) {
     scope.kind = { $in: filter.kinds };
   } else {
     scope.kind = { $nin: [...IMAGE_JOB_KINDS] };
   }
 
-  // Reclaim expired
+  // Reclaim expired — never leave killed mid-job as running
   await V2JobModel().updateMany(
     { status: 'running', lease_expires_at: { $lt: new Date() }, ...scope },
     { $set: { status: 'queued' }, $unset: { worker_id: 1, lease_expires_at: 1 } },
@@ -730,38 +828,68 @@ export async function claimReadyJobs(
     ],
   };
 
-  // 1) Zero-dep roots (items, and any other job with empty depends_on)
-  const roots = await V2JobModel()
-    .find({
-      status: 'queued',
-      kind: { $exists: true },
-      ...scope,
-      $and: [
-        notBeforeReady,
-        {
-          $or: [
-            { depends_on: { $exists: false } },
-            { depends_on: { $size: 0 } },
-            { depends_on: [] },
-          ],
-        },
-      ],
-    })
-    .sort({ createdAt: 1 })
-    .limit(limit);
+  const useRoundRobin = !filter?.fifo && filter?.day == null;
 
-  for (const job of roots) {
-    if (claimed.length >= limit) break;
-    scanned += 1;
-    const view = await tryClaimJob(job._id, workerId, lease);
-    if (view) {
-      claimed.push(view);
-      claimedIds.add(view.id);
+  if (!useRoundRobin) {
+    // Legacy / single-day: zero-dep roots first, then FIFO window
+    const roots = await V2JobModel()
+      .find({
+        status: 'queued',
+        kind: { $exists: true },
+        ...scope,
+        $and: [
+          notBeforeReady,
+          {
+            $or: [
+              { depends_on: { $exists: false } },
+              { depends_on: { $size: 0 } },
+              { depends_on: [] },
+            ],
+          },
+        ],
+      })
+      .sort({ createdAt: 1 })
+      .limit(limit);
+
+    for (const job of roots) {
+      if (claimed.length >= limit) break;
+      scanned += 1;
+      const view = await tryClaimJob(job._id, workerId, lease);
+      if (view) {
+        claimed.push(view);
+        claimedIds.add(view.id);
+      }
     }
-  }
 
-  // 2) Fill remaining from oldest queued window (deps must be done)
-  if (claimed.length < limit) {
+    if (claimed.length < limit) {
+      const queued = await V2JobModel()
+        .find({
+          status: 'queued',
+          kind: { $exists: true },
+          ...scope,
+          ...notBeforeReady,
+        })
+        .sort({ createdAt: 1 })
+        .limit(CLAIM_WINDOW);
+
+      for (const job of queued) {
+        if (claimed.length >= limit) break;
+        const id = String(job._id);
+        if (claimedIds.has(id)) continue;
+        scanned += 1;
+        if (!(await depsReadyWithEdges(job.depends_on as unknown[]))) {
+          skippedDeps += 1;
+          continue;
+        }
+        const view = await tryClaimJob(job._id, workerId, lease);
+        if (view) {
+          claimed.push(view);
+          claimedIds.add(view.id);
+        }
+      }
+    }
+  } else {
+    // Round-robin across days (24 §5)
     const queued = await V2JobModel()
       .find({
         status: 'queued',
@@ -772,17 +900,24 @@ export async function claimReadyJobs(
       .sort({ createdAt: 1 })
       .limit(CLAIM_WINDOW);
 
+    const ready: { id: string; day: number; _id: mongoose.Types.ObjectId }[] =
+      [];
     for (const job of queued) {
-      if (claimed.length >= limit) break;
-      const id = String(job._id);
-      if (claimedIds.has(id)) continue;
       scanned += 1;
-      const deps = job.depends_on ?? [];
-      if (!(await depsReady(deps))) {
+      if (!(await depsReadyWithEdges(job.depends_on as unknown[]))) {
         skippedDeps += 1;
         continue;
       }
-      const view = await tryClaimJob(job._id, workerId, lease);
+      ready.push({
+        id: String(job._id),
+        day: job.day,
+        _id: job._id as mongoose.Types.ObjectId,
+      });
+    }
+
+    const picks = pickRoundRobinByDay(ready, limit);
+    for (const pick of picks) {
+      const view = await tryClaimJob(pick._id, workerId, lease);
       if (view) {
         claimed.push(view);
         claimedIds.add(view.id);
@@ -805,15 +940,10 @@ export async function claimReadyJobs(
 
 export async function requeueJob(jobId: string): Promise<JobView | null> {
   await connectMongo();
-  const doc = await V2JobModel().findOneAndUpdate(
-    { _id: jobId },
-    {
-      $set: { status: 'queued' },
-      $unset: { error: 1, worker_id: 1, lease_expires_at: 1 },
-    },
-    { returnDocument: 'after' },
-  );
-  return doc ? docToJobView(doc) : null;
+  const { requeued } = await requeueFailedAndUnblock(jobId);
+  if (!requeued.length) return null;
+  const doc = await V2JobModel().findById(jobId);
+  return doc ? docToJobView(doc as V2JobDoc) : null;
 }
 
 /**

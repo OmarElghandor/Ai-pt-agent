@@ -2,29 +2,29 @@
   "spec_version": 1,
   "lang": "pt-PT",
   "day": 43,
-  "week": 7,
+  "week": 6,
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "Adjetivos 1",
-    "ar": "الصفات والألوان"
+    "tl": "Futuro Informal",
+    "ar": "المستقبل القريب"
   },
   "situation": {
-    "eg": "محل الهدوم: توصف",
-    "tl": "Na loja de roupa"
+    "eg": "خطة الويك إند",
+    "tl": "Planos para o fim de semana"
   },
-  "example_tl": "A camisola azul é grande.",
+  "example_tl": "Amanhã vou trabalhar.",
   "can_do": [
-    "توصف هدوم باللون والمقاس",
-    "تحط الصفة بعد الاسم وتطابقها",
-    "تقول الحاجة كبيرة أو صغيرة"
+    "تقول هتعمل إيه بـ ir + مصدر",
+    "تسأل صاحبك هيعمل إيه",
+    "تقول هتقعد في البيت أو تزور حد"
   ],
   "grammar": {
-    "id": "pattern.adj_agreement",
-    "rule_eg": "الصفة بعد الاسم وبتتغير مع المذكر والمؤنث والجمع (+ جمع -ão و-l)، والألوان (Cores · Roupa e Acessórios)",
+    "id": "pattern.ir_inf",
+    "rule_eg": "ir + فعل = المستقبل القريب",
     "layout": "formula",
     "pattern_ids": [
-      "pattern.adj_agreement"
+      "pattern.ir_inf"
     ]
   },
   "pages": [
@@ -34,231 +34,228 @@
   ],
   "items": [
     {
-      "id": "word.sweater",
+      "id": "verb.visitar",
+      "kind": "verb",
+      "tl": "visitar",
+      "eg": "يزور",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "nour"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "Nour stands at a friend's front door holding a cake box, ringing the doorbell with a bright smile."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "verb.ficar",
+      "kind": "verb",
+      "tl": "ficar",
+      "eg": "يفضل / يقعد",
+      "image": {
+        "kind": "action",
+        "ratio": "1:1",
+        "characters": [
+          "tiago"
+        ],
+        "theme": "teal_sand",
+        "prompt": "Tiago, wrapped in a blanket on the sofa with a cup of tea and a movie on, clearly staying put, rain against the window."
+      },
+      "priority": "essential"
+    },
+    {
+      "id": "word.weekend",
       "kind": "word",
-      "tl": "a camisola",
-      "eg": "البلوفر",
-      "plural_tl": "as camisolas",
+      "tl": "o fim de semana",
+      "eg": "الويك إند",
+      "plural_tl": "os fins de semana",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A soft chunky knitted sweater folded neatly, one sleeve hanging over the edge, with visible knit texture."
+        "prompt": "A relaxed weekend still life: a picnic blanket with a basket, sunglasses, a book, a frisbee and two lemonades on the grass."
       },
       "priority": "situational"
     },
     {
-      "id": "word.trousers",
+      "id": "word.next_week",
       "kind": "word",
-      "tl": "as calças",
-      "eg": "البنطلون",
+      "tl": "a próxima semana",
+      "eg": "الأسبوع الجاي",
       "plural_tl": null,
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A pair of dark chino trousers hanging from a wooden hanger, creases neatly pressed."
+        "prompt": "Two blank weekly planner pages side by side: the left one full of crossed-out marks, the right one clean and new with a small arrow pointing toward it. No letters or numbers."
       },
       "priority": "situational"
     },
     {
-      "id": "word.shirt",
+      "id": "word.friends",
       "kind": "word",
-      "tl": "a camisa",
-      "eg": "القميص",
-      "plural_tl": "as camisas",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A crisp button-up shirt with a collar on a wooden hanger, sleeves slightly rolled."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.shoes",
-      "kind": "word",
-      "tl": "os sapatos",
-      "eg": "الجزمة",
-      "singular_tl": "o sapato",
+      "tl": "os amigos",
+      "eg": "الصحاب",
+      "singular_tl": "o amigo",
       "plural_tl": null,
       "image": {
-        "kind": "object",
+        "kind": "scene",
         "ratio": "1:1",
-        "characters": [],
-        "prompt": "A pair of polished brown leather shoes with laces, side by side, one slightly turned."
+        "characters": [
+          "tiago",
+          "nour"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "A group of friends laughing together on a picnic blanket in the park, Tiago and Nour in the middle sharing a joke, arms around each other's shoulders."
       },
       "priority": "situational"
     },
     {
-      "id": "word.jacket",
+      "id": "word.party",
       "kind": "word",
-      "tl": "o casaco",
-      "eg": "الجاكت",
-      "plural_tl": "os casacos",
+      "tl": "a festa",
+      "eg": "الحفلة",
+      "plural_tl": "as festas",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A warm padded jacket with a zip and a hood, hanging on a coat hook."
+        "prompt": "Party still life: colourful balloons, paper garlands, a cake with lit candles, cups and confetti scattered on a table."
       },
       "priority": "situational"
     },
     {
-      "id": "set.colours",
-      "kind": "set",
-      "set_type": "words",
-      "tl": "as cores",
-      "eg": "الألوان",
-      "priority": "situational",
-      "ordered": false,
-      "values": [
-        {
-          "tl": "branco",
-          "ar": "أبيض",
-          "tl_f": "branca"
-        },
-        {
-          "tl": "preto",
-          "ar": "أسود",
-          "tl_f": "preta"
-        },
-        {
-          "tl": "cinzento",
-          "ar": "رمادي",
-          "tl_f": "cinzenta"
-        },
-        {
-          "tl": "azul",
-          "ar": "أزرق"
-        },
-        {
-          "tl": "vermelho",
-          "ar": "أحمر",
-          "tl_f": "vermelha"
-        },
-        {
-          "tl": "verde",
-          "ar": "أخضر"
-        },
-        {
-          "tl": "amarelo",
-          "ar": "أصفر",
-          "tl_f": "amarela"
-        },
-        {
-          "tl": "castanho",
-          "ar": "بني",
-          "tl_f": "castanha"
-        },
-        {
-          "tl": "cor-de-rosa",
-          "ar": "وردي"
-        },
-        {
-          "tl": "cor de laranja",
-          "ar": "برتقالي"
-        }
-      ],
-      "teach_eg": [
-        "اللون بييجي بعد الحاجة: a camisola azul، o casaco preto.",
-        "اللي بيخلص بـ o بيبقى a مع المؤنث (a camisa branca)، وazul وverde وcor-de-rosa مبيتغيروش."
-      ]
+      "id": "word.trip",
+      "kind": "word",
+      "tl": "a viagem",
+      "eg": "الرحلة",
+      "plural_tl": "as viagens",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A packed suitcase standing on its wheels with a straw hat on top, a camera hanging from the handle and a folded map sticking out of a side pocket. No writing."
+      },
+      "priority": "situational"
     },
     {
-      "id": "set.size_adj",
-      "kind": "set",
-      "set_type": "words",
-      "tl": "grande · pequeno",
-      "eg": "كبير وصغير",
-      "priority": "situational",
-      "ordered": false,
-      "values": [
-        {
-          "tl": "grande",
-          "ar": "كبير"
-        },
-        {
-          "tl": "pequeno",
-          "ar": "صغير",
-          "tl_f": "pequena"
-        }
-      ],
-      "teach_eg": [
-        "grande زي ما هي، وpequeno بتبقى pequena مع المؤنث."
-      ]
-    },
-    {
-      "id": "phrase.blue_sweater_big",
+      "id": "phrase.what_will_you_do",
       "kind": "phrase",
-      "tl": "A camisola azul é grande.",
-      "eg": "البلوفر الأزرق كبير",
+      "tl": "O que vais fazer no fim de semana?",
+      "eg": "هتعمل إيه في الويك إند؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "tiago"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "Friday evening at the office door, Inês, putting on her jacket, asks Tiago with an excited curious face; Tiago spreads his arms with a dreamy smile."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.ill_work_tomorrow",
+      "kind": "phrase",
+      "tl": "Amanhã vou trabalhar.",
+      "eg": "بكرة هشتغل",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "yassin",
-          "ines"
+          "nour"
         ],
-        "theme": "olive_lavender",
-        "prompt": "In a clothing shop, Yassin holds up a huge blue sweater against himself; the sleeves hang far past his hands; Inês laughs."
+        "theme": "rain_slate",
+        "prompt": "Nour invites Yassin to a picnic, showing a basket; Yassin points at his laptop bag with a sad face, shaking his head."
       },
       "priority": "useful"
     },
     {
-      "id": "pattern.adj_agreement",
+      "id": "phrase.ill_visit_friends",
+      "kind": "phrase",
+      "tl": "Vou visitar amigos.",
+      "eg": "هزور صحابي",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "graca"
+        ],
+        "theme": "olive_lavender",
+        "prompt": "In the stairwell, Nour, holding a cake box and flowers, tells Dona Graça happily where she's going; Graça smiles and nods."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.ill_stay_home",
+      "kind": "phrase",
+      "tl": "Vou ficar em casa.",
+      "eg": "هقعد في البيت",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "ines"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Tiago, on the phone in his pyjamas on the sofa, shows a tub of popcorn and a remote; Inês, on the other end ready to go out, rolls her eyes. Split composition."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.ir_inf",
       "kind": "pattern",
-      "tl": "اسم + صفة (-o/-a/-os/-as)",
-      "eg": "الصفة بتتغير",
+      "tl": "ir + مصدر",
+      "eg": "المستقبل القريب",
       "priority": "useful"
     }
   ],
   "real_world": null,
-  "flow": [
-    "word.sweater",
-    "word.trousers",
-    "word.shirt",
-    "word.shoes",
-    "word.jacket",
-    "set.colours",
-    "set.size_adj",
-    "phrase.blue_sweater_big"
-  ],
+  "flow": null,
   "recycle_ids": [
-    "pattern.plural_s",
-    "pattern.article_gender",
-    "phrase.how_much_does_it_cost"
+    "verb.ir",
+    "set.relative_days",
+    "word.beach",
+    "phrase.shall_we_go",
+    "phrase.how_long",
+    "verb.chegar",
+    "verb.sair"
   ],
   "early_chunks_tl": [],
   "micro_step": null,
   "story": {
     "cast": [
       "learner",
-      "sofia"
+      "tiago"
     ],
     "must_cover": [
-      "phrase.blue_sweater_big",
-      "pattern.adj_agreement"
+      "phrase.what_will_you_do",
+      "phrase.ill_work_tomorrow",
+      "phrase.ill_visit_friends",
+      "phrase.ill_stay_home",
+      "pattern.ir_inf"
     ]
   },
   "questions": {
-    "count": 13
+    "count": 15
   },
   "prompt_notes": {},
   "tomorrow": {
-    "tl": "Noutro Tamanho",
-    "eg": "مقاس ولون تاني"
+    "tl": "Verbos no Infinitivo 1",
+    "eg": "فعل + مصدر"
   },
   "source": {
     "book_pages": [
-      "68",
-      "76",
-      "80–82"
+      "152",
+      "185"
     ],
-    "extra_units_tl": [
-      "Cores",
-      "Roupa e Acessórios"
-    ]
+    "extra_units_tl": []
   },
   "seq": 44
 }

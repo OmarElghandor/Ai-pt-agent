@@ -53,7 +53,7 @@ import {
 import { rebuildSetQuestionsInPack } from '../setQuestions';
 import { getDaySpec } from '../daySpec';
 import { wordCardsFromSets } from './runItems';
-import { wordSetValueId } from '@/lib/v2/content/setHelpers';
+import { setValueCardId } from '@/lib/v2/content/setHelpers';
 
 /** Overlay authored set + pattern fields from the day spec (no model). */
 function hydrateAuthoredFromSpec(
@@ -131,10 +131,18 @@ function hydrateAuthoredFromSpec(
           ? core.teach_eg.filter((t) => typeof t === 'string' && t.trim())
           : undefined;
       const setType = core.set_type === 'number' ? 'number' : 'words';
+      const present =
+        core.present === 'cards'
+          ? ('cards' as const)
+          : core.present === 'grid'
+            ? ('grid' as const)
+            : undefined;
+      const cardsMode = present === 'cards';
       return {
         type: 'set' as const,
         id: core.id,
         set_type: setType,
+        ...(present ? { present } : {}),
         ordered: Boolean(core.ordered),
         tl: core.tl,
         ar: core.ar || core.eg || core.tl,
@@ -146,7 +154,9 @@ function hydrateAuthoredFromSpec(
           ar: v.ar,
           ...(typeof v.n === 'number' ? { n: v.n } : {}),
           ...(v.tl_f ? { tl_f: v.tl_f } : {}),
-          ...(setType === 'words' ? { id: wordSetValueId(core.id, v) } : {}),
+          ...(setType === 'words' || cardsMode
+            ? { id: setValueCardId({ id: core.id, set_type: setType }, v) }
+            : {}),
         })),
         has_card: false,
       } as Item;

@@ -6,25 +6,25 @@
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "Presente Contínuo",
-    "ar": "estar a + فعل"
+    "tl": "Verbos Ser e Estar 2",
+    "ar": "ESTAR والفرق"
   },
   "situation": {
-    "eg": "مكالمة تليفون",
-    "tl": "Ao telefone"
+    "eg": "حاسس بإيه",
+    "tl": "Como se sente?"
   },
-  "example_tl": "Estou a trabalhar. Posso ligar depois?",
+  "example_tl": "Estou cansado. Dói-me a cabeça.",
   "can_do": [
-    "ترد على التليفون وتطلب حد",
-    "تقول إنك مشغول دلوقتي بـ estar a",
-    "تطلب يتهجّى اسم أو تقول هتكلمه بعدين"
+    "تقول إنك تعبان أو جعان أو عطشان",
+    "تستخدم estar للحالة اللي إنت فيها دلوقتي",
+    "تسأل حد حاسس بإيه"
   ],
   "grammar": {
-    "id": "pattern.estar_a_inf",
-    "rule_eg": "estar a + فعل (المستمر في البرتغال)",
-    "layout": "formula",
+    "id": "pattern.estar_conj",
+    "rule_eg": "ESTAR كامل + الفرق عن SER",
+    "layout": "two_columns",
     "pattern_ids": [
-      "pattern.estar_a_inf"
+      "pattern.estar_conj"
     ]
   },
   "pages": [
@@ -34,193 +34,92 @@
   ],
   "items": [
     {
-      "id": "word.mobile",
-      "kind": "word",
-      "tl": "o telemóvel",
-      "eg": "الموبايل",
-      "plural_tl": "os telemóveis",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A modern smartphone with a dark blank screen lying on a wooden surface, earphones coiled beside it and a charging cable curling away. No icons, no text on the screen."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.call",
-      "kind": "word",
-      "tl": "a chamada",
-      "eg": "المكالمة",
-      "plural_tl": "as chamadas",
+      "id": "verb.estar",
+      "kind": "verb",
+      "tl": "estar",
+      "eg": "يكون (حالة دلوقتي)",
       "image": {
         "kind": "action",
         "ratio": "1:1",
         "characters": [
           "tiago"
         ],
-        "theme": "olive_lavender",
-        "prompt": "Tiago holds his phone to his ear, walking along the street with a big smile, talking, his free hand gesturing."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.message",
-      "kind": "word",
-      "tl": "a mensagem",
-      "eg": "الرسالة",
-      "plural_tl": "as mensagens",
-      "image": {
-        "kind": "action",
-        "ratio": "1:1",
-        "characters": [],
-        "theme": "terracotta_espresso",
-        "prompt": "Close-up of two thumbs typing on a phone, the screen showing only soft coloured message bubbles with no letters, a small heart drifting up from the screen. Only hands."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.number",
-      "kind": "word",
-      "tl": "o número",
-      "eg": "الرقم",
-      "plural_tl": "os números",
-      "image": {
-        "kind": "action",
-        "ratio": "1:1",
-        "characters": [],
-        "theme": "denim_apricot",
-        "prompt": "Close-up of a hand writing on a small paper napkin with a pen, a long row of small marks and scribbles, beside a phone on a café table. No readable digits."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "phrase.phone_hello",
-      "kind": "phrase",
-      "tl": "Estou?",
-      "eg": "ألو",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "graca",
-          "yassin"
-        ],
-        "theme": "leaf_tomato",
-        "prompt": "Dona Graça, at home in her armchair, answers an old landline phone with a curious, polite look; across a split frame, Yassin on his mobile on the street waits for her answer."
-      },
-      "priority": "useful",
-      "variant_tl": [
-        "Sim?"
-      ]
-    },
-    {
-      "id": "phrase.can_i_speak_with",
-      "kind": "phrase",
-      "tl": "Posso falar com a Rita?",
-      "eg": "ممكن أكلم ريتا؟",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "yassin",
-          "rita"
-        ],
-        "theme": "mint_blossom",
-        "prompt": "Yassin calls from his desk with the phone to his ear; at an office reception, Rita holds the receiver and turns toward a colleague's desk to pass the call. Split composition, both faces visible."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.one_moment",
-      "kind": "phrase",
-      "tl": "Um momento.",
-      "eg": "لحظة",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "rita",
-          "carlos"
-        ],
-        "theme": "teal_sand",
-        "prompt": "Rita covers the phone receiver with her hand and raises one finger toward Carlos, who has just walked up to her desk with a question."
+        "theme": "rain_slate",
+        "prompt": "Tiago sits on a park bench in the sun with his eyes closed and a relaxed smile, jacket off, enjoying the moment — clearly a state, how he is right now."
       },
       "priority": "essential"
     },
     {
-      "id": "phrase.im_working",
-      "kind": "phrase",
-      "tl": "Estou a trabalhar.",
-      "eg": "أنا بشتغل دلوقتي",
+      "id": "word.tired",
+      "kind": "word",
+      "tl": "cansado",
+      "eg": "تعبان",
       "image": {
         "kind": "scene",
-        "ratio": "4:3",
+        "ratio": "1:1",
         "characters": [
-          "ines",
-          "tiago"
-        ],
-        "theme": "rust_mustard",
-        "prompt": "Inês, focused at her laptop, holds up her phone to her ear with a 'can't talk now' look, gesturing to her screen; Tiago, on the other end at a sunny terrace, shrugs."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.call_later",
-      "kind": "phrase",
-      "tl": "Posso ligar depois?",
-      "eg": "ممكن أكلمك بعدين؟",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "nour",
-          "carlos"
+          "yassin"
         ],
         "theme": "coral_lilac",
-        "prompt": "In a busy supermarket, Nour juggles shopping bags and her phone with an apologetic face; Carlos, on his end at his desk, nods. Split composition."
+        "prompt": "Yassin slumps on the sofa after work, tie loosened, shoes kicked off, head back and eyes half-closed, his bag dropped on the floor."
       },
-      "priority": "useful"
+      "priority": "situational",
+      "tl_f": "cansada"
     },
     {
-      "id": "phrase.what_are_you_doing",
-      "kind": "phrase",
-      "tl": "O que estás a fazer?",
-      "eg": "بتعمل إيه دلوقتي؟",
+      "id": "word.sick",
+      "kind": "word",
+      "tl": "doente",
+      "eg": "عيان",
       "image": {
         "kind": "scene",
-        "ratio": "4:3",
+        "ratio": "1:1",
         "characters": [
-          "tiago",
+          "ines"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Inês sits in bed wrapped in a blanket with a red nose, a thermometer in her mouth, tissues and a mug of tea on the bedside table."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.happy",
+      "kind": "word",
+      "tl": "contente",
+      "eg": "مبسوط",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "nour"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "Nour reads a message on her phone and breaks into a big delighted smile, one hand on her cheek, on a sunny street."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.nervous",
+      "kind": "word",
+      "tl": "nervoso",
+      "eg": "متوتر",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
           "yassin"
         ],
         "theme": "sage_woolred",
-        "prompt": "Tiago, sprawled on his sofa with his phone, video-calls Yassin, who is visible on the blank-framed screen cooking in his kitchen with a pan in hand."
+        "prompt": "Yassin waits in a corridor outside a closed office door, fiddling with his hands, bouncing one knee, a folder on his lap, a nervous swallow."
       },
-      "priority": "useful"
+      "priority": "situational",
+      "tl_f": "nervosa"
     },
     {
-      "id": "phrase.can_you_spell",
+      "id": "phrase.im_tired",
       "kind": "phrase",
-      "tl": "Pode soletrar, por favor?",
-      "eg": "ممكن تتهجّاها؟",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "rita",
-          "yassin"
-        ],
-        "theme": "rain_slate",
-        "prompt": "At a reception desk, Rita holds a pen above a form and looks at Yassin, waiting; Yassin draws shapes in the air with his finger, spelling his name slowly."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.how_is_it_written",
-      "kind": "phrase",
-      "tl": "Como se escreve?",
-      "eg": "بتتكتب إزاي؟",
+      "tl": "Estou cansado.",
+      "eg": "أنا تعبان",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
@@ -229,76 +128,91 @@
           "ines"
         ],
         "theme": "plum_ivory",
-        "prompt": "Yassin holds out a small notebook and a pen to Inês with a puzzled look; Inês takes the pen to write the word for him. No readable letters on the page."
+        "prompt": "Late in the office, Yassin rubs his eyes with both hands and leans back in his chair; Inês, putting on her coat, gives him a sympathetic look."
       },
       "priority": "useful"
     },
     {
-      "id": "phrase.no_battery",
+      "id": "phrase.im_hungry",
       "kind": "phrase",
-      "tl": "O telemóvel está sem bateria.",
-      "eg": "الموبايل فصل شحن",
+      "tl": "Tenho fome.",
+      "eg": "أنا جعان",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "tiago",
-          "manuel"
+          "ines"
         ],
-        "theme": "cobalt_lemon",
-        "prompt": "Tiago shows Manuel his phone with a black dead screen and a despairing face; Manuel points to a socket behind the café counter, offering a charger."
+        "theme": "leaf_tomato",
+        "prompt": "Tiago holds his stomach with a pained, comic face and points at the clock-free wall toward lunch; Inês laughs and grabs her bag to go eat."
       },
       "priority": "useful"
     },
     {
-      "id": "pattern.estar_a_inf",
+      "id": "phrase.im_thirsty",
+      "kind": "phrase",
+      "tl": "Tenho sede.",
+      "eg": "أنا عطشان",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "tiago"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "After a long walk on a hot day, Nour fans herself and points at a water fountain with a dry, desperate face; Tiago offers her his water bottle."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.estar_conj",
       "kind": "pattern",
-      "tl": "estar + a + مصدر",
-      "eg": "بيحصل دلوقتي",
+      "tl": "estou · estás · está · estamos · estão",
+      "eg": "تصريف estar",
       "priority": "useful"
     }
   ],
   "real_world": null,
   "flow": null,
   "recycle_ids": [
-    "pattern.estar_conj",
-    "verb.comer",
-    "verb.estudar"
+    "pattern.ser_conj",
+    "phrase.im_egyptian",
+    "phrase.how_are_you"
   ],
   "early_chunks_tl": [
-    "Posso falar com…?"
+    "Tenho fome",
+    "Dói-me…"
   ],
   "micro_step": null,
   "story": {
     "cast": [
       "learner",
-      "carlos"
+      "ines"
     ],
     "must_cover": [
-      "phrase.phone_hello",
-      "phrase.can_i_speak_with",
-      "phrase.one_moment",
-      "phrase.im_working",
-      "phrase.call_later",
-      "phrase.what_are_you_doing",
-      "phrase.can_you_spell",
-      "phrase.how_is_it_written",
-      "phrase.no_battery",
-      "pattern.estar_a_inf"
+      "phrase.im_tired",
+      "phrase.im_hungry",
+      "phrase.im_thirsty",
+      "pattern.estar_conj"
     ]
   },
   "questions": {
-    "count": 15
+    "count": 13
   },
   "prompt_notes": {},
   "tomorrow": {
-    "tl": "Gostos e Desgostos",
-    "eg": "بحب ومبحبش"
+    "tl": "Ser ou Estar?",
+    "eg": "SER ولا ESTAR"
   },
   "source": {
     "book_pages": [
-      "29",
-      "57"
+      "3",
+      "13",
+      "62",
+      "74",
+      "178"
     ],
     "extra_units_tl": []
   },

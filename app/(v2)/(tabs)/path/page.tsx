@@ -1,7 +1,7 @@
 import { PathRoadmap } from '@/components/v2/path/PathRoadmap';
 import { HomeSummaryHeader } from '@/components/v2/home/HomeSummaryHeader';
 import { DailyReviewCard } from '@/components/v2/home/DailyReviewCard';
-import { HomeWeeksList } from '@/components/v2/home/HomeWeeksList';
+import { WeekMissions } from '@/components/v2/home/WeekMissions';
 import { InstallAppButton } from '@/components/v2/pwa/InstallAppButton';
 import { getCurrentV2User } from '@/lib/v2/auth/session';
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
@@ -114,6 +114,20 @@ export default async function PathPage() {
         />
       ) : null}
       <InstallAppButton />
+      {user ? <DailyReviewCard /> : null}
+      {user && weeksBlock ? (
+        <WeekMissions
+          weeks={weeksBlock}
+          currentDay={currentDay}
+          currentDaySteps={currentDaySteps}
+          currentDaySeq={
+            currentDay != null
+              ? (learnerDays.find((d) => d.day === currentDay)?.seq ??
+                currentDay)
+              : null
+          }
+        />
+      ) : null}
       <PathRoadmap
         week={weekNum}
         days={weekRows}
@@ -131,12 +145,7 @@ export default async function PathPage() {
             ? `/review?week=${weeksBlock.current_week.number}`
             : null
         }
-        showRoadMap={false}
       />
-      {user ? <DailyReviewCard /> : null}
-      {user && weeksBlock ? (
-        <HomeWeeksList weeks={weeksBlock} currentDay={currentDay} />
-      ) : null}
     </main>
   );
 }

@@ -6,89 +6,44 @@
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "Introdução aos Verbos",
-    "ar": "مقدمة الأفعال"
+    "tl": "Pagar",
+    "ar": "الدفع"
   },
   "situation": {
-    "eg": "لما مش فاهم: تطلب يعيد أو يبطّأ",
-    "tl": "Quando não percebo"
+    "eg": "عند الكاشير: كارت ولا كاش؟",
+    "tl": "Pagar na caixa"
   },
-  "example_tl": "Não percebo. Fala português?",
+  "example_tl": "Aceita cartão?",
   "can_do": [
-    "تقول إنك مش فاهم",
-    "تطلب يعيد أو يتكلم أبطأ",
-    "تقول إنك بتتكلم برتغالي شوية"
+    "تسأل ينفع كارت ولا كاش",
+    "ترد على سؤال الرقم الضريبي (Quer contribuinte?)",
+    "تقول إن الحاجة غالية أو رخيصة"
   ],
-  "grammar": {
-    "id": "pattern.nao_verb",
-    "rule_eg": "يعني إيه فعل ومصدر، وtu / você / o senhor (Tu e Você)، والنفي não / nunca (Advérbios 1)",
-    "layout": "two_columns",
-    "pattern_ids": [
-      "pattern.nao_verb"
-    ]
-  },
+  "grammar": null,
   "pages": [
     "story",
-    "vocab_flow",
-    "pattern"
+    "vocab_flow"
   ],
   "items": [
     {
-      "id": "phrase.excuse_me",
-      "kind": "phrase",
-      "tl": "Desculpe.",
-      "eg": "لو سمحت / آسف",
+      "id": "word.card",
+      "kind": "word",
+      "tl": "o cartão",
+      "eg": "الكارت",
+      "plural_tl": "os cartões",
       "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "yassin",
-          "graca"
-        ],
-        "theme": "mint_blossom",
-        "prompt": "On a quiet street, Yassin steps toward Dona Graça with one hand slightly raised and an apologetic smile to get her attention; she turns toward him, holding her shopping basket."
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A plain bank card with a small gold chip and blank surface, half-tucked into a slim brown leather wallet, the card catching a soft highlight. No numbers, logos or writing."
       },
-      "priority": "essential"
+      "priority": "situational"
     },
     {
-      "id": "phrase.can_you_repeat",
+      "id": "phrase.card_ok",
       "kind": "phrase",
-      "tl": "Pode repetir?",
-      "eg": "ممكن تعيد؟",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "nour",
-          "manuel"
-        ],
-        "theme": "olive_lavender",
-        "prompt": "At the café counter Nour leans in with her hand cupped behind her ear and a polite, slightly lost smile; Manuel, mid-sentence, leans forward to say it again."
-      },
-      "priority": "essential"
-    },
-    {
-      "id": "phrase.slower",
-      "kind": "phrase",
-      "tl": "Mais devagar, por favor.",
-      "eg": "براحة شوية لو سمحت",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "yassin",
-          "carlos"
-        ],
-        "theme": "terracotta_espresso",
-        "prompt": "In the office, Carlos talks fast with both hands moving; Yassin, holding a notebook, raises one hand palm-down in a gentle 'slow down' gesture with an embarrassed smile."
-      },
-      "priority": "essential"
-    },
-    {
-      "id": "phrase.i_dont_understand",
-      "kind": "phrase",
-      "tl": "Não percebo.",
-      "eg": "مش فاهم",
+      "tl": "Aceita cartão?",
+      "eg": "بتاخدوا كارت؟",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
@@ -96,195 +51,195 @@
           "yassin",
           "rita"
         ],
-        "theme": "cobalt_lemon",
-        "prompt": "At an office reception desk, Rita points at a form while explaining; Yassin stares at it with a confused frown, scratching his head. Over-the-shoulder from behind Rita."
-      },
-      "priority": "essential"
-    },
-    {
-      "id": "phrase.do_you_speak_pt",
-      "kind": "phrase",
-      "tl": "Fala português?",
-      "eg": "بتتكلم برتغالي؟",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "tiago",
-          "nour"
-        ],
-        "theme": "denim_apricot",
-        "prompt": "At a bus stop, Tiago turns to Nour with a friendly open-hand gesture, asking her something; Nour, holding her phone, looks up, about to answer."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.a_little",
-      "kind": "phrase",
-      "tl": "Falo um pouco.",
-      "eg": "بتكلم شوية",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "nour",
-          "tiago"
-        ],
         "theme": "teal_sand",
-        "prompt": "Nour shows a tiny gap between her thumb and finger with a modest, laughing face; Tiago grins and nods encouragingly. Close two-shot at the bus stop."
+        "prompt": "At a small shop till, Yassin holds up his bank card between two fingers with a questioning look; Rita, behind the counter, nods and turns the card machine toward him."
       },
       "priority": "useful"
     },
     {
-      "id": "word.never",
+      "id": "word.money",
       "kind": "word",
-      "tl": "nunca",
-      "eg": "أبداً",
+      "tl": "o dinheiro",
+      "eg": "الفلوس",
+      "plural_tl": null,
       "image": {
-        "kind": "scene",
+        "kind": "object",
         "ratio": "1:1",
-        "characters": [
-          "tiago",
-          "ines"
-        ],
-        "theme": "sage_woolred",
-        "prompt": "In the office kitchen, Inês offers Tiago a cup of very dark coffee; Tiago shakes his head firmly and crosses his hands in front of him with a dramatic 'no way, ever' face; Inês laughs."
+        "characters": [],
+        "prompt": "A soft stack of folded paper banknotes held with a simple clip beside a little heap of coins, a few coins rolling away. Banknotes in blank colour bands with abstract patterns only, no numbers or symbols."
       },
-      "priority": "essential"
+      "priority": "situational"
     },
     {
-      "id": "phrase.i_dont_know",
+      "id": "phrase.cash",
       "kind": "phrase",
-      "tl": "Não sei.",
-      "eg": "مش عارف (جملة جاهزة، saber يوم 49)",
+      "tl": "Em dinheiro.",
+      "eg": "كاش",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "graca",
-          "yassin"
+          "rita"
         ],
-        "theme": "rust_mustard",
-        "prompt": "On the street, Yassin holds an open paper map and points at it, asking; Dona Graça shrugs both shoulders with open palms and a sorry smile."
+        "theme": "terracotta_espresso",
+        "prompt": "Dona Graça, at the shop counter, pulls folded notes out of her little coin purse with a determined smile, waving away the card machine Rita offers; Rita laughs and holds out her hand for the cash."
       },
-      "priority": "essential"
+      "priority": "useful"
     },
     {
-      "id": "verb.dizer",
-      "kind": "verb",
-      "tl": "dizer",
-      "eg": "يقول",
-      "forms_tl": [
-        "diz",
-        "dizer"
-      ],
+      "id": "word.change",
+      "kind": "word",
+      "tl": "o troco",
+      "eg": "الباقي",
+      "plural_tl": null,
       "image": {
         "kind": "action",
         "ratio": "1:1",
-        "characters": [
-          "ines"
-        ],
+        "characters": [],
         "theme": "rain_slate",
-        "prompt": "Inês leans toward someone off-frame with a hand beside her mouth, saying something clearly, her lips mid-word and eyebrows raised. Waist-up, office background softly blurred."
+        "prompt": "Close-up across a shop counter: a hand drops a few coins and a folded note into another open palm held out flat, one coin mid-air. Only hands and forearms, a blank receipt on the counter."
       },
-      "priority": "essential"
+      "priority": "situational"
     },
     {
-      "id": "phrase.say_again",
+      "id": "phrase.receipt_nif",
       "kind": "phrase",
-      "tl": "Pode dizer outra vez?",
-      "eg": "ممكن تقولها تاني؟",
+      "tl": "Quer contribuinte?",
+      "eg": "عايز رقم الضرايب (NIF) على الفاتورة؟ — هتسمعها عند الدفع، ترد Sim, por favor أو Não, obrigado",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
-          "yassin",
-          "sofia"
+          "rita",
+          "nour"
         ],
         "theme": "coral_lilac",
-        "prompt": "At a pharmacy counter Sofia explains something about a small medicine box; Yassin leans forward with his head tilted and one finger raised, asking her to say it once more."
+        "prompt": "Rita, at the till, holds a blank receipt half-printed and leans toward Nour with a quick questioning look; Nour pauses with her bag in her hand, thinking about the answer. Over-the-shoulder from behind Nour."
       },
-      "priority": "essential",
-      "uses": [
-        "verb.dizer"
-      ]
+      "priority": "useful"
     },
     {
-      "id": "phrase.got_it",
+      "id": "set.price_adj",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "caro · barato",
+      "eg": "غالي ورخيص",
+      "priority": "situational",
+      "ordered": false,
+      "values": [
+        {
+          "tl": "caro",
+          "ar": "غالٍ",
+          "tl_f": "cara",
+          "id": "set.price_adj.caro",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A single elegant leather handbag on a shop shelf under a spotlight, looking luxurious and expensive, a tiny closed padlock on the shelf rail. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "barato",
+          "ar": "رخيص",
+          "tl_f": "barata",
+          "id": "set.price_adj.barato",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A big wooden bargain bin full of simple socks and mugs at a market stall, a hand happily picking one out, cheerful cheap-and-cheerful feel. No text, numbers or symbols."
+          }
+        }
+      ],
+      "teach_eg": [
+        "الصفة بتتغير مع المؤنث: o café é caro، a casa é cara."
+      ],
+      "present": "cards"
+    },
+    {
+      "id": "phrase.too_expensive",
       "kind": "phrase",
-      "tl": "Já percebi.",
-      "eg": "فهمت خلاص",
+      "tl": "É muito caro!",
+      "eg": "غالي أوي!",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
-          "yassin",
-          "carlos"
+          "carlos",
+          "manuel"
         ],
-        "theme": "leaf_tomato",
-        "prompt": "In the office, Carlos finishes explaining something on a laptop screen (blank); Yassin snaps his fingers with a bright 'aha' face, finally understanding, and Carlos smiles in relief."
+        "theme": "rust_mustard",
+        "prompt": "At a market stall, Carlos looks at a small blank price tag on a box of cherries and throws his hands up in mock shock; Manuel shrugs and laughs behind the crates."
       },
-      "priority": "essential"
+      "priority": "useful"
     },
     {
-      "id": "pattern.nao_verb",
-      "kind": "pattern",
-      "tl": "Não + فعل",
-      "eg": "النفي",
-      "priority": "useful"
+      "id": "word.price",
+      "kind": "word",
+      "tl": "o preço",
+      "eg": "السعر",
+      "plural_tl": "os preços",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A crate of red apples with a small blank kraft-paper price tag on a wooden stick pushed into the fruit, the tag empty with only a little string loop. No numbers or writing on it."
+      },
+      "priority": "situational"
     }
   ],
   "real_world": null,
-  "flow": null,
+  "flow": [
+    "word.card",
+    "phrase.card_ok",
+    "word.money",
+    "phrase.cash",
+    "word.change",
+    "phrase.receipt_nif",
+    "word.price",
+    "set.price_adj",
+    "phrase.too_expensive"
+  ],
   "recycle_ids": [
-    "phrase.good_morning",
-    "phrase.how_are_you",
-    "phrase.bye",
+    "numbers.11_20",
+    "phrase.its_x_euros",
+    "phrase.how_much_is_it",
+    "phrase.no_thanks",
+    "phrase.thats_all",
     "verb.dar"
   ],
-  "early_chunks_tl": [
-    "Desculpe",
-    "Pode repetir?",
-    "Não sei."
-  ],
+  "early_chunks_tl": [],
   "micro_step": null,
   "story": {
     "cast": [
       "learner",
-      "graca"
+      "sofia"
     ],
     "must_cover": [
-      "phrase.excuse_me",
-      "phrase.can_you_repeat",
-      "phrase.slower",
-      "phrase.i_dont_understand",
-      "phrase.do_you_speak_pt",
-      "phrase.a_little",
-      "phrase.i_dont_know",
-      "phrase.say_again",
-      "phrase.got_it",
-      "pattern.nao_verb"
+      "phrase.card_ok",
+      "phrase.cash",
+      "phrase.receipt_nif",
+      "phrase.too_expensive"
     ]
   },
   "questions": {
-    "count": 15
+    "count": 13
   },
-  "prompt_notes": {},
+  "prompt_notes": {
+    "story": "At a shop till with Sofia. Prices up to 20 euros only. Every line needs its full Arabic translation.",
+    "real_world": "At most 3 phrases. Numbers only up to 20."
+  },
   "tomorrow": {
-    "tl": "Os Vizinhos",
-    "eg": "الجيران وtu وvocê"
+    "tl": "Números 3 e a Idade",
+    "eg": "الأرقام 3 والسن"
   },
   "source": {
     "book_pages": [
-      "18",
-      "63",
-      "65",
-      "113"
+      "25"
     ],
-    "extra_units_tl": [
-      "Tu e Você",
-      "Advérbios 1"
-    ]
+    "extra_units_tl": []
   },
   "seq": 10
 }

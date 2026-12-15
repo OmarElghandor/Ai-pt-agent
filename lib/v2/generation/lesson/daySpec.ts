@@ -103,9 +103,11 @@ export type DaySpecItem = {
   forms_tl?: string[];
   values?: DaySetValue[];
   note_eg?: string;
-  /** set: Egyptian teach lines shown above the grid. */
+  /** set: Egyptian teach lines shown above the grid / before picture cards. */
   teach_eg?: string[];
   set_type?: 'number' | 'words';
+  /** cards = one card per value + grid recap; grid (default) = one set step. */
+  present?: 'cards' | 'grid';
   ordered?: boolean;
   examples_tl?: string[];
   /** Pattern: MSA glosses matching examples_tl (same order/length). */

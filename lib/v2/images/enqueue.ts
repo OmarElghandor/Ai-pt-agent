@@ -1,4 +1,6 @@
+import mongoose from 'mongoose';
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
+import { hardDep } from '@/lib/v2/generation/batches/deps';
 import { lessonIdFor } from '@/lib/v2/generation/lesson/graph';
 import { sizeForRatio } from '@/lib/v2/generation/images/templates';
 import { V2ImageModel, V2JobModel } from '@/lib/v2/mongo/models';
@@ -162,6 +164,14 @@ export async function enqueueLessonImages(opts: {
   force?: boolean;
   /** Admin confirmed past the daily lesson image cap. */
   confirmOverCap?: boolean;
+  /** Bulk batch id (24). */
+  batchId?: string;
+  /** Hard-depend image_specs on assemble when part of a lesson batch graph. */
+  assembleJobId?: string;
+  /**
+   * When true (batch start before assemble exists), create placeholder image
+   * jobs that will be wired after assemble — not used; prefer enqueueAfterAssemble.
+   */
 }): Promise<EnqueueLessonImagesResult> {
   if (!mongoConfigured()) throw new Error('MongoDB not configured');
   await connectMongo();
@@ -317,6 +327,11 @@ export async function enqueueLessonImages(opts: {
 
   await markQueued(keys, { clearUrl: force });
 
+  const batchFields = opts.batchId ? { batch_id: opts.batchId } : {};
+  const specsDeps = opts.assembleJobId
+    ? [hardDep(opts.assembleJobId)]
+    : [];
+
   const specsJob = await Job.create({
     kind: 'image_specs',
     lesson_id,
@@ -324,8 +339,9 @@ export async function enqueueLessonImages(opts: {
     target_lang,
     version,
     status: 'queued',
-    depends_on: [],
+    depends_on: specsDeps,
     input: { keys, force },
+    ...batchFields,
   });
 
   const imageJobs = await Job.insertMany(
@@ -354,7 +370,8 @@ export async function enqueueLessonImages(opts: {
           target_lang,
           version,
           status: 'queued' as const,
-          depends_on: [specsJob._id],
+          // image_specs hard for image_item; one image fail affects nothing else
+          depends_on: [hardDep(specsJob._id as mongoose.Types.ObjectId)],
           input: {
             key: entry.key,
             item_id: entry.itemId ?? null,
@@ -363,6 +380,7 @@ export async function enqueueLessonImages(opts: {
             force,
             quality,
           } satisfies ImageJobInput,
+          ...batchFields,
         };
       }),
     ),

@@ -6,25 +6,25 @@
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "Verbos Comuns e Irregulares",
-    "ar": "الأفعال الشاذة الأساسية"
+    "tl": "Gostos e Desgostos",
+    "ar": "بحب ومبحبش"
   },
   "situation": {
-    "eg": "ترتيب خروجة: تقترح",
-    "tl": "Combinar uma saída"
+    "eg": "بتحب إيه",
+    "tl": "Gostos"
   },
-  "example_tl": "Tenho tempo. Vamos ao cinema?",
+  "example_tl": "Gosto de café, mas não gosto de chá.",
   "can_do": [
-    "تقترح خروجة (Vamos ao…?)",
-    "تقول عندك وقت ولا لأ",
-    "توافق بحماس (Fixe!)"
+    "تقول بتحب وبتكره إيه",
+    "تسأل صاحبك بيحب إيه",
+    "ترد بـ Eu também / Eu também não"
   ],
   "grammar": {
-    "id": "pattern.irregular_core",
-    "rule_eg": "المضارع لـ ter وir وfazer وquerer وpoder",
-    "layout": "table",
+    "id": "pattern.gostar_de",
+    "rule_eg": "gostar de",
+    "layout": "formula",
     "pattern_ids": [
-      "pattern.irregular_core"
+      "pattern.gostar_de"
     ]
   },
   "pages": [
@@ -34,120 +34,130 @@
   ],
   "items": [
     {
-      "id": "verb.ter",
+      "id": "verb.gostar",
       "kind": "verb",
-      "tl": "ter",
-      "eg": "عنده",
+      "tl": "gostar de",
+      "eg": "يحب",
       "image": {
         "kind": "action",
         "ratio": "1:1",
         "characters": [
-          "tiago"
+          "graca"
         ],
-        "theme": "terracotta_espresso",
-        "prompt": "Tiago proudly shows off a new bike he holds by the handlebar, one hand on the seat, big grin."
+        "theme": "cobalt_lemon",
+        "prompt": "Dona Graça smells a big pot of basil on her windowsill with her eyes closed and a blissful smile, clearly loving it."
       },
       "priority": "essential"
     },
     {
-      "id": "verb.ir",
-      "kind": "verb",
-      "tl": "ir",
-      "eg": "يروح",
-      "image": {
-        "kind": "action",
-        "ratio": "1:1",
-        "characters": [
-          "nour"
-        ],
-        "theme": "mint_blossom",
-        "prompt": "Nour walks briskly away down a street with a bag on her shoulder, mid-stride, looking ahead toward where she is going."
-      },
-      "priority": "essential"
-    },
-    {
-      "id": "verb.fazer",
-      "kind": "verb",
-      "tl": "fazer",
-      "eg": "يعمل",
-      "image": {
-        "kind": "action",
-        "ratio": "1:1",
-        "characters": [
-          "manuel"
-        ],
-        "theme": "denim_apricot",
-        "prompt": "Manuel makes bread dough in a small kitchen, sleeves rolled, hands kneading, flour on the table."
-      },
-      "priority": "essential"
-    },
-    {
-      "id": "word.time",
+      "id": "word.cinema",
       "kind": "word",
-      "tl": "o tempo",
-      "eg": "الوقت",
+      "tl": "o cinema",
+      "eg": "السينما",
+      "plural_tl": "os cinemas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A cinema hall drawn as a vignette fading into the white paper: rows of red velvet seats, a big glowing blank screen, a bucket of popcorn on an armrest. No people, no letters."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.beach",
+      "kind": "word",
+      "tl": "a praia",
+      "eg": "البحر / الشط",
+      "plural_tl": "as praias",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A beach vignette fading into the white paper: soft sand, a striped umbrella, a towel, flip-flops and small waves on the shore. No people."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.football",
+      "kind": "word",
+      "tl": "o futebol",
+      "eg": "الكورة",
       "plural_tl": null,
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "An old round wall clock with plain hands and no numbers, a small hourglass with sand running beside it."
+        "prompt": "A classic black-and-white football resting on green grass beside a pair of football boots with laces tied together. No logos."
       },
       "priority": "situational"
     },
     {
-      "id": "word.dinner",
+      "id": "word.music",
       "kind": "word",
-      "tl": "o jantar",
-      "eg": "العشا",
-      "plural_tl": "os jantares",
+      "tl": "a música",
+      "eg": "المزيكا",
+      "plural_tl": "as músicas",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A dinner table set for two at night: plates of food, two glasses, a candle burning, a small bowl of salad and a basket of bread."
+        "prompt": "A pair of over-ear headphones resting on an acoustic guitar, a few loose musical notes drawn in soft watercolour floating above them."
       },
       "priority": "situational"
     },
     {
-      "id": "phrase.i_have_time",
+      "id": "word.park",
+      "kind": "word",
+      "tl": "o parque",
+      "eg": "الجنينة",
+      "plural_tl": "os parques",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small park vignette fading into the white paper: green trees, a winding path, a wooden bench and a little pond with ducks. No people."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.i_like_x",
       "kind": "phrase",
-      "tl": "Tenho tempo.",
-      "eg": "عندي وقت",
+      "tl": "Gosto de música.",
+      "eg": "بحب المزيكا",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
-          "yassin",
+          "nour",
           "ines"
         ],
-        "theme": "leaf_tomato",
-        "prompt": "Inês, holding a laptop, asks Yassin for help; Yassin, relaxed at his clear desk, spreads his hands with an easy smile, ready to help."
+        "theme": "sage_woolred",
+        "prompt": "Nour plays a song from her phone and closes her eyes with a dreamy smile, swaying; Inês, beside her on the sofa, enjoys it too."
       },
       "priority": "useful"
     },
     {
-      "id": "phrase.shall_we_go",
+      "id": "phrase.i_dont_like_x",
       "kind": "phrase",
-      "tl": "Vamos ao cinema?",
-      "eg": "نروح السينما؟",
+      "tl": "Não gosto de chá.",
+      "eg": "مبحبش الشاي",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "tiago",
-          "nour"
+          "graca"
         ],
-        "theme": "sage_woolred",
-        "prompt": "Tiago excitedly shows Nour two cinema tickets (blank) and points toward the cinema down the street; Nour smiles, tempted."
+        "theme": "teal_sand",
+        "prompt": "Dona Graça offers Tiago a cup of herbal tea; he makes a polite but clearly unhappy face, pushing it gently back with one hand."
       },
       "priority": "useful"
     },
     {
-      "id": "phrase.great",
+      "id": "phrase.do_you_like",
       "kind": "phrase",
-      "tl": "Fixe!",
-      "eg": "حلو! / جامد",
+      "tl": "Gostas de futebol?",
+      "eg": "بتحب الكورة؟",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
@@ -155,24 +165,59 @@
           "tiago",
           "yassin"
         ],
-        "theme": "teal_sand",
-        "prompt": "Tiago and Yassin high-five with big grins after Yassin shows him something on his phone, both excited."
+        "theme": "rain_slate",
+        "prompt": "Tiago holds up a football in the park and raises his eyebrows at Yassin, inviting; Yassin hesitates, smiling."
       },
       "priority": "useful"
     },
     {
-      "id": "pattern.irregular_core",
+      "id": "phrase.me_too",
+      "kind": "phrase",
+      "tl": "Eu também.",
+      "eg": "وأنا كمان",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
+          "yassin"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "Nour and Yassin both raise their hands at the same time with excited faces, agreeing, at a café table, pointing at each other."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.me_neither",
+      "kind": "phrase",
+      "tl": "Eu também não.",
+      "eg": "ولا أنا",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "tiago"
+        ],
+        "theme": "coral_lilac",
+        "prompt": "Inês and Tiago both look at a plate of olives with the same disgusted face and push it away together, then burst out laughing."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.gostar_de",
       "kind": "pattern",
-      "tl": "tenho · vou · faço · quero · posso",
-      "eg": "مضارع الشواذ (eu)",
+      "tl": "gostar + de/do/da + حاجة",
+      "eg": "بحب ومبحبش",
       "priority": "useful"
     }
   ],
   "real_world": null,
   "flow": null,
   "recycle_ids": [
-    "word.cinema",
-    "phrase.do_you_like",
+    "phrase.i_like_coffee",
+    "word.tea",
+    "pattern.nao_verb",
     "pattern.ar_endings"
   ],
   "early_chunks_tl": [],
@@ -183,25 +228,26 @@
       "tiago"
     ],
     "must_cover": [
-      "phrase.i_have_time",
-      "phrase.shall_we_go",
-      "phrase.great",
-      "pattern.irregular_core"
+      "phrase.i_like_x",
+      "phrase.i_dont_like_x",
+      "phrase.do_you_like",
+      "phrase.me_too",
+      "phrase.me_neither",
+      "pattern.gostar_de"
     ]
   },
   "questions": {
-    "count": 13
+    "count": 15
   },
   "prompt_notes": {},
   "tomorrow": {
-    "tl": "Queres Vir?",
-    "eg": "عايز تيجي؟"
+    "tl": "Prefiro e o Tempo",
+    "eg": "بفضّل والجو"
   },
   "source": {
     "book_pages": [
-      "14",
-      "183",
-      "185"
+      "224",
+      "348"
     ],
     "extra_units_tl": []
   },

@@ -80,12 +80,13 @@ Exported 2026-10-25. Language: Egyptian Arabic.
 
 آخر يوم في كل أسبوع مختلف: قصة الأسبوع (جزئين)، وأسئلة الفهم، وتمرين مختلط من الأسبوع كله.
 
-## المرحلة ١: تعيش أول شهرين (يوم 1–56)
+## المرحلة ١: تعيش أول شهرين (يوم 1–62)
 
 في آخر الشهر المتعلم يقدر يعرّف نفسه، يشتري ويدفع، يصرّف أي فعل منتظم في المضارع، يتحرك في البلد، يوصف ويقارن ويقول الحاجة فين، يقول بكرة هيعمل إيه، ويبتدي يحكي امبارح عمل إيه. ده مستوى A1. عمود «العنوان» هو اسم الوحدة بالبرتغالي، والعمود الأخير بيقول اليوم بياخد من أنهي صفحات في الكتاب.
 
 | يوم | العنوان | بالعربي | الموقف | مثال لجملة | القاعدة | جمل جاهزة بدري | من الكتاب (صفحات) |
 |---|---|---|---|---|---|---|---|
+| **الأسبوع 1** |  |  |  |  |  |  |  |
 | **الأسبوع 1** |  |  |  |  |  |  |  |
 | 1 | Apresentar-se | تقديم نفسك | أول يوم في الشغل | Chamo-me Omar. Muito prazer! | الضمير بعد الفعل (Chamo-me) | Muito prazer | 21، 30، 69 |
 | 2 | Tudo Bem? | إزيك؟ والوداع | أول يوم في الشغل (الجزء ٢) | Tudo bem? | إزيك وعامل إيه، وإزاي تودّع | — | — |
@@ -95,60 +96,66 @@ Exported 2026-10-25. Language: Egyptian Arabic.
 | 6 | Plurais | الجمع | في السوبر ماركت (الجزء ٢) | Quanto custa isso? | os / as + اسم + s | — | — |
 | 7 | قصة ١ | O Primeiro Dia |  |  | مراجعة الأسبوع |  | 390–392 |
 | **الأسبوع 2** |  |  |  |  |  |  |  |
-| 8 | Números 1 | الأرقام 1 | بكام؟ تفهم الأسعار | É um euro. São doze euros. | الأرقام 0–20 (um/uma · dois/duas) + السعر: É um euro · São + رقم + euros | Aceita cartão? | 25 |
-| 9 | Pagar e a Idade | الدفع والسن | بكام؟ والدفع (الجزء ٢) | Aceita cartão? Tenho trinta e dois anos. | العشرات لحد 100 + تركيب الرقم (vinte e um)، وTenho + رقم + anos (السن بـ ter)، وcaro · barato | — | — |
-| 10 | Introdução aos Verbos | مقدمة الأفعال | الجيران والسلام | Não percebo. Fala português? | يعني إيه فعل ومصدر، وtu / você / o senhor (Tu e Você)، والنفي não / nunca (Advérbios 1) | Desculpe · Pode repetir? · Não sei | 18، 63، 65، 113 |
-| 11 | Os Vizinhos | الجيران وtu وvocê | الجيران والسلام (الجزء ٢) | Até logo! | tu / você / o senhor + المصدر | — | — |
-| 12 | Verbos -AR 1 | أفعال -AR | بتشتغل فين وساكن فين | Trabalho num café. Moro em Lisboa. | نهايات -ar في المضارع مع الضماير الخمسة (Verbos Comuns 1) | — | 67، 95–98، 114–119 |
-| 13 | Onde Mora? | ساكن فين وبتدرس إيه | بتشتغل فين وساكن فين (الجزء ٢) | Moro em Lisboa. Moro perto daqui. | تمرين على نهايات -ar | Moro perto daqui | — |
-| 14 | قصة ٢ | Uma Tarde no Mercado |  |  | مراجعة الأسبوع |  | 393–395 |
+| 8 | Números 1 | الأرقام 1 | بكام؟ أسعار لحد 10 يورو | É um euro. São cinco euros. | الأرقام 1–10 كروت بصورة (um/uma · dois/duas) + السعر: É um euro · São + رقم + euros | — | 25 |
+| 9 | Números 2 | الأرقام 2 | في السوق: أسعار لحد 20 وسنتات | São doze euros. São três euros e vinte. | الأرقام 11–20 كروت بصورة، ومن 16 لـ 19 = dez + الرقم (dezasseis) | — | 25 |
+| 10 | Pagar | الدفع | عند الكاشير | Aceita cartão? Em dinheiro. | كارت ولا كاش، Quer contribuinte?، وcaro · barato (من غير صفحة قواعد) | Aceita cartão? | — |
+| 11 | Números 3 e a Idade | الأرقام 3 والسن | تقول سنك | Tenho trinta e dois anos. | العشرات لحد 100 كروت بصورة + تركيب الرقم (vinte e um)، وTenho + رقم + anos (السن بـ ter) | — | 25 |
+| 12 | Introdução aos Verbos | مقدمة الأفعال | الجيران والسلام | Não percebo. Fala português? | يعني إيه فعل ومصدر، وtu / você / o senhor (Tu e Você)، والنفي não / nunca (Advérbios 1) | Desculpe · Pode repetir? · Não sei | 18، 63، 65، 113 |
+| 13 | Os Vizinhos | الجيران وtu وvocê | الجيران والسلام (الجزء ٢) | Até logo! | tu / você / o senhor + المصدر | — | — |
+| 14 | Verbos -AR 1 | أفعال -AR | بتشتغل فين وساكن فين | Trabalho num café. Moro em Lisboa. | نهايات -ar في المضارع مع الضماير الخمسة (Verbos Comuns 1) | — | 67، 95–98، 114–119 |
+| 15 | Onde Mora? | ساكن فين وبتدرس إيه | بتشتغل فين وساكن فين (الجزء ٢) | Moro em Lisboa. Moro perto daqui. | تمرين على نهايات -ar | Moro perto daqui | — |
+| 16 | قصة ٢ | Uma Tarde no Mercado |  |  | مراجعة الأسبوع |  | 393–395 |
 | **الأسبوع 3** |  |  |  |  |  |  |  |
-| 15 | Verbos -ER | أفعال -ER | في المطعم | Como sopa e bebo água. | نهايات -er في المضارع (Comidas e Bebidas) | A conta, por favor | 17، 27، 37، 121–123 |
-| 16 | A Conta, por Favor | الحلو والحساب | في المطعم (الجزء ٢) | A conta, por favor. | تمرين على نهايات -er | — | — |
-| 17 | Verbos -IR | أفعال -IR | البيت والروتين | Abro a janela. Durmo pouco. | نهايات -ir في المضارع + durmo | — | 4، 5، 124–127 |
-| 18 | A Casa | أوض البيت | البيت والروتين (الجزء ٢) | Acordo cedo. | تمرين على نهايات -ir | — | — |
-| 19 | Verbos Ser e Estar 1 | SER | إنت منين وبتشتغل إيه | Sou egípcio. Sou engenheiro. | SER كامل مع الضماير الخمسة، وo senhor بفعل «هو» | — | 62، 83–85، 113، 175 |
-| 20 | O Que Faz? | بتشتغل إيه | إنت منين وبتشتغل إيه (الجزء ٢) | O que faz? | O senhor é… (الفعل بتاع هو) | — | — |
-| 21 | قصة ٣ | A Aula de Português |  |  | مراجعة الأسبوع |  | 399–401 |
+| 17 | Verbos -ER | أفعال -ER | في المطعم | Como sopa e bebo água. | نهايات -er في المضارع (Comidas e Bebidas) | A conta, por favor | 17، 27، 37، 121–123 |
+| 18 | A Conta, por Favor | الحلو والحساب | في المطعم (الجزء ٢) | A conta, por favor. | تمرين على نهايات -er | — | — |
+| 19 | Verbos -IR | أفعال -IR | البيت والروتين | Abro a janela. Durmo pouco. | نهايات -ir في المضارع + durmo | — | 4، 5، 124–127 |
+| 20 | A Casa | أوض البيت | البيت والروتين (الجزء ٢) | Acordo cedo. | تمرين على نهايات -ir | — | — |
+| 21 | Verbos Ser e Estar 1 | SER | إنت منين وبتشتغل إيه | Sou egípcio. Sou engenheiro. | SER كامل مع الضماير الخمسة، وo senhor بفعل «هو» | — | 62، 83–85، 113، 175 |
+| 22 | O Que Faz? | بتشتغل إيه | إنت منين وبتشتغل إيه (الجزء ٢) | O que faz? | O senhor é… (الفعل بتاع هو) | — | — |
+| 23 | قصة ٣ | A Aula de Português |  |  | مراجعة الأسبوع |  | 399–401 |
 | **الأسبوع 4** |  |  |  |  |  |  |  |
-| 22 | Verbos Ser e Estar 2 | ESTAR والفرق | حاسس بإيه | Estou cansado. Dói-me a cabeça. | ESTAR كامل + الفرق عن SER | Tenho fome · Dói-me… | 3، 13، 62، 74، 178 |
-| 23 | Ser ou Estar? | SER ولا ESTAR | حاسس بإيه (الجزء ٢) | O português é difícil. | ser = ثابت · estar = حالة، وصفات ser الأساسية: bom/mau · novo/velho · fácil/difícil | Boa ideia! | — |
-| 24 | Presente Contínuo | estar a + فعل | مكالمة تليفون | Estou a trabalhar. Posso ligar depois? | estar a + فعل (المستمر في البرتغال) + تهجّي الاسم (Pode soletrar? · Como se escreve?) | Posso falar com…? | 29، 57 |
-| 25 | Gostos e Desgostos | بحب ومبحبش | خروجة مع صاحب | Gosto de café, mas não gosto de chá. Está calor! | gostar de + Prefiro + الطقس كجمل جاهزة (Está calor / frio / a chover) | — | 224، 348 (بعد تعديلها) |
-| 26 | Prefiro e o Tempo | بفضّل والجو | خروجة مع صاحب (الجزء ٢) | Em Lisboa, às vezes está frio. | تمرين على gostar de + الطقس كجمل جاهزة، وsempre · às vezes · todos os dias | — | — |
-| 27 | Verbos Comuns e Irregulares | الأفعال الشاذة الأساسية | ترتيب خروجة | Tenho tempo. Vamos ao cinema? | المضارع لـ ter وir وfazer وquerer وpoder | — | 14، 183، 185 |
-| 28 | Queres Vir? | عايز تيجي؟ | ترتيب خروجة (الجزء ٢) | Queres vir? Acho que sim. | querer / poder في المضارع | Acho que sim / não · Talvez · Se calhar · Depende | — |
-| 29 | قصة ٤ | Uma Noite de Tempestade |  |  | مراجعة الأسبوع |  | 402–404 |
+| 24 | Verbos Ser e Estar 2 | ESTAR والفرق | حاسس بإيه | Estou cansado. Dói-me a cabeça. | ESTAR كامل + الفرق عن SER | Tenho fome · Dói-me… | 3، 13، 62، 74، 178 |
+| 25 | Ser ou Estar? | SER ولا ESTAR | حاسس بإيه (الجزء ٢) | O português é difícil. | ser = ثابت · estar = حالة، وصفات ser الأساسية: bom/mau · novo/velho · fácil/difícil | Boa ideia! | — |
+| 26 | Presente Contínuo | estar a + فعل | مكالمة تليفون | Estou a trabalhar. Posso ligar depois? | estar a + فعل (المستمر في البرتغال) + تهجّي الاسم (Pode soletrar? · Como se escreve?) | Posso falar com…? | 29، 57 |
+| 27 | Gostos e Desgostos | بحب ومبحبش | خروجة مع صاحب | Gosto de café, mas não gosto de chá. Está calor! | gostar de + Prefiro + الطقس كجمل جاهزة (Está calor / frio / a chover) | — | 224، 348 (بعد تعديلها) |
+| 28 | Prefiro e o Tempo | بفضّل والجو | خروجة مع صاحب (الجزء ٢) | Em Lisboa, às vezes está frio. | تمرين على gostar de + الطقس كجمل جاهزة، وsempre · às vezes · todos os dias | — | — |
+| 29 | Verbos Comuns e Irregulares | الأفعال الشاذة الأساسية | ترتيب خروجة | Tenho tempo. Vamos ao cinema? | المضارع لـ ter وir وfazer وquerer وpoder | — | 14، 183، 185 |
+| 30 | Queres Vir? | عايز تيجي؟ | ترتيب خروجة (الجزء ٢) | Queres vir? Acho que sim. | querer / poder في المضارع | Acho que sim / não · Talvez · Se calhar · Depende | — |
+| 31 | قصة ٤ | Uma Noite de Tempestade |  |  | مراجعة الأسبوع |  | 402–404 |
 | **الأسبوع 5** |  |  |  |  |  |  |  |
-| 30 | Perguntas | الأسئلة | تسأل في الشارع | Onde? Quando? Porquê? Qual? | أدوات الاستفهام + Qual?، ورقم التليفون (O meu número é…) | Sabe onde fica…? | 19، 78 |
-| 31 | Preposições 1 | حروف الجر والدمج | المواصلات | Vou ao centro de metro. | دمج حروف الجر كامل: do/da · no/na · ao/à | — | 28، 89–91 |
-| 32 | Bilhetes e Paragens | التذاكر والمحطات | المواصلات (الجزء ٢) | Estou na paragem. | de + وسيلة (de metro) · a pé | — | — |
-| 33 | Primeira Viagem a Portugal | الاتجاهات | في الطريق | Onde fica a estação? É perto? | Onde fica? = ficar للأماكن | Vire à esquerda · Siga em frente | 16، 24، 32 |
-| 34 | Vire à Esquerda | يمين وشمال | في الطريق (الجزء ٢) | É longe daqui? É a primeira à direita. | تمرين على Onde fica + الاتجاهات، والترتيب (primeira · segunda · terceira) | É logo ali | — |
-| 35 | Que Dia É Hoje? | الأيام وفترات اليوم | حجز ميعاد | Hoje é segunda. De manhã trabalho. | أيام الأسبوع + de manhã / à tarde / à noite (Períodos de Tempo) + الشهور والتاريخ (É dia 5 de março) | — | — |
-| 36 | Datas e Consultas | التاريخ والمواعيد | حجز ميعاد (الجزء ٢) | Pode ser daqui a dois dias? | dia + رقم + de + شهر، وantes · depois · ainda não · já · daqui a | Já está! | — |
-| 37 | Documentos e Marcações | الورق والمعاملات | في مكتب خدمة: ميعاد وورق | Que documentos são necessários? | Que + اسم؟ · Preciso de + حاجة | — | — |
-| 38 | قصة ٥ | O Fim de Semana |  |  | مراجعة الأسبوع |  | — |
+| 32 | Perguntas | الأسئلة | تسأل في الشارع | Onde? Quando? Porquê? Qual? | أدوات الاستفهام + Qual?، ورقم التليفون (O meu número é…) | Sabe onde fica…? | 19، 78 |
+| 33 | Preposições 1 | حروف الجر والدمج | المواصلات | Vou ao centro de metro. | دمج حروف الجر كامل: do/da · no/na · ao/à | — | 28، 89–91 |
+| 34 | Bilhetes e Paragens | التذاكر والمحطات | المواصلات (الجزء ٢) | Estou na paragem. | de + وسيلة (de metro) · a pé | — | — |
+| 35 | Primeira Viagem a Portugal | الاتجاهات | في الطريق | Onde fica a estação? É perto? | Onde fica? = ficar للأماكن | Vire à esquerda · Siga em frente | 16، 24، 32 |
+| 36 | Vire à Esquerda | يمين وشمال | في الطريق (الجزء ٢) | É longe daqui? É a primeira à direita. | تمرين على Onde fica + الاتجاهات، والترتيب (primeira · segunda · terceira) | É logo ali | — |
+| 37 | Que Dia É Hoje? | الأيام وفترات اليوم | حجز ميعاد | Hoje é segunda. De manhã trabalho. | أيام الأسبوع + de manhã / à tarde / à noite (Períodos de Tempo) + الشهور والتاريخ (É dia 5 de março) | — | — |
+| 38 | Datas e Consultas | التاريخ والمواعيد | حجز ميعاد (الجزء ٢) | Pode ser daqui a dois dias? | dia + رقم + de + شهر، وantes · depois · ainda não · já · daqui a | Já está! | — |
+| 39 | Documentos e Marcações | الورق والمعاملات | في مكتب خدمة: ميعاد وورق | Que documentos são necessários? | Que + اسم؟ · Preciso de + حاجة | — | — |
+| 40 | قصة ٥ | O Fim de Semana |  |  | مراجعة الأسبوع |  | — |
 | **الأسبوع 6** |  |  |  |  |  |  |  |
-| 39 | Que Horas São? | الساعة | مواعيد الفتح | A que horas abre? São duas horas. | الساعة (مؤنث: uma · duas horas) + الأرقام فوق 100 (Números 2) | — | 70 |
-| 40 | Futuro Informal | المستقبل القريب | خطة الويك إند | Amanhã vou trabalhar. | ir + فعل = المستقبل القريب | — | 152، 185 |
-| 41 | Verbos no Infinitivo 1 | فعل + مصدر | في الصيدلية | Queria algo para a tosse. Preciso de descansar. | poder / querer / precisar de + مصدر، وpara (عشان) | — | 2 (نص para) |
-| 42 | Possessivos | الملكية | العيلة | Tenho dois irmãos. A minha mãe mora no Cairo. | الملكية (o meu, a minha) | — | 64، 72 |
-| 43 | Adjetivos 1 | الصفات والألوان | محل الهدوم | A camisola azul é grande. | الصفة بعد الاسم وبتتغير مع المذكر والمؤنث والجمع (+ جمع -ão و-l)، والألوان (Cores · Roupa e Acessórios) | — | 68، 76، 80–82 |
-| 44 | Noutro Tamanho | مقاس ولون تاني | محل الهدوم (الجزء ٢) | Tem noutro tamanho? Tem mais barato? | -ão→-ões · -l→-is | Tem mais pequeno? · Tem maior? · Tem mais barato? | — |
-| 45 | Adjetivos 2 | توصف حاجة | توصف شقتك والحي | O quarto é um bocado pequeno. É como no Cairo. | muito / bastante / demasiado / um bocado + صفة، وassim (كده) وcomo (زي) وigual a / diferente de / parecido com | — | — |
-| 46 | قصة ٦ | A Visita da Família |  |  | مراجعة الأسبوع |  | — |
+| 41 | Que Horas São? | الساعة | تسأل الساعة كام | Que horas são? São duas horas. | الساعة (مؤنث: uma · duas horas)، والربع والنص كروت بصورة ساعة | — | 70 |
+| 42 | Horários e Números Grandes | المواعيد والأرقام الكبيرة | مواعيد الفتح والقطر | A que horas abre? Está fechado. | الأرقام فوق 100 (شبكة) وتركيب الأرقام الكبيرة والسنين (Números 2) | — | 70 |
+| 43 | Futuro Informal | المستقبل القريب | خطة الويك إند | Amanhã vou trabalhar. | ir + فعل = المستقبل القريب | — | 152، 185 |
+| 44 | Verbos no Infinitivo 1 | فعل + مصدر | في الصيدلية | Queria algo para a tosse. Preciso de descansar. | poder / querer / precisar de + مصدر، وpara (عشان) | — | 2 (نص para) |
+| 45 | A Família | العيلة | صور العيلة | Tenho dois irmãos. | العيلة القريبة كروت بصورة + o meu · a minha | — | — |
+| 46 | Possessivos 2 | العيلة الكبيرة وبتاعك | صور العيلة (الجزء ٢) | O meu avô tem oitenta anos. | الجد والعم وولاد العم كروت بصورة + o teu / o seu · a tua / a sua | — | — |
+| 47 | Adjetivos 1 | الصفات والألوان | محل الهدوم | A camisola azul é grande. | الصفة بعد الاسم وبتتغير مع المذكر والمؤنث والجمع (+ جمع -ão و-l)، والألوان (Cores · Roupa e Acessórios) | — | 68، 76، 80–82 |
+| 48 | Noutro Tamanho | مقاس ولون تاني | محل الهدوم (الجزء ٢) | Tem noutro tamanho? Tem mais barato? | -ão→-ões · -l→-is | Tem mais pequeno? · Tem maior? · Tem mais barato? | — |
+| 49 | Adjetivos 2 | توصف مكان | توصف شقة وحي | A rua é demasiado barulhenta. | صفات المكان كروت بصورة + muito · bastante · demasiado · um bocado | — | — |
+| 50 | Assim e Como | كده وزي | تقارن بالقاهرة | É como no Cairo. | assim، como، igual a · diferente de · parecido com (من غير صفحة قواعد) | — | — |
+| 51 | قصة ٦ | A Visita da Família |  |  | مراجعة الأسبوع |  | — |
 | **الأسبوع 7** |  |  |  |  |  |  |  |
-| 47 | Isto e Aquilo | ده وده | تختار حاجة في المحل | Posso experimentar este? O que é aquilo? | isto / isso / aquilo + este / esse / aquele (Qual?) | — | 23، 33، 92–94 |
-| 48 | Aqui e Ali | هنا وهناك | بتدوّر على حاجاتك | Onde está o telemóvel? Está em cima da mesa. | aqui · aí · ali · lá بنفس مسافة este · esse · aquele، وحروف المكان + de (em cima da mesa)، وestá للحاجة اللي بتتحرك وfica للمكان الثابت | Anda cá! | — |
-| 49 | Comparativos | المقارنة | بتختار بين شقتين | Este é mais barato do que aquele. Qual é melhor? | mais / menos … do que، tão … como، والشواذ melhor · pior · maior، وo mais … | — | — |
-| 50 | Problemas em Casa | مشاكل في البيت | بتكلم صاحب الشقة على عطل | Não há água quente. | Há / Não há + اسم · … não funciona | — | — |
-| 51 | Saber e Conhecer | saber ولا conhecer | بتسأل وبتتكلم عن ناس تعرفهم | Não sei onde fica. Conhece Lisboa? | saber (معلومة أو تعرف تعمل حاجة) ولا conhecer (شخص أو مكان)، وsei الشاذة، وse = لو | Claro! · A sério? · Tem a certeza? | — |
-| 52 | Verbo Pôr | فعل pôr | الصبح قبل الشغل | Ponho o casaco. Visto-me às sete. | pôr في المضارع + vestir-se (أول فعل انعكاسي) | — | 4، 5 |
-| 53 | Todos e Ninguém | الكل ومفيش حد | المكتب فاضي | Não está ninguém. Estão todos a almoçar. | todos / tudo / cada، alguém / ninguém، alguma coisa / nada، algum / nenhum، والنفي المزدوج (Não está ninguém) | Cada um paga o seu | — |
-| 54 | O Que Fizeste Ontem? | مقدمة الماضي | امبارح عملت إيه | Fui ao supermercado. Comprei pão. | الماضي التام لـ 5 أفعال (fui, fiz, estive, comprei, comi) | — | 130–133 |
-| 55 | قصة ٧ | Um Dia Normal |  |  | مراجعة الأسبوع |  | — |
-| 56 | Teste A1 | اختبار المرحلة ١ | — | — | — | — | 128–129 (تمارين المضارع) |
+| 52 | Isto e Aquilo | ده وده | تختار حاجة في المحل | Posso experimentar este? O que é aquilo? | isto / isso / aquilo + este / esse / aquele (Qual?) | — | 23، 33، 92–94 |
+| 53 | Aqui e Ali | هنا وهناك | فين الحاجة؟ | Está aí, ao teu lado. | aqui · aí · ali · lá كروت بصورة + este / esse / aquele | Anda cá! | — |
+| 54 | Em Cima e Debaixo | فوق وتحت | بتدور على حاجات في البيت | Está em cima da mesa. | حروف المكان كروت بصورة + de + o/a = do/da | — | — |
+| 55 | Comparativos | المقارنة | بتختار بين شقتين | Este é mais barato do que aquele. Qual é melhor? | mais / menos … do que، tão … como، والشواذ melhor · pior · maior، وo mais … | — | — |
+| 56 | Problemas em Casa | مشاكل في البيت | بتكلم صاحب الشقة على عطل | Não há água quente. | Há / Não há + اسم · … não funciona | — | — |
+| 57 | Saber e Conhecer | saber ولا conhecer | بتسأل وبتتكلم عن ناس تعرفهم | Não sei onde fica. Conhece Lisboa? | saber (معلومة أو تعرف تعمل حاجة) ولا conhecer (شخص أو مكان)، وsei الشاذة، وse = لو | Claro! · A sério? · Tem a certeza? | — |
+| 58 | Verbo Pôr | فعل pôr | الصبح قبل الشغل | Ponho o casaco. Visto-me às sete. | pôr في المضارع + vestir-se (أول فعل انعكاسي) | — | 4، 5 |
+| 59 | Todos e Ninguém | الكل ومفيش حد | المكتب فاضي | Não está ninguém. Estão todos a almoçar. | todos / tudo / cada، alguém / ninguém، alguma coisa / nada، algum / nenhum، والنفي المزدوج (Não está ninguém) | Cada um paga o seu | — |
+| 60 | O Que Fizeste Ontem? | مقدمة الماضي | امبارح عملت إيه | Fui ao supermercado. Comprei pão. | الماضي التام لـ 5 أفعال (fui, fiz, estive, comprei, comi) | — | 130–133 |
+| 61 | قصة ٧ | Um Dia Normal |  |  | مراجعة الأسبوع |  | — |
+| 62 | Teste A1 | اختبار المرحلة ١ | — | — | — | — | 128–129 (تمارين المضارع) |
 
 العنوان بالبرتغالي هو اسم الوحدة في ترتيب Practice Portuguese للمستوى A1، ومترجم للعربي في التطبيق. لما يوم بيضم أكتر من وحدة عندهم، الوحدات التانية مكتوبة بين قوسين في عمود القاعدة. القصص وأيام 45، 48، 49، 51، 53، 54 عناوينهم من عندنا. إحنا بناخد ترتيب المواضيع وأساميها بس، مش أي محتوى منهم. الدكتور والطوارئ والردود السريعة خرجوا من أيام المرحلة ١ وبقوا سلاسل ميكرو، والمقارنة بقت يوم 49 في المرحلة ١. يوم 37 (الورق) ويوم 50 (مشاكل البيت) اتضافوا 2026-11-19.
 
@@ -168,20 +175,23 @@ Exported 2026-10-25. Language: Egyptian Arabic.
 | الأرقام فوق 100 | لأ | يوم 39 |
 | النطق البرتغالي | لأ (صفحة 79 إسباني) | ميكرو أول أسبوعين، صوت كل صبح |
 
-### الأرقام (2026-12-09)
+### الأرقام (2026-12-15)
 
-الأرقام مجموعة مقفولة، فبتتكتب بإيدينا كـ `number_set` (الرقم + الكلمة + المؤنث لو فيه)، والكود هو اللي بيعرضها ويعمل أسئلتها. الموديل ميكتبش أمثلة أرقام.
+الأرقام مجموعة مقفولة، مكتوبة بإيدينا كـ `set` من نوع `number`، والكود هو اللي بيعرضها ويعمل أسئلتها. الموديل ميكتبش أمثلة أرقام.
+الأرقام لحد 100 بتتدرس **كروت زي باقي الكلمات**: كل رقم كارت بصورة فيها نفس العدد من الحاجات (3 برتقانات، كرتونة 12 بيضة، 3 رصّات فيها 10 عملات)، والكلمة، والمعنى، والصوت، وبعدها شبكة الأرقام كمراجعة. كل رقم بياخد كارت مراجعة. الأرقام فوق 100 شبكة بس.
 
 | اليوم | الأرقام | في موقف |
 |---|---|---|
-| 8 | 0–20، وum/uma · dois/duas | السعر: É um euro · São doze euros · São três euros e vinte |
-| 9 | العشرات لحد 100، وvinte e um | السن: Tenho trinta e dois anos، والدفع |
-| 30 | الأرقام واحد واحد | رقم التليفون: O meu número é… |
-| 34 | primeira · segunda · terceira | الاتجاهات: É a primeira à direita |
-| 36 | الأرقام في التاريخ | dia + رقم + de + شهر |
-| 39 | فوق 100 (duzentos/duzentas · mil) | الساعة: É uma · São duas horas (الساعة مؤنث) |
+| 8 | 1–10 كروت، وum/uma · dois/duas | السعر: É um euro · São dois euros |
+| 9 | 11–20 كروت، وdezasseis = dez + seis | السوق: São doze euros · São três euros e vinte |
+| 10 | (مراجعة لحد 20) | الدفع: كارت ولا كاش |
+| 11 | العشرات لحد 100 كروت، وvinte e um | السن: Tenho trinta e dois anos |
+| 32 | zero، والأرقام واحد واحد | رقم التليفون: O meu número é… |
+| 36 | primeiro … quinto | الاتجاهات: É a primeira à direita |
+| 38 | الأرقام في التاريخ | dia + رقم + de + شهر |
+| 41–42 | الساعة (ربع ونص كروت)، وفوق 100 (شبكة) والسنين | الساعة: É uma · São duas horas، ومواعيد الفتح |
 
-وبترجع كجمل عادية في أيام 15 (mesa para dois)، و41 (três vezes por dia)، و42 (dois irmãos).
+وبترجع كجمل عادية في أيام 17 (mesa para dois)، و44 (três vezes por dia)، و45 (dois irmãos).
 
 ### سلاسل الميكرو الجديدة
 

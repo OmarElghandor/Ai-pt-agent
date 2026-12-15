@@ -6,25 +6,25 @@
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "Primeira Viagem a Portugal",
-    "ar": "الاتجاهات"
+    "tl": "Preposições 1",
+    "ar": "حروف الجر والدمج"
   },
   "situation": {
-    "eg": "تسأل على الطريق",
-    "tl": "Pedir direções"
+    "eg": "المواصلات: رايح فين وبإيه",
+    "tl": "Como vou?"
   },
-  "example_tl": "Onde fica a estação? É perto?",
+  "example_tl": "Vou ao centro de metro.",
   "can_do": [
-    "تسأل مكان فين",
-    "تفهم قريب ولا بعيد",
-    "تفهم يمين وشمال"
+    "تقول رايح فين (ao centro, à estação)",
+    "تقول هتروح بإيه (de metro, a pé)",
+    "تدمج حرف الجر مع الأداة (do, na, ao)"
   ],
   "grammar": {
-    "id": "pattern.onde_fica",
-    "rule_eg": "Onde fica? = ficar للأماكن",
-    "layout": "formula",
+    "id": "pattern.contractions",
+    "rule_eg": "دمج حروف الجر كامل: do/da · no/na · ao/à",
+    "layout": "two_columns",
     "pattern_ids": [
-      "pattern.onde_fica"
+      "pattern.contractions"
     ]
   },
   "pages": [
@@ -34,179 +34,153 @@
   ],
   "items": [
     {
-      "id": "word.station",
+      "id": "word.centre",
       "kind": "word",
-      "tl": "a estação",
-      "eg": "المحطة (قطر/مترو)",
-      "plural_tl": "as estações",
+      "tl": "o centro",
+      "eg": "وسط البلد",
+      "plural_tl": "os centros",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A train station building vignette fading into the white paper: a big arched entrance, a large clock with no numbers, a platform with a waiting train visible. No people, no signs."
+        "prompt": "A busy generic town centre vignette fading into the white paper: a small square with a fountain, shops with blank awnings, café tables and pedestrians shown as tiny loose figures. No landmarks, no signs."
       },
       "priority": "situational"
     },
     {
-      "id": "word.street",
+      "id": "word.metro",
       "kind": "word",
-      "tl": "a rua",
-      "eg": "الشارع",
-      "plural_tl": "as ruas",
+      "tl": "o metro",
+      "eg": "المترو",
+      "plural_tl": null,
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A narrow generic street vignette fading into the white paper: cobbled road, small buildings with balconies and plants, a lamp post and a parked scooter. No signs, no landmarks."
+        "prompt": "A metro train stopped at an underground platform with doors open, tiled walls in plain colours, a platform edge line and a bench. No signs, no letters."
       },
       "priority": "situational"
     },
     {
-      "id": "word.pharmacy",
+      "id": "word.bus",
       "kind": "word",
-      "tl": "a farmácia",
-      "eg": "الصيدلية",
-      "plural_tl": "as farmácias",
+      "tl": "o autocarro",
+      "eg": "الأتوبيس",
+      "plural_tl": "os autocarros",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A small pharmacy front vignette fading into the white paper: a glass door, shelves of medicine boxes inside, a plain green cross shape on a sign. No letters."
+        "prompt": "A city bus seen from the front three-quarter view, doors open at a curb, blank destination panel. No numbers or letters."
       },
       "priority": "situational"
     },
     {
-      "id": "word.left",
+      "id": "word.train",
       "kind": "word",
-      "tl": "à esquerda",
-      "eg": "شمال",
+      "tl": "o comboio",
+      "eg": "القطر",
+      "plural_tl": "os comboios",
       "image": {
-        "kind": "scene",
+        "kind": "object",
         "ratio": "1:1",
-        "characters": [
-          "yassin"
-        ],
-        "theme": "mint_blossom",
-        "prompt": "Yassin stands at a junction and points firmly to the left with his whole arm, looking that way; a soft arrow-shaped watercolour stroke curves to the left."
+        "characters": [],
+        "prompt": "A regional train moving along tracks through green countryside, a little steam of motion lines behind it. No logos."
       },
       "priority": "situational"
     },
     {
-      "id": "word.right",
+      "id": "word.ticket",
       "kind": "word",
-      "tl": "à direita",
-      "eg": "يمين",
+      "tl": "o bilhete",
+      "eg": "التذكرة",
+      "plural_tl": "os bilhetes",
       "image": {
-        "kind": "scene",
+        "kind": "object",
         "ratio": "1:1",
-        "characters": [
-          "ines"
-        ],
-        "theme": "terracotta_espresso",
-        "prompt": "Inês stands at a junction and points firmly to the right with her whole arm, looking that way; a soft arrow-shaped watercolour stroke curves to the right."
+        "characters": [],
+        "prompt": "A small paper transport ticket and a plastic travel card lying on a wooden bench beside a coin, both with only colour bands and no writing."
       },
       "priority": "situational"
     },
     {
-      "id": "phrase.where_is_station",
+      "id": "phrase.go_to_centre",
       "kind": "phrase",
-      "tl": "Onde fica a estação?",
-      "eg": "المحطة فين؟",
+      "tl": "Vou ao centro de metro.",
+      "eg": "رايح وسط البلد بالمترو",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "yassin",
-          "graca"
+          "ines"
         ],
-        "theme": "rain_slate",
-        "prompt": "Yassin, pulling a suitcase on a street, asks Dona Graça with an open hand; she is already pointing down the road with her basket on her arm."
-      },
-      "priority": "essential"
-    },
-    {
-      "id": "phrase.is_it_near",
-      "kind": "phrase",
-      "tl": "É perto?",
-      "eg": "قريب؟",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "nour",
-          "manuel"
-        ],
-        "theme": "denim_apricot",
-        "prompt": "Nour, with a suitcase, asks Manuel outside his café with a hopeful look, holding her fingers close together; Manuel nods and smiles."
+        "theme": "rust_mustard",
+        "prompt": "On a metro platform, Yassin points at an arriving train with a happy face; Inês, beside him, checks her phone, ready to board."
       },
       "priority": "useful"
     },
     {
-      "id": "phrase.its_far",
+      "id": "phrase.on_foot",
       "kind": "phrase",
-      "tl": "É longe.",
-      "eg": "بعيد",
+      "tl": "Vou a pé.",
+      "eg": "رايح مشي",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
-          "carlos",
-          "tiago"
+          "tiago",
+          "nour"
         ],
         "theme": "sage_woolred",
-        "prompt": "Carlos stretches his arm out as far as it goes, pointing into the distance, shaking his head; Tiago, with a backpack, groans."
+        "prompt": "At a bus stop, Nour waits with a sigh; Tiago, passing by in running shoes, points to his feet with a grin and keeps walking."
       },
       "priority": "useful"
     },
     {
-      "id": "pattern.onde_fica",
+      "id": "pattern.contractions",
       "kind": "pattern",
-      "tl": "Onde fica + o/a + مكان?",
-      "eg": "فين المكان",
+      "tl": "de+o=do · em+a=na · a+o=ao · a+a=à",
+      "eg": "دمج حروف الجر",
       "priority": "useful"
     }
   ],
   "real_world": null,
   "flow": null,
   "recycle_ids": [
-    "pattern.contractions",
-    "phrase.excuse_me",
-    "phrase.can_you_help_me",
-    "phrase.slower",
-    "verb.esperar"
+    "verb.ir",
+    "phrase.shall_we_go",
+    "set.question_words",
+    "verb.achar",
+    "phrase.its_settled"
   ],
-  "early_chunks_tl": [
-    "Vire à esquerda",
-    "Siga em frente"
-  ],
+  "early_chunks_tl": [],
   "micro_step": null,
   "story": {
     "cast": [
       "learner",
-      "sofia"
+      "rita"
     ],
     "must_cover": [
-      "phrase.where_is_station",
-      "phrase.is_it_near",
-      "phrase.its_far",
-      "pattern.onde_fica"
+      "phrase.go_to_centre",
+      "phrase.on_foot",
+      "pattern.contractions"
     ]
   },
   "questions": {
-    "count": 13
+    "count": 12
   },
   "prompt_notes": {},
   "tomorrow": {
-    "tl": "Vire à Esquerda",
-    "eg": "يمين وشمال"
+    "tl": "Bilhetes e Paragens",
+    "eg": "التذاكر والمحطات"
   },
   "source": {
     "book_pages": [
-      "16",
-      "24",
-      "32"
+      "28",
+      "89–91"
     ],
     "extra_units_tl": []
   },
-  "seq": 33
+  "seq": 34
 }

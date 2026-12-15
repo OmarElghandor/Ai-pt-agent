@@ -252,10 +252,12 @@ export function VocabFlowPlayer({
 
   useEffect(() => {
     if (slide?.kind !== 'item' || !itemTl) return;
+    // Set grid / recap: tap-to-hear on cells; don't speak the set label.
+    if (item?.type === 'set') return;
     const ctrl = new AbortController();
     void playSpeech(itemTl, 'pt', ctrl.signal);
     return () => ctrl.abort();
-  }, [slide, itemTl, index]);
+  }, [slide, itemTl, item?.type, index]);
 
   useEffect(() => {
     if (slide?.kind !== 'micro_check' || slide.checkType !== 'pick_image') return;
@@ -854,7 +856,7 @@ export function VocabFlowPlayer({
                 : undefined
             }
             noteEg={item.note_eg}
-            hideTeachEg={hideChrome}
+            hideTeachEg={hideChrome || Boolean(slide.setRecap)}
             imageUrlFor={(v) => {
               if (v.image?.url) return v.image.url;
               if (!v.id) return null;
@@ -867,6 +869,18 @@ export function VocabFlowPlayer({
         {slide?.kind === 'item' && item && item.type !== 'set' && 'tl' in item ? (
           hideChrome ? (
             <div className="space-y-2">
+              {slide.teachEg?.length ? (
+                <div className="space-y-1.5">
+                  {slide.teachEg.map((line) => (
+                    <p
+                      key={line}
+                      className="font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted"
+                    >
+                      {line}
+                    </p>
+                  ))}
+                </div>
+              ) : null}
               <div className="flex items-start justify-between gap-2">
                 <TargetWord
                   tl={String(item.tl)}
@@ -888,6 +902,18 @@ export function VocabFlowPlayer({
             </div>
           ) : (
           <div className="space-y-3">
+            {slide.teachEg?.length ? (
+              <div className="space-y-1.5 rounded-v2-card border border-v2-note-border bg-v2-note/60 px-3 py-2">
+                {slide.teachEg.map((line) => (
+                  <p
+                    key={line}
+                    className="font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink"
+                  >
+                    {line}
+                  </p>
+                ))}
+              </div>
+            ) : null}
             {isRw ? (
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="rounded-full bg-v2-primary-tint px-2.5 py-0.5 font-[family-name:var(--font-v2-arabic)] text-[10px] font-semibold text-v2-primary">
@@ -901,12 +927,49 @@ export function VocabFlowPlayer({
               </div>
             ) : null}
 
-            <div className="flex items-start justify-between gap-2">
-              <TargetWord
-                tl={String(item.tl)}
-                gender={itemGender(item)}
-                size="xl"
+            {typeof (item as { n?: number }).n === 'number' ? (
+              <p
+                dir="ltr"
+                className="font-[family-name:var(--font-v2-target)] text-5xl font-bold leading-none text-v2-primary"
+              >
+                {(item as { n: number }).n}
+              </p>
+            ) : null}
+
+            {itemImageUrl(item) ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={itemImageUrl(item)!}
+                alt=""
+                className="aspect-square w-full max-w-[280px] rounded-v2-card object-cover"
               />
+            ) : typeof (item as { n?: number }).n === 'number' ? (
+              <div className="flex aspect-square w-full max-w-[280px] items-center justify-center rounded-v2-card border border-dashed border-v2-line bg-v2-paper-deep">
+                <span
+                  dir="ltr"
+                  className="font-[family-name:var(--font-v2-target)] text-6xl font-bold text-v2-ink-muted"
+                >
+                  {(item as { n: number }).n}
+                </span>
+              </div>
+            ) : null}
+
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 space-y-1">
+                <TargetWord
+                  tl={String(item.tl)}
+                  gender={itemGender(item)}
+                  size="xl"
+                />
+                {'tl_f' in item && item.tl_f ? (
+                  <p
+                    dir="ltr"
+                    className="font-[family-name:var(--font-v2-target)] text-sm text-v2-ink-muted"
+                  >
+                    {String(item.tl_f)}
+                  </p>
+                ) : null}
+              </div>
               <AudioButton
                 text={String(item.tl)}
                 lang="pt"

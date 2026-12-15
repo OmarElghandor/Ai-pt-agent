@@ -2,22 +2,22 @@
   "spec_version": 1,
   "lang": "pt-PT",
   "day": 28,
-  "week": 5,
+  "week": 4,
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "Queres Vir?",
-    "ar": "عايز تيجي؟"
+    "tl": "Prefiro e o Tempo",
+    "ar": "بفضّل والجو"
   },
   "situation": {
-    "eg": "ترتيب خروجة: تقبل أو تعتذر",
-    "tl": "Aceitar ou recusar"
+    "eg": "بتفضّل إيه، والجو",
+    "tl": "Preferências e o tempo"
   },
-  "example_tl": "Queres vir?",
+  "example_tl": "Adoro a praia!",
   "can_do": [
-    "تعزم حد (Queres vir?)",
-    "تعتذر بأدب (Não posso, desculpa)",
-    "ترد من غير ما تكون متأكد (Talvez, Depende)"
+    "تقول بتفضّل إيه",
+    "تتكلم عن الجو بجمل جاهزة",
+    "تقول بتعمل حاجة دايماً أو أحياناً"
   ],
   "grammar": null,
   "pages": [
@@ -26,251 +26,277 @@
   ],
   "items": [
     {
-      "id": "verb.querer",
-      "kind": "verb",
-      "tl": "querer",
-      "eg": "عايز",
-      "image": {
-        "kind": "action",
-        "ratio": "1:1",
-        "characters": [
-          "tiago"
-        ],
-        "theme": "plum_ivory",
-        "prompt": "Tiago presses his nose to a bakery window, staring longingly at a tray of cakes, clearly wanting one."
-      },
-      "priority": "essential"
-    },
-    {
-      "id": "verb.poder",
-      "kind": "verb",
-      "tl": "poder",
-      "eg": "يقدر",
-      "image": {
-        "kind": "action",
-        "ratio": "1:1",
-        "characters": [
-          "yassin"
-        ],
-        "theme": "teal_sand",
-        "prompt": "Yassin lifts a heavy box onto a high shelf with ease, showing he can, a confident smile."
-      },
-      "priority": "essential"
-    },
-    {
-      "id": "word.museum",
+      "id": "word.book",
       "kind": "word",
-      "tl": "o museu",
-      "eg": "المتحف",
-      "plural_tl": "os museus",
+      "tl": "o livro",
+      "eg": "الكتاب",
+      "plural_tl": "os livros",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A grand generic museum hall drawn as a vignette fading into the white paper: tall columns, framed paintings shown only as soft colour blocks, a statue on a plinth and a bench. No recognisable art, no people."
+        "prompt": "A thick open book lying on its back with pages slightly fanned, a ribbon bookmark, reading glasses resting on it and a cup of tea beside it. No readable text."
       },
       "priority": "situational"
     },
     {
-      "id": "word.film",
+      "id": "word.tv",
       "kind": "word",
-      "tl": "o filme",
-      "eg": "الفيلم",
-      "plural_tl": "os filmes",
+      "tl": "a televisão",
+      "eg": "التليفزيون",
+      "plural_tl": "as televisões",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "An old film reel with a strip of film unspooling across the paper, a clapperboard with no writing and a little bucket of popcorn."
+        "prompt": "A flat television on a low wooden stand with a soft glowing blank screen, a remote control and a small plant beside it. No images on the screen."
       },
       "priority": "situational"
     },
     {
-      "id": "phrase.do_you_want_to_come",
+      "id": "phrase.i_love",
       "kind": "phrase",
-      "tl": "Queres vir?",
-      "eg": "تيجي؟",
+      "tl": "Adoro a praia!",
+      "eg": "بموت في البحر",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
-          "ines",
-          "yassin"
+          "nour",
+          "ines"
         ],
         "theme": "denim_apricot",
-        "prompt": "Inês, holding a picnic basket at the office door, turns to Yassin with an inviting tilt of the head and a hand gesturing 'come'; Yassin looks up from his desk."
+        "prompt": "At the beach, Nour throws her arms up joyfully facing the sea, scarf blowing in the wind; Inês, beside her, laughs at her excitement."
       },
       "priority": "useful"
     },
     {
-      "id": "phrase.i_cant",
+      "id": "phrase.i_prefer",
       "kind": "phrase",
-      "tl": "Não posso, desculpa.",
-      "eg": "مش هقدر، معلش",
+      "tl": "Prefiro chá.",
+      "eg": "أنا بفضّل الشاي",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "yassin",
+          "manuel"
+        ],
+        "theme": "plum_ivory",
+        "prompt": "Manuel offers Yassin a coffee and a tea on two saucers; Yassin points decisively at the tea with a smile."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.its_hot",
+      "kind": "phrase",
+      "tl": "Está calor.",
+      "eg": "الجو حر",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "tiago",
+          "carlos"
+        ],
+        "theme": "rain_slate",
+        "prompt": "On a sunny street, Tiago fans himself with his hand, sweating, while Carlos wipes his forehead with a handkerchief; both look up at the blazing sun."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.its_cold",
+      "kind": "phrase",
+      "tl": "Está frio.",
+      "eg": "الجو برد",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "graca",
+          "yassin"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "On a windy winter street, Dona Graça pulls her scarf tighter and shivers; Yassin, hands deep in his pockets, nods with a frosty breath."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.its_raining",
+      "kind": "phrase",
+      "tl": "Está a chover.",
+      "eg": "بتمطر",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "ines",
+          "tiago"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "Inês and Tiago stand under a small shop awning watching heavy rain pour down, Inês holding out her palm to catch drops, Tiago with a soaked hood."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "set.frequency",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "sempre · muitas vezes · às vezes",
+      "eg": "قد إيه بتعمل الحاجة",
+      "priority": "situational",
+      "ordered": true,
+      "values": [
+        {
+          "tl": "sempre",
+          "ar": "دائمًا"
+        },
+        {
+          "tl": "muitas vezes",
+          "ar": "كثيرًا"
+        },
+        {
+          "tl": "às vezes",
+          "ar": "أحيانًا"
+        }
+      ],
+      "teach_eg": [
+        "من الأكتر للأقل: sempre (دايمًا)، muitas vezes (كتير)، às vezes (ساعات). وnunca (أبدًا) اتعلمناها قبل كده."
+      ]
+    },
+    {
+      "id": "phrase.every_day",
+      "kind": "phrase",
+      "tl": "todos os dias",
+      "eg": "كل يوم",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "yassin",
+          "manuel"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Morning at the café: Yassin arrives at the counter and Manuel already has his usual coffee ready and slides it to him with a knowing smile."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.sometimes_cold",
+      "kind": "phrase",
+      "tl": "Em Lisboa, às vezes está frio.",
+      "eg": "في لشبونة ساعات الجو بيبقى برد",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "nour",
           "ines"
         ],
         "theme": "rust_mustard",
-        "prompt": "Yassin shows Inês the big pile of work on his desk with an apologetic face and a hand on his chest; Inês, holding the picnic basket, makes a sad pout."
+        "prompt": "On a hilly street of generic old buildings, Nour, in her trench coat, rubs her hands against a chilly wind while Inês, in a light jacket, shrugs; grey clouds over sunshine."
       },
-      "priority": "essential"
+      "priority": "useful"
     },
     {
-      "id": "phrase.i_think_so",
-      "kind": "phrase",
-      "tl": "Acho que sim.",
-      "eg": "أعتقد آه",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "carlos",
-          "tiago"
-        ],
-        "theme": "cobalt_lemon",
-        "prompt": "Carlos asks Tiago something while looking at the sky from the office window; Tiago nods slowly, hand on chin, fairly confident."
-      },
-      "priority": "essential"
-    },
-    {
-      "id": "phrase.i_think_not",
-      "kind": "phrase",
-      "tl": "Acho que não.",
-      "eg": "أعتقد لأ",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "nour",
-          "graca"
-        ],
-        "theme": "mint_blossom",
-        "prompt": "Dona Graça holds up a heavy winter coat to Nour; Nour looks at the sunny window and gently shakes her head with a doubtful smile."
-      },
-      "priority": "essential"
-    },
-    {
-      "id": "phrase.maybe",
-      "kind": "phrase",
-      "tl": "Talvez.",
-      "eg": "يمكن",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "tiago",
-          "ines"
-        ],
-        "theme": "leaf_tomato",
-        "prompt": "Tiago asks Inês something hopefully; Inês tilts her flat hand side to side with a playful 'we'll see' face."
-      },
-      "priority": "essential"
-    },
-    {
-      "id": "phrase.perhaps",
-      "kind": "phrase",
-      "tl": "Se calhar.",
-      "eg": "يمكن / جايز (لشبونة)",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "manuel",
-          "carlos"
-        ],
-        "theme": "coral_lilac",
-        "prompt": "At the café, Manuel and Carlos look at grey clouds through the window; Manuel shrugs with one hand open, uncertain."
-      },
-      "priority": "essential"
-    },
-    {
-      "id": "phrase.it_depends",
-      "kind": "phrase",
-      "tl": "Depende.",
-      "eg": "على حسب",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "nour",
-          "yassin"
-        ],
-        "theme": "sage_woolred",
-        "prompt": "Yassin shows Nour two travel brochures with no writing; Nour weighs them in her hands like a balance, eyebrows raised."
-      },
-      "priority": "essential"
-    },
-    {
-      "id": "verb.achar",
-      "kind": "verb",
-      "tl": "achar",
-      "eg": "يظن / يشوف إن",
-      "forms_tl": [
-        "acho",
-        "acha"
+      "id": "set.seasons",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "a primavera · o verão · o outono · o inverno",
+      "eg": "فصول السنة",
+      "priority": "useful",
+      "ordered": true,
+      "values": [
+        {
+          "tl": "a primavera",
+          "ar": "الربيع",
+          "id": "set.seasons.a_primavera",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A park in spring: trees with fresh green leaves and pink blossom, small flowers in the grass, soft sun. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "o verão",
+          "ar": "الصيف",
+          "id": "set.seasons.o_verão",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A sunny beach in summer: umbrella, towel and a cold drink on the sand, bright strong sun. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "o outono",
+          "ar": "الخريف",
+          "id": "set.seasons.o_outono",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A park path in autumn covered with orange and brown leaves, a bench, soft golden light. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "o inverno",
+          "ar": "الشتاء",
+          "id": "set.seasons.o_inverno",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A street in winter: bare trees, grey sky, a person in a thick coat, scarf and gloves, cold breath visible. No text, numbers or symbols."
+          }
+        }
       ],
-      "image": {
-        "kind": "action",
-        "ratio": "1:1",
-        "characters": [
-          "ines"
-        ],
-        "theme": "rain_slate",
-        "prompt": "Inês looks at a painting in a gallery with her head tilted and a finger on her chin, forming her opinion."
-      },
-      "priority": "essential"
-    },
-    {
-      "id": "phrase.its_settled",
-      "kind": "phrase",
-      "tl": "Está combinado!",
-      "eg": "اتفقنا!",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "tiago",
-          "yassin"
-        ],
-        "theme": "terracotta_espresso",
-        "prompt": "Tiago and Yassin shake hands firmly with big satisfied grins, a phone with a calendar (blank) between them on the table."
-      },
-      "priority": "essential"
+      "teach_eg": [
+        "الفصول الأربعة: a primavera، o verão، o outono، o inverno.",
+        "في الفصل بنقول na primavera / no verão / no outono / no inverno: No verão está calor."
+      ],
+      "present": "cards"
     }
   ],
   "real_world": null,
-  "flow": null,
+  "flow": [
+    "word.book",
+    "word.tv",
+    "phrase.i_love",
+    "phrase.i_prefer",
+    "phrase.its_hot",
+    "phrase.its_cold",
+    "phrase.its_raining",
+    "phrase.every_day",
+    "set.frequency",
+    "phrase.sometimes_cold",
+    "set.seasons"
+  ],
   "recycle_ids": [
-    "pattern.irregular_core",
-    "phrase.i_have_time",
-    "phrase.shall_we_go",
-    "word.cinema",
-    "phrase.do_you_like",
+    "pattern.gostar_de",
+    "phrase.i_like_x",
+    "phrase.i_dont_like_x",
+    "phrase.i_like_coffee",
+    "word.tea",
+    "pattern.nao_verb",
     "pattern.ar_endings"
   ],
-  "early_chunks_tl": [
-    "Acho que sim.",
-    "Acho que não."
-  ],
+  "early_chunks_tl": [],
   "micro_step": null,
   "story": {
     "cast": [
       "learner",
-      "tiago"
+      "graca"
     ],
     "must_cover": [
-      "phrase.do_you_want_to_come",
-      "phrase.i_cant",
-      "phrase.i_think_so",
-      "phrase.i_think_not",
-      "phrase.maybe",
-      "phrase.perhaps",
-      "phrase.it_depends",
-      "phrase.its_settled"
+      "phrase.i_love",
+      "phrase.i_prefer",
+      "phrase.its_hot",
+      "phrase.its_cold",
+      "phrase.its_raining",
+      "phrase.every_day",
+      "phrase.sometimes_cold"
     ]
   },
   "questions": {
@@ -278,14 +304,13 @@
   },
   "prompt_notes": {},
   "tomorrow": {
-    "tl": "Uma Noite de Tempestade",
-    "eg": "قصة ٤"
+    "tl": "Verbos Comuns e Irregulares",
+    "eg": "الأفعال الشاذة الأساسية"
   },
   "source": {
     "book_pages": [
-      "14",
-      "183",
-      "185"
+      "224",
+      "348"
     ],
     "extra_units_tl": []
   },

@@ -2,29 +2,28 @@
   "spec_version": 1,
   "lang": "pt-PT",
   "day": 53,
-  "week": 8,
+  "week": 7,
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "Todos e Ninguém",
-    "ar": "الكل ومفيش حد"
+    "tl": "Aqui e Ali",
+    "ar": "هنا وهناك"
   },
   "situation": {
-    "eg": "المكتب فاضي",
-    "tl": "Não está ninguém"
+    "eg": "بتدوّر على حاجاتك",
+    "tl": "Onde está?"
   },
-  "example_tl": "Não está ninguém. Estão todos a almoçar.",
+  "example_tl": "Onde está o telemóvel? Está em cima da mesa.",
   "can_do": [
-    "تقول مفيش حد / مفيش حاجة",
-    "تسأل فيه حد؟",
-    "تقول الكل بيعمل حاجة"
+    "تقول الحاجة هنا ولا هناك",
+    "تفرق بين aqui وaí وali وlá"
   ],
   "grammar": {
-    "id": "pattern.double_negative",
-    "rule_eg": "todos / tudo / cada، alguém / ninguém، alguma coisa / nada، algum / nenhum، والنفي المزدوج: Não está ninguém",
+    "id": "grammar.distance_map",
+    "rule_eg": "aqui · aí · ali · lá بنفس مسافة este · esse · aquele، وحروف المكان + de (em cima da mesa)، وestá للحاجة اللي بتتحرك وfica للمكان الثابت",
     "layout": "two_columns",
     "pattern_ids": [
-      "pattern.double_negative"
+      "pattern.distance_map"
     ]
   },
   "pages": [
@@ -34,227 +33,163 @@
   ],
   "items": [
     {
-      "id": "set.quantifiers",
+      "id": "set.here_there",
       "kind": "set",
       "set_type": "words",
-      "tl": "todos · tudo · cada · alguém · ninguém · alguma coisa · nada · algum · nenhum",
-      "eg": "الكل وولا حاجة",
+      "tl": "aqui · aí · ali · lá",
+      "eg": "هنا وهناك",
       "priority": "situational",
-      "ordered": false,
+      "ordered": true,
       "values": [
         {
-          "tl": "todos",
-          "ar": "الجميع",
-          "tl_f": "todas"
+          "tl": "aqui",
+          "ar": "هنا",
+          "id": "set.here_there.aqui",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A person pointing down at the floor right next to their own feet, where a bag is. No text or symbols."
+          }
         },
         {
-          "tl": "tudo",
-          "ar": "كل شيء"
+          "tl": "aí",
+          "ar": "هناك (عندك)",
+          "id": "set.here_there.aí",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A person pointing at a bag right next to the other person they are talking to. No text or symbols."
+          }
         },
         {
-          "tl": "cada",
-          "ar": "كل (واحد)"
+          "tl": "ali",
+          "ar": "هناك (قريب)",
+          "id": "set.here_there.ali",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A person pointing at a bag on a chair a few steps away in the same room. No text or symbols."
+          }
         },
         {
-          "tl": "alguém",
-          "ar": "أحد ما"
-        },
-        {
-          "tl": "ninguém",
-          "ar": "لا أحد"
-        },
-        {
-          "tl": "alguma coisa",
-          "ar": "شيء ما"
-        },
-        {
-          "tl": "nada",
-          "ar": "لا شيء"
-        },
-        {
-          "tl": "algum",
-          "ar": "بعض / أيّ",
-          "tl_f": "alguma"
-        },
-        {
-          "tl": "nenhum",
-          "ar": "لا أيّ",
-          "tl_f": "nenhuma"
+          "tl": "lá",
+          "ar": "هناك (بعيد)",
+          "id": "set.here_there.lá",
+          "image": {
+            "kind": "scene",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A person at a window pointing far away at a small building across the street. No text or symbols."
+          }
         }
       ],
       "teach_eg": [
-        "كل كلمة وعكسها: alguém / ninguém (حد / ولا حد)، alguma coisa / nada (حاجة / ولا حاجة)، algum / nenhum.",
-        "todos للناس أو الحاجات، tudo لكل حاجة: Está tudo bem."
-      ]
+        "aqui جنبي، aí جنبك، ali هناك قريب، lá هناك بعيد."
+      ],
+      "present": "cards"
     },
     {
-      "id": "word.people",
-      "kind": "word",
-      "tl": "as pessoas",
-      "eg": "الناس",
-      "singular_tl": "a pessoa",
-      "plural_tl": null,
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A crowd of many small loose figures of different ages walking across a square, drawn quickly in ink and watercolour. No faces in detail, no signs."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "phrase.nobody_here",
+      "id": "phrase.where_is_phone",
       "kind": "phrase",
-      "tl": "Não está ninguém.",
-      "eg": "مفيش حد هنا",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "yassin",
-          "rita"
-        ],
-        "theme": "plum_ivory",
-        "prompt": "Yassin peeks into an empty office with turned-off screens; Rita, behind him with keys, shakes her head."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.anyone_there",
-      "kind": "phrase",
-      "tl": "Está alguém?",
-      "eg": "فيه حد؟",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "graca",
-          "carlos"
-        ],
-        "theme": "cobalt_lemon",
-        "prompt": "Dona Graça knocks on an apartment door and leans her ear toward it; Carlos, from the stairs, watches."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.i_have_nothing",
-      "kind": "phrase",
-      "tl": "Não tenho nada.",
-      "eg": "معنديش حاجة",
+      "tl": "Onde está o telemóvel?",
+      "eg": "الموبايل فين؟",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "tiago",
-          "manuel"
-        ],
-        "theme": "coral_lilac",
-        "prompt": "Tiago turns his pockets inside out with a sheepish smile at the café counter; Manuel laughs and waves a hand."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.all_good",
-      "kind": "phrase",
-      "tl": "Está tudo bem?",
-      "eg": "كله تمام؟",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "carlos",
           "ines"
         ],
-        "theme": "rain_slate",
-        "prompt": "Carlos stops by Inês's desk and asks with a friendly thumbs up; Inês smiles back."
-      },
-      "priority": "essential"
-    },
-    {
-      "id": "phrase.all_at_lunch",
-      "kind": "phrase",
-      "tl": "Estão todos a almoçar.",
-      "eg": "كلهم بيتغدوا",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "rita",
-          "yassin"
-        ],
-        "theme": "teal_sand",
-        "prompt": "Rita points to an empty office with all chairs pushed in, telling Yassin; he looks around, surprised."
+        "theme": "leaf_tomato",
+        "prompt": "Tiago searches frantically through sofa cushions with a panicked face; Inês, holding a coffee, watches him."
       },
       "priority": "useful"
     },
     {
-      "id": "phrase.each_pays",
+      "id": "phrase.right_by_you",
       "kind": "phrase",
-      "tl": "Cada um paga o seu.",
-      "eg": "كل واحد يدفع بتاعه",
+      "tl": "Está aí, ao teu lado.",
+      "eg": "عندك أهو، جنبك",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "nour",
-          "tiago"
+          "yassin"
         ],
-        "theme": "leaf_tomato",
-        "prompt": "At a restaurant table, Nour and Tiago each hold out their own card toward the bill, laughing."
+        "theme": "terracotta_espresso",
+        "prompt": "Yassin pats his pockets, lost; Nour laughs and points at his keys lying on the chair right beside him."
       },
       "priority": "useful"
     },
     {
-      "id": "pattern.double_negative",
+      "id": "phrase.come_here",
+      "kind": "phrase",
+      "tl": "Anda cá!",
+      "eg": "تعالى هنا!",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "manuel",
+          "tiago"
+        ],
+        "theme": "olive_lavender",
+        "prompt": "Manuel waves Tiago over eagerly from behind his café counter with a big 'come here' gesture, holding up a fresh pastry."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.distance_map",
       "kind": "pattern",
-      "tl": "Não + فعل + ninguém / nada / nenhum",
-      "eg": "النفي المزدوج",
+      "tl": "aqui = este · aí = esse · ali / lá = aquele",
+      "eg": "المكان والإشارة بنفس المسافة",
       "priority": "useful"
     }
   ],
   "real_world": null,
   "flow": [
-    "set.quantifiers",
-    "word.people",
-    "phrase.nobody_here",
-    "phrase.anyone_there",
-    "phrase.i_have_nothing",
-    "phrase.all_good",
-    "phrase.all_at_lunch",
-    "phrase.each_pays"
+    "set.here_there",
+    "phrase.where_is_phone",
+    "phrase.right_by_you",
+    "phrase.come_here"
   ],
   "recycle_ids": [
-    "pattern.nao_verb",
-    "pattern.estar_a_inf",
-    "word.office",
-    "phrase.anything_else",
-    "phrase.not_sure",
-    "phrase.dont_remember"
+    "pattern.demonstratives",
+    "set.demonstratives",
+    "pattern.contractions",
+    "word.table",
+    "word.door",
+    "word.bag",
+    "word.mobile",
+    "phrase.next_to",
+    "verb.levar",
+    "verb.encontrar"
   ],
   "early_chunks_tl": [],
   "micro_step": null,
   "story": {
     "cast": [
       "learner",
-      "carlos"
+      "nour"
     ],
     "must_cover": [
-      "phrase.nobody_here",
-      "phrase.anyone_there",
-      "phrase.i_have_nothing",
-      "phrase.all_good",
-      "phrase.all_at_lunch",
-      "phrase.each_pays",
-      "pattern.double_negative"
+      "phrase.where_is_phone",
+      "phrase.right_by_you",
+      "phrase.come_here",
+      "pattern.distance_map"
     ]
   },
   "questions": {
-    "count": 13
+    "count": 12
   },
   "prompt_notes": {},
   "tomorrow": {
-    "tl": "O Que Fizeste Ontem?",
-    "eg": "مقدمة الماضي"
+    "tl": "Em Cima e Debaixo",
+    "eg": "فوق وتحت"
   },
   "source": {
     "book_pages": [],

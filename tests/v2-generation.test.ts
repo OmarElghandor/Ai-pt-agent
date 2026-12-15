@@ -26,13 +26,14 @@ import { runGenerationChecks } from '../lib/v2/generation/lesson/generationCheck
 import { MicroSchema, SpeakPromptSchema } from '../lib/v2/content/lesson';
 
 describe('v2 generation · plan', () => {
-  it('loads days 1–56 from day specs (shim loadPlan)', () => {
+  it('loads days 1–62 from day specs (shim loadPlan)', () => {
     const plan = loadPlan();
     assert.equal(plan.target_lang, 'pt-PT');
-    assert.equal(plan.days.length, 56);
+    // phase-1 days 1–62 + light day 221
+    assert.equal(plan.days.length, 63);
     assert.equal(plan.days[0]!.day, 1);
-    assert.equal(plan.days[55]!.day, 56);
-    assert.equal(plan.days[55]!.is_test, true);
+    const testDay = plan.days.find((d) => d.is_test);
+    assert.equal(testDay?.day, 62);
   });
 
   it('day 1 has grammar-first title fields', () => {
@@ -44,8 +45,8 @@ describe('v2 generation · plan', () => {
     assert.ok(plan.early_chunks_tl.includes('Muito prazer'));
   });
 
-  it('day 22 is ESTAR (gold pack day)', () => {
-    const plan = getDayPlan(22);
+  it('day 24 is ESTAR (gold pack day)', () => {
+    const plan = getDayPlan(24);
     assert.equal(plan.title_tl, 'Verbos Ser e Estar 2');
     assert.equal(plan.situation_eg, 'حاسس بإيه');
     assert.ok(plan.rule_eg.includes('ESTAR'));
@@ -136,7 +137,7 @@ describe('v2 generation · buildRequest', () => {
     const req = buildDayRequest({ daySpec, knownItems: [], existingImageKeys: [] });
     assert.ok(req.includes('VERB_TABLE'));
     assert.ok(req.includes('PAGE_PLAN'));
-    assert.ok(req.includes('Write day 5 of 116'));
+    assert.ok(req.includes('Write day 5 of 122'));
     assert.ok(req.includes('title: Gramática Básica'));
     assert.ok(req.includes('early_chunks_tl:'));
     assert.ok(req.includes('O que é isto?'));

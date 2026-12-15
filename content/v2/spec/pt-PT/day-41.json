@@ -6,26 +6,24 @@
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "Verbos no Infinitivo 1",
-    "ar": "فعل + مصدر"
+    "tl": "Que Horas São?",
+    "ar": "الساعة"
   },
   "situation": {
-    "eg": "في الصيدلية",
-    "tl": "Na farmácia"
+    "eg": "تسأل الساعة كام",
+    "tl": "Perguntar as horas"
   },
-  "example_tl": "Queria algo para a tosse. Preciso de descansar.",
+  "example_tl": "A que horas abre? São duas horas.",
   "can_do": [
-    "تطلب دوا لعرض (para a tosse)",
-    "تفهم محتاج روشتة ولا لأ",
-    "تفهم الجرعة (três vezes por dia)"
+    "تسأل الساعة كام وتفهم الرد (É uma · São duas)",
+    "تقول الساعة بالربع والنص"
   ],
   "grammar": {
-    "id": "grammar.verb_inf",
-    "rule_eg": "poder / querer / precisar de + مصدر، وpara (عشان)",
+    "id": "pattern.horas",
+    "rule_eg": "الساعة (مؤنث: uma · duas horas) + الأرقام فوق 100 (Números 2)",
     "layout": "formula",
     "pattern_ids": [
-      "pattern.verb_inf",
-      "pattern.para"
+      "pattern.horas"
     ]
   },
   "pages": [
@@ -35,254 +33,226 @@
   ],
   "items": [
     {
-      "id": "verb.precisar",
-      "kind": "verb",
-      "tl": "precisar de",
-      "eg": "محتاج",
-      "image": {
-        "kind": "action",
-        "ratio": "1:1",
-        "characters": [
-          "yassin"
-        ],
-        "theme": "teal_sand",
-        "prompt": "Yassin, soaked from rain at a shop door, desperately points at an umbrella on display, clearly needing it."
-      },
-      "priority": "essential"
+      "id": "set.time_parts",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "e um quarto · e meia · menos um quarto · meio-dia · meia-noite",
+      "eg": "أجزاء الساعة",
+      "priority": "situational",
+      "ordered": false,
+      "values": [
+        {
+          "tl": "e um quarto",
+          "ar": "والربع",
+          "id": "set.time_parts.e_um_quarto",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A simple round wall clock with plain tick marks and no numbers, the long hand pointing straight right (quarter past), a small quarter of the face softly shaded. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "e meia",
+          "ar": "والنصف",
+          "id": "set.time_parts.e_meia",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A simple round wall clock with plain tick marks and no numbers, the long hand pointing straight down (half past), the right half of the face softly shaded. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "menos um quarto",
+          "ar": "إلا ربعًا",
+          "id": "set.time_parts.menos_um_quarto",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A simple round wall clock with plain tick marks and no numbers, the long hand pointing straight left (quarter to), the last quarter of the face softly shaded. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "meio-dia",
+          "ar": "الظهر (الساعة 12)",
+          "id": "set.time_parts.meio_dia",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A simple round wall clock with plain tick marks and no numbers, both hands pointing straight up, bright midday sun shining through a window behind it. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "meia-noite",
+          "ar": "منتصف الليل",
+          "id": "set.time_parts.meia_noite",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "A simple round wall clock with plain tick marks and no numbers, both hands pointing straight up, a dark night window with the moon behind it. No text, numbers or symbols."
+          }
+        }
+      ],
+      "teach_eg": [
+        "بعد الساعة تقول e um quarto (والربع) أو e meia (ونص).",
+        "قبل الساعة الجاية تقول menos um quarto (إلا ربع): São três menos um quarto = اتنين وتلت ربع.",
+        "12 الضهر meio-dia و12 بالليل meia-noite: É meio-dia."
+      ],
+      "present": "cards"
     },
     {
-      "id": "word.cough",
-      "kind": "word",
-      "tl": "a tosse",
-      "eg": "الكحة",
-      "plural_tl": null,
+      "id": "phrase.what_time",
+      "kind": "phrase",
+      "tl": "Que horas são?",
+      "eg": "الساعة كام؟",
       "image": {
         "kind": "scene",
-        "ratio": "1:1",
+        "ratio": "4:3",
         "characters": [
-          "carlos"
-        ],
-        "theme": "olive_lavender",
-        "prompt": "Carlos coughs into his elbow, eyes squeezed shut, a scarf around his neck, a glass of water in his other hand."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.fever",
-      "kind": "word",
-      "tl": "a febre",
-      "eg": "السخونية",
-      "plural_tl": null,
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "tiago"
-        ],
-        "theme": "leaf_tomato",
-        "prompt": "Tiago lies in bed with flushed cheeks and a damp cloth on his forehead, a thermometer in his hand."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.pill",
-      "kind": "word",
-      "tl": "o comprimido",
-      "eg": "البرشامة",
-      "plural_tl": "os comprimidos",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A blister pack of white pills with a few pills pressed out and lying beside it, next to a glass of water."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.prescription",
-      "kind": "word",
-      "tl": "a receita",
-      "eg": "الروشتة",
-      "plural_tl": "as receitas",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A doctor's prescription slip on a clipboard with a pen, a stethoscope curled beside it. The slip shows only scribbled lines, no readable text."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.pain",
-      "kind": "word",
-      "tl": "a dor",
-      "eg": "الوجع",
-      "plural_tl": "as dores",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
+          "tiago",
           "graca"
         ],
-        "theme": "rust_mustard",
-        "prompt": "Dona Graça holds her lower back with one hand and winces, leaning on a kitchen counter."
+        "theme": "coral_lilac",
+        "prompt": "At a bus stop, Tiago taps his bare wrist and asks Dona Graça with a questioning look; she lifts her sleeve to check her small wristwatch."
       },
-      "priority": "situational"
+      "priority": "useful"
     },
     {
-      "id": "word.flu",
-      "kind": "word",
-      "tl": "a gripe",
-      "eg": "الإنفلونزا",
-      "plural_tl": null,
+      "id": "phrase.its_one",
+      "kind": "phrase",
+      "tl": "É uma hora.",
+      "eg": "الساعة واحدة",
       "image": {
         "kind": "scene",
-        "ratio": "1:1",
+        "ratio": "4:3",
         "characters": [
-          "ines"
+          "ines",
+          "yassin"
         ],
-        "theme": "terracotta_espresso",
-        "prompt": "Inês curled up on the sofa under a blanket with a red nose, a box of tissues, a mug of tea and a pile of used tissues beside her."
+        "theme": "sage_woolred",
+        "prompt": "Inês points at the office wall clock, both hands pointing at the one o'clock position, and mimes eating; Yassin grabs his lunch bag, smiling. Clock without numbers."
       },
-      "priority": "situational"
+      "priority": "useful"
     },
     {
-      "id": "word.syrup",
-      "kind": "word",
-      "tl": "o xarope",
-      "eg": "الشراب (دوا الكحة)",
-      "plural_tl": "os xaropes",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A small brown bottle of cough syrup with a plain blank label, a measuring spoon with sticky syrup and a few drops on the paper."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "phrase.something_for_cough",
+      "id": "phrase.its_nine_thirty",
       "kind": "phrase",
-      "tl": "Queria algo para a tosse.",
-      "eg": "عايز حاجة للكحة",
+      "tl": "São nove e meia.",
+      "eg": "الساعة تسعة ونص",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "carlos",
-          "sofia"
-        ],
-        "theme": "rain_slate",
-        "prompt": "Carlos, at the pharmacy counter, coughs and points to his throat; Sofia nods and reaches for a bottle of syrup on the shelf."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.i_need_rest",
-      "kind": "phrase",
-      "tl": "Preciso de descansar.",
-      "eg": "محتاج أرتاح",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "yassin",
-          "sofia"
+          "yassin"
         ],
         "theme": "plum_ivory",
-        "prompt": "Yassin sits on a clinic bed looking exhausted; Sofia, writing notes, makes a calm 'sleep' gesture with her hands against her cheek."
+        "prompt": "Carlos taps his watch with a stern but kind look as Yassin rushes into the office with his backpack, a wall clock behind showing half past nine with the hands only."
       },
       "priority": "useful"
     },
     {
-      "id": "phrase.need_prescription",
+      "id": "phrase.at_nine",
       "kind": "phrase",
-      "tl": "Precisa de receita?",
-      "eg": "محتاج روشتة؟",
+      "tl": "Às nove.",
+      "eg": "الساعة تسعة",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
-          "sofia",
+          "manuel",
           "nour"
         ],
-        "theme": "mint_blossom",
-        "prompt": "Sofia holds a box of medicine and asks Nour something across the counter; Nour searches her bag for a paper."
+        "theme": "leaf_tomato",
+        "prompt": "Manuel holds up nine fingers with a friendly smile, broom in his other hand; Nour nods and looks at her watch."
       },
       "priority": "useful"
     },
     {
-      "id": "phrase.three_times_a_day",
-      "kind": "phrase",
-      "tl": "Três vezes por dia.",
-      "eg": "تلات مرات في اليوم",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "sofia",
-          "graca"
-        ],
-        "theme": "denim_apricot",
-        "prompt": "Sofia hands Dona Graça a medicine box and holds up three fingers; Graça nods carefully, repeating it."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "pattern.verb_inf",
+      "id": "pattern.horas",
       "kind": "pattern",
-      "tl": "posso / quero / preciso de + مصدر",
-      "eg": "فعل + مصدر",
-      "priority": "useful"
-    },
-    {
-      "id": "pattern.para",
-      "kind": "pattern",
-      "tl": "para = عشان / لـ",
-      "eg": "para",
-      "priority": "useful"
+      "tl": "É uma · São duas / três… + horas (+ e meia)",
+      "eg": "الساعة (مؤنث: uma, duas)",
+      "priority": "useful",
+      "examples_tl": [
+        "É uma hora.",
+        "São duas horas.",
+        "São nove e meia.",
+        "É meio-dia."
+      ],
+      "examples_ar": [
+        "الساعة الواحدة.",
+        "الساعة الثانية.",
+        "الساعة التاسعة والنصف.",
+        "الساعة الثانية عشرة ظهرًا."
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "São dois horas.",
+          "right": "São duas horas.",
+          "why_eg": "horas مؤنث، فـ duas مش dois."
+        },
+        {
+          "wrong": "São uma hora.",
+          "right": "É uma hora.",
+          "why_eg": "الساعة واحدة بـ É، والباقي بـ São."
+        }
+      ]
     }
   ],
   "real_world": null,
-  "flow": null,
+  "flow": [
+    "phrase.what_time",
+    "phrase.its_one",
+    "set.time_parts",
+    "phrase.its_nine_thirty",
+    "phrase.at_nine"
+  ],
   "recycle_ids": [
-    "word.pharmacy",
-    "phrase.my_head_hurts",
-    "phrase.im_tired",
-    "pattern.queria_um_uma",
-    "phrase.how_long",
-    "verb.chegar",
-    "verb.sair"
+    "numbers.tens",
+    "set.day_periods",
+    "verb.abrir",
+    "set.question_words",
+    "phrase.how_long"
   ],
   "early_chunks_tl": [],
   "micro_step": null,
   "story": {
     "cast": [
       "learner",
-      "sofia"
+      "tiago"
     ],
     "must_cover": [
-      "phrase.something_for_cough",
-      "phrase.i_need_rest",
-      "phrase.need_prescription",
-      "phrase.three_times_a_day",
-      "pattern.verb_inf",
-      "pattern.para"
+      "phrase.what_time",
+      "phrase.its_one",
+      "phrase.its_nine_thirty",
+      "phrase.at_nine",
+      "pattern.horas"
     ]
   },
   "questions": {
-    "count": 15
+    "count": 14
   },
-  "prompt_notes": {},
+  "prompt_notes": {
+    "items": "Hours are feminine: É uma hora, São duas horas.",
+    "story": "Use at least one time with duas.",
+    "real_world": "At most 3 phrases."
+  },
   "tomorrow": {
-    "tl": "Possessivos",
-    "eg": "الملكية"
+    "tl": "Horários e Números Grandes",
+    "eg": "المواعيد والأرقام الكبيرة"
   },
   "source": {
     "book_pages": [
-      "2"
+      "70"
     ],
-    "extra_units_tl": []
+    "extra_units_tl": [
+      "Números 2"
+    ]
   },
-  "seq": 41
+  "seq": 42
 }

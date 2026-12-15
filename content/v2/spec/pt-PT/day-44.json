@@ -2,29 +2,30 @@
   "spec_version": 1,
   "lang": "pt-PT",
   "day": 44,
-  "week": 7,
+  "week": 6,
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "Noutro Tamanho",
-    "ar": "مقاس ولون تاني"
+    "tl": "Verbos no Infinitivo 1",
+    "ar": "فعل + مصدر"
   },
   "situation": {
-    "eg": "محل الهدوم: تطلب مقاس أو لون تاني",
-    "tl": "Trocar tamanho ou cor"
+    "eg": "في الصيدلية",
+    "tl": "Na farmácia"
   },
-  "example_tl": "Tem noutro tamanho?",
+  "example_tl": "Queria algo para a tosse. Preciso de descansar.",
   "can_do": [
-    "تطلب مقاس أو لون تاني",
-    "تطلب حاجة أرخص أو أكبر",
-    "تفهم الجمع في -ões و-is"
+    "تطلب دوا لعرض (para a tosse)",
+    "تفهم محتاج روشتة ولا لأ",
+    "تفهم الجرعة (três vezes por dia)"
   ],
   "grammar": {
-    "id": "pattern.plural_ao_l",
-    "rule_eg": "-ão→-ões · -l→-is",
+    "id": "grammar.verb_inf",
+    "rule_eg": "poder / querer / precisar de + مصدر، وpara (عشان)",
     "layout": "formula",
     "pattern_ids": [
-      "pattern.plural_ao_l"
+      "pattern.verb_inf",
+      "pattern.para"
     ]
   },
   "pages": [
@@ -34,154 +35,226 @@
   ],
   "items": [
     {
-      "id": "word.skirt",
-      "kind": "word",
-      "tl": "a saia",
-      "eg": "الجيبة",
-      "plural_tl": "as saias",
+      "id": "verb.precisar",
+      "kind": "verb",
+      "tl": "precisar de",
+      "eg": "محتاج",
       "image": {
-        "kind": "object",
+        "kind": "action",
         "ratio": "1:1",
-        "characters": [],
-        "prompt": "A pleated midi skirt hanging on a hanger, gently swaying."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.dress",
-      "kind": "word",
-      "tl": "o vestido",
-      "eg": "الفستان",
-      "plural_tl": "os vestidos",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A flowing summer dress with a small floral pattern on a hanger."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.hat",
-      "kind": "word",
-      "tl": "o chapéu",
-      "eg": "البرنيطة",
-      "plural_tl": "os chapéus",
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A wide-brimmed straw hat with a ribbon band, resting on a small round table."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "phrase.other_size",
-      "kind": "phrase",
-      "tl": "Tem noutro tamanho?",
-      "eg": "فيه مقاس تاني؟",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
         "characters": [
-          "nour",
-          "rita"
-        ],
-        "theme": "olive_lavender",
-        "prompt": "In a clothing shop, Nour holds up a jacket that is clearly too small and asks Rita, the shop assistant, who checks the rack."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.other_colour",
-      "kind": "phrase",
-      "tl": "Tem noutra cor?",
-      "eg": "فيه لون تاني؟",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "ines",
-          "rita"
-        ],
-        "theme": "terracotta_espresso",
-        "prompt": "Inês holds up a bright orange sweater with a hesitant face and points at the blue ones on display; Rita smiles and pulls one out."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "pattern.plural_ao_l",
-      "kind": "pattern",
-      "tl": "-ão→-ões · -l→-is",
-      "eg": "جمع -ão و-l",
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.smaller",
-      "kind": "phrase",
-      "tl": "Tem mais pequeno?",
-      "eg": "فيه أصغر؟",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "tiago",
-          "rita"
+          "yassin"
         ],
         "theme": "teal_sand",
-        "prompt": "Tiago stands at the fitting room curtain in a shirt that drowns him; Rita offers him a smaller one, laughing."
+        "prompt": "Yassin, soaked from rain at a shop door, desperately points at an umbrella on display, clearly needing it."
       },
-      "priority": "useful"
+      "priority": "essential"
     },
     {
-      "id": "phrase.bigger",
+      "id": "word.cough",
+      "kind": "word",
+      "tl": "a tosse",
+      "eg": "الكحة",
+      "plural_tl": null,
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "carlos"
+        ],
+        "theme": "olive_lavender",
+        "prompt": "Carlos coughs into his elbow, eyes squeezed shut, a scarf around his neck, a glass of water in his other hand."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.fever",
+      "kind": "word",
+      "tl": "a febre",
+      "eg": "السخونية",
+      "plural_tl": null,
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "tiago"
+        ],
+        "theme": "leaf_tomato",
+        "prompt": "Tiago lies in bed with flushed cheeks and a damp cloth on his forehead, a thermometer in his hand."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.pill",
+      "kind": "word",
+      "tl": "o comprimido",
+      "eg": "البرشامة",
+      "plural_tl": "os comprimidos",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A blister pack of white pills with a few pills pressed out and lying beside it, next to a glass of water."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.prescription",
+      "kind": "word",
+      "tl": "a receita",
+      "eg": "الروشتة",
+      "plural_tl": "as receitas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A doctor's prescription slip on a clipboard with a pen, a stethoscope curled beside it. The slip shows only scribbled lines, no readable text."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.pain",
+      "kind": "word",
+      "tl": "a dor",
+      "eg": "الوجع",
+      "plural_tl": "as dores",
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "graca"
+        ],
+        "theme": "rust_mustard",
+        "prompt": "Dona Graça holds her lower back with one hand and winces, leaning on a kitchen counter."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.flu",
+      "kind": "word",
+      "tl": "a gripe",
+      "eg": "الإنفلونزا",
+      "plural_tl": null,
+      "image": {
+        "kind": "scene",
+        "ratio": "1:1",
+        "characters": [
+          "ines"
+        ],
+        "theme": "terracotta_espresso",
+        "prompt": "Inês curled up on the sofa under a blanket with a red nose, a box of tissues, a mug of tea and a pile of used tissues beside her."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.syrup",
+      "kind": "word",
+      "tl": "o xarope",
+      "eg": "الشراب (دوا الكحة)",
+      "plural_tl": "os xaropes",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A small brown bottle of cough syrup with a plain blank label, a measuring spoon with sticky syrup and a few drops on the paper."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "phrase.something_for_cough",
       "kind": "phrase",
-      "tl": "Tem maior?",
-      "eg": "فيه أكبر؟",
+      "tl": "Queria algo para a tosse.",
+      "eg": "عايز حاجة للكحة",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "carlos",
-          "rita"
+          "sofia"
         ],
-        "theme": "cobalt_lemon",
-        "prompt": "Carlos struggles to button a tight jacket, holding his breath; Rita hands him a bigger size with a kind smile."
+        "theme": "rain_slate",
+        "prompt": "Carlos, at the pharmacy counter, coughs and points to his throat; Sofia nods and reaches for a bottle of syrup on the shelf."
       },
       "priority": "useful"
     },
     {
-      "id": "phrase.cheaper",
+      "id": "phrase.i_need_rest",
       "kind": "phrase",
-      "tl": "Tem mais barato?",
-      "eg": "فيه أرخص؟",
+      "tl": "Preciso de descansar.",
+      "eg": "محتاج أرتاح",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "yassin",
-          "rita"
+          "sofia"
         ],
         "theme": "plum_ivory",
-        "prompt": "Yassin looks at a blank price tag on a jacket and grimaces, asking Rita with a hopeful look; Rita points to a sale rack."
+        "prompt": "Yassin sits on a clinic bed looking exhausted; Sofia, writing notes, makes a calm 'sleep' gesture with her hands against her cheek."
       },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.need_prescription",
+      "kind": "phrase",
+      "tl": "Precisa de receita?",
+      "eg": "محتاج روشتة؟",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "sofia",
+          "nour"
+        ],
+        "theme": "mint_blossom",
+        "prompt": "Sofia holds a box of medicine and asks Nour something across the counter; Nour searches her bag for a paper."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "phrase.three_times_a_day",
+      "kind": "phrase",
+      "tl": "Três vezes por dia.",
+      "eg": "تلات مرات في اليوم",
+      "image": {
+        "kind": "scene",
+        "ratio": "4:3",
+        "characters": [
+          "sofia",
+          "graca"
+        ],
+        "theme": "denim_apricot",
+        "prompt": "Sofia hands Dona Graça a medicine box and holds up three fingers; Graça nods carefully, repeating it."
+      },
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.verb_inf",
+      "kind": "pattern",
+      "tl": "posso / quero / preciso de + مصدر",
+      "eg": "فعل + مصدر",
+      "priority": "useful"
+    },
+    {
+      "id": "pattern.para",
+      "kind": "pattern",
+      "tl": "para = عشان / لـ",
+      "eg": "para",
       "priority": "useful"
     }
   ],
   "real_world": null,
   "flow": null,
   "recycle_ids": [
-    "pattern.adj_agreement",
-    "phrase.blue_sweater_big",
-    "pattern.plural_s",
-    "pattern.article_gender",
-    "phrase.how_much_does_it_cost"
+    "word.pharmacy",
+    "phrase.my_head_hurts",
+    "phrase.im_tired",
+    "pattern.queria_um_uma",
+    "phrase.how_long",
+    "verb.chegar",
+    "verb.sair"
   ],
-  "early_chunks_tl": [
-    "Tem mais pequeno?",
-    "Tem maior?",
-    "Tem mais barato?"
-  ],
+  "early_chunks_tl": [],
   "micro_step": null,
   "story": {
     "cast": [
@@ -189,27 +262,25 @@
       "sofia"
     ],
     "must_cover": [
-      "phrase.other_size",
-      "phrase.other_colour",
-      "phrase.smaller",
-      "phrase.bigger",
-      "phrase.cheaper",
-      "pattern.plural_ao_l"
+      "phrase.something_for_cough",
+      "phrase.i_need_rest",
+      "phrase.need_prescription",
+      "phrase.three_times_a_day",
+      "pattern.verb_inf",
+      "pattern.para"
     ]
   },
   "questions": {
-    "count": 13
+    "count": 15
   },
   "prompt_notes": {},
   "tomorrow": {
-    "tl": "Adjetivos 2",
-    "eg": "توصف حاجة"
+    "tl": "A Família",
+    "eg": "العيلة"
   },
   "source": {
     "book_pages": [
-      "68",
-      "76",
-      "80–82"
+      "2"
     ],
     "extra_units_tl": []
   },

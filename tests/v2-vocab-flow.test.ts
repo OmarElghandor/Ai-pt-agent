@@ -414,6 +414,52 @@ describe('interleaveRealWorldIds', () => {
   });
 });
 
+describe('buildVocabFlow present:cards', () => {
+  it('expands a cards set into value cards, teach on first, grid recap', () => {
+    const setItem = {
+      type: 'set' as const,
+      id: 'numbers.1_10',
+      set_type: 'number' as const,
+      present: 'cards' as const,
+      tl: '1–10',
+      ar: '١–١٠',
+      teach_eg: ['الأرقام من 1 لـ 10'],
+      values: [
+        { n: 1, id: 'num.1', tl: 'um', ar: 'واحد', tl_f: 'uma' },
+        { n: 2, id: 'num.2', tl: 'dois', ar: 'اثنان', tl_f: 'duas' },
+        { n: 3, id: 'num.3', tl: 'três', ar: 'ثلاثة' },
+      ],
+      has_card: false,
+    } as Item;
+    const euro = word('word.euro', 'euro');
+    const slides = buildVocabFlow({
+      itemIds: [setItem.id, euro.id],
+      items: [setItem, euro],
+      flow: [setItem.id, euro.id],
+      rand: seqRand(),
+    });
+    const itemSlides = slides.filter((s) => s.kind === 'item');
+    assert.deepEqual(
+      itemSlides.map((s) => (s.kind === 'item' ? s.itemId : '')),
+      ['num.1', 'num.2', 'num.3', 'numbers.1_10', 'word.euro'],
+    );
+    assert.deepEqual(
+      itemSlides[0] && itemSlides[0].kind === 'item'
+        ? itemSlides[0].teachEg
+        : null,
+      ['الأرقام من 1 لـ 10'],
+    );
+    assert.equal(
+      itemSlides[3] && itemSlides[3].kind === 'item'
+        ? itemSlides[3].setRecap
+        : false,
+      true,
+    );
+    // Micro checks every 3 value cards (before the recap).
+    assert.ok(slides.some((s) => s.kind === 'micro_check'));
+  });
+});
+
 describe('orderFlowContent authored flow', () => {
   it('resolves rw:N and skips patterns; buildFlow only inserts checks', () => {
     const hello = phrase('phrase.hello', 'Olá!');

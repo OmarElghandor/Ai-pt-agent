@@ -122,6 +122,11 @@ export {
   type LevelsLevelSection,
 } from './levelsTab';
 export {
+  chunkLevelsDecks,
+  type LevelsWeekChunk,
+  type LevelsWeekChunkDeck,
+} from './levelsWeekChunks';
+export {
   pickLevelsPathNewIds,
   currentPathDeckKey,
   filterPathNewIds,

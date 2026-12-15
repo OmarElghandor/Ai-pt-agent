@@ -9,10 +9,17 @@ import type { CoreItem } from '@/lib/v2/generation/lesson/coreItems';
 import { storySceneKey } from '@/lib/v2/images/keys';
 import type { LearnerPathStatus } from '@/lib/v2/progress/learnerPath';
 import { lessonDayDeckCards } from '@/lib/v2/progress/lessonDayDeckCards';
+import {
+  countItemProgress,
+  itemProgress,
+  localDateDiffDays,
+  type ItemTarget,
+} from '@/lib/v2/progress/itemProgress';
 import type { CurriculumWeek } from '@/lib/v2/progress/weeks';
 import { weekOfDay } from '@/lib/v2/progress/weeks';
 
-export type ItemTarget = 'produce' | 'understand';
+export type { ItemTarget };
+export { itemProgress, localDateDiffDays };
 
 export type WeekItemState = {
   item_id: string;
@@ -110,22 +117,12 @@ export type WeeksSummaryBlock = {
   replaces_daily?: boolean;
 };
 
-const LEARNED_HOLD_DAYS = 21;
-
-/** Local-date difference in whole days (YYYY-MM-DD). */
-export function localDateDiffDays(from: string, to: string): number {
-  const a = Date.parse(`${from}T00:00:00Z`);
-  const b = Date.parse(`${to}T00:00:00Z`);
-  if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
-  return Math.floor((b - a) / 86_400_000);
-}
-
 export function isItemStudied(stage: number): boolean {
   return stage >= 2;
 }
 
 /**
- * Mastered per 17 §8.3:
+ * Mastered per 17 §8.3 / itemProgress:
  * produce → stage 4; understand → stage 2 held ≥ 21 days.
  */
 export function isItemMastered(opts: {
@@ -134,11 +131,11 @@ export function isItemMastered(opts: {
   target: ItemTarget;
   todayLocalDate: string;
 }): boolean {
-  if (opts.target === 'understand') {
-    if (opts.stage < 2 || !opts.stage_at) return false;
-    return localDateDiffDays(opts.stage_at, opts.todayLocalDate) >= LEARNED_HOLD_DAYS;
-  }
-  return opts.stage >= 4;
+  return itemProgress(
+    { stage: opts.stage, stage_at: opts.stage_at },
+    opts.target,
+    opts.todayLocalDate,
+  ).learned;
 }
 
 /** Core items that count toward a week's word totals (cards only). */
@@ -167,28 +164,17 @@ export function countItemsProgress(
   targetById: Map<string, ItemTarget> | Record<string, ItemTarget>,
   todayLocalDate: string,
 ): { total: number; studied: number; mastered: number } {
-  const targetMap =
-    targetById instanceof Map
-      ? targetById
-      : new Map(Object.entries(targetById));
-
-  let studied = 0;
-  let mastered = 0;
-  for (const id of itemIds) {
-    const st = stateById.get(id);
-    const stage = st?.stage ?? 1;
-    const stage_at = st?.stage_at ?? null;
-    const target = targetMap.get(id) ?? 'produce';
-    if (isItemStudied(stage)) studied += 1;
-    if (
-      isItemMastered({ stage, stage_at, target, todayLocalDate })
-    ) {
-      mastered += 1;
-    }
-  }
-  // Mastered ⊆ studied (understand at stage 2+21 is studied; produce stage 4 is).
-  if (mastered > studied) mastered = studied;
-  return { total: itemIds.length, studied, mastered };
+  const counts = countItemProgress(
+    itemIds,
+    stateById,
+    targetById,
+    todayLocalDate,
+  );
+  return {
+    total: counts.total,
+    studied: counts.studied,
+    mastered: counts.mastered,
+  };
 }
 
 export function mapLearnerStatusToDeckStatus(

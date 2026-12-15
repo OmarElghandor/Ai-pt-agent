@@ -24,12 +24,12 @@ describe('core-items file', () => {
     assert.ok(d3.core_items.some((c) => c.id === 'word.coffee'));
   });
 
-  it('story day 7 and A1 test day 56 have no new items', () => {
+  it('story day 7 and A1 test day 62 have no new items', () => {
     assert.equal(getCoreItemsDay(7).core_items.length, 0);
-    assert.equal(getCoreItemsDay(56).core_items.length, 0);
-    assert.equal(getCoreItemsDay(56).is_test, true);
+    assert.equal(getCoreItemsDay(62).core_items.length, 0);
+    assert.equal(getCoreItemsDay(62).is_test, true);
     assert.equal(buildLessonBrief(getDaySpec('pt-PT', 7)).no_new_items, true);
-    assert.equal(buildLessonBrief(getDaySpec('pt-PT', 56)).no_new_items, true);
+    assert.equal(buildLessonBrief(getDaySpec('pt-PT', 62)).no_new_items, true);
   });
 
   it('passes validateCoreItemsFile (unique ids, ≤14/day, plural_tl on article nouns)', () => {

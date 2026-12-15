@@ -28,21 +28,21 @@ Decided by Omar, 2026-12-15:
 
 Phase 1 day ids stay. Unlocking, "current day", the review window (`16` §3) and the path all follow `seq`, not the day id. The learner sees **«Dia {seq}»**. Admin shows both («seq 30 · day 28»).
 
-| Week | Lesson days (day ids, in order) | Light day |
+| Week | Lesson days (day ids, in order) | Light / story |
 |---|---|---|
 | 1 | 1–6 | story 7 |
-| 2 | 8–13 | story 14 |
-| 3 | 15–20 | story 21 |
-| 4 | 22–27 | **light day 221** (no story): «مراجعة الأسبوع» only |
-| 5 | 28, 30, 31, 32, 33, 34 | story 29 |
-| 6 | 35, 36, 37, 39, 40, 41 | story 38 |
-| 7 | 42, 43, 44, 45, 47, 48 | story 46 |
-| 8 | 49, 50, 51, 52, 53, 54 | story 55 |
-| — | test day 56, after week 8, alone (end of A1) | |
+| 2 | 8–15 | story 16 |
+| 3 | 17–22 | story 23 |
+| 4 | 24–27, then **light day 221**, then 28–30 | story 31 |
+| 5 | 32–39 | story 40 |
+| 6 | 41–50 | story 51 |
+| 7 | 52–60 | story 61 |
+| — | test day 62, after week 7, alone (end of A1) | |
 
-- `seq` for phase 1 runs 1–57 (56 plan days + week 4's light day 221). Day 221 has `seq` immediately after day 27. The test day is seq 57.
-- Phase 2 then starts at week 9, 6 + story.
-- A story only moves **later**, never earlier.
+- `seq` for phase 1 runs 1–63 (62 plan days + week 4's light day 221). Day 221 has `seq` immediately after day 27. The test day is seq 63.
+- Phase 2 then starts at week 8+, 6 + story.
+- Story days: 7, 16, 23, 31, 40, 51, 61. A story only moves **later**, never earlier.
+- Weeks 2 and 5–7 are longer than 6 lessons because of picture-card splits (2026-12-15).
 
 ### 2.2 What the week holds
 
@@ -70,23 +70,25 @@ Two counts per week, from `v2_item_state` stages (`16` §6), over the week's ite
 
 ## 4. Home layout
 
-Top to bottom. Existing pieces stay as they are.
+Top to bottom:
 
-1. **Hero** (today's lesson, `13` §5): unchanged shape; on a light day shows «يوم راحة» with optional story + «مراجعة الأسبوع».
-2. **«مراجعة النهارده»** card (`16` §10 / `21-daily-review.md`): unchanged, except replaced when weekly review is taken that day.
-3. **Weeks list (new):** current week open (header, progress, days row, deck tiles, «مراجعة الأسبوع»); past weeks folded; next week folded and locked. **Replaces PathRoadmap** on home.
+1. **Hero** + PathRoadmap (serpentine week map) — restored; light/story day shows «يوم راحة».
+2. **«مراجعة النهارده»** card — unchanged, except replaced when weekly review is taken that day.
+3. **«مهام الأسبوع»** — small collapsible card only (counts + today’s lesson + «مراجعة الأسبوع»). No Stitch deck grid on home.
 4. The footer stays as it is today.
-
-Deck tiles live on home only — not in the flashcards «الدروس» tab.
 
 ---
 
-## 5. Deck tiles: lesson decks on home
+## 4b. Flashcards «المستويات» browse weeks (UI only)
 
-- One tile per lesson day of the week. Card counts come through **one resolver** (`lessonDayDeckCards`) so the source can later switch from situation decks to level sentence cards without UI changes. Today the resolver returns the situation deck (`day:{n}`).
-- Tile: day badge (**seq**), picture, `title_tl`, `title_ar`, «N كارت», two-fill bar. No percentages.
-- States follow lesson progress. Tap opens the existing deck screen. Light days get no deck tile.
-- Week verbs: extra tile «الأفعال · الأسبوع N» → `/cards?tab=verbs` (unfiltered if no week filter yet).
+On the **المستويات** tab, path-ordered level decks are grouped into collapsible sections of **6 decks** (`chunkLevelsDecks`). Each section: «الأسبوع N», progress counts + bar on the header, **open by default**. Not curriculum `seq` weeks — browse grouping only. Search keeps a flat filtered grid.
+
+---
+
+## 5. Deck tile cards (resolver)
+
+- Card membership for week/lesson tiles goes through **`lessonDayDeckCards`** so the source can later switch without UI changes. Today it returns the situation deck (`day:{n}`).
+- Home does not show the Stitch deck grid; learners open decks from الكروت.
 
 ---
 

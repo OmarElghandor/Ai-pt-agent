@@ -1,4 +1,8 @@
 import type { Skill } from '@/lib/v2/content/lesson';
+import {
+  itemProgress,
+  type ItemTarget,
+} from '@/lib/v2/progress/itemProgress';
 import type { ItemLevels, ItemState } from './types';
 
 export function emptyLevels(): ItemLevels {
@@ -23,16 +27,38 @@ export function bumpLevelsForSkill(
   return { ...state, levels };
 }
 
-/** Home “بتفهم N · بتقول M”: understood>=2 / said>=2 item counts. */
-export function countHomeNumbers(states: ItemState[]): {
+/**
+ * Home «بتقولها N · بتفهمها M» via itemProgress (24 §2.1 / 17 §9.1).
+ * produce learned → says; understand learned → understands.
+ */
+export function countHomeNumbers(
+  states: ItemState[],
+  opts?: {
+    today: string;
+    targetById?: Map<string, ItemTarget> | Record<string, ItemTarget>;
+    now?: Date;
+  },
+): {
   understands: number;
   says: number;
 } {
+  const today =
+    opts?.today ??
+    new Date().toISOString().slice(0, 10);
+  const targetMap =
+    opts?.targetById instanceof Map
+      ? opts.targetById
+      : new Map(
+          Object.entries(opts?.targetById ?? {}) as [string, ItemTarget][],
+        );
   let understands = 0;
   let says = 0;
   for (const s of states) {
-    if (s.levels.understood >= 2 || s.levels.heard >= 2) understands += 1;
-    if (s.levels.said >= 2) says += 1;
+    const target = targetMap.get(s.item_id) ?? 'produce';
+    const p = itemProgress(s, target, today, opts?.now);
+    if (!p.learned) continue;
+    if (target === 'understand') understands += 1;
+    else says += 1;
   }
   return { understands, says };
 }

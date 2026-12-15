@@ -2,255 +2,58 @@
   "spec_version": 1,
   "lang": "pt-PT",
   "day": 23,
-  "week": 4,
+  "week": 3,
   "phase": 1,
-  "kind": "lesson",
+  "kind": "story",
   "title": {
-    "tl": "Ser ou Estar?",
-    "ar": "SER ولا ESTAR"
+    "tl": "A Aula de Português",
+    "ar": "قصة ٣"
   },
   "situation": {
-    "eg": "ser ولا estar: توصف حاجة ولا حالة",
-    "tl": "Descrever: ser ou estar?"
+    "eg": "",
+    "tl": null
   },
-  "example_tl": "Dói-me a cabeça.",
-  "can_do": [
-    "توصف حاجة بـ ser (O português é difícil)",
-    "تقول حاجة بتوجعك (Dói-me a cabeça)",
-    "تختار ser أو estar في جمل شائعة"
-  ],
-  "grammar": {
-    "id": "pattern.ser_vs_estar",
-    "rule_eg": "ser = مين/إيه الحاجة (هوية، أصل، شغلانة، وصف عام) · estar = فين وعامل إزاي دلوقتي (مكان، حالة)",
-    "layout": "two_columns",
-    "pattern_ids": [
-      "pattern.ser_vs_estar"
-    ]
-  },
+  "example_tl": "A Aula de Português",
+  "can_do": [],
+  "grammar": null,
   "pages": [
-    "story",
-    "vocab_flow",
-    "pattern"
+    "story"
   ],
-  "items": [
-    {
-      "id": "word.glad",
-      "kind": "word",
-      "tl": "feliz",
-      "eg": "فرحان",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "graca"
-        ],
-        "theme": "leaf_tomato",
-        "prompt": "Dona Graça hugs a bouquet of flowers to her chest with a radiant smile, eyes shining, at her front door."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.sad",
-      "kind": "word",
-      "tl": "triste",
-      "eg": "زعلان",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "tiago"
-        ],
-        "theme": "teal_sand",
-        "prompt": "Tiago sits alone on stairs outside, shoulders down, looking at his phone with a sad face, a light rain falling."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.busy",
-      "kind": "word",
-      "tl": "ocupado",
-      "eg": "مشغول / مشغولة",
-      "image": {
-        "kind": "scene",
-        "ratio": "1:1",
-        "characters": [
-          "ines"
-        ],
-        "theme": "mint_blossom",
-        "prompt": "Inês juggles a phone at her ear, a laptop open, sticky notes everywhere and a colleague's folder being handed to her, clearly overloaded but coping."
-      },
-      "priority": "situational",
-      "tl_f": "ocupada"
-    },
-    {
-      "id": "phrase.my_head_hurts",
-      "kind": "phrase",
-      "tl": "Dói-me a cabeça.",
-      "eg": "راسي بتوجعني",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "carlos",
-          "sofia"
-        ],
-        "theme": "terracotta_espresso",
-        "prompt": "At the pharmacy counter Carlos presses a hand to his forehead with a pained frown; Sofia listens carefully and reaches for a small medicine box on the shelf."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.are_you_ok",
-      "kind": "phrase",
-      "tl": "Está bem?",
-      "eg": "إنت كويس؟",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "ines",
-          "yassin"
-        ],
-        "theme": "cobalt_lemon",
-        "prompt": "Yassin trips on the office stairs and catches himself on the rail; Inês rushes over, a hand on his shoulder, looking at him with concern."
-      },
-      "priority": "essential"
-    },
-    {
-      "id": "pattern.ser_vs_estar",
-      "kind": "pattern",
-      "tl": "ser = هوية ووصف · estar = مكان وحالة دلوقتي",
-      "eg": "Sou egípcio / É difícil — Estou cansado / Está em casa",
-      "priority": "useful"
-    },
-    {
-      "id": "set.adj_basic",
-      "kind": "set",
-      "set_type": "words",
-      "tl": "bom · mau · novo · velho · fácil · difícil",
-      "eg": "صفات وعكسها",
-      "priority": "situational",
-      "ordered": false,
-      "values": [
-        {
-          "tl": "bom",
-          "ar": "جيد",
-          "tl_f": "boa"
-        },
-        {
-          "tl": "mau",
-          "ar": "سيئ",
-          "tl_f": "má"
-        },
-        {
-          "tl": "novo",
-          "ar": "جديد",
-          "tl_f": "nova"
-        },
-        {
-          "tl": "velho",
-          "ar": "قديم",
-          "tl_f": "velha"
-        },
-        {
-          "tl": "fácil",
-          "ar": "سهل"
-        },
-        {
-          "tl": "difícil",
-          "ar": "صعب"
-        }
-      ],
-      "teach_eg": [
-        "كل صفة وعكسها: bom / mau، novo / velho، fácil / difícil.",
-        "اللي بيخلص بـ o بيبقى a مع المؤنث (boa، nova، velha)، وfácil وdifícil زي ما هم."
-      ]
-    },
-    {
-      "id": "phrase.portuguese_is_hard",
-      "kind": "phrase",
-      "tl": "O português é difícil.",
-      "eg": "البرتغالي صعب",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "yassin",
-          "nour"
-        ],
-        "theme": "olive_lavender",
-        "prompt": "At a kitchen table covered in grammar notes, Yassin drops his forehead onto an open textbook in comic despair; Nour pats his back, laughing kindly."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.good_idea",
-      "kind": "phrase",
-      "tl": "Boa ideia!",
-      "eg": "فكرة حلوة!",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "ines",
-          "tiago"
-        ],
-        "theme": "denim_apricot",
-        "prompt": "Tiago, at a whiteboard covered in simple shapes, points at a sketch with excitement; Inês snaps her fingers and points back at him, eyes bright."
-      },
-      "priority": "useful"
-    }
-  ],
+  "items": [],
   "real_world": null,
-  "flow": [
-    "word.glad",
-    "word.sad",
-    "word.busy",
-    "phrase.my_head_hurts",
-    "phrase.are_you_ok",
-    "set.adj_basic",
-    "phrase.portuguese_is_hard",
-    "phrase.good_idea"
-  ],
+  "flow": null,
   "recycle_ids": [
-    "pattern.estar_conj",
-    "phrase.im_tired",
-    "phrase.im_hungry",
-    "pattern.ser_conj",
-    "phrase.im_egyptian",
-    "phrase.how_are_you"
+    "phrase.table_for_two",
+    "phrase.the_bill",
+    "phrase.i_open_window",
+    "phrase.i_wake_early",
+    "phrase.im_from_cairo",
+    "phrase.what_do_you_do",
+    "pattern.er_endings",
+    "pattern.ser_conj"
   ],
   "early_chunks_tl": [],
   "micro_step": null,
   "story": {
     "cast": [
-      "learner",
-      "sofia"
+      "learner"
     ],
-    "must_cover": [
-      "phrase.my_head_hurts",
-      "phrase.are_you_ok",
-      "phrase.portuguese_is_hard",
-      "phrase.good_idea",
-      "pattern.ser_vs_estar"
-    ]
+    "must_cover": [],
+    "outline": [
+      "Omar tells a classmate where he works and lives.",
+      "They talk about lunch at a restaurant.",
+      "He shows his flat."
+    ],
+    "max_new_words": 3
   },
-  "questions": {
-    "count": 13
-  },
+  "questions": null,
   "prompt_notes": {},
   "tomorrow": {
-    "tl": "Presente Contínuo",
-    "eg": "estar a + فعل"
+    "tl": "Verbos Ser e Estar 2",
+    "eg": "ESTAR والفرق"
   },
   "source": {
-    "book_pages": [
-      "3",
-      "13",
-      "62",
-      "74",
-      "178"
-    ],
+    "book_pages": [],
     "extra_units_tl": []
   },
   "seq": 23

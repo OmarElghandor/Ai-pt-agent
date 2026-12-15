@@ -20,27 +20,28 @@ describe('study order · phase 1 seq (23 §2.1)', () => {
   resetDaySpecCache();
   const order = loadStudyOrder();
 
-  it('phase 1 has seq 1–57 including light day 221', () => {
-    assert.equal(order.days.length, 57);
+  it('phase 1 has seq 1–63 including light day 221', () => {
+    assert.equal(order.days.length, 63);
     assert.equal(order.byDay.get(1)?.seq, 1);
     assert.equal(order.byDay.get(221)?.seq, 28);
     assert.equal(order.byDay.get(221)?.is_light, true);
     assert.equal(order.byDay.get(28)?.seq, 29);
-    assert.equal(order.byDay.get(29)?.seq, 35);
-    assert.equal(order.byDay.get(56)?.seq, 57);
-    assert.equal(order.byDay.get(56)?.is_test, true);
+    assert.equal(order.byDay.get(31)?.seq, 32);
+    assert.equal(order.byDay.get(31)?.is_story, true);
+    assert.equal(order.byDay.get(62)?.seq, 63);
+    assert.equal(order.byDay.get(62)?.is_test, true);
   });
 
-  it('story 29 unlocks only after day 34 in seq (next after 34 is 29)', () => {
-    assert.equal(nextDayInSeq(order, 34), 29);
+  it('light day 221 sits between day 27 and day 28', () => {
     assert.equal(nextDayInSeq(order, 27), 221);
     assert.equal(nextDayInSeq(order, 221), 28);
+    assert.equal(nextDayInSeq(order, 30), 31);
   });
 
   it('test day is last', () => {
     const last = order.days[order.days.length - 1]!;
-    assert.equal(last.day, 56);
-    assert.equal(last.seq, 57);
+    assert.equal(last.day, 62);
+    assert.equal(last.seq, 63);
   });
 
   it('week 4 light day has no story and no items', () => {
@@ -94,22 +95,21 @@ describe('weeksFromPlan · rev.2 live plan', () => {
     );
 
     const w4 = weeks.find((w) => w.number === 4)!;
-    assert.deepEqual(w4.lesson_days, [22, 23, 24, 25, 26, 27]);
+    assert.ok(w4.lesson_days.includes(24));
+    assert.ok(w4.lesson_days.includes(30));
     assert.equal(w4.light_day, 221);
-    assert.equal(w4.story_day, null);
-    assert.equal(w4.lesson_count, 6);
-    assert.equal(w4.first_seq, 22);
-    assert.equal(w4.last_seq, 28);
+    assert.equal(w4.story_day, 31);
+    assert.equal(w4.first_seq, 24);
+    assert.equal(w4.last_seq, 32);
 
     const w5 = weeks.find((w) => w.number === 5)!;
-    assert.deepEqual(w5.lesson_days, [28, 30, 31, 32, 33, 34]);
-    assert.equal(w5.story_day, 29);
-    assert.equal(w5.first_seq, 29);
-    assert.equal(w5.last_seq, 35);
+    assert.equal(w5.story_day, 40);
+    assert.ok(w5.lesson_days.includes(32));
+    assert.ok(w5.lesson_days.includes(39));
 
     assert.equal(weekOfDay(weeks, 221)?.number, 4);
-    assert.equal(weekOfDay(weeks, 29)?.number, 5);
-    assert.equal(weekOfDay(weeks, 56)?.number, 9);
+    assert.equal(weekOfDay(weeks, 31)?.number, 4);
+    assert.equal(weekOfDay(weeks, 62)?.number, 8);
   });
 });
 

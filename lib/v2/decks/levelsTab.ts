@@ -30,7 +30,9 @@ import { getAuthDb } from '@/lib/v2/auth/getAuthDb';
 import { findV2UserDoc, updateV2UserDoc } from '@/lib/v2/auth/v2UserDoc';
 import { toArDigits } from '@/lib/v2/formatAr';
 import { countHomeNumbers } from '@/lib/v2/progress/levels';
+import { itemProgress } from '@/lib/v2/progress/itemProgress';
 import type { ItemState } from '@/lib/v2/progress';
+import { userLocalDate } from '@/lib/v2/progress/userLocalDate';
 
 export type LevelsDeckRow = {
   key: string;
@@ -137,13 +139,6 @@ function stageOf(doc: Record<string, unknown> | undefined): number {
   if (!doc) return 1;
   const n = Number(doc.stage ?? 1);
   return [1, 2, 3, 4].includes(n) ? n : 1;
-}
-
-function isDue(doc: Record<string, unknown> | undefined, now: Date): boolean {
-  if (!doc) return false;
-  const card = (doc.card ?? {}) as Record<string, unknown>;
-  if (!card.dueAt) return false;
-  return new Date(card.dueAt as string | Date).getTime() <= now.getTime();
 }
 
 function paceLineAr(pace: PracticePace): string {
@@ -257,6 +252,14 @@ async function loadProgress(
     const stage = stageOf(rec);
     progress.set(id, { stage });
     const levels = (rec.levels ?? {}) as Record<string, number>;
+    const card = (rec.card ?? {}) as Record<string, unknown>;
+    const dueRaw = card.dueAt;
+    const dueAt =
+      dueRaw == null
+        ? null
+        : dueRaw instanceof Date
+          ? dueRaw.toISOString()
+          : String(dueRaw);
     itemStates.push({
       user_id,
       item_id: id,
@@ -271,10 +274,10 @@ async function loadProgress(
       },
       skills: {},
       card: {
-        interval: 0,
-        dueAt: null,
-        masteryLevel: 'learning',
-        consecutiveCorrect: 0,
+        interval: Number(card.interval ?? 0),
+        dueAt,
+        masteryLevel: card.masteryLevel === 'mastered' ? 'mastered' : 'learning',
+        consecutiveCorrect: Number(card.consecutiveCorrect ?? 0),
         face: 'recognize',
         knowCheckDueAt: null,
       },
@@ -282,6 +285,7 @@ async function loadProgress(
       weakToolIds: [],
       opt_in_card: true,
       stage: stage as ItemState['stage'],
+      stage_at: (rec.stage_at as string | null) ?? null,
     });
   }
   return { stateById, progress, itemStates };
@@ -352,7 +356,9 @@ export async function getLevelsTabMeta(opts: {
     allItemIds,
   );
   const { says: say_count, understands: understand_count } =
-    countHomeNumbers(itemStates);
+    countHomeNumbers(itemStates, {
+      today: userLocalDate('Africa/Cairo'),
+    });
 
   const path_deck_key = currentPathDeckKey(
     pathInput,
@@ -528,10 +534,12 @@ export async function getLevelsTabHome(opts: {
     [...new Set([...pathItemIds, ...bandItemIds])],
   );
 
+  const todayLocal = userLocalDate('Africa/Cairo');
   const { says: say_count, understands: understand_count } =
     countHomeNumbers(
       // Counts: when loading one band, still report global from path items.
       itemStates.filter((s) => pathItemIds.includes(s.item_id)),
+      { today: todayLocal, now },
     );
 
   const path_deck_key = currentPathDeckKey(
@@ -556,9 +564,21 @@ export async function getLevelsTabHome(opts: {
     let due_today = 0;
     for (const id of meta.item_ids) {
       const st = stateById.get(id);
-      const stage = stageOf(st);
-      if (stage >= 2) learned += 1;
-      if (isDue(st, now)) due_today += 1;
+      const p = itemProgress(
+        st
+          ? {
+              stage: stageOf(st),
+              stage_at: (st.stage_at as string | null) ?? null,
+              card: (st.card as { dueAt?: string | null }) ?? null,
+            }
+          : null,
+        'produce',
+        todayLocal,
+        now,
+      );
+      // «درستها» = studied (stage ≥ 2); field name kept for API compat.
+      if (p.studied) learned += 1;
+      if (p.due) due_today += 1;
     }
     decks.push({
       key: meta.key,

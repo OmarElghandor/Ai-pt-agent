@@ -6,27 +6,25 @@
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "Pagar e a Idade",
-    "ar": "الدفع والسن"
+    "tl": "Números 2",
+    "ar": "الأرقام 2"
   },
   "situation": {
-    "eg": "تدفع، والسن",
-    "tl": "Pagar e dizer a idade"
+    "eg": "في السوق: أسعار لحد 20 يورو وسنتات",
+    "tl": "No mercado"
   },
-  "example_tl": "Tenho trinta e dois anos.",
+  "example_tl": "São doze euros.",
   "can_do": [
-    "تقول أي رقم لحد 100 (vinte e um، trinta e dois)",
-    "تسأل ينفع كارت ولا كاش",
-    "ترد على سؤال الرقم الضريبي (Quer contribuinte?)",
-    "تقول سنك وتسأل عن السن"
+    "تعدّ من 11 لـ 20",
+    "تفهم سعر فيه يورو وسنتات",
+    "تقول السعر: São doze euros"
   ],
   "grammar": {
-    "id": "pattern.tenho_x_anos",
-    "rule_eg": "العشرات لحد 100 + تركيب الرقم (vinte e um)، وTenho + رقم + anos (السن بـ ter)",
+    "id": "grammar.teens",
+    "rule_eg": "من 16 لـ 19: dez + الرقم (dezasseis)",
     "layout": "formula",
     "pattern_ids": [
-      "pattern.number_compose",
-      "pattern.tenho_x_anos"
+      "pattern.teens"
     ]
   },
   "pages": [
@@ -36,87 +34,183 @@
   ],
   "items": [
     {
-      "id": "word.card",
+      "id": "numbers.11_20",
+      "kind": "set",
+      "set_type": "number",
+      "present": "cards",
+      "ordered": true,
+      "tl": "11–20",
+      "eg": "الأرقام من 11 لـ 20",
+      "priority": "useful",
+      "values": [
+        {
+          "n": 11,
+          "id": "num.11",
+          "tl": "onze",
+          "ar": "أحد عشر",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly eleven tangerines laid out in neat rows of five on a plain light tablecloth, the last row shorter if needed, so they are easy to count. No numbers or writing."
+          }
+        },
+        {
+          "n": 12,
+          "id": "num.12",
+          "tl": "doze",
+          "ar": "اثنا عشر",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly a full carton of twelve eggs laid out in neat rows of five on a plain light tablecloth, the last row shorter if needed, so they are easy to count. No numbers or writing."
+          }
+        },
+        {
+          "n": 13,
+          "id": "num.13",
+          "tl": "treze",
+          "ar": "ثلاثة عشر",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly thirteen strawberries laid out in neat rows of five on a plain light tablecloth, the last row shorter if needed, so they are easy to count. No numbers or writing."
+          }
+        },
+        {
+          "n": 14,
+          "id": "num.14",
+          "tl": "catorze",
+          "ar": "أربعة عشر",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly fourteen walnuts laid out in neat rows of five on a plain light tablecloth, the last row shorter if needed, so they are easy to count. No numbers or writing."
+          }
+        },
+        {
+          "n": 15,
+          "id": "num.15",
+          "tl": "quinze",
+          "ar": "خمسة عشر",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly fifteen cherries laid out in neat rows of five on a plain light tablecloth, the last row shorter if needed, so they are easy to count. No numbers or writing."
+          }
+        },
+        {
+          "n": 16,
+          "id": "num.16",
+          "tl": "dezasseis",
+          "ar": "ستة عشر",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly sixteen grapes laid out in neat rows of five on a plain light tablecloth, the last row shorter if needed, so they are easy to count. No numbers or writing."
+          }
+        },
+        {
+          "n": 17,
+          "id": "num.17",
+          "tl": "dezassete",
+          "ar": "سبعة عشر",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly seventeen olives laid out in neat rows of five on a plain light tablecloth, the last row shorter if needed, so they are easy to count. No numbers or writing."
+          }
+        },
+        {
+          "n": 18,
+          "id": "num.18",
+          "tl": "dezoito",
+          "ar": "ثمانية عشر",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly eighteen almonds laid out in neat rows of five on a plain light tablecloth, the last row shorter if needed, so they are easy to count. No numbers or writing."
+          }
+        },
+        {
+          "n": 19,
+          "id": "num.19",
+          "tl": "dezanove",
+          "ar": "تسعة عشر",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly nineteen blueberries laid out in neat rows of five on a plain light tablecloth, the last row shorter if needed, so they are easy to count. No numbers or writing."
+          }
+        },
+        {
+          "n": 20,
+          "id": "num.20",
+          "tl": "vinte",
+          "ar": "عشرون",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "Exactly twenty small cookies laid out in neat rows of five on a plain light tablecloth, the last row shorter if needed, so they are easy to count. No numbers or writing."
+          }
+        }
+      ],
+      "teach_eg": [
+        "من 11 لـ 15 كلهم بيخلصوا بـ ze: onze, doze, treze, catorze, quinze.",
+        "من 16 لـ 19 هما dez + الرقم: dezasseis، dezassete، dezoito، dezanove. وvinte يعني 20."
+      ]
+    },
+    {
+      "id": "word.cent",
       "kind": "word",
-      "tl": "o cartão",
-      "eg": "الكارت",
-      "plural_tl": "os cartões",
+      "tl": "o cêntimo",
+      "eg": "السنت",
+      "plural_tl": "os cêntimos",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A plain bank card with a small gold chip and blank surface, half-tucked into a slim brown leather wallet, the card catching a soft highlight. No numbers, logos or writing."
+        "prompt": "A small pile of tiny copper-coloured coins spilling out of a little cloth coin purse, a few single coins lying flat, much smaller than a fingertip-sized coin would look. Plain faces, no numbers or symbols."
       },
       "priority": "situational"
     },
     {
-      "id": "word.money",
-      "kind": "word",
-      "tl": "o dinheiro",
-      "eg": "الفلوس",
-      "plural_tl": null,
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "A soft stack of folded paper banknotes held with a simple clip beside a little heap of coins, a few coins rolling away. Banknotes in blank colour bands with abstract patterns only, no numbers or symbols."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "word.change",
-      "kind": "word",
-      "tl": "o troco",
-      "eg": "الباقي",
-      "plural_tl": null,
-      "image": {
-        "kind": "action",
-        "ratio": "1:1",
-        "characters": [],
-        "theme": "rain_slate",
-        "prompt": "Close-up across a shop counter: a hand drops a few coins and a folded note into another open palm held out flat, one coin mid-air. Only hands and forearms, a blank receipt on the counter."
-      },
-      "priority": "situational"
-    },
-    {
-      "id": "phrase.card_ok",
+      "id": "phrase.its_x_euros",
       "kind": "phrase",
-      "tl": "Aceita cartão?",
-      "eg": "بتاخدوا كارت؟",
+      "tl": "São doze euros.",
+      "eg": "12 يورو",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
-          "yassin",
-          "rita"
+          "manuel",
+          "nour"
         ],
-        "theme": "teal_sand",
-        "prompt": "At a small shop till, Yassin holds up his bank card between two fingers with a questioning look; Rita, behind the counter, nods and turns the card machine toward him."
+        "theme": "mint_blossom",
+        "prompt": "At a market stall, Manuel holds up both hands to show a number with his fingers while smiling, a paper bag of fruit on the scale between them; Nour opens her purse, counting coins, nodding."
       },
       "priority": "useful"
     },
     {
-      "id": "phrase.cash",
+      "id": "phrase.euros_and_cents",
       "kind": "phrase",
-      "tl": "Em dinheiro.",
-      "eg": "كاش",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "graca",
-          "rita"
-        ],
-        "theme": "terracotta_espresso",
-        "prompt": "Dona Graça, at the shop counter, pulls folded notes out of her little coin purse with a determined smile, waving away the card machine Rita offers; Rita laughs and holds out her hand for the cash."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.receipt_nif",
-      "kind": "phrase",
-      "tl": "Quer contribuinte?",
-      "eg": "عايز رقم الضرايب (NIF) على الفاتورة؟ — هتسمعها عند الدفع، ترد Sim, por favor أو Não, obrigado",
+      "tl": "São três euros e vinte.",
+      "eg": "3 يورو و20 سنت",
+      "priority": "useful",
+      "uses": [
+        "numbers.1_10",
+        "numbers.11_20",
+        "word.cent"
+      ],
       "image": {
         "kind": "scene",
         "ratio": "4:3",
@@ -124,300 +218,82 @@
           "rita",
           "nour"
         ],
-        "theme": "coral_lilac",
-        "prompt": "Rita, at the till, holds a blank receipt half-printed and leans toward Nour with a quick questioning look; Nour pauses with her bag in her hand, thinking about the answer. Over-the-shoulder from behind Nour."
-      },
-      "priority": "useful"
+        "theme": "leaf_tomato",
+        "prompt": "At a fruit stall Rita reads the weight on a small scale and turns to Nour, who counts a few coins and small copper cents into her palm. Medium shot, overcast daylight, focused but friendly mood. Scale display blank, no numbers or writing."
+      }
     },
     {
-      "id": "numbers.tens",
-      "kind": "set",
-      "tl": "30–100",
-      "eg": "العشرات لحد 100",
-      "priority": "useful",
-      "values": [
-        {
-          "n": 30,
-          "tl": "trinta",
-          "ar": "ثلاثون"
-        },
-        {
-          "n": 40,
-          "tl": "quarenta",
-          "ar": "أربعون"
-        },
-        {
-          "n": 50,
-          "tl": "cinquenta",
-          "ar": "خمسون"
-        },
-        {
-          "n": 60,
-          "tl": "sessenta",
-          "ar": "ستون"
-        },
-        {
-          "n": 70,
-          "tl": "setenta",
-          "ar": "سبعون"
-        },
-        {
-          "n": 80,
-          "tl": "oitenta",
-          "ar": "ثمانون"
-        },
-        {
-          "n": 90,
-          "tl": "noventa",
-          "ar": "تسعون"
-        },
-        {
-          "n": 100,
-          "tl": "cem",
-          "ar": "مئة"
-        }
-      ],
-      "image": {
-        "kind": "object",
-        "ratio": "1:1",
-        "characters": [],
-        "prompt": "Many plain round wooden counters arranged in neat little towers of ten, the towers lined up side by side from short groups to a long row, a few loose counters beside them. No numbers or markings on them."
-      },
-      "teach_eg": [
-        "العشرات أغلبها بيخلص بـ enta: trinta, quarenta, cinquenta, sessenta, setenta, oitenta, noventa. و100 = cem.",
-        "خلي بالك من treze (13) وtrinta (30)، وcatorze (14) وquarenta (40): بيتلخبطوا في السمع."
-      ],
-      "set_type": "number",
-      "ordered": true
-    },
-    {
-      "id": "pattern.number_compose",
+      "id": "pattern.teens",
       "kind": "pattern",
-      "tl": "vinte e um · trinta e dois",
-      "eg": "العشرات + e + الآحاد",
+      "tl": "dez + seis = dezasseis",
+      "eg": "من 16 لـ 19 = عشرة + الرقم",
       "priority": "useful",
-      "slots": [
-        {
-          "kind": "number",
-          "from": [
-            "numbers.tens",
-            "numbers.11_20"
-          ],
-          "only": [
-            20,
-            30,
-            40,
-            50,
-            60,
-            70,
-            80,
-            90
-          ]
-        },
-        {
-          "tl": "e"
-        },
-        {
-          "kind": "number",
-          "from": [
-            "numbers.0_10"
-          ],
-          "min": 1,
-          "max": 9
-        }
-      ],
       "examples_tl": [
-        "vinte e um",
-        "trinta e dois",
-        "quarenta e cinco",
-        "noventa e nove"
+        "dezasseis",
+        "dezassete",
+        "dezoito",
+        "dezanove"
       ],
       "examples_ar": [
-        "واحد وعشرون",
-        "اثنان وثلاثون",
-        "خمسة وأربعون",
-        "تسعة وتسعون"
+        "ستة عشر",
+        "سبعة عشر",
+        "ثمانية عشر",
+        "تسعة عشر"
       ],
       "common_mistakes": [
         {
-          "wrong": "vinte um",
-          "right": "vinte e um",
-          "why_eg": "لازم e بين العشرات والآحاد."
-        }
-      ]
-    },
-    {
-      "id": "phrase.how_old",
-      "kind": "phrase",
-      "tl": "Quantos anos tem?",
-      "eg": "عندك كام سنة؟ (بأدب)",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "graca",
-          "tiago"
-        ],
-        "theme": "mint_blossom",
-        "prompt": "In the building's stairwell, Dona Graça holds Tiago's arm and peers up at him through her round glasses with friendly curiosity, asking him something; Tiago grins, a little shy. Close two-shot."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.i_am_x_years",
-      "kind": "phrase",
-      "tl": "Tenho trinta e dois anos.",
-      "eg": "عندي ٣٢ سنة",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "yassin",
-          "ines"
-        ],
-        "theme": "sage_woolred",
-        "prompt": "At a small office birthday, Yassin stands in front of a cake with a few lit candles, holding up both hands to show his age with a proud grin; Inês claps, laughing."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "pattern.tenho_x_anos",
-      "kind": "pattern",
-      "tl": "Tenho + رقم + anos",
-      "eg": "السن بـ ter مش بـ ser",
-      "priority": "useful",
-      "slots": [
-        {
-          "tl": "Tenho"
+          "wrong": "dezesseis",
+          "right": "dezasseis",
+          "why_eg": "dezesseis برازيلي، في البرتغال dezasseis."
         },
         {
-          "kind": "number",
-          "from": [
-            "numbers.0_10",
-            "numbers.11_20",
-            "numbers.tens"
-          ],
-          "min": 1
-        },
-        {
-          "tl": "anos"
-        }
-      ],
-      "examples_tl": [
-        "Tenho vinte anos.",
-        "Tenho trinta e dois anos.",
-        "Tenho dezoito anos.",
-        "Tenho quarenta e cinco anos."
-      ],
-      "examples_ar": [
-        "عمري عشرون سنة.",
-        "عمري اثنان وثلاثون سنة.",
-        "عمري ثمانية عشر سنة.",
-        "عمري خمسة وأربعون سنة."
-      ],
-      "common_mistakes": [
-        {
-          "wrong": "Sou trinta e dois anos.",
-          "right": "Tenho trinta e dois anos.",
-          "why_eg": "السن بـ ter (عندي)، مش بـ ser."
+          "wrong": "dez e seis",
+          "right": "dezasseis",
+          "why_eg": "بتتكتب كلمة واحدة: dezasseis."
         }
       ]
-    },
-    {
-      "id": "set.price_adj",
-      "kind": "set",
-      "set_type": "words",
-      "tl": "caro · barato",
-      "eg": "غالي ورخيص",
-      "priority": "situational",
-      "ordered": false,
-      "values": [
-        {
-          "tl": "caro",
-          "ar": "غالٍ",
-          "tl_f": "cara"
-        },
-        {
-          "tl": "barato",
-          "ar": "رخيص",
-          "tl_f": "barata"
-        }
-      ],
-      "teach_eg": [
-        "الصفة بتتغير مع المؤنث: o café é caro، a casa é cara."
-      ]
-    },
-    {
-      "id": "phrase.too_expensive",
-      "kind": "phrase",
-      "tl": "É muito caro!",
-      "eg": "غالي أوي!",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "carlos",
-          "manuel"
-        ],
-        "theme": "rust_mustard",
-        "prompt": "At a market stall, Carlos looks at a small blank price tag on a box of cherries and throws his hands up in mock shock; Manuel shrugs and laughs behind the crates."
-      },
-      "priority": "useful"
     }
   ],
   "real_world": null,
   "flow": [
-    "word.card",
-    "phrase.card_ok",
-    "word.money",
-    "phrase.cash",
-    "word.change",
-    "phrase.receipt_nif",
-    "set.price_adj",
-    "phrase.too_expensive",
-    "numbers.tens",
-    "phrase.how_old",
-    "phrase.i_am_x_years"
+    "numbers.11_20",
+    "phrase.its_x_euros",
+    "word.cent",
+    "phrase.euros_and_cents"
   ],
   "recycle_ids": [
+    "numbers.1_10",
+    "word.euro",
+    "phrase.its_one_euro",
     "pattern.sao_x_euros",
-    "phrase.its_x_euros",
-    "phrase.no_thanks",
-    "phrase.how_much_does_it_cost",
     "phrase.how_much_is_it",
-    "phrase.thats_all",
-    "verb.dar",
-    "numbers.0_10",
-    "numbers.11_20"
+    "phrase.no_thanks"
   ],
   "early_chunks_tl": [],
   "micro_step": null,
   "story": {
     "cast": [
       "learner",
-      "manuel"
+      "rita"
     ],
     "must_cover": [
-      "phrase.card_ok",
-      "phrase.cash",
-      "phrase.receipt_nif",
-      "phrase.how_old",
-      "phrase.i_am_x_years",
-      "phrase.too_expensive",
-      "pattern.number_compose",
-      "pattern.tenho_x_anos"
+      "phrase.its_x_euros",
+      "phrase.euros_and_cents",
+      "pattern.teens"
     ]
   },
   "questions": {
     "count": 15
   },
   "prompt_notes": {
-    "items": "Compose numbers with e: vinte e um, trinta e dois. Age uses ter: Tenho … anos (never Sou … anos).",
-    "real_world": "At most 3 phrases. Numbers only up to 100 (from numbers.0_10, numbers.11_20, numbers.tens)."
+    "items": "Numbers come only from the set values. Do not invent number examples.",
+    "story": "At a market stall with Rita. Prices from 11 to 20 euros, and one price with cents (São três euros e vinte). No trinta, cinquenta… Every line needs its full Arabic translation.",
+    "questions": "Number questions are built by code; write none.",
+    "real_world": "At most 3 phrases. Numbers only up to 20."
   },
   "tomorrow": {
-    "tl": "Introdução aos Verbos",
-    "eg": "مقدمة الأفعال"
+    "tl": "Pagar",
+    "eg": "الدفع"
   },
   "source": {
     "book_pages": [

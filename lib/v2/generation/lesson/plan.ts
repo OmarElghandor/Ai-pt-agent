@@ -65,7 +65,7 @@ export type DayPlan = {
   book_pages: string[];
   is_story: boolean;
   is_light?: boolean;
-  /** Phase test day (A1 on day 56). */
+  /** Phase test day (A1 on day 62). */
   is_test?: boolean;
   generation?: DayGeneration;
 };

@@ -2,29 +2,29 @@
   "spec_version": 1,
   "lang": "pt-PT",
   "day": 47,
-  "week": 7,
+  "week": 6,
   "phase": 1,
   "kind": "lesson",
   "title": {
-    "tl": "Isto e Aquilo",
-    "ar": "ده وده"
+    "tl": "Adjetivos 1",
+    "ar": "الصفات والألوان"
   },
   "situation": {
-    "eg": "تختار حاجة في المحل",
-    "tl": "Escolher numa loja"
+    "eg": "محل الهدوم: توصف",
+    "tl": "Na loja de roupa"
   },
-  "example_tl": "Posso experimentar este? O que é aquilo?",
+  "example_tl": "A camisola azul é grande.",
   "can_do": [
-    "تشاور على حاجة قريبة أو بعيدة",
-    "تطلب تقيس حاجة",
-    "تقول هاخد دي"
+    "توصف هدوم باللون والمقاس",
+    "تحط الصفة بعد الاسم وتطابقها",
+    "تقول الحاجة كبيرة أو صغيرة"
   ],
   "grammar": {
-    "id": "pattern.demonstratives",
-    "rule_eg": "isto / isso / aquilo + este / esse / aquele (Qual?)",
-    "layout": "two_columns",
+    "id": "pattern.adj_agreement",
+    "rule_eg": "الصفة بعد الاسم وبتتغير مع المذكر والمؤنث والجمع (+ جمع -ão و-l)، والألوان (Cores · Roupa e Acessórios)",
+    "layout": "formula",
     "pattern_ids": [
-      "pattern.demonstratives"
+      "pattern.adj_agreement"
     ]
   },
   "pages": [
@@ -34,248 +34,256 @@
   ],
   "items": [
     {
-      "id": "set.demonstratives",
-      "kind": "set",
-      "set_type": "words",
-      "tl": "este · esse · aquele · isto · isso · aquilo",
-      "eg": "هذا وذلك",
-      "priority": "situational",
-      "ordered": false,
-      "values": [
-        {
-          "tl": "este",
-          "ar": "هذا (قريب مني)",
-          "tl_f": "esta"
-        },
-        {
-          "tl": "esse",
-          "ar": "ذلك (قريب منك)",
-          "tl_f": "essa"
-        },
-        {
-          "tl": "aquele",
-          "ar": "ذلك (بعيد)",
-          "tl_f": "aquela"
-        },
-        {
-          "tl": "isto",
-          "ar": "هذا (شيء)"
-        },
-        {
-          "tl": "isso",
-          "ar": "ذلك (شيء عندك)"
-        },
-        {
-          "tl": "aquilo",
-          "ar": "ذلك (شيء بعيد)"
-        }
-      ],
-      "teach_eg": [
-        "este جنبي، esse جنبك، aquele بعيد عننا الاتنين، ومع المؤنث esta / essa / aquela.",
-        "isto / isso / aquilo لحاجة مش عارف اسمها: O que é isto?"
-      ]
-    },
-    {
-      "id": "word.fitting_room",
+      "id": "word.sweater",
       "kind": "word",
-      "tl": "o provador",
-      "eg": "البروفة",
-      "plural_tl": "os provadores",
+      "tl": "a camisola",
+      "eg": "البلوفر",
+      "plural_tl": "as camisolas",
       "image": {
         "kind": "object",
         "ratio": "1:1",
         "characters": [],
-        "prompt": "A shop fitting room with a half-open curtain, a mirror inside, a stool and a hook with a hanger. No people."
+        "prompt": "A soft chunky knitted sweater folded neatly, one sleeve hanging over the edge, with visible knit texture."
       },
       "priority": "situational"
     },
     {
-      "id": "phrase.can_i_try",
+      "id": "word.trousers",
+      "kind": "word",
+      "tl": "as calças",
+      "eg": "البنطلون",
+      "plural_tl": null,
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A pair of dark chino trousers hanging from a wooden hanger, creases neatly pressed."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.shirt",
+      "kind": "word",
+      "tl": "a camisa",
+      "eg": "القميص",
+      "plural_tl": "as camisas",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A crisp button-up shirt with a collar on a wooden hanger, sleeves slightly rolled."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.shoes",
+      "kind": "word",
+      "tl": "os sapatos",
+      "eg": "الجزمة",
+      "singular_tl": "o sapato",
+      "plural_tl": null,
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A pair of polished brown leather shoes with laces, side by side, one slightly turned."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "word.jacket",
+      "kind": "word",
+      "tl": "o casaco",
+      "eg": "الجاكت",
+      "plural_tl": "os casacos",
+      "image": {
+        "kind": "object",
+        "ratio": "1:1",
+        "characters": [],
+        "prompt": "A warm padded jacket with a zip and a hood, hanging on a coat hook."
+      },
+      "priority": "situational"
+    },
+    {
+      "id": "set.colours",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "as cores",
+      "eg": "الألوان",
+      "priority": "situational",
+      "ordered": false,
+      "values": [
+        {
+          "tl": "branco",
+          "ar": "أبيض",
+          "tl_f": "branca",
+          "id": "set.colours.branco",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "a white t-shirt hanging alone on a wooden hanger against a plain white wall, the colour very clear. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "preto",
+          "ar": "أسود",
+          "tl_f": "preta",
+          "id": "set.colours.preto",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "a black t-shirt hanging alone on a wooden hanger against a plain white wall, the colour very clear. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "azul",
+          "ar": "أزرق",
+          "id": "set.colours.azul",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "a blue t-shirt hanging alone on a wooden hanger against a plain white wall, the colour very clear. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "vermelho",
+          "ar": "أحمر",
+          "tl_f": "vermelha",
+          "id": "set.colours.vermelho",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "a red t-shirt hanging alone on a wooden hanger against a plain white wall, the colour very clear. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "verde",
+          "ar": "أخضر",
+          "id": "set.colours.verde",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "a green t-shirt hanging alone on a wooden hanger against a plain white wall, the colour very clear. No text, numbers or symbols."
+          }
+        },
+        {
+          "tl": "amarelo",
+          "ar": "أصفر",
+          "tl_f": "amarela",
+          "id": "set.colours.amarelo",
+          "image": {
+            "kind": "object",
+            "ratio": "1:1",
+            "characters": [],
+            "prompt": "a yellow t-shirt hanging alone on a wooden hanger against a plain white wall, the colour very clear. No text, numbers or symbols."
+          }
+        }
+      ],
+      "teach_eg": [
+        "اللون بييجي بعد الحاجة: a camisola azul، o casaco preto.",
+        "اللي بيخلص بـ o بيبقى a مع المؤنث (a camisa branca)، وazul وverde وcor-de-rosa مبيتغيروش."
+      ],
+      "present": "cards"
+    },
+    {
+      "id": "set.size_adj",
+      "kind": "set",
+      "set_type": "words",
+      "tl": "grande · pequeno",
+      "eg": "كبير وصغير",
+      "priority": "situational",
+      "ordered": false,
+      "values": [
+        {
+          "tl": "grande",
+          "ar": "كبير"
+        },
+        {
+          "tl": "pequeno",
+          "ar": "صغير",
+          "tl_f": "pequena"
+        }
+      ],
+      "teach_eg": [
+        "grande زي ما هي، وpequeno بتبقى pequena مع المؤنث."
+      ]
+    },
+    {
+      "id": "phrase.blue_sweater_big",
       "kind": "phrase",
-      "tl": "Posso experimentar este?",
-      "eg": "ممكن أقيس ده؟",
+      "tl": "A camisola azul é grande.",
+      "eg": "البلوفر الأزرق كبير",
       "image": {
         "kind": "scene",
         "ratio": "4:3",
         "characters": [
           "yassin",
-          "rita"
-        ],
-        "theme": "plum_ivory",
-        "prompt": "Yassin holds up a jacket toward the fitting rooms with a questioning face; Rita, the shop assistant, gestures toward a free cubicle."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.what_is_that",
-      "kind": "phrase",
-      "tl": "O que é aquilo?",
-      "eg": "إيه ده اللي هناك؟",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "tiago",
-          "manuel"
-        ],
-        "theme": "rain_slate",
-        "prompt": "At a market, Tiago points far across to a strange spiky fruit on a distant stall with a curious face; Manuel looks where he points."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "phrase.how_much_this_one",
-      "kind": "phrase",
-      "tl": "Quanto custa esta?",
-      "eg": "دي بكام؟",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "ines",
-          "rita"
+          "ines"
         ],
         "theme": "olive_lavender",
-        "prompt": "Inês holds up a bag and asks Rita with a hopeful look; Rita checks a blank tag."
+        "prompt": "In a clothing shop, Yassin holds up a huge blue sweater against himself; the sleeves hang far past his hands; Inês laughs."
       },
       "priority": "useful"
     },
     {
-      "id": "phrase.ill_take_it",
-      "kind": "phrase",
-      "tl": "Levo este.",
-      "eg": "هاخد ده",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "nour",
-          "rita"
-        ],
-        "theme": "terracotta_espresso",
-        "prompt": "Nour hands a dress across the counter to Rita with a decisive smile, card ready."
-      },
-      "priority": "useful"
-    },
-    {
-      "id": "verb.levar",
-      "kind": "verb",
-      "tl": "levar",
-      "eg": "ياخد معاه",
-      "forms_tl": [
-        "levo",
-        "leva"
-      ],
-      "image": {
-        "kind": "action",
-        "ratio": "1:1",
-        "characters": [
-          "yassin"
-        ],
-        "theme": "denim_apricot",
-        "prompt": "Yassin walks out of a shop carrying two large shopping bags, one in each hand, pleased."
-      },
-      "priority": "essential"
-    },
-    {
-      "id": "verb.encontrar",
-      "kind": "verb",
-      "tl": "encontrar",
-      "eg": "يلاقي",
-      "forms_tl": [
-        "encontro",
-        "não encontro"
-      ],
-      "image": {
-        "kind": "action",
-        "ratio": "1:1",
-        "characters": [
-          "graca"
-        ],
-        "theme": "cobalt_lemon",
-        "prompt": "Dona Graça lifts a sofa cushion and finds her glasses underneath, delighted."
-      },
-      "priority": "essential"
-    },
-    {
-      "id": "phrase.cant_find_size",
-      "kind": "phrase",
-      "tl": "Não encontro o meu tamanho.",
-      "eg": "مش لاقي مقاسي",
-      "image": {
-        "kind": "scene",
-        "ratio": "4:3",
-        "characters": [
-          "carlos",
-          "rita"
-        ],
-        "theme": "sage_woolred",
-        "prompt": "Carlos digs through a rack of trousers with frustration, holding up one after another; Rita comes over to help."
-      },
-      "priority": "useful",
-      "uses": [
-        "verb.encontrar"
-      ]
-    },
-    {
-      "id": "pattern.demonstratives",
+      "id": "pattern.adj_agreement",
       "kind": "pattern",
-      "tl": "este (هنا) · esse (عندك) · aquele (هناك)",
-      "eg": "الإشارة",
+      "tl": "اسم + صفة (-o/-a/-os/-as)",
+      "eg": "الصفة بتتغير",
       "priority": "useful"
     }
   ],
   "real_world": null,
   "flow": [
-    "set.demonstratives",
-    "word.fitting_room",
-    "phrase.can_i_try",
-    "phrase.what_is_that",
-    "phrase.how_much_this_one",
-    "verb.levar",
-    "phrase.ill_take_it",
-    "verb.encontrar",
-    "phrase.cant_find_size"
+    "word.sweater",
+    "word.trousers",
+    "word.shirt",
+    "word.shoes",
+    "word.jacket",
+    "set.colours",
+    "set.size_adj",
+    "phrase.blue_sweater_big"
   ],
   "recycle_ids": [
-    "phrase.what_is_this",
-    "set.question_words",
-    "word.sweater",
-    "pattern.adj_agreement"
+    "pattern.plural_s",
+    "pattern.article_gender",
+    "phrase.how_much_does_it_cost"
   ],
   "early_chunks_tl": [],
   "micro_step": null,
   "story": {
     "cast": [
       "learner",
-      "manuel"
+      "sofia"
     ],
     "must_cover": [
-      "phrase.can_i_try",
-      "phrase.what_is_that",
-      "phrase.how_much_this_one",
-      "phrase.ill_take_it",
-      "phrase.cant_find_size",
-      "pattern.demonstratives"
+      "phrase.blue_sweater_big",
+      "pattern.adj_agreement"
     ]
   },
   "questions": {
-    "count": 14
+    "count": 15
   },
   "prompt_notes": {},
   "tomorrow": {
-    "tl": "Aqui e Ali",
-    "eg": "هنا وهناك"
+    "tl": "Noutro Tamanho",
+    "eg": "مقاس ولون تاني"
   },
   "source": {
     "book_pages": [
-      "23",
-      "33",
-      "92–94"
+      "68",
+      "76",
+      "80–82"
     ],
     "extra_units_tl": [
-      "Qual?"
+      "Cores",
+      "Roupa e Acessórios"
     ]
   },
-  "seq": 47
+  "seq": 48
 }

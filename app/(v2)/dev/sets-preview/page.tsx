@@ -217,7 +217,7 @@ export default async function SetsPreviewPage() {
     day8?.pack.items?.find(
       (i): i is Extract<Item, { type: 'set' }> =>
         i.type === 'set' && i.set_type === 'number',
-    ) ?? setFromSpec(8, 'numbers.0_10');
+    ) ?? setFromSpec(8, 'numbers.1_10');
   const wordSet =
     day35?.pack.items?.find(
       (i): i is Extract<Item, { type: 'set' }> =>
