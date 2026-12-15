@@ -967,14 +967,20 @@ export async function renewBatchDrainLock(
   return (res.modifiedCount ?? 0) > 0 || (res.matchedCount ?? 0) > 0;
 }
 
+/**
+ * Clear drain lock on the latest active batch only.
+ * Never touch `done` rows — updateOne without sort used to hit a done doc and
+ * leave the running batch’s 30m startup lock in place (الشغل stuck with jobs queued).
+ */
 export async function releaseBatchDrainLock(
   level: LevelsBatchLevel,
 ): Promise<void> {
   if (!mongoConfigured()) return;
   await connectMongo();
-  await V2LevelsImageBatchModel().updateOne(
-    { level, status: { $in: ['running', 'paused', 'done'] } },
+  await V2LevelsImageBatchModel().findOneAndUpdate(
+    { level, status: { $in: ['running', 'paused'] } },
     { $unset: { draining_until: 1 } },
+    { sort: { updatedAt: -1 } },
   );
 }
 
@@ -1091,6 +1097,10 @@ export async function drainLevelsSceneUntilIdle(opts: {
   skipLock?: boolean;
   /** Test inject: return false to simulate a fresh lock held by another drain. */
   tryAcquireLock?: () => Promise<boolean>;
+  /** Test inject for self-heal when acquire fails but jobs remain. */
+  releaseLock?: () => Promise<void>;
+  /** Test inject: open jobs for this level (self-heal gate). */
+  countJobsLeft?: () => Promise<number>;
   /**
    * Test / override: batch status + jobs left without Mongo.
    * When set, skips Mongo batch reads and drives continue from these values.
@@ -1110,12 +1120,38 @@ export async function drainLevelsSceneUntilIdle(opts: {
   }
 
   const nowFn = opts.now ?? Date.now;
-  if (!opts.skipLock && !opts.batchState) {
-    const acquired = opts.tryAcquireLock
-      ? await opts.tryAcquireLock()
-      : (await tryAcquireBatchDrainLock(opts.level, nowFn())).acquired;
+  // batchState alone skips the lock (pure unit tests). tryAcquireLock forces
+  // the acquire/self-heal path even when batchState drives the rest.
+  if (!opts.skipLock && (!opts.batchState || opts.tryAcquireLock)) {
+    const acquire = async () =>
+      opts.tryAcquireLock
+        ? await opts.tryAcquireLock()
+        : (await tryAcquireBatchDrainLock(opts.level, nowFn())).acquired;
+    let acquired = await acquire();
     if (!acquired) {
-      return { processed: 0, done: false, locked: true };
+      // Startup 30m lock left on the running batch (release hit a done row) —
+      // if jobs are already queued, clear the active lock and retry once.
+      const left = opts.countJobsLeft
+        ? await opts.countJobsLeft()
+        : mongoConfigured()
+          ? await countLevelsScopeJobsLeft(opts.level)
+          : 0;
+      if (left > 0) {
+        if (opts.releaseLock) {
+          await opts.releaseLock();
+        } else if (mongoConfigured()) {
+          await releaseBatchDrainLock(opts.level);
+        }
+        acquired = await acquire();
+      }
+      if (!acquired) {
+        if (left > 0) {
+          const req = opts.requestContinue ?? requestLevelsImagesContinue;
+          await req({ level: opts.level });
+          return { processed: 0, done: false, locked: true, continued: true };
+        }
+        return { processed: 0, done: false, locked: true };
+      }
     }
   }
 

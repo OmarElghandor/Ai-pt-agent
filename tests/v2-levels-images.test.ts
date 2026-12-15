@@ -1226,4 +1226,81 @@ describe('Stuck batch · واقف · كمّل', () => {
       assert.match(src, /releaseBatchDrainLock/);
     }
   });
+
+  it('releaseBatchDrainLock targets latest running/paused only (not done)', () => {
+    const src = readFileSync(
+      path.join(process.cwd(), 'lib/v2/decks/levelsImageBatch.ts'),
+      'utf8',
+    );
+    const fn = src.slice(src.indexOf('export async function releaseBatchDrainLock'));
+    const body = fn.slice(0, fn.indexOf('export async function tryAcquireScopeDrainLock'));
+    assert.match(body, /findOneAndUpdate/);
+    assert.match(body, /sort:\s*\{\s*updatedAt:\s*-1\s*\}/);
+    assert.match(body, /status:\s*\{\s*\$in:\s*\[\s*'running',\s*'paused'\s*\]\s*\}/);
+    assert.doesNotMatch(body, /'done'/);
+  });
+
+  it('locked drain with jobs left releases once then acquires', async () => {
+    let acquires = 0;
+    let releases = 0;
+    let continues = 0;
+    let claimed = 0;
+    const r = await drainLevelsSceneUntilIdle({
+      level: 'work',
+      tryAcquireLock: async () => {
+        acquires += 1;
+        return acquires >= 2;
+      },
+      releaseLock: async () => {
+        releases += 1;
+      },
+      countJobsLeft: async () => 153,
+      requestContinue: async () => {
+        continues += 1;
+        return { ok: true };
+      },
+      rollingDrain: async () => {
+        claimed += 1;
+        return {
+          processed: 1,
+          ready: 1,
+          failed: 0,
+          rate_limited: 0,
+          left: 0,
+          done: true,
+          keys: ['scene.a'],
+          concurrency: 5,
+          deadline_hit: false,
+        };
+      },
+      batchState: { status: 'running', jobs_left: 0 },
+    });
+    assert.equal(acquires, 2);
+    assert.equal(releases, 1);
+    assert.equal(claimed, 1);
+    assert.equal(continues, 0);
+    assert.equal(r.locked, undefined);
+    assert.equal(r.processed, 1);
+  });
+
+  it('locked drain still locked after release kicks continue', async () => {
+    let continues = 0;
+    const r = await drainLevelsSceneUntilIdle({
+      level: 'work',
+      tryAcquireLock: async () => false,
+      releaseLock: async () => {},
+      countJobsLeft: async () => 12,
+      requestContinue: async () => {
+        continues += 1;
+        return { ok: true };
+      },
+      rollingDrain: async () => {
+        throw new Error('must not drain when still locked');
+      },
+    });
+    assert.equal(r.locked, true);
+    assert.equal(r.continued, true);
+    assert.equal(continues, 1);
+    assert.equal(r.processed, 0);
+  });
 });
