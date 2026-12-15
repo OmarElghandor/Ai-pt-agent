@@ -66,9 +66,9 @@ function sentenceScene(image: SceneSentenceRow['image']): string {
 }
 
 /**
- * الشغل / scene-mode prompt = pictured main sentence (`sentences[0].tl` only).
- * Never authored English `image.scene`. Card UI pins main to sentences[0] so the
- * shared scene.* image stays mind-connected (admin regenerate uses the same source).
+ * Pictured main line on the card face (`sentences[0].tl`).
+ * Image *generation* uses authored English `image.scene` instead — PT dialogue
+ * is a bad visual brief for the model.
  */
 export function workDeckMainScenePrompt(item: {
   tl?: string;
@@ -76,6 +76,15 @@ export function workDeckMainScenePrompt(item: {
 }): string {
   const s0 = item.sentences?.[0];
   return String(s0?.tl ?? item.tl ?? '').trim();
+}
+
+/** Authored EN visual brief for the pictured main (`sentences[0].image.scene`). */
+export function workDeckAuthoredScenePrompt(item: {
+  sentences?: Array<{
+    image?: true | 'after_stage_2' | { scene?: string; key?: string } | null;
+  } | null | undefined> | null;
+}): string {
+  return sentenceScene(item.sentences?.[0]?.image);
 }
 
 function metaFromDeckImage(image: unknown): LevelsImageMeta {
@@ -154,7 +163,10 @@ export async function loadLevelsSceneItems(scope: LevelsImageScope): Promise<{
       })
       .lean();
     if (!decksRaw.length) return null;
-    const collected = collectSceneItems(decksRaw, { sceneFrom: 'main_tl' });
+    // Generation prompt = authored EN scene of the pictured main (not PT tl).
+    const collected = collectSceneItems(decksRaw, {
+      sceneFrom: 'authored_en',
+    });
     return {
       scope: 'work',
       ...collected,
@@ -365,8 +377,8 @@ export async function enqueueLevelsSceneImages(
     }
 
     const scenePrompt = String(spec.intent ?? '').trim();
-    // الشغل: pin prompt_override to sentences[0].tl (pictured main) so a stale
-    // English authored scene never wins. Levels force-regen: authored scene.
+    // الشغل: pin prompt_override to authored EN image.scene so a stale PT
+    // main-sentence override never wins. Levels force-regen: authored scene.
     const pinPrompt =
       force || loaded.scope === 'work'
         ? { prompt_override: scenePrompt || null, qa_note: null }
@@ -464,8 +476,37 @@ async function loadSceneImageMetaForKey(key: string): Promise<LevelsImageMeta> {
 }
 
 /**
- * Force-regenerate one `scene.*` key from an admin-supplied scene (visible card
- * sentence). Rebuilds spec, queues a levels_scenes job with force:true.
+ * When the work deck owns this concept, prefer authored EN image.scene over a
+ * client-supplied PT main sentence (admin card regen still passes mainTl).
+ */
+async function resolveWorkAuthoredSceneForKey(
+  key: string,
+): Promise<string | null> {
+  const concept = key.replace(/^scene\./, '').trim();
+  if (!concept || !mongoConfigured()) return null;
+  await connectMongo();
+  const work = await V2OfficialDeckModel()
+    .findOne({
+      tab: WORK_DECK_TAB,
+      status: 'published',
+      source: 'work_deck',
+      key: WORK_DECK_KEY,
+      'items.concept_en': concept,
+    })
+    .select({ items: 1 })
+    .lean();
+  if (!work || !Array.isArray(work.items)) return null;
+  const row = (work.items as SceneDeckItemRow[]).find(
+    (i) => String(i.concept_en ?? i.concept ?? '').trim() === concept,
+  );
+  if (!row) return null;
+  const authored = workDeckAuthoredScenePrompt(row);
+  return authored || null;
+}
+
+/**
+ * Force-regenerate one `scene.*` key. For الشغل-owned keys, uses authored EN
+ * `image.scene` (not the PT card sentence). Rebuilds spec, queues force job.
  */
 export async function regenerateOneSceneImage(opts: {
   key: string;
@@ -479,18 +520,20 @@ export async function regenerateOneSceneImage(opts: {
   error?: string;
 }> {
   const key = opts.key.trim();
-  const scene = opts.scene.trim();
+  let scene = opts.scene.trim();
   if (!key.startsWith('scene.')) {
     return { ok: false, key, job_id: null, error: 'key must be a scene.* image key' };
-  }
-  if (!scene) {
-    return { ok: false, key, job_id: null, error: 'scene required' };
   }
   if (!mongoConfigured()) {
     return { ok: false, key, job_id: null, error: 'MongoDB not configured' };
   }
 
   await connectMongo();
+  const workAuthored = await resolveWorkAuthoredSceneForKey(key);
+  if (workAuthored) scene = workAuthored;
+  if (!scene) {
+    return { ok: false, key, job_id: null, error: 'scene required' };
+  }
   const meta = await loadSceneImageMetaForKey(key);
   const palette = paletteForIndex(meta.palettes, 0) || meta.palettes[0] || 'teal';
   const spec = buildLevelsImageSpec({

@@ -7,6 +7,7 @@ import {
   enqueueLevelsSceneImages,
   planLevelsSceneImages,
   regenerateOneSceneImage,
+  workDeckAuthoredScenePrompt,
   workDeckMainScenePrompt,
   type LevelsImageScope,
 } from '@/lib/v2/decks/levelsSceneEnqueue';
@@ -138,11 +139,11 @@ async function libraryGrid(opts: {
       };
       const concept = String(r.concept ?? r.concept_en ?? '').trim();
       const id = String(r.item_id ?? '');
-      // الشغل: library shows the pictured main sentence (generation source),
-      // not authored English image.scene.
+      // الشغل: library shows the generation prompt (authored EN scene of the
+      // pictured main). Fall back to main tl only if scene is missing.
       const scene =
         opts.level === 'work'
-          ? workDeckMainScenePrompt(r)
+          ? workDeckAuthoredScenePrompt(r) || workDeckMainScenePrompt(r)
           : sentenceScene(r.sentences?.[0]?.image);
       if (!concept) continue;
       const key = sceneImageKey(concept);

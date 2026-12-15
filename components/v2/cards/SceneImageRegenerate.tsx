@@ -6,7 +6,7 @@ import { cloudinaryDisplayUrl } from '@/lib/v2/images/cloudinaryUrl';
 type Props = {
   enabled?: boolean;
   imageKey: string;
-  /** Currently displayed main sentence (filled PT line). */
+  /** Scene brief for regen. الشغل server resolves authored EN if the key is work-owned. */
   scene: string;
   /** URL shown before regen — poll must see in-flight or a different ready URL. */
   previousUrl?: string | null;
@@ -78,7 +78,7 @@ async function pollUntilReady(
   return { error: 'timed out waiting for image' };
 }
 
-/** Admin overlay: force-regen a scene.* key from the visible card sentence. */
+/** Admin overlay: force-regen a scene.* key (work keys use authored EN on the server). */
 export function SceneImageRegenerate({
   enabled = true,
   imageKey,

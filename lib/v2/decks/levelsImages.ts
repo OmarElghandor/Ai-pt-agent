@@ -128,7 +128,7 @@ export function normalizeScenePrompt(raw: string | null | undefined): string {
  * Ready keys never regenerate unless `force` — then every key with a scene is
  * queued (override-all on levels-images).
  * الشغل (`requirePromptMatch`): ready only when stored prompt matches item.scene
- * (main card sentence); mismatched levels EN scenes are regenerated.
+ * (authored EN image.scene); mismatched PT main-sentence overrides regenerate.
  */
 export function planLevelsImages(opts: {
   scope: string;

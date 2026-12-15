@@ -58,7 +58,7 @@ A bare word card ("apertar = يشدّ") didn't stick. Each card is now **a sente
 
 **Images:**
 - One situation image per concept, **of the situation** (people doing the action in a generic place), not an isolated object. No text in the image, no recurring cast, generic places.
-- Key: **`scene.<concept_en>`** (same space as vocab levels). Prompt = `sentences[0].tl` via `buildLevelsImageSpec` — not authored English `image.scene`.
+- Key: **`scene.<concept_en>`** (same space as vocab levels). Generation prompt = authored English **`sentences[0].image.scene`** (visual of the pictured main) via `buildLevelsImageSpec`. Card face stays `sentences[0].tl` — do not feed Portuguese dialogue to the image model.
 - Quality: medium (scenes), per the image-cost plan tiers.
 - Authored English `image.scene` may still live on the first sentence in JSON for reference; generation ignores it. The second sentence may still carry `after_stage_2` as a content flag but does not own a separate image.
 
@@ -106,13 +106,13 @@ Moved to its own doc, `21-daily-review.md` (2026-12-10): two sessions a day, the
 ### 2.6 Audio and images
 
 - Audio: lazy through `/api/tts`, Azure pt-PT voice, like other cards. Examples also get a play button.
-- Images: one situation image per concept (§2.2b), keys **`scene.<concept_en>`** (same space as vocab levels). Prompt = deck `image.style` + rotated palette + **main card sentence** (`sentences[0].tl`) via `buildLevelsImageSpec` — same source as the pictured main on the card and admin regenerate; authored English `image.scene` is not used for generation. No automatic threshold: the admin generates them from the levels-images library (§2.6b). Cards show the placeholder until then.
+- Images: one situation image per concept (§2.2b), keys **`scene.<concept_en>`** (same space as vocab levels). Prompt = deck `image.style` + rotated palette + authored English **`sentences[0].image.scene`** via `buildLevelsImageSpec` — the visual brief for the pictured main (`sentences[0].tl` on the card). Admin batch and per-card regen use that EN scene, not the Portuguese line. No automatic threshold: the admin generates them from the levels-images library (§2.6b). Cards show the placeholder until then.
 
 ### 2.6b Admin: «ولّد كل صور الشغل» on levels-images (2026-12-13)
 
 Work-deck image generate lives on **`/v2-admin/flashcards/levels-images`** (same page as A1/A2/B1), not the old page-driven «صور كروت الشغل» loop. `/v2-admin/flashcards/work-images` redirects here.
 
-- One button: **«ولّد كل صور الشغل (N)»**. N = `scene.<concept_en>` keys whose `v2_images` doc is missing, failed, blocked, stuck `generating` for more than 5 minutes, **or ready with a stored prompt that does not match** the pictured main sentence (`sentences[0].tl`). A ready key is reused at zero cost **only** when `prompt_override` (else `prompt` / `spec.intent`) already equals that main sentence — so a levels English-scene image on a shared concept slug is never treated as done for الشغل.
+- One button: **«ولّد كل صور الشغل (N)»**. N = `scene.<concept_en>` keys whose `v2_images` doc is missing, failed, blocked, stuck `generating` for more than 5 minutes, **or ready with a stored prompt that does not match** the authored EN `sentences[0].image.scene`. A ready key is reused at zero cost **only** when `prompt_override` (else `prompt` / `spec.intent`) already equals that EN scene — so a Portuguese main-sentence override (or a mismatched levels scene on a shared slug) is never treated as done for الشغل.
 - One press, one confirm showing N and cost. Then a **server-side batch** (`v2_levels_image_batches` level=`work`, job `source: levels_scenes`, `scope: work`) runs with the same drain / continue / stop / retry as levels. Closing the page does not stop the job.
 - Progress line, وقّف / كمّل / جرّب الفاشلة تاني, failure download — same chrome as the level rows.
 - Content: the page reads the official work deck from Mongo. If the deck is missing or still on the legacy shape (no authored `image.scene`), opening/status/generate **auto-imports** the bundled JSON (v3) — no separate admin import step.

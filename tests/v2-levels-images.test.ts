@@ -37,46 +37,57 @@ import {
   isRateLimitError,
   reduceConcurrencyAfter429,
 } from '../lib/v2/decks/levelsImageDrain';
-import { workDeckMainScenePrompt } from '../lib/v2/decks/levelsSceneEnqueue';
+import {
+  workDeckAuthoredScenePrompt,
+  workDeckMainScenePrompt,
+} from '../lib/v2/decks/levelsSceneEnqueue';
 import { sceneImageKey } from '../lib/v2/decks/sentenceCard';
 import { drainLevelsSceneStep } from '../lib/v2/decks/sentenceImages';
 
 describe('L5 · levels images', () => {
-  it('الشغل scene prompt is the main card sentence, not authored EN scene', () => {
+  it('الشغل generation uses authored EN scene; card face stays main tl', () => {
     const mainTl = 'Eu faço isto todos os dias.';
-    const prompt = workDeckMainScenePrompt({
+    const authoredEn =
+      'a man at a workbench finishing a small daily task with tools on the table';
+    const face = workDeckMainScenePrompt({
       tl: 'fazer',
+      sentences: [{ tl: mainTl }, { tl: 'Nós já fizemos a primeira parte.' }],
+    });
+    assert.equal(face, mainTl);
+
+    const gen = workDeckAuthoredScenePrompt({
       sentences: [
-        {
-          tl: mainTl,
-        },
-        { tl: 'Nós já fizemos a primeira parte.' },
+        { image: { scene: authoredEn } },
+        { image: 'after_stage_2' },
       ],
     });
-    assert.equal(prompt, mainTl);
-    assert.notEqual(prompt, 'a man at a workbench');
+    assert.equal(gen, authoredEn);
+    assert.notEqual(gen, mainTl);
 
     const spec = buildLevelsImageSpec({
       style: 'loose watercolour',
       palette: 'teal',
-      scene: prompt,
+      scene: gen,
       person: 'eu',
     });
-    assert.equal(spec.intent, mainTl);
-    assert.match(spec.subject, /Eu faço isto/);
+    assert.equal(spec.intent, authoredEn);
+    assert.match(spec.subject, /workbench/);
 
     const enqueueSrc = readFileSync(
       path.join(process.cwd(), 'lib/v2/decks/levelsSceneEnqueue.ts'),
       'utf8',
     );
-    assert.match(enqueueSrc, /sceneFrom:\s*'main_tl'/);
-    assert.match(enqueueSrc, /loaded\.scope === 'work'/);
+    assert.match(
+      enqueueSrc,
+      /collectSceneItems\(decksRaw,\s*\{\s*sceneFrom:\s*'authored_en'/,
+    );
     assert.match(enqueueSrc, /requirePromptMatch:\s*true/);
     assert.match(enqueueSrc, /isWork\s*\?\s*new Set/);
+    assert.match(enqueueSrc, /resolveWorkAuthoredSceneForKey/);
   });
 
-  it('الشغل ready + mismatched prompt_override must regenerate', () => {
-    const mainTl = 'Onde está a ferramenta?';
+  it('الشغل ready + Portuguese prompt_override must regenerate', () => {
+    const authoredEn = 'a hand reaching for a tool on a cluttered workbench';
     const key = sceneImageKey('tool');
     const plan = planLevelsImages({
       scope: 'work',
@@ -86,27 +97,27 @@ describe('L5 · levels images', () => {
           item_id: 'work.tool',
           concept: 'tool',
           index: 0,
-          scene: mainTl,
+          scene: authoredEn,
           person: 'eu',
-          tl: mainTl,
+          tl: 'Onde está a ferramenta?',
           meaning_en: '',
         },
       ],
       statusByKey: { [key]: 'ready' },
       requirePromptMatch: true,
       storedPromptByKey: {
-        [key]: 'a hand resting on a tool on a workbench',
+        [key]: 'Onde está a ferramenta?',
       },
     });
     assert.equal(plan.to_generate.length, 1);
     assert.equal(plan.to_generate[0]?.key, key);
     assert.equal(plan.ready, 0);
     assert.equal(plan.reused, 0);
-    assert.equal(plan.specs.get(key)?.intent, mainTl);
+    assert.equal(plan.specs.get(key)?.intent, authoredEn);
   });
 
-  it('الشغل ready + matching prompt_override is skipped', () => {
-    const mainTl = 'Onde está a ferramenta?';
+  it('الشغل ready + matching authored EN prompt_override is skipped', () => {
+    const authoredEn = 'a hand reaching for a tool on a cluttered workbench';
     const key = sceneImageKey('tool');
     const plan = planLevelsImages({
       scope: 'work',
@@ -116,22 +127,22 @@ describe('L5 · levels images', () => {
           item_id: 'work.tool',
           concept: 'tool',
           index: 0,
-          scene: mainTl,
-          tl: mainTl,
+          scene: authoredEn,
+          tl: 'Onde está a ferramenta?',
           meaning_en: '',
         },
       ],
       statusByKey: { [key]: 'ready' },
       requirePromptMatch: true,
-      storedPromptByKey: { [key]: `  ${mainTl}  ` },
+      storedPromptByKey: { [key]: `  ${authoredEn}  ` },
     });
     assert.equal(plan.to_generate.length, 0);
     assert.equal(plan.ready, 1);
-    assert.equal(normalizeScenePrompt(`  ${mainTl}  `), mainTl);
+    assert.equal(normalizeScenePrompt(`  ${authoredEn}  `), authoredEn);
   });
 
-  it('الشغل ignores globalReadyKeys for colliding concepts', () => {
-    const mainTl = 'Falta um parafuso aqui.';
+  it('الشغل ignores globalReadyKeys when stored prompt ≠ authored EN', () => {
+    const authoredEn = 'a single missing screw hole on a wooden board';
     const key = sceneImageKey('screw');
     const plan = planLevelsImages({
       scope: 'work',
@@ -141,8 +152,8 @@ describe('L5 · levels images', () => {
           item_id: 'work.screw',
           concept: 'screw',
           index: 0,
-          scene: mainTl,
-          tl: mainTl,
+          scene: authoredEn,
+          tl: 'Falta um parafuso aqui.',
           meaning_en: '',
         },
       ],
@@ -153,21 +164,19 @@ describe('L5 · levels images', () => {
         [key]: 'a loose screw on a chair leg',
       },
     });
-    // Without requirePromptMatch, globalReady would mark ready and skip.
-    // With it, mismatched EN prompt must enqueue.
     assert.equal(plan.to_generate.length, 1);
     assert.equal(plan.to_generate[0]?.key, key);
     assert.equal(plan.reused, 0);
   });
 
-  it('levels-images library uses main tl for work scene column', () => {
+  it('levels-images library uses authored EN for work scene column', () => {
     const route = readFileSync(
       path.join(process.cwd(), 'app/api/v2/admin/levels/images/route.ts'),
       'utf8',
     );
-    assert.match(route, /workDeckMainScenePrompt/);
+    assert.match(route, /workDeckAuthoredScenePrompt/);
     assert.match(route, /opts\.level === 'work'/);
-    assert.match(route, /workDeckMainScenePrompt\(r\)/);
+    assert.match(route, /workDeckAuthoredScenePrompt\(r\)/);
   });
 
   it('builds scene spec with scene intent + sentence qa_context (22 §5.0 Q2)', () => {
