@@ -6,15 +6,26 @@ import {
   existsSync,
   unlinkSync,
 } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { parseTaggedMessage, segmentTtsText } from './parseTaggedMessage';
 import { speakSegment, TTSNotConfiguredError } from './tts';
 
-const dir = path.join(process.cwd(), 'data', 'opener-audio');
+/** Writable root: /tmp on Vercel/Lambda (cwd is read-only); local data/ otherwise. */
+function audioCacheRoot(): string {
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    return path.join(os.tmpdir(), 'a-z-talkie-audio');
+  }
+  return path.join(process.cwd(), 'data');
+}
+
+function openerAudioDir(): string {
+  return path.join(audioCacheRoot(), 'opener-audio');
+}
 
 function fileBase(lang: string, text: string): string {
   const hash = createHash('sha256').update(`${lang}\0${text}`).digest('hex');
-  return path.join(dir, hash);
+  return path.join(openerAudioDir(), hash);
 }
 
 /** Remove disk cache for one lang+text pair (dev regenerate menu). */
@@ -59,10 +70,14 @@ export function storeCachedAudio(
   text: string,
   result: { buffer: Buffer; contentType: string },
 ): void {
-  mkdirSync(dir, { recursive: true });
-  const base = fileBase(lang, text.trim());
-  writeFileSync(`${base}.bin`, result.buffer);
-  writeFileSync(`${base}.type`, result.contentType);
+  try {
+    mkdirSync(openerAudioDir(), { recursive: true });
+    const base = fileBase(lang, text.trim());
+    writeFileSync(`${base}.bin`, result.buffer);
+    writeFileSync(`${base}.type`, result.contentType);
+  } catch (err) {
+    console.warn('[opener-audio] store failed (audio still returned)', err);
+  }
 }
 
 /** Generate opener audio once. Failures stay quiet so the reply still appears. */

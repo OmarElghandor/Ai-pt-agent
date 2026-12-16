@@ -109,13 +109,13 @@ describe('minReadyLines / isClipReadyForListing', () => {
 });
 
 describe('footer tab لقطات', () => {
-  it('TabBar includes /micro لقطات', () => {
+  it('TabBar does not include /micro لقطات', () => {
     const src = readFileSync(
       join(root, 'components/v2/TabBar.tsx'),
       'utf8',
     );
-    assert.match(src, /href: '\/micro'/);
-    assert.match(src, /label: 'لقطات'/);
+    assert.ok(!src.includes("href: '/micro'"));
+    assert.ok(!src.includes("label: 'لقطات'"));
   });
 
   it('topics list page exists under (tabs)/micro', () => {

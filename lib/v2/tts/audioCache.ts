@@ -5,10 +5,19 @@ import {
   readFileSync,
   writeFileSync,
 } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
+/** Writable root: /tmp on Vercel/Lambda (cwd is read-only); local data/ otherwise. */
+function audioCacheRoot(): string {
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    return path.join(os.tmpdir(), 'a-z-talkie-audio');
+  }
+  return path.join(process.cwd(), 'data');
+}
+
 function cacheDir(): string {
-  return path.join(process.cwd(), 'data', 'v2-flashcard-audio');
+  return path.join(audioCacheRoot(), 'v2-flashcard-audio');
 }
 
 function fileBase(cacheKey: string): string {
@@ -31,8 +40,12 @@ export function storeFlashcardAudioCache(
   cacheKey: string,
   result: { buffer: Buffer; contentType: string },
 ): void {
-  mkdirSync(cacheDir(), { recursive: true });
-  const base = fileBase(cacheKey.trim());
-  writeFileSync(`${base}.bin`, result.buffer);
-  writeFileSync(`${base}.type`, result.contentType);
+  try {
+    mkdirSync(cacheDir(), { recursive: true });
+    const base = fileBase(cacheKey.trim());
+    writeFileSync(`${base}.bin`, result.buffer);
+    writeFileSync(`${base}.type`, result.contentType);
+  } catch (err) {
+    console.warn('[flashcard-audio-cache] store failed (audio still returned)', err);
+  }
 }

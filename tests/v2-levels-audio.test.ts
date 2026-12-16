@@ -56,6 +56,9 @@ describe('L6 · levels audio keys', () => {
 
   it('stores and reads flashcard audio cache by key', () => {
     const prev = process.cwd();
+    const prevVercel = process.env.VERCEL;
+    delete process.env.VERCEL;
+    delete process.env.AWS_LAMBDA_FUNCTION_NAME;
     const dir = mkdtempSync(join(tmpdir(), 'talkie-audio-'));
     process.chdir(dir);
     try {
@@ -70,7 +73,34 @@ describe('L6 · levels audio keys', () => {
       assert.equal(hit.contentType, 'audio/mpeg');
     } finally {
       process.chdir(prev);
+      if (prevVercel === undefined) delete process.env.VERCEL;
+      else process.env.VERCEL = prevVercel;
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('on Vercel uses tmpdir and store never throws', () => {
+    const prevVercel = process.env.VERCEL;
+    const prevLambda = process.env.AWS_LAMBDA_FUNCTION_NAME;
+    process.env.VERCEL = '1';
+    delete process.env.AWS_LAMBDA_FUNCTION_NAME;
+    const key = flashcardAudioKey('pt-PT', `vercel-tmp-${Date.now()}`, 'word');
+    try {
+      assert.doesNotThrow(() => {
+        storeFlashcardAudioCache(key, {
+          buffer: Buffer.from('vercel-fake'),
+          contentType: 'audio/mpeg',
+        });
+      });
+      const hit = readFlashcardAudioCache(key);
+      assert.ok(hit);
+      assert.equal(hit!.contentType, 'audio/mpeg');
+      assert.equal(hit!.buffer.toString(), 'vercel-fake');
+    } finally {
+      if (prevVercel === undefined) delete process.env.VERCEL;
+      else process.env.VERCEL = prevVercel;
+      if (prevLambda === undefined) delete process.env.AWS_LAMBDA_FUNCTION_NAME;
+      else process.env.AWS_LAMBDA_FUNCTION_NAME = prevLambda;
     }
   });
 });

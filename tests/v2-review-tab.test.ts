@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 describe('v2 practice · footer tab مراجعة (16 §8)', () => {
-  it('TabBar lists المسار · مراجعة · الكروت · اتكلّم · المكتبة', () => {
+  it('TabBar lists المسار · مراجعة · الكروت · اتكلّم', () => {
     const src = readFileSync(
       join(process.cwd(), 'components/v2/TabBar.tsx'),
       'utf8',
@@ -13,11 +13,11 @@ describe('v2 practice · footer tab مراجعة (16 §8)', () => {
     assert.match(src, /href: '\/review'/);
     assert.match(src, /href: '\/cards'/);
     assert.match(src, /href: '\/talk'/);
-    assert.match(src, /href: '\/library'/);
     assert.match(src, /label: 'مراجعة'/);
     assert.match(src, /label: 'اتكلّم'/);
     assert.match(src, /autorenew/);
-    // أنا removed from the five-tab bar
+    assert.ok(!src.includes("href: '/library'"));
+    assert.ok(!src.includes("href: '/micro'"));
     assert.ok(!src.includes("href: '/me'"));
   });
 
