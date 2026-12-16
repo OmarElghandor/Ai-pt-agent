@@ -8,9 +8,16 @@ import {
 import os from 'node:os';
 import path from 'node:path';
 
-/** Writable root: /tmp on Vercel/Lambda (cwd is read-only); local data/ otherwise. */
+/** Lambda/Vercel app root is read-only; cwd `/var/task` is the reliable signal. */
+function isServerlessReadonlyFs(): boolean {
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) return true;
+  const cwd = process.cwd();
+  return cwd === '/var/task' || cwd.startsWith('/var/task/');
+}
+
+/** Writable root: /tmp on serverless; local data/ otherwise. */
 function audioCacheRoot(): string {
-  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+  if (isServerlessReadonlyFs()) {
     return path.join(os.tmpdir(), 'a-z-talkie-audio');
   }
   return path.join(process.cwd(), 'data');

@@ -103,4 +103,32 @@ describe('L6 · levels audio keys', () => {
       else process.env.AWS_LAMBDA_FUNCTION_NAME = prevLambda;
     }
   });
+
+  it('treats /var/task cwd as serverless even without VERCEL env', () => {
+    const prevVercel = process.env.VERCEL;
+    const prevLambda = process.env.AWS_LAMBDA_FUNCTION_NAME;
+    const realCwd = process.cwd;
+    delete process.env.VERCEL;
+    delete process.env.AWS_LAMBDA_FUNCTION_NAME;
+    process.cwd = () => '/var/task';
+    const key = flashcardAudioKey('pt-PT', `var-task-${Date.now()}`, 'word');
+    try {
+      assert.doesNotThrow(() => {
+        storeFlashcardAudioCache(key, {
+          buffer: Buffer.from('var-task-fake'),
+          contentType: 'audio/mpeg',
+        });
+      });
+      const hit = readFlashcardAudioCache(key);
+      // Write to /var/task/data would fail silently; a hit means we used tmpdir.
+      assert.ok(hit);
+      assert.equal(hit!.buffer.toString(), 'var-task-fake');
+    } finally {
+      process.cwd = realCwd;
+      if (prevVercel === undefined) delete process.env.VERCEL;
+      else process.env.VERCEL = prevVercel;
+      if (prevLambda === undefined) delete process.env.AWS_LAMBDA_FUNCTION_NAME;
+      else process.env.AWS_LAMBDA_FUNCTION_NAME = prevLambda;
+    }
+  });
 });
