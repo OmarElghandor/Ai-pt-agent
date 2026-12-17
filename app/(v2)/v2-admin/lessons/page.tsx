@@ -253,48 +253,47 @@ export default function V2AdminPage() {
   }, []);
 
   const anyDayGenerating = days.some((d) => dayHasActiveGen(d.gen));
+  const batchStatus = activeBatch?.status;
+  const drainTextAlive = Boolean(activeBatch?.drain?.text_alive);
+  const drainImagesAlive = Boolean(activeBatch?.drain?.images_alive);
+  const lastDrainKickRef = useRef(0);
 
-  // Poll lessons list while a batch or any day is generating; kick drain for batches
+  // Poll lessons list while a batch or any day is generating; kick drain sparingly
   useEffect(() => {
-    const batchActive =
-      activeBatch?.status === 'running' || activeBatch?.status === 'paused';
+    const batchActive = batchStatus === 'running' || batchStatus === 'paused';
     if (!prepareRunId && !batchActive && !anyDayGenerating) return;
     let cancelled = false;
+    const DRAIN_KICK_MIN_MS = 20_000;
+
+    const maybeKickDrain = () => {
+      if (!prepareRunId || batchStatus !== 'running') return;
+      if (drainTextAlive || drainImagesAlive) return;
+      const now = Date.now();
+      if (now - lastDrainKickRef.current < DRAIN_KICK_MIN_MS) return;
+      lastDrainKickRef.current = now;
+      void fetch('/api/v2/admin/batches/drain', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ batch_id: prepareRunId, pool: 'all' }),
+      });
+    };
+
     const tick = async () => {
       if (cancelled) return;
       await refresh({ quiet: true });
-      if (prepareRunId && activeBatch?.status === 'running') {
-        const alive =
-          activeBatch.drain?.text_alive || activeBatch.drain?.images_alive;
-        if (!alive) {
-          void fetch('/api/v2/admin/batches/drain', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ batch_id: prepareRunId, pool: 'all' }),
-          });
-        }
-      }
+      maybeKickDrain();
     };
     void tick();
     const pollId = window.setInterval(() => void tick(), 2000);
-    const drainId = window.setInterval(() => {
-      if (prepareRunId && activeBatch?.status === 'running') {
-        void fetch('/api/v2/admin/batches/drain', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ batch_id: prepareRunId, pool: 'all' }),
-        });
-      }
-    }, 30_000);
     return () => {
       cancelled = true;
       window.clearInterval(pollId);
-      window.clearInterval(drainId);
     };
   }, [
     prepareRunId,
-    activeBatch?.status,
-    activeBatch?.drain,
+    batchStatus,
+    drainTextAlive,
+    drainImagesAlive,
     anyDayGenerating,
     refresh,
   ]);

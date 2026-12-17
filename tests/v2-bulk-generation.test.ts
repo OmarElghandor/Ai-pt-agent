@@ -564,6 +564,80 @@ describe('24 bulk · UX fix · override / overlap / drain continue / progress', 
       assert.match(src, /maxDuration\s*=\s*300/, rel);
     }
   });
+
+  it('drain route connects Mongo before count and still after() if count fails', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const src = fs.readFileSync(
+      path.join(process.cwd(), 'app/api/v2/admin/batches/drain/route.ts'),
+      'utf8',
+    );
+    const post = src.slice(src.indexOf('export async function POST'));
+    assert.match(post, /await connectMongo\(\)/);
+    const connectIdx = post.indexOf('await connectMongo()');
+    const countIdx = post.indexOf('await countBatchWorkLeft');
+    assert.ok(connectIdx >= 0 && countIdx > connectIdx, 'connect before count');
+    assert.match(post, /assuming work/);
+    assert.match(post, /countFailed/);
+    // after() must still register when count fails (not only on left > 0)
+    assert.match(post, /if \(!countFailed && left === 0\)/);
+    assert.match(post, /after\(async \(\) => \{/);
+  });
+
+  it('countBatchWorkLeft connects before countDocuments', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const src = fs.readFileSync(
+      path.join(process.cwd(), 'lib/v2/generation/batches/drain.ts'),
+      'utf8',
+    );
+    const fn = src.slice(
+      src.indexOf('export async function countBatchWorkLeft'),
+      src.indexOf('export async function requestBatchDrainContinue'),
+    );
+    assert.match(fn, /await connectMongo\(\)/);
+    assert.match(fn, /countDocuments/);
+    const connectIdx = fn.indexOf('await connectMongo()');
+    const countIdx = fn.indexOf('countDocuments');
+    assert.ok(connectIdx >= 0 && countIdx > connectIdx);
+  });
+
+  it('drain continue always attempts HTTP when work_left (alongside in-process)', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const src = fs.readFileSync(
+      path.join(process.cwd(), 'lib/v2/generation/batches/drain.ts'),
+      'utf8',
+    );
+    // Must not gate HTTP behind !continued — nested after() shares maxDuration.
+    assert.doesNotMatch(
+      src,
+      /if \(!continued\) \{\s*const kick = opts\.requestContinue/,
+    );
+    assert.match(
+      src,
+      /Always try HTTP continue when configured/,
+    );
+    assert.match(src, /continued = inProcess \|\| httpOk/);
+  });
+
+  it('lessons admin debounces drain kicks and raises list timeout', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const page = fs.readFileSync(
+      path.join(process.cwd(), 'app/(v2)/v2-admin/lessons/page.tsx'),
+      'utf8',
+    );
+    assert.match(page, /DRAIN_KICK_MIN_MS\s*=\s*20_000/);
+    assert.match(page, /drainTextAlive \|\| drainImagesAlive/);
+    assert.doesNotMatch(page, /setInterval\(\(\) => \{\s*if \(prepareRunId/);
+
+    const lessonsRoute = fs.readFileSync(
+      path.join(process.cwd(), 'app/api/v2/admin/lessons/route.ts'),
+      'utf8',
+    );
+    assert.match(lessonsRoute, /MONGO_LIST_TIMEOUT_MS\s*=\s*12_000/);
+  });
 });
 
 describe('24 bulk · per-lesson pause / resume / progress', () => {

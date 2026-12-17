@@ -150,6 +150,8 @@ async function workLeftForPool(
 }
 
 export async function countBatchWorkLeft(batchId?: string): Promise<number> {
+  if (!mongoConfigured()) return 0;
+  await connectMongo();
   const filter: Record<string, unknown> = {
     status: { $in: ['queued', 'running', 'blocked'] },
   };
@@ -410,19 +412,26 @@ export async function drainBatchPool(
   let continued = false;
   if (work_left) {
     const preferInProcess = opts.preferInProcessContinue !== false;
+    let inProcess = false;
     if (preferInProcess) {
-      continued = scheduleInProcessDrainContinue({
+      inProcess = scheduleInProcessDrainContinue({
         pool: opts.pool,
         batchId: opts.batchId,
       });
     }
-    if (!continued) {
-      const kick = opts.requestContinue ?? requestBatchDrainContinue;
-      const res = await kick({
-        pool: opts.pool,
-        batchId: opts.batchId,
-      });
-      continued = Boolean(res.ok);
+    // Always try HTTP continue when configured: nested after() shares the same
+    // maxDuration budget; a new invocation is required for the next 240s slice.
+    const kick = opts.requestContinue ?? requestBatchDrainContinue;
+    const res = await kick({
+      pool: opts.pool,
+      batchId: opts.batchId,
+    });
+    const httpOk = Boolean(res.ok);
+    continued = inProcess || httpOk;
+    if (!continued && res.skipped) {
+      console.warn(
+        '[v2-batches] work_left but continue skipped (set DRAIN_SECRET + BETTER_AUTH_URL)',
+      );
     }
   }
 

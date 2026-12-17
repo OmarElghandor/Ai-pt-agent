@@ -12,7 +12,8 @@ import { mongoConfigured } from '@/lib/mongo';
 
 export const runtime = 'nodejs';
 
-const MONGO_LIST_TIMEOUT_MS = 5_000;
+/** Above connectMongo's 10s buffer so cold Atlas connect isn't raced under poll load. */
+const MONGO_LIST_TIMEOUT_MS = 12_000;
 
 async function listLessonsOrEmpty(targetLang: string): Promise<{
   lessons: SavedLesson[];
