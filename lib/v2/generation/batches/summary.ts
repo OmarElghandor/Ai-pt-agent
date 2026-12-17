@@ -26,7 +26,8 @@ export type StageChipStatus =
   | 'failed'
   | 'blocked'
   | 'skipped'
-  | 'cancelled';
+  | 'cancelled'
+  | 'paused';
 
 export type StageChip = {
   kind: string;
@@ -41,7 +42,14 @@ export type DayBatchRow = {
   chips: StageChip[];
   images_done: number;
   images_total: number;
-  day_status: 'ready' | 'ready_with_warnings' | 'blocked' | 'running' | 'waiting' | 'lint_skipped';
+  day_status:
+    | 'ready'
+    | 'ready_with_warnings'
+    | 'blocked'
+    | 'running'
+    | 'waiting'
+    | 'lint_skipped'
+    | 'paused';
   lint_errors?: string[];
 };
 
@@ -117,6 +125,7 @@ function chipStatus(status: string): StageChipStatus {
   if (status === 'blocked') return 'blocked';
   if (status === 'skipped') return 'skipped';
   if (status === 'cancelled') return 'cancelled';
+  if (status === 'paused') return 'paused';
   return 'waiting';
 }
 
@@ -203,6 +212,8 @@ export async function getBatchSummary(batchId: string): Promise<BatchSummary | n
     );
     const anyRunning = dayJobs.some((j) => j.status === 'running');
     const anyQueued = dayJobs.some((j) => j.status === 'queued');
+    const anyPaused = dayJobs.some((j) => j.status === 'paused');
+    const anyBlocked = dayJobs.some((j) => j.status === 'blocked');
 
     let day_status: DayBatchRow['day_status'] = 'waiting';
     if (hardFailed) {
@@ -217,12 +228,15 @@ export async function getBatchSummary(batchId: string): Promise<BatchSummary | n
     } else if (anyRunning) {
       day_status = 'running';
       running_days += 1;
-    } else if (anyQueued || dayJobs.some((j) => j.status === 'blocked')) {
+    } else if (anyQueued || anyBlocked) {
       day_status = 'waiting';
       waiting_days += 1;
       if (dayJobs.some((j) => j.status === 'failed' || j.status === 'blocked')) {
         problem_days += 1;
       }
+    } else if (anyPaused) {
+      day_status = 'paused';
+      waiting_days += 1;
     }
 
     days_rows.push({

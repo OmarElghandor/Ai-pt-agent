@@ -326,22 +326,32 @@ Return via submit_page.
             ),
           )}`;
     lastUserBody = body;
-    call = await callJobTool({
-      kind: 'page',
-      label: `page:${opts.entry.page_id}${attempts > 1 ? ':retry' : ''}`,
-      systemPrompt,
-      brief: opts.brief,
-      userBody: body,
-      toolName: 'submit_page',
-      toolDescription: 'Submit one lesson page with title and blocks.',
-      schema: toolSchema,
-      cachedExtra: exampleText || undefined,
-      exampleTokens: exampleTokens || undefined,
-      maxTokens: mode === 'guided' ? 10_000 : undefined,
-      guidedPage: mode === 'guided' || mode === 'sections',
-      systemModules,
-      cachedExampleName,
-    });
+    try {
+      call = await callJobTool({
+        kind: 'page',
+        label: `page:${opts.entry.page_id}${attempts > 1 ? ':retry' : ''}`,
+        systemPrompt,
+        brief: opts.brief,
+        userBody: body,
+        toolName: 'submit_page',
+        toolDescription: 'Submit one lesson page with title and blocks.',
+        schema: toolSchema,
+        cachedExtra: exampleText || undefined,
+        exampleTokens: exampleTokens || undefined,
+        maxTokens: mode === 'guided' ? 10_000 : undefined,
+        guidedPage: mode === 'guided' || mode === 'sections',
+        systemModules,
+        cachedExampleName,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      issues = [...contentHint, msg.slice(0, 400)];
+      console.warn(
+        `[v2-gen:page] tool/call fail page=${opts.entry.page_id} attempt=${attempts} ${msg.slice(0, 200)}`,
+      );
+      if (attempts < 2) continue;
+      throw err;
+    }
 
     const hydrated = hydratePageToolResult(call.data, effectiveEntry, mode);
     const filled = applyDeterminedBlocks(hydrated, {

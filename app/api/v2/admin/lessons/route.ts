@@ -6,6 +6,8 @@ import {
   listLatestLessons,
   type SavedLesson,
 } from '@/lib/v2/generation/lesson/save';
+import { getDaysGenProgress } from '@/lib/v2/generation/batches/dayProgress';
+import { getBatchSummary } from '@/lib/v2/generation/batches/summary';
 import { mongoConfigured } from '@/lib/mongo';
 
 export const runtime = 'nodejs';
@@ -47,12 +49,26 @@ export async function GET() {
     const { lessons, mongoError } = await listLessonsOrEmpty(plan.target_lang);
     const byDay = new Map(lessons.map((l) => [l.day, l]));
 
+    const gen = await getDaysGenProgress({
+      targetLang: plan.target_lang,
+    }).catch(() => ({
+      byDay: {} as Record<number, never>,
+      active_batch_id: null as string | null,
+      active_batch_status: null as string | null,
+      locked_days: [] as number[],
+    }));
+
+    const activeSummary = gen.active_batch_id
+      ? await getBatchSummary(gen.active_batch_id).catch(() => null)
+      : null;
+
     const rows = specs.map((d) => {
       const lesson = byDay.get(d.day);
       const ready =
         d.kind === 'story' ||
         d.kind === 'test' ||
         d.items.length > 0;
+      const progress = gen.byDay[d.day] ?? null;
       return {
         day: d.day,
         week: d.week,
@@ -66,12 +82,17 @@ export async function GET() {
         version: lesson?.version ?? null,
         flagged: lesson?.meta?.flagged ?? false,
         cost: lesson?.meta?.cost ?? null,
+        gen: progress,
       };
     });
 
     return NextResponse.json({
       target_lang: plan.target_lang,
       days: rows,
+      active_batch_id: gen.active_batch_id,
+      active_batch_status: gen.active_batch_status,
+      active_batch: activeSummary,
+      locked_days: gen.locked_days ?? [],
       ...(mongoError ? { warning: mongoError } : {}),
     });
   } catch (err) {

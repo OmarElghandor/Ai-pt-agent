@@ -209,30 +209,37 @@ describe('planQuestionSlots day specs 8 / 9 / 39', () => {
       }
 
       if (day === 8) {
-        const target = 'sao doze euros';
+        // Day 8 is 1–10 only (no onze/doze) — pattern.sao_x_euros examples_tl.
+        const allowed = new Set([
+          'e um euro',
+          'sao dois euros',
+          'sao cinco euros',
+          'sao dez euros',
+        ]);
         const grammar = slots.filter((s) => s.skill === 'grammar');
         const hit = grammar.some((s) => {
           const item = items.find((i) => i.id === s.tests);
           return (
             item &&
             'tl' in item &&
-            normalizeTl(String(item.tl)) === target
+            allowed.has(normalizeTl(String(item.tl)))
           );
         });
-        assert.ok(hit, 'day 8 grammar should test São doze euros.');
         assert.ok(
-          coveredCountFor(slots, 'phrase.its_x_euros', items) >= 1,
-          'day 8 phrase.its_x_euros covered via same-tl pattern .ex',
+          hit,
+          'day 8 grammar should test a 1–10 euro example (É um / São dois|cinco|dez).',
         );
         assert.ok(
-          !slots.some(
-            (s) =>
-              s.skill !== 'grammar' &&
-              (s.tests === 'phrase.its_x_euros' ||
-                (Array.isArray((s as { tests?: unknown }).tests) &&
-                  false)),
-          ) ||
-            coveredCountFor(slots, 'phrase.its_x_euros', items) >= 1,
+          coveredCountFor(slots, 'phrase.its_one_euro', items) >= 1 ||
+            grammar.some((s) => {
+              const item = items.find((i) => i.id === s.tests);
+              return (
+                item &&
+                'tl' in item &&
+                normalizeTl(String(item.tl)) === 'e um euro'
+              );
+            }),
+          'day 8 phrase.its_one_euro covered via same-tl pattern .ex',
         );
       }
 

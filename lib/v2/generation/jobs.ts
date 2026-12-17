@@ -1393,8 +1393,10 @@ async function processLessonJobBody(
           realWorld: realWorldHandoff ?? null,
           knownFull,
         });
+        // 00 §7: questions never fails on content — persist best-effort / templates.
         if (result.fatals?.length) {
-          throw new Error(
+          console.warn(
+            `[v2-gen:questions] content issues demoted day=${job.day}`,
             result.fatals.map((f) => `${f.rule}: ${f.message}`).join('; '),
           );
         }

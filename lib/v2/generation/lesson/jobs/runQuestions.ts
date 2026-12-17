@@ -1185,31 +1185,10 @@ export async function runQuestionsJob(opts: {
     output_tokens: 0,
     usd_estimate: 0,
   };
-  if (planGrammarFatals.length) {
-    const fatals = planGrammarFatals.map((msg) =>
-      fatal('questions', 'coverage', msg),
-    );
-    return {
-      questions: [],
-      items: bank,
-      issues: planGrammarFatals.map((m) => `coverage: ${m}`),
-      fatals,
-      fixes: plan.warnings.map((w) => warning('slots', 'image_fallback', w)),
-      warnings: [],
-      flagged: true,
-      retries: 0,
-      auto_fix_count: 0,
-      timing: emptyTiming as Awaited<ReturnType<typeof callJobTool>>['timing'],
-      tokens: { system: 0, input: 0, output: 0 },
-      over_budget: false,
-      model: 'code',
-      provider: 'anthropic' as Awaited<
-        ReturnType<typeof callJobTool>
-      >['provider'],
-      userBody: '',
-      systemModules,
-    };
-  }
+  // 00 §7: coverage gaps are warnings at runtime — still fill slots with templates.
+  const planCoverageWarnings = planGrammarFatals.map((msg) =>
+    warning('questions', 'coverage', msg),
+  );
 
   // Number slots are code-owned — omit from model fill (and skip the call if none remain).
   const modelSlots = plan.slots.filter((s) => !isNumberQuestionType(s.type));
@@ -1331,14 +1310,20 @@ ${JSON.stringify(
     }
   }
 
-  const fixes: TierIssue[] = [...plan.warnings.map((w) => warning('slots', 'image_fallback', w))];
-  const warnings: TierIssue[] = [];
-  const fatals: TierIssue[] = [];
+  const fixes: TierIssue[] = [
+    ...plan.warnings.map((w) => warning('slots', 'image_fallback', w)),
+  ];
+  // 00 §7: content issues are warnings — job ships templates / best-effort.
+  const warnings: TierIssue[] = [...planCoverageWarnings];
   const questions: Question[] = [];
 
   if (!fillParseOk) {
-    fatals.push(
-      fatal('questions', 'schema', 'questions schema failed after retry'),
+    warnings.push(
+      warning(
+        'questions',
+        'schema',
+        'questions schema failed after retry — using template prompts',
+      ),
     );
   }
 
@@ -1350,16 +1335,19 @@ ${JSON.stringify(
     });
     fixes.push(...built.fixes);
     for (const w of built.warnings) {
-      if (w.tier === 'fatal') fatals.push(w);
-      else warnings.push(w);
+      // Demote assemble fatals (e.g. build_sentence) to warnings — soft-ship.
+      if (w.tier === 'fatal') {
+        warnings.push(warning(w.path, w.rule, w.message));
+      } else {
+        warnings.push(w);
+      }
     }
     if (built.question) questions.push(built.question);
   }
 
-  // Never ship fewer than planned — each slot must produce a question
   if (questions.length !== plan.slots.length) {
-    fatals.push(
-      fatal(
+    warnings.push(
+      warning(
         'questions',
         'slot_drop',
         `shipped ${questions.length} ≠ planned ${plan.slots.length}`,
@@ -1376,7 +1364,7 @@ ${JSON.stringify(
   });
   if (!quota.ok) {
     for (const msg of quota.fatals) {
-      fatals.push(fatal('questions', 'coverage', msg));
+      warnings.push(warning('questions', 'coverage', msg));
     }
   }
   for (const msg of quota.warnings) {
@@ -1384,7 +1372,9 @@ ${JSON.stringify(
   }
 
   if (!questions.length) {
-    fatals.push(fatal('questions', 'empty', 'no valid questions after assemble'));
+    warnings.push(
+      warning('questions', 'empty', 'no valid questions after assemble'),
+    );
   }
 
   return {
@@ -1394,7 +1384,8 @@ ${JSON.stringify(
       ...warnings.map((w) => `${w.rule}: ${w.path}: ${w.message}`),
       ...quota.fatals.map((m) => `coverage: ${m}`),
     ],
-    fatals,
+    // Always empty at runtime — content never fails the job (00 §7).
+    fatals: [],
     fixes,
     warnings,
     flagged: warnings.length > 0 || fixes.length > 0,

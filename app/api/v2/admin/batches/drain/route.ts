@@ -1,6 +1,6 @@
 /**
  * Dual-pool batch drain. Admin session OR DRAIN_SECRET header (24 §6.1).
- * External cron: POST every 5 minutes with DRAIN_SECRET.
+ * Registers an in-process continue scheduler so chains work without DRAIN_SECRET.
  */
 
 import { NextResponse, after } from 'next/server';
@@ -10,6 +10,7 @@ import {
   drainBatches,
   drainSecretOk,
   countBatchWorkLeft,
+  setBatchDrainContinueScheduler,
   type DrainPool,
 } from '@/lib/v2/generation/batches/drain';
 import { DRAIN_DEADLINE_MS } from '@/lib/v2/generation/batches/concurrency';
@@ -20,6 +21,26 @@ export const maxDuration = 300;
 async function authorize(req: Request): Promise<Response | null> {
   if (drainSecretOk(req)) return null;
   return denyUnlessV2Admin();
+}
+
+function installContinueScheduler() {
+  setBatchDrainContinueScheduler(({ pool, batchId }) => {
+    after(async () => {
+      try {
+        await drainBatches({
+          pool,
+          deadlineMs: DRAIN_DEADLINE_MS,
+          batchId,
+          preferInProcessContinue: true,
+        });
+      } catch (err) {
+        console.error(
+          '[v2-batches] chained drain failed',
+          err instanceof Error ? err.message : err,
+        );
+      }
+    });
+  });
 }
 
 export async function POST(req: Request) {
@@ -44,19 +65,16 @@ export async function POST(req: Request) {
     });
   }
 
-  // Run drain in after() so the HTTP response returns quickly for cron;
-  // for secret/admin kicks we still want work to proceed.
-  const run = drainBatches({
-    pool,
-    deadlineMs: DRAIN_DEADLINE_MS,
-    batchId: body.batch_id,
-  });
+  installContinueScheduler();
 
-  // If called with secret (cron / self-chain), do the work in this invocation
-  // via after so maxDuration applies to the drain.
   after(async () => {
     try {
-      await run;
+      await drainBatches({
+        pool,
+        deadlineMs: DRAIN_DEADLINE_MS,
+        batchId: body.batch_id,
+        preferInProcessContinue: true,
+      });
     } catch (err) {
       console.error(
         '[v2-batches] drain failed',

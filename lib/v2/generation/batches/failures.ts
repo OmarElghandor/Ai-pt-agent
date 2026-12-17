@@ -62,6 +62,7 @@ export function classifyJobError(err: unknown): ErrorClass {
     (typeof o?.statusCode === 'number' ? o.statusCode : null) ??
     (typeof o?.code === 'number' ? o.code : null);
   const msg = err instanceof Error ? err.message : String(err);
+  const errName = err instanceof Error ? err.name : '';
   const codeStr =
     typeof o?.code === 'string'
       ? o.code
@@ -97,7 +98,16 @@ export function classifyJobError(err: unknown): ErrorClass {
     return { kind: 'transient', code: 'provider_error', countAttempt: true };
   }
 
-  if (codeStr === 'parse_error' || /parse|JSON|invalid response/i.test(msg)) {
+  if (
+    codeStr === 'parse_error' ||
+    /parse|JSON|invalid response/i.test(msg) ||
+    /did not contain a call to the required tool/i.test(msg) ||
+    /ToolChoiceViolation/i.test(msg) ||
+    /ToolChoiceViolation/i.test(errName) ||
+    /AI_ToolChoiceViolationError/i.test(errName) ||
+    (/required tool/i.test(msg) && /call/i.test(msg))
+  ) {
+    // Tool-choice miss → parse_error (client already retried once).
     return { kind: 'content', code: 'parse_error' };
   }
   if (codeStr === 'validation' || /validation|fatal rule/i.test(msg)) {

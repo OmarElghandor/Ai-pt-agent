@@ -423,3 +423,401 @@ describe('24 bulk · prepare range no longer uses Map wait', () => {
     assert.ok(run.message?.includes('deprecated') || run.run_id);
   });
 });
+
+describe('24 bulk · UX fix · override / overlap / drain continue / progress', () => {
+  it('OverlappingBatchError carries batch_id + overlapping days', async () => {
+    const { OverlappingBatchError } = await import(
+      '@/lib/v2/generation/batches/start'
+    );
+    const err = new OverlappingBatchError('batch-1-3-abc', [2, 3]);
+    assert.equal(err.code, 'overlapping_batch');
+    assert.equal(err.batch_id, 'batch-1-3-abc');
+    assert.deepEqual(err.overlapping_days, [2, 3]);
+  });
+
+  it('findOverlapInActiveBatches refuses overlapping running days', async () => {
+    const { findOverlapInActiveBatches } = await import(
+      '@/lib/v2/generation/batches/start'
+    );
+    const hit = findOverlapInActiveBatches(
+      [
+        { id: 'batch-a', days: [10, 11, 12] },
+        { id: 'batch-b', days: [20, 21] },
+      ],
+      [12, 13],
+    );
+    assert.ok(hit);
+    assert.equal(hit!.batch_id, 'batch-a');
+    assert.deepEqual(hit!.overlapping_days, [12]);
+
+    const miss = findOverlapInActiveBatches(
+      [{ id: 'batch-a', days: [10, 11] }],
+      [30, 31],
+    );
+    assert.equal(miss, null);
+  });
+
+  it('startBatch always overrides: enqueues every lint-ok day (no join-skip)', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const src = fs.readFileSync(
+      path.join(process.cwd(), 'lib/v2/generation/batches/start.ts'),
+      'utf8',
+    );
+    assert.match(src, /Always override/);
+    assert.match(src, /enqueueGenerateLesson\(\{[\s\S]*batchId: batch_id/);
+    assert.doesNotMatch(src, /joined_days\.push/);
+    assert.doesNotMatch(src, /skip.*existing|join.*existing/i);
+    // Wipe path lives in enqueueLessonDag — start always calls enqueue.
+    assert.match(src, /for \(const day of days\)/);
+    assert.match(src, /if \(!lintOkDays\.has\(day\)\) continue;/);
+    assert.match(src, /await enqueueGenerateLesson/);
+  });
+
+  it('requestBatchDrainContinue skips without DRAIN_SECRET', async () => {
+    const { requestBatchDrainContinue } = await import(
+      '@/lib/v2/generation/batches/drain'
+    );
+    const res = await requestBatchDrainContinue({
+      env: {
+        ...process.env,
+        DRAIN_SECRET: '',
+        BETTER_AUTH_URL: 'https://example.test',
+      },
+      fetchImpl: (async () => {
+        throw new Error('should not fetch');
+      }) as typeof fetch,
+    });
+    assert.equal(res.ok, false);
+    assert.equal(res.skipped, true);
+  });
+
+  it('in-process drain continue works without DRAIN_SECRET', async () => {
+    const {
+      setBatchDrainContinueScheduler,
+      scheduleInProcessDrainContinue,
+      requestBatchDrainContinue,
+    } = await import('@/lib/v2/generation/batches/drain');
+
+    const calls: Array<{ pool: string; batchId?: string }> = [];
+    setBatchDrainContinueScheduler((opts) => {
+      calls.push({ pool: opts.pool, batchId: opts.batchId });
+    });
+    try {
+      const scheduled = scheduleInProcessDrainContinue({
+        pool: 'text',
+        batchId: 'batch-ux-1',
+      });
+      assert.equal(scheduled, true);
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0]!.batchId, 'batch-ux-1');
+
+      // HTTP path still skips with empty secret (backup only).
+      const http = await requestBatchDrainContinue({
+        env: { DRAIN_SECRET: '', BETTER_AUTH_URL: 'https://x.test' },
+      });
+      assert.equal(http.skipped, true);
+    } finally {
+      setBatchDrainContinueScheduler(null);
+    }
+  });
+
+  it('lessons progress payload includes active_batch + per-day gen chips', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const route = fs.readFileSync(
+      path.join(process.cwd(), 'app/api/v2/admin/lessons/route.ts'),
+      'utf8',
+    );
+    assert.match(route, /getDaysGenProgress/);
+    assert.match(route, /active_batch/);
+    assert.match(route, /gen: progress/);
+
+    const dayProgress = fs.readFileSync(
+      path.join(process.cwd(), 'lib/v2/generation/batches/dayProgress.ts'),
+      'utf8',
+    );
+    assert.match(dayProgress, /chips:/);
+    assert.match(dayProgress, /day_status/);
+    assert.match(dayProgress, /running_kind/);
+
+    // UI consumes the same chip statuses as BatchAdmin.
+    const page = fs.readFileSync(
+      path.join(process.cwd(), 'app/(v2)/v2-admin/lessons/page.tsx'),
+      'utf8',
+    );
+    assert.match(page, /row\.gen\.chips\.map/);
+    assert.match(page, /CHIP_CLASS/);
+    assert.match(page, /activeBatch/);
+    assert.match(page, /batches\/drain/);
+  });
+
+  it('start/prepare/drain routes use maxDuration 300', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    for (const rel of [
+      'app/api/v2/admin/prepare/range/route.ts',
+      'app/api/v2/admin/batches/start/route.ts',
+      'app/api/v2/admin/batches/drain/route.ts',
+    ]) {
+      const src = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+      assert.match(src, /maxDuration\s*=\s*300/, rel);
+    }
+  });
+});
+
+describe('24 bulk · per-lesson pause / resume / progress', () => {
+  type Job = {
+    id: string;
+    day: number;
+    status: string;
+    batch_id?: string | null;
+  };
+
+  /** Mirrors pauseDayGeneration / resumeDayGeneration job filters. */
+  function pauseDayJobs(jobs: Job[], day: number, batchId?: string | null) {
+    let paused = 0;
+    for (const j of jobs) {
+      if (j.day !== day) continue;
+      if (batchId && j.batch_id !== batchId) continue;
+      if (!['queued', 'blocked'].includes(j.status)) continue;
+      j.status = 'paused';
+      paused += 1;
+    }
+    return paused;
+  }
+
+  function resumeDayJobs(jobs: Job[], day: number, batchId?: string | null) {
+    let resumed = 0;
+    for (const j of jobs) {
+      if (j.day !== day) continue;
+      if (batchId && j.batch_id !== batchId) continue;
+      if (j.status !== 'paused') continue;
+      j.status = 'queued';
+      resumed += 1;
+    }
+    return resumed;
+  }
+
+  function dayControls(chips: Array<{ status: string }>, day_status: string) {
+    const statuses = chips.map((c) => c.status);
+    const can_pause = statuses.some((s) =>
+      ['waiting', 'running', 'blocked'].includes(s),
+    );
+    const can_resume =
+      day_status === 'paused' || statuses.some((s) => s === 'paused');
+    return { can_pause, can_resume };
+  }
+
+  it('pause day only affects that day’s queued jobs; sibling stays queued', () => {
+    const jobs: Job[] = [
+      { id: 'a1', day: 10, status: 'queued', batch_id: 'b1' },
+      { id: 'a2', day: 10, status: 'running', batch_id: 'b1' },
+      { id: 'a3', day: 10, status: 'blocked', batch_id: 'b1' },
+      { id: 'b1', day: 11, status: 'queued', batch_id: 'b1' },
+    ];
+    const n = pauseDayJobs(jobs, 10, 'b1');
+    assert.equal(n, 2);
+    assert.equal(jobs.find((j) => j.id === 'a1')!.status, 'paused');
+    assert.equal(jobs.find((j) => j.id === 'a2')!.status, 'running');
+    assert.equal(jobs.find((j) => j.id === 'a3')!.status, 'paused');
+    assert.equal(jobs.find((j) => j.id === 'b1')!.status, 'queued');
+  });
+
+  it('resume day requeues paused jobs only', () => {
+    const jobs: Job[] = [
+      { id: 'a1', day: 10, status: 'paused', batch_id: null },
+      { id: 'a2', day: 10, status: 'done', batch_id: null },
+      { id: 'b1', day: 11, status: 'paused', batch_id: null },
+    ];
+    const n = resumeDayJobs(jobs, 10, null);
+    assert.equal(n, 1);
+    assert.equal(jobs.find((j) => j.id === 'a1')!.status, 'queued');
+    assert.equal(jobs.find((j) => j.id === 'a2')!.status, 'done');
+    assert.equal(jobs.find((j) => j.id === 'b1')!.status, 'paused');
+  });
+
+  it('can_pause / can_resume derive from chip + day_status', () => {
+    assert.deepEqual(
+      dayControls([{ status: 'running' }, { status: 'waiting' }], 'running'),
+      { can_pause: true, can_resume: false },
+    );
+    assert.deepEqual(
+      dayControls([{ status: 'paused' }, { status: 'done' }], 'paused'),
+      { can_pause: false, can_resume: true },
+    );
+  });
+
+  it('pauseDayGeneration / resumeDayGeneration exported; routes exist', async () => {
+    const ctrl = await import('@/lib/v2/generation/batches/control');
+    assert.equal(typeof ctrl.pauseDayGeneration, 'function');
+    assert.equal(typeof ctrl.resumeDayGeneration, 'function');
+
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    for (const rel of [
+      'app/api/v2/admin/lessons/[day]/pause/route.ts',
+      'app/api/v2/admin/lessons/[day]/resume/route.ts',
+    ]) {
+      assert.ok(
+        fs.existsSync(path.join(process.cwd(), rel)),
+        `missing ${rel}`,
+      );
+    }
+  });
+
+  it('dayProgress merges open/paused jobs + can_pause/can_resume; UI has per-row controls', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const dayProgress = fs.readFileSync(
+      path.join(process.cwd(), 'lib/v2/generation/batches/dayProgress.ts'),
+      'utf8',
+    );
+    assert.match(dayProgress, /can_pause/);
+    assert.match(dayProgress, /can_resume/);
+    assert.match(dayProgress, /'paused'/);
+    assert.match(dayProgress, /OPEN_STATUSES/);
+    // Does not early-return after batch summary without merge
+    assert.match(dayProgress, /Merge open\/paused jobs/);
+
+    const page = fs.readFileSync(
+      path.join(process.cwd(), 'app/(v2)/v2-admin/lessons/page.tsx'),
+      'utf8',
+    );
+    assert.match(page, /lessons\/\$\{day\}\/pause/);
+    assert.match(page, /lessons\/\$\{day\}\/resume/);
+    assert.match(page, /anyDayGenerating/);
+    assert.match(page, /can_pause/);
+    assert.match(page, /can_resume/);
+
+    const summary = fs.readFileSync(
+      path.join(process.cwd(), 'lib/v2/generation/batches/summary.ts'),
+      'utf8',
+    );
+    assert.match(summary, /\| 'paused'/);
+  });
+
+  it('pauseDayGeneration does not flip batch status', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const src = fs.readFileSync(
+      path.join(process.cwd(), 'lib/v2/generation/batches/control.ts'),
+      'utf8',
+    );
+    const pauseFn = src.slice(
+      src.indexOf('export async function pauseDayGeneration'),
+      src.indexOf('export async function resumeDayGeneration'),
+    );
+    assert.doesNotMatch(pauseFn, /V2BatchModel\(\)\.update/);
+    assert.match(pauseFn, /status: 'paused'/);
+  });
+});
+
+describe('24 bulk · parallel non-overlapping batches while paused', () => {
+  it('rangeOverlapsActive: 1–5 free vs paused 35–40; 38–42 overlaps', async () => {
+    const {
+      activeBatchDaySet,
+      rangeOverlapsActive,
+      dayInActiveBatch,
+    } = await import('@/lib/v2/generation/batches/overlap');
+
+    const locked = activeBatchDaySet([35, 36, 37, 38, 39, 40]);
+    assert.equal(rangeOverlapsActive(1, 5, locked), false);
+    assert.equal(rangeOverlapsActive(38, 42, locked), true);
+    assert.equal(rangeOverlapsActive(40, 35, locked), true); // swapped bounds
+    assert.equal(dayInActiveBatch(1, locked), false);
+    assert.equal(dayInActiveBatch(35, locked), true);
+    assert.equal(rangeOverlapsActive(1, 5, activeBatchDaySet([])), false);
+  });
+
+  it('findOverlapInActiveBatches allows non-overlapping paused batch', async () => {
+    const { findOverlapInActiveBatches } = await import(
+      '@/lib/v2/generation/batches/start'
+    );
+    const miss = findOverlapInActiveBatches(
+      [{ id: 'batch-35-40', days: [35, 36, 37, 38, 39, 40] }],
+      [1, 2, 3, 4, 5],
+    );
+    assert.equal(miss, null);
+
+    const hit = findOverlapInActiveBatches(
+      [{ id: 'batch-35-40', days: [35, 36, 37, 38, 39, 40] }],
+      [38, 39, 40, 41],
+    );
+    assert.ok(hit);
+    assert.deepEqual(hit!.overlapping_days, [38, 39, 40]);
+  });
+
+  it('lessons UI does not disable جهّز/Generate for paused or overlapping batches', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const page = fs.readFileSync(
+      path.join(process.cwd(), 'app/(v2)/v2-admin/lessons/page.tsx'),
+      'utf8',
+    );
+    // جهّز: only batchBusy (in-flight), never overlap/paused locks
+    assert.match(page, /disabled=\{batchBusy\}/);
+    assert.doesNotMatch(page, /prepareOverlapsActive/);
+    assert.doesNotMatch(page, /dayInActiveBatch/);
+    assert.doesNotMatch(
+      page,
+      /disabled=\{\s*[^\}]*activeBatch\?\.status\s*===\s*'paused'[^\}]*\}/,
+    );
+  });
+});
+
+describe('24 bulk · cancel deletes jobs + start regenerates overlap', () => {
+  it('cancelBatch deletes all jobs for batch_id', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const src = fs.readFileSync(
+      path.join(process.cwd(), 'lib/v2/generation/batches/control.ts'),
+      'utf8',
+    );
+    const fn = src.slice(
+      src.indexOf('export async function cancelBatch'),
+      src.indexOf('/** Requeue every failed job'),
+    );
+    assert.match(fn, /deleteMany\(\{\s*batch_id:\s*batchId\s*\}\)/);
+    assert.doesNotMatch(fn, /updateMany/);
+    assert.match(fn, /status: 'cancelled'/);
+    assert.match(fn, /deleted_jobs/);
+  });
+
+  it('startBatch cancels overlapping batches instead of throwing', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const src = fs.readFileSync(
+      path.join(process.cwd(), 'lib/v2/generation/batches/start.ts'),
+      'utf8',
+    );
+    assert.match(src, /findAllOverlappingBatches/);
+    assert.match(src, /await cancelBatch\(o\.batch_id\)/);
+    assert.match(src, /replaced_batch_ids/);
+    // Happy path must not throw OverlappingBatchError
+    const startFn = src.slice(src.indexOf('export async function startBatch'));
+    assert.doesNotMatch(
+      startFn,
+      /throw new OverlappingBatchError/,
+    );
+  });
+
+  it('findAllOverlapsInActiveBatches returns every overlapping batch', async () => {
+    const { findAllOverlapsInActiveBatches } = await import(
+      '@/lib/v2/generation/batches/start'
+    );
+    const hits = findAllOverlapsInActiveBatches(
+      [
+        { id: 'batch-a', days: [8, 9, 10, 11] },
+        { id: 'batch-b', days: [20, 21] },
+        { id: 'batch-c', days: [10, 12] },
+      ],
+      [9, 10],
+    );
+    assert.equal(hits.length, 2);
+    assert.deepEqual(
+      hits.map((h) => h.batch_id).sort(),
+      ['batch-a', 'batch-c'],
+    );
+  });
+});

@@ -51,25 +51,23 @@ export function drainSecretOk(
 
 async function acquireHeartbeat(
   pool: DrainPool,
+  batchId?: string,
 ): Promise<{ ok: boolean; batchIds: string[] }> {
   const until = new Date(Date.now() + DRAIN_HEARTBEAT_MS);
   const now = new Date();
-  const field = pool === 'text' ? 'drain_heartbeat.text' : 'drain_heartbeat.images';
+  const field =
+    pool === 'text' ? 'drain_heartbeat.text' : 'drain_heartbeat.images';
 
-  // Find running batches; try to acquire heartbeat on each that is free
+  const query: Record<string, unknown> = { status: 'running' };
+  if (batchId) query.id = batchId;
+
   const batches = await V2BatchModel()
-    .find({ status: 'running' })
+    .find(query)
     .select({ id: 1, drain_heartbeat: 1, status: 1 })
     .lean();
 
   const acquired: string[] = [];
   for (const b of batches) {
-    const hb = (b as { drain_heartbeat?: Record<string, { until?: Date }> })
-      .drain_heartbeat?.[pool];
-    const untilExisting = hb?.until ? new Date(hb.until).getTime() : 0;
-    if (untilExisting > now.getTime()) {
-      continue; // another drain holds this pool
-    }
     const res = await V2BatchModel().updateOne(
       {
         id: b.id,
@@ -85,64 +83,68 @@ async function acquireHeartbeat(
     if ((res.modifiedCount ?? 0) > 0) acquired.push(b.id as string);
   }
 
-  if (!acquired.length && batches.length) {
-    // Global pool lock via first running batch even if none acquired
-    // (all heartbeats fresh) → skip
-    return { ok: false, batchIds: [] };
-  }
+  if (acquired.length) return { ok: true, batchIds: acquired };
 
-  // Also allow drain when there are batch-tagged jobs but batch doc missing heartbeat
-  if (!acquired.length) {
-    const anyQueued = await V2JobModel().exists({
-      status: { $in: ['queued', 'running'] },
-      batch_id: { $exists: true, $ne: null },
-      kind: {
-        $in:
-          pool === 'text'
-            ? [...LESSON_TEXT_KINDS]
-            : [...IMAGE_JOB_KINDS],
-      },
-    });
-    if (!anyQueued) return { ok: false, batchIds: [] };
-    // Soft-acquire: create ephemeral heartbeat on any running batch or proceed
+  // Work exists without a fresh lock — soft-proceed (e.g. orphaned jobs).
+  const kinds: V2JobKind[] =
+    pool === 'text' ? [...LESSON_TEXT_KINDS] : [...IMAGE_JOB_KINDS];
+  const anyQueued = await V2JobModel().exists({
+    status: { $in: ['queued', 'running'] },
+    kind: { $in: kinds },
+    ...(batchId
+      ? { batch_id: batchId }
+      : { batch_id: { $exists: true, $ne: null } }),
+  });
+  if (anyQueued) {
+    // Another drain may hold the heartbeat — skip to avoid double-claim.
+    if (batches.length) {
+      return { ok: false, batchIds: [] };
+    }
     return { ok: true, batchIds: [] };
   }
 
-  return { ok: true, batchIds: acquired };
+  return { ok: false, batchIds: [] };
 }
 
-async function refreshHeartbeat(batchIds: string[], pool: DrainPool): Promise<void> {
+async function refreshHeartbeat(
+  batchIds: string[],
+  pool: DrainPool,
+): Promise<void> {
   if (!batchIds.length) return;
   const until = new Date(Date.now() + DRAIN_HEARTBEAT_MS);
-  const field = pool === 'text' ? 'drain_heartbeat.text' : 'drain_heartbeat.images';
+  const field =
+    pool === 'text' ? 'drain_heartbeat.text' : 'drain_heartbeat.images';
   await V2BatchModel().updateMany(
     { id: { $in: batchIds } },
     { $set: { [field]: { until, at: new Date() } } },
   );
 }
 
-async function releaseHeartbeat(batchIds: string[], pool: DrainPool): Promise<void> {
+async function releaseHeartbeat(
+  batchIds: string[],
+  pool: DrainPool,
+): Promise<void> {
   if (!batchIds.length) return;
-  const field = pool === 'text' ? 'drain_heartbeat.text' : 'drain_heartbeat.images';
+  const field =
+    pool === 'text' ? 'drain_heartbeat.text' : 'drain_heartbeat.images';
   await V2BatchModel().updateMany(
     { id: { $in: batchIds } },
     { $unset: { [`${field}.until`]: 1 } },
   );
 }
 
-async function anyPausedBatchesBlocking(): Promise<boolean> {
-  // Pause stops claiming — if ALL running batches are paused, stop.
-  const running = await V2BatchModel().countDocuments({ status: 'running' });
-  return running === 0;
-}
-
-async function workLeftForPool(pool: DrainPool): Promise<boolean> {
+async function workLeftForPool(
+  pool: DrainPool,
+  batchId?: string,
+): Promise<boolean> {
   const kinds: V2JobKind[] =
     pool === 'text' ? [...LESSON_TEXT_KINDS] : [...IMAGE_JOB_KINDS];
   const n = await V2JobModel().countDocuments({
     status: { $in: ['queued', 'running'] },
     kind: { $in: kinds },
-    batch_id: { $exists: true, $ne: null },
+    ...(batchId
+      ? { batch_id: batchId }
+      : { batch_id: { $exists: true, $ne: null } }),
   });
   return n > 0;
 }
@@ -157,10 +159,11 @@ export async function countBatchWorkLeft(batchId?: string): Promise<number> {
 }
 
 /**
- * Kick a signed self-continue request for the drain route.
+ * Kick a signed self-continue request for the drain route (backup path).
  */
 export async function requestBatchDrainContinue(opts?: {
   pool?: DrainPool;
+  batchId?: string;
   fetchImpl?: typeof fetch;
   env?: NodeJS.ProcessEnv;
 }): Promise<{ ok: boolean; skipped?: boolean; status?: number }> {
@@ -168,9 +171,6 @@ export async function requestBatchDrainContinue(opts?: {
   const secret = env.DRAIN_SECRET?.trim();
   const base = publicBaseUrl(env);
   if (!secret || !base) {
-    console.warn(
-      '[v2-batches] continue skipped: missing DRAIN_SECRET or base URL',
-    );
     return { ok: false, skipped: true };
   }
   const fetchFn = opts?.fetchImpl ?? fetch;
@@ -181,7 +181,10 @@ export async function requestBatchDrainContinue(opts?: {
         'Content-Type': 'application/json',
         [DRAIN_SECRET_HEADER]: secret,
       },
-      body: JSON.stringify({ pool: opts?.pool ?? 'all' }),
+      body: JSON.stringify({
+        pool: opts?.pool ?? 'all',
+        batch_id: opts?.batchId,
+      }),
     });
     return { ok: res.ok, status: res.status };
   } catch (err) {
@@ -193,14 +196,54 @@ export async function requestBatchDrainContinue(opts?: {
   }
 }
 
+/** In-process continue registry (no HTTP / no DRAIN_SECRET required). */
+type ContinueScheduler = (opts: {
+  pool: DrainPool | 'all';
+  batchId?: string;
+}) => void;
+
+let continueScheduler: ContinueScheduler | null = null;
+
+/**
+ * Register how to schedule the next drain slice (set from the drain route via after()).
+ */
+export function setBatchDrainContinueScheduler(
+  fn: ContinueScheduler | null,
+): void {
+  continueScheduler = fn;
+}
+
+export function scheduleInProcessDrainContinue(opts: {
+  pool: DrainPool | 'all';
+  batchId?: string;
+}): boolean {
+  if (!continueScheduler) return false;
+  try {
+    continueScheduler(opts);
+    return true;
+  } catch (err) {
+    console.error(
+      '[v2-batches] in-process continue failed',
+      err instanceof Error ? err.message : err,
+    );
+    return false;
+  }
+}
+
 export type DrainPoolOpts = {
   pool: DrainPool;
   deadlineMs?: number;
   concurrency?: number;
   /** Injectable processor for tests. */
-  processJob?: (job: { id: string; kind: string; day: number }) => Promise<void>;
-  /** Injectable continue kick. */
+  processJob?: (job: {
+    id: string;
+    kind: string;
+    day: number;
+  }) => Promise<void>;
+  /** Injectable continue kick (HTTP). */
   requestContinue?: typeof requestBatchDrainContinue;
+  /** Prefer in-process continue when available (default true). */
+  preferInProcessContinue?: boolean;
   workerId?: string;
   /** Skip heartbeat acquire (unit tests with no batches). */
   skipHeartbeat?: boolean;
@@ -245,13 +288,13 @@ export async function drainBatchPool(
 
   let batchIds: string[] = [];
   if (!opts.skipHeartbeat) {
-    const lock = await acquireHeartbeat(opts.pool);
+    const lock = await acquireHeartbeat(opts.pool, opts.batchId);
     if (!lock.ok) {
       return {
         pool: opts.pool,
         processed: 0,
         deadline_hit: false,
-        work_left: await workLeftForPool(opts.pool),
+        work_left: await workLeftForPool(opts.pool, opts.batchId),
         continued: false,
         skipped_reason: 'heartbeat_held',
       };
@@ -275,13 +318,11 @@ export async function drainBatchPool(
         break;
       }
 
-      if (await anyPausedBatchesBlocking()) {
-        // Still process if there are unpaused batches — check specifically
-        const running = await V2BatchModel().countDocuments({
-          status: 'running',
-        });
-        if (running === 0) break;
-      }
+      const runningCount = await V2BatchModel().countDocuments({
+        status: 'running',
+        ...(opts.batchId ? { id: opts.batchId } : {}),
+      });
+      if (runningCount === 0) break;
 
       const cap = await checkPrepareCostCap();
       if (!cap.ok) {
@@ -297,7 +338,6 @@ export async function drainBatchPool(
         break;
       }
 
-      // Fill up to concurrency
       while (inFlight.size < concurrency) {
         if (Date.now() >= deadlineAt) {
           deadline_hit = true;
@@ -328,33 +368,35 @@ export async function drainBatchPool(
       if (deadline_hit) break;
 
       if (inFlight.size === 0) {
-        // Idle — check if anything still waiting on deps
+        const scope = opts.batchId
+          ? { batch_id: opts.batchId }
+          : { batch_id: { $exists: true, $ne: null } };
         const queued = await V2JobModel().countDocuments({
           status: 'queued',
           kind: { $in: kinds },
-          ...(opts.batchId ? { batch_id: opts.batchId } : { batch_id: { $exists: true, $ne: null } }),
+          ...scope,
         });
         const running = await V2JobModel().countDocuments({
           status: 'running',
           kind: { $in: kinds },
-          ...(opts.batchId ? { batch_id: opts.batchId } : { batch_id: { $exists: true, $ne: null } }),
+          ...scope,
         });
         if (queued === 0 && running === 0) break;
-        // Wait briefly for deps to unlock
         await new Promise((r) => setTimeout(r, 500));
         if (Date.now() >= deadlineAt) {
           deadline_hit = true;
           break;
         }
-        // Try one more claim round
         continue;
       }
 
       await refreshHeartbeat(batchIds, opts.pool);
-      await Promise.race([...inFlight, new Promise((r) => setTimeout(r, 2000))]);
+      await Promise.race([
+        ...inFlight,
+        new Promise((r) => setTimeout(r, 2000)),
+      ]);
     }
 
-    // Wait for in-flight to settle (bounded)
     if (inFlight.size) {
       await Promise.allSettled([...inFlight]);
     }
@@ -362,15 +404,26 @@ export async function drainBatchPool(
     await releaseHeartbeat(batchIds, opts.pool);
   }
 
-  // Mark done batches
-  await maybeMarkBatchesDone();
+  await maybeMarkBatchesDone(opts.batchId);
 
-  const work_left = await workLeftForPool(opts.pool);
+  const work_left = await workLeftForPool(opts.pool, opts.batchId);
   let continued = false;
   if (work_left) {
-    const kick = opts.requestContinue ?? requestBatchDrainContinue;
-    const res = await kick({ pool: opts.pool });
-    continued = Boolean(res.ok);
+    const preferInProcess = opts.preferInProcessContinue !== false;
+    if (preferInProcess) {
+      continued = scheduleInProcessDrainContinue({
+        pool: opts.pool,
+        batchId: opts.batchId,
+      });
+    }
+    if (!continued) {
+      const kick = opts.requestContinue ?? requestBatchDrainContinue;
+      const res = await kick({
+        pool: opts.pool,
+        batchId: opts.batchId,
+      });
+      continued = Boolean(res.ok);
+    }
   }
 
   return {
@@ -382,20 +435,48 @@ export async function drainBatchPool(
   };
 }
 
-async function maybeMarkBatchesDone(): Promise<void> {
-  const running = await V2BatchModel().find({ status: 'running' }).select({ id: 1 });
+/**
+ * Mark batch done only when every selected day has no open work AND
+ * at least one job was tagged for the batch (avoid false-done on empty enqueue).
+ */
+async function maybeMarkBatchesDone(batchId?: string): Promise<void> {
+  const query: Record<string, unknown> = { status: 'running' };
+  if (batchId) query.id = batchId;
+  const running = await V2BatchModel().find(query).select({ id: 1, days: 1 });
+
   for (const b of running) {
+    const id = b.id as string;
+    const tagged = await V2JobModel().countDocuments({ batch_id: id });
+    if (tagged === 0) {
+      // Still running with no jobs — leave as running so UI can show lint skips
+      // or wait for enqueue; only auto-done if all days were lint-skipped.
+      const batch = await V2BatchModel()
+        .findOne({ id })
+        .select({ days: 1, lint_skipped: 1 })
+        .lean();
+      const days = (batch?.days as number[]) ?? [];
+      const skipped = new Set(
+        ((batch?.lint_skipped as Array<{ day: number }>) ?? []).map(
+          (l) => l.day,
+        ),
+      );
+      if (days.length && days.every((d) => skipped.has(d))) {
+        await V2BatchModel().updateOne({ id }, { $set: { status: 'done' } });
+      }
+      continue;
+    }
+
     const left = await V2JobModel().countDocuments({
-      batch_id: b.id,
+      batch_id: id,
       status: { $in: ['queued', 'running', 'blocked'] },
     });
     if (left === 0) {
       const cost = await V2JobModel().aggregate([
-        { $match: { batch_id: b.id } },
+        { $match: { batch_id: id } },
         { $group: { _id: null, sum: { $sum: '$usd_estimate' } } },
       ]);
       await V2BatchModel().updateOne(
-        { id: b.id },
+        { id },
         {
           $set: {
             status: 'done',
@@ -415,6 +496,7 @@ export async function drainBatches(opts?: {
   deadlineMs?: number;
   processJob?: DrainPoolOpts['processJob'];
   requestContinue?: typeof requestBatchDrainContinue;
+  preferInProcessContinue?: boolean;
   skipHeartbeat?: boolean;
   batchId?: string;
 }): Promise<DrainResult[]> {
@@ -427,6 +509,7 @@ export async function drainBatches(opts?: {
         deadlineMs: opts?.deadlineMs,
         processJob: opts?.processJob,
         requestContinue: opts?.requestContinue,
+        preferInProcessContinue: opts?.preferInProcessContinue,
         skipHeartbeat: opts?.skipHeartbeat,
         batchId: opts?.batchId,
       }),
@@ -439,6 +522,7 @@ export async function drainBatches(opts?: {
         deadlineMs: opts?.deadlineMs,
         processJob: opts?.processJob,
         requestContinue: opts?.requestContinue,
+        preferInProcessContinue: opts?.preferInProcessContinue,
         skipHeartbeat: opts?.skipHeartbeat,
         batchId: opts?.batchId,
       }),

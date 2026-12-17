@@ -3,6 +3,37 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 
+type GenChip = {
+  kind: string;
+  page_id?: string | null;
+  job_id?: string;
+  status: string;
+};
+
+type DayGen = {
+  day: number;
+  batch_id?: string | null;
+  day_status: string;
+  chips: GenChip[];
+  images_done?: number;
+  images_total?: number;
+  running_kind?: string | null;
+  can_pause?: boolean;
+  can_resume?: boolean;
+};
+
+function dayHasActiveGen(gen: DayGen | null | undefined): boolean {
+  if (!gen) return false;
+  if (
+    ['running', 'waiting', 'paused', 'blocked'].includes(gen.day_status)
+  ) {
+    return true;
+  }
+  return gen.chips.some((c) =>
+    ['running', 'waiting', 'paused', 'blocked', 'failed'].includes(c.status),
+  );
+}
+
 type DayRow = {
   day: number;
   week: number;
@@ -16,6 +47,32 @@ type DayRow = {
   version: number | null;
   flagged: boolean;
   cost: { total_usd_estimate?: number } | null;
+  gen?: DayGen | null;
+};
+
+type ActiveBatchSummary = {
+  id: string;
+  status: string;
+  days: number[];
+  cost_usd: number;
+  counts: {
+    done_days: number;
+    running_days: number;
+    problem_days: number;
+    waiting_days: number;
+  };
+  drain?: { stale_queued?: boolean; text_alive?: boolean; images_alive?: boolean };
+};
+
+const CHIP_CLASS: Record<string, string> = {
+  done: 'bg-emerald-100 text-emerald-900',
+  running: 'bg-sky-100 text-sky-900',
+  waiting: 'bg-v2-paper text-v2-ink-muted border border-v2-rule',
+  failed: 'bg-red-100 text-red-900',
+  blocked: 'bg-zinc-200 text-zinc-700',
+  skipped: 'bg-amber-50 text-amber-900',
+  cancelled: 'bg-zinc-100 text-zinc-500',
+  paused: 'bg-amber-100 text-amber-950',
 };
 
 type PreviewPayload = {
@@ -131,39 +188,58 @@ export default function V2AdminPage() {
   const [prepareFrom, setPrepareFrom] = useState(35);
   const [prepareTo, setPrepareTo] = useState(40);
   const [prepareRunId, setPrepareRunId] = useState<string | null>(null);
-  const [prepareProgress, setPrepareProgress] = useState<{
-    status: string;
-    cost_usd: number;
-    done_days: number[];
-    needs_review_days: number[];
-    failed_days: number[];
-    current: number[];
-    message?: string;
-  } | null>(null);
+  const [batchBusy, setBatchBusy] = useState(false);
+  const [activeBatch, setActiveBatch] = useState<ActiveBatchSummary | null>(
+    null,
+  );
+  const [dayControlBusy, setDayControlBusy] = useState<number | null>(null);
+  /** Batch id from overlapping_batch 409 — offer cancel. */
+  const [overlapBatchId, setOverlapBatchId] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
-    setError(null);
-    setLoadingList(true);
+  const refresh = useCallback(async (opts?: { quiet?: boolean }) => {
+    if (!opts?.quiet) {
+      setError(null);
+      setLoadingList(true);
+    }
     try {
       const res = await fetch('/api/v2/admin/lessons');
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        setError(body.error ?? `HTTP ${res.status}`);
-        setDays([]);
+        if (!opts?.quiet) {
+          setError(body.error ?? `HTTP ${res.status}`);
+          setDays([]);
+        }
         return;
       }
-      const data = (await res.json()) as { days: DayRow[]; warning?: string };
+      const data = (await res.json()) as {
+        days: DayRow[];
+        warning?: string;
+        active_batch_id?: string | null;
+        active_batch_status?: string | null;
+        active_batch?: ActiveBatchSummary | null;
+      };
       setDays(Array.isArray(data.days) ? data.days : []);
-      if (data.warning) {
+      if (data.active_batch) {
+        setActiveBatch(data.active_batch);
+        setPrepareRunId(data.active_batch.id);
+      } else if (data.active_batch_id) {
+        setPrepareRunId(data.active_batch_id);
+      } else {
+        setActiveBatch(null);
+        if (!batchBusy) setPrepareRunId(null);
+      }
+      if (data.warning && !opts?.quiet) {
         setMessage(`Loaded plan; Mongo: ${data.warning}`);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load days');
-      setDays([]);
+      if (!opts?.quiet) {
+        setError(err instanceof Error ? err.message : 'Failed to load days');
+        setDays([]);
+      }
     } finally {
-      setLoadingList(false);
+      if (!opts?.quiet) setLoadingList(false);
     }
-  }, []);
+  }, [batchBusy]);
 
   useEffect(() => {
     setMounted(true);
@@ -176,34 +252,170 @@ export default function V2AdminPage() {
     };
   }, []);
 
+  const anyDayGenerating = days.some((d) => dayHasActiveGen(d.gen));
+
+  // Poll lessons list while a batch or any day is generating; kick drain for batches
   useEffect(() => {
-    if (!prepareRunId) return;
+    const batchActive =
+      activeBatch?.status === 'running' || activeBatch?.status === 'paused';
+    if (!prepareRunId && !batchActive && !anyDayGenerating) return;
     let cancelled = false;
     const tick = async () => {
-      const res = await fetch('/api/v2/admin/prepare/range');
-      if (!res.ok || cancelled) return;
-      const body = (await res.json()) as {
-        active?: Array<{
-          run_id: string;
-          status: string;
-          cost_usd: number;
-          done_days: number[];
-          needs_review_days: number[];
-          failed_days: number[];
-          current: number[];
-          message?: string;
-        }>;
-      };
-      const hit = (body.active ?? []).find((r) => r.run_id === prepareRunId);
-      if (hit) setPrepareProgress(hit);
+      if (cancelled) return;
+      await refresh({ quiet: true });
+      if (prepareRunId && activeBatch?.status === 'running') {
+        const alive =
+          activeBatch.drain?.text_alive || activeBatch.drain?.images_alive;
+        if (!alive) {
+          void fetch('/api/v2/admin/batches/drain', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ batch_id: prepareRunId, pool: 'all' }),
+          });
+        }
+      }
     };
     void tick();
-    const id = window.setInterval(() => void tick(), 3000);
+    const pollId = window.setInterval(() => void tick(), 2000);
+    const drainId = window.setInterval(() => {
+      if (prepareRunId && activeBatch?.status === 'running') {
+        void fetch('/api/v2/admin/batches/drain', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ batch_id: prepareRunId, pool: 'all' }),
+        });
+      }
+    }, 30_000);
     return () => {
       cancelled = true;
-      window.clearInterval(id);
+      window.clearInterval(pollId);
+      window.clearInterval(drainId);
     };
-  }, [prepareRunId]);
+  }, [
+    prepareRunId,
+    activeBatch?.status,
+    activeBatch?.drain,
+    anyDayGenerating,
+    refresh,
+  ]);
+
+  async function pauseDay(day: number) {
+    setDayControlBusy(day);
+    setError(null);
+    try {
+      const res = await fetch(`/api/v2/admin/lessons/${day}/pause`, {
+        method: 'POST',
+      });
+      const body = (await res.json()) as {
+        error?: string;
+        ok?: boolean;
+        paused_jobs?: number;
+      };
+      if (!res.ok) {
+        setError(body.error ?? `pause ${res.status}`);
+        return;
+      }
+      setMessage(
+        body.paused_jobs
+          ? `اتوقف يوم ${day} (${body.paused_jobs} خطوة)`
+          : `يوم ${day}: مفيش خطوات تتوقف`,
+      );
+      await refresh({ quiet: true });
+    } finally {
+      setDayControlBusy(null);
+    }
+  }
+
+  async function resumeDay(day: number) {
+    setDayControlBusy(day);
+    setError(null);
+    try {
+      const res = await fetch(`/api/v2/admin/lessons/${day}/resume`, {
+        method: 'POST',
+      });
+      const body = (await res.json()) as {
+        error?: string;
+        ok?: boolean;
+        resumed_jobs?: number;
+      };
+      if (!res.ok) {
+        setError(body.error ?? `resume ${res.status}`);
+        return;
+      }
+      setMessage(
+        body.resumed_jobs
+          ? `كمّلنا يوم ${day} (${body.resumed_jobs} خطوة)`
+          : `يوم ${day}: مفيش خطوات تتكمل`,
+      );
+      await refresh({ quiet: true });
+    } finally {
+      setDayControlBusy(null);
+    }
+  }
+
+  async function retryFailedDay(day: number) {
+    setDayControlBusy(day);
+    setError(null);
+    try {
+      const res = await fetch(`/api/v2/admin/lessons/${day}/retry-failed`, {
+        method: 'POST',
+      });
+      const body = (await res.json()) as {
+        error?: string;
+        ok?: boolean;
+        requeued?: string[];
+      };
+      if (!res.ok) {
+        setError(body.error ?? `retry-failed ${res.status}`);
+        return;
+      }
+      const n = body.requeued?.length ?? 0;
+      setMessage(
+        n > 0
+          ? `أعدنا ${n} خطوة فاشلة ليوم ${day}`
+          : `يوم ${day}: مفيش خطوات فاشلة`,
+      );
+      await refresh({ quiet: true });
+    } finally {
+      setDayControlBusy(null);
+    }
+  }
+
+  function dayHasFailedSteps(gen: DayGen | null | undefined): boolean {
+    if (!gen) return false;
+    if (gen.day_status === 'blocked') return true;
+    return gen.chips.some((c) => c.status === 'failed' || c.status === 'blocked');
+  }
+
+  async function cancelActiveBatch(batchId: string) {
+    setBatchBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/v2/admin/batches/${encodeURIComponent(batchId)}/cancel`,
+        { method: 'POST' },
+      );
+      const body = (await res.json()) as {
+        error?: string;
+        cancelled_jobs?: number;
+      };
+      if (!res.ok) {
+        setError(body.error ?? `cancel ${res.status}`);
+        return;
+      }
+      setOverlapBatchId(null);
+      setPrepareRunId(null);
+      setActiveBatch(null);
+      setMessage(
+        body.cancelled_jobs != null
+          ? `اتلغت الدفعة واتمسحت ${body.cancelled_jobs} خطوة`
+          : 'اتلغت الدفعة',
+      );
+      await refresh({ quiet: true });
+    } finally {
+      setBatchBusy(false);
+    }
+  }
 
   async function loadJobGraph(day: number) {
     const res = await fetch(`/api/v2/admin/lessons/${day}/generation`);
@@ -258,6 +470,7 @@ export default function V2AdminPage() {
           await refresh();
           return;
         }
+        await refresh({ quiet: true });
         await new Promise((r) => setTimeout(r, 1500));
       }
       if (!pollAbort.current) {
@@ -296,6 +509,7 @@ export default function V2AdminPage() {
         return;
       }
       setMessage(`Day ${day} v${body.version} · DAG generating…`);
+      await refresh({ quiet: true });
       // Unlock Rerun immediately; poll continues in background.
       void pollGeneration(day, body.jobId);
     } catch (err) {
@@ -711,6 +925,16 @@ export default function V2AdminPage() {
           <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words font-[family-name:var(--font-v2-ui)] text-xs leading-relaxed">
             {error}
           </pre>
+          {overlapBatchId ? (
+            <button
+              type="button"
+              disabled={batchBusy}
+              className="mt-2 rounded-v2-chip border border-amber-400 bg-white px-2 py-1 text-xs disabled:opacity-40"
+              onClick={() => void cancelActiveBatch(overlapBatchId)}
+            >
+              إلغي الدفعة المتعارضة
+            </button>
+          ) : null}
         </div>
       ) : null}
       {message ? (
@@ -719,13 +943,105 @@ export default function V2AdminPage() {
         </p>
       ) : null}
 
-      <section className="space-y-3 rounded-v2-row border border-v2-rule bg-v2-card px-3 py-3">
+      <section className="space-y-3 rounded-v2-row border border-v2-rule bg-v2-card px-3 py-3" dir="rtl">
         <h2 className="font-[family-name:var(--font-v2-arabic)] text-base font-semibold text-v2-ink">
           ولّد الأيام (دفعة)
         </h2>
         <p className="font-[family-name:var(--font-v2-arabic)] text-xs text-v2-ink-muted">
-          دفعة في الشغل · نصوص + صور · ترجع فوراً والدراين يكمّل لوحده
+          بتحذف الدرس القديم وتولّد من الأول · نصوص + صور · ترجع فوراً
         </p>
+        {activeBatch ? (
+          <div className="rounded-v2-row border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-950">
+            <p className="font-[family-name:var(--font-v2-arabic)] font-semibold">
+              ولّد الأيام {Math.min(...activeBatch.days)}–
+              {Math.max(...activeBatch.days)} · {activeBatch.counts.done_days}{' '}
+              خلصوا · {activeBatch.counts.running_days} شغالين ·{' '}
+              {activeBatch.counts.problem_days} فيهم مشكلة ·{' '}
+              {activeBatch.counts.waiting_days} مستني · $
+              {activeBatch.cost_usd.toFixed(2)}
+              {activeBatch.status === 'paused' ? ' · واقفة' : ''}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Link
+                href={`/v2-admin/jobs?batch=${encodeURIComponent(activeBatch.id)}`}
+                className="rounded-v2-chip border border-sky-300 bg-white px-2 py-1 text-xs"
+              >
+                افتح في الشغل
+              </Link>
+              {activeBatch.status === 'running' ? (
+                <button
+                  type="button"
+                  disabled={batchBusy}
+                  className="rounded-v2-chip border border-sky-300 bg-white px-2 py-1 text-xs disabled:opacity-40"
+                  onClick={() => {
+                    void (async () => {
+                      setBatchBusy(true);
+                      await fetch(
+                        `/api/v2/admin/batches/${encodeURIComponent(activeBatch.id)}/pause`,
+                        { method: 'POST' },
+                      );
+                      setMessage('اتوقفت الدفعة');
+                      await refresh({ quiet: true });
+                      setBatchBusy(false);
+                    })();
+                  }}
+                >
+                  وقف
+                </button>
+              ) : null}
+              {activeBatch.status === 'paused' ? (
+                <button
+                  type="button"
+                  disabled={batchBusy}
+                  className="rounded-v2-chip bg-v2-action px-2 py-1 text-xs text-white disabled:opacity-40"
+                  onClick={() => {
+                    void (async () => {
+                      setBatchBusy(true);
+                      await fetch(
+                        `/api/v2/admin/batches/${encodeURIComponent(activeBatch.id)}/resume`,
+                        { method: 'POST' },
+                      );
+                      setMessage('كمّلنا من آخر خطوة');
+                      await refresh({ quiet: true });
+                      setBatchBusy(false);
+                    })();
+                  }}
+                >
+                  كمّل
+                </button>
+              ) : null}
+              {activeBatch.status === 'running' ||
+              activeBatch.status === 'paused' ? (
+                <button
+                  type="button"
+                  disabled={batchBusy}
+                  className="rounded-v2-chip border border-red-300 bg-white px-2 py-1 text-xs text-red-800 disabled:opacity-40"
+                  onClick={() => void cancelActiveBatch(activeBatch.id)}
+                >
+                  إلغي
+                </button>
+              ) : null}
+              {activeBatch.drain?.stale_queued ? (
+                <button
+                  type="button"
+                  className="rounded-v2-chip bg-amber-600 px-2 py-1 text-xs text-white"
+                  onClick={() => {
+                    void fetch('/api/v2/admin/batches/drain', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        batch_id: activeBatch.id,
+                        pool: 'all',
+                      }),
+                    });
+                  }}
+                >
+                  كمّل دلوقتي
+                </button>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-xs text-v2-ink-muted">
             from
@@ -734,6 +1050,7 @@ export default function V2AdminPage() {
               className="ml-1 w-16 rounded border border-v2-rule bg-v2-paper px-2 py-1 text-sm"
               value={prepareFrom}
               onChange={(e) => setPrepareFrom(Number(e.target.value))}
+              disabled={batchBusy}
             />
           </label>
           <label className="text-xs text-v2-ink-muted">
@@ -743,74 +1060,64 @@ export default function V2AdminPage() {
               className="ml-1 w-16 rounded border border-v2-rule bg-v2-paper px-2 py-1 text-sm"
               value={prepareTo}
               onChange={(e) => setPrepareTo(Number(e.target.value))}
+              disabled={batchBusy}
             />
           </label>
           <button
             type="button"
-            className="rounded-v2-chip bg-v2-action px-3 py-1.5 font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-white"
+            disabled={batchBusy}
+            className="rounded-v2-chip bg-v2-action px-3 py-1.5 font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-white disabled:opacity-40"
             onClick={() => {
               void (async () => {
-                const res = await fetch('/api/v2/admin/prepare/range', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    from: prepareFrom,
-                    to: prepareTo,
-                    concurrency: 2,
-                  }),
-                });
-                const body = (await res.json()) as {
-                  error?: string;
-                  run_id?: string;
-                  progress?: {
-                    status: string;
-                    cost_usd: number;
-                    done_days: number[];
-                    needs_review_days: number[];
-                    failed_days: number[];
-                    current: number[];
-                    message?: string;
+                setBatchBusy(true);
+                setError(null);
+                try {
+                  const res = await fetch('/api/v2/admin/prepare/range', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      from: prepareFrom,
+                      to: prepareTo,
+                    }),
+                  });
+                  const body = (await res.json()) as {
+                    error?: string;
+                    run_id?: string;
+                    batch_id?: string;
+                    code?: string;
+                    replaced_batch_ids?: string[];
                   };
-                };
-                if (!res.ok) {
-                  setError(body.error ?? `prepare ${res.status}`);
-                  return;
+                  if (!res.ok) {
+                    setError(body.error ?? `prepare ${res.status}`);
+                    if (body.batch_id) setPrepareRunId(body.batch_id);
+                    if (
+                      body.code === 'overlapping_batch' &&
+                      body.batch_id
+                    ) {
+                      setOverlapBatchId(body.batch_id);
+                    } else {
+                      setOverlapBatchId(null);
+                    }
+                    return;
+                  }
+                  setOverlapBatchId(null);
+                  setPrepareRunId(body.run_id ?? body.batch_id ?? null);
+                  const replaced = body.replaced_batch_ids?.length
+                    ? ` · اتعوّضت ${body.replaced_batch_ids.length} دفعة قديمة`
+                    : '';
+                  setMessage(
+                    `بدأت الدفعة (${body.run_id ?? body.batch_id})${replaced}`,
+                  );
+                  await refresh({ quiet: true });
+                } finally {
+                  setBatchBusy(false);
                 }
-                setPrepareRunId(body.run_id ?? null);
-                setPrepareProgress(body.progress ?? null);
-                setMessage(`Prepare range started (${body.run_id})`);
               })();
             }}
           >
-            جهّز
-          </button>
-          <button
-            type="button"
-            className="rounded-v2-chip border border-v2-rule px-3 py-1.5 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink"
-            onClick={() => {
-              void (async () => {
-                await fetch('/api/v2/admin/prepare/stop', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ run_id: prepareRunId }),
-                });
-                setMessage('Stop requested');
-              })();
-            }}
-          >
-            وقف
+            {batchBusy ? 'بيجهّز…' : 'جهّز'}
           </button>
         </div>
-        {prepareProgress ? (
-          <p className="font-[family-name:var(--font-v2-ui)] text-xs text-v2-ink" dir="ltr">
-            status={prepareProgress.status} · cost=$
-            {prepareProgress.cost_usd.toFixed(2)} · done=
-            {prepareProgress.done_days.join(',') || '—'} · review=
-            {prepareProgress.needs_review_days.join(',') || '—'} · current=
-            {prepareProgress.current.join(',') || '—'}
-            {prepareProgress.message ? ` · ${prepareProgress.message}` : ''}
-          </p>
-        ) : null}
       </section>
 
       {loadingList ? (
@@ -865,109 +1172,124 @@ export default function V2AdminPage() {
                     {row.flagged ? (
                       <div className="text-amber-700">flagged</div>
                     ) : null}
+                    {row.gen && row.gen.day_status !== 'idle' ? (
+                      <div className="mt-0.5 text-[11px] text-sky-800">
+                        {row.gen.day_status}
+                        {row.gen.running_kind
+                          ? ` · ${row.gen.running_kind}`
+                          : ''}
+                      </div>
+                    ) : null}
                   </div>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-2">
+                {row.gen && dayHasActiveGen(row.gen) ? (
+                  <div className="mt-2 space-y-1.5">
+                    {row.gen.chips.length > 0 ? (
+                      <div
+                        className="flex flex-wrap gap-1 font-[family-name:var(--font-v2-ui)]"
+                        dir="ltr"
+                      >
+                        {row.gen.chips.map((c, i) => {
+                          const canRerun =
+                            Boolean(c.job_id) &&
+                            (c.status === 'failed' || c.status === 'blocked');
+                          const className = `rounded px-1.5 py-0.5 text-[11px] ${CHIP_CLASS[c.status] ?? CHIP_CLASS.waiting}${canRerun ? ' cursor-pointer underline-offset-2 hover:underline' : ''}`;
+                          const label = (
+                            <>
+                              {c.status === 'blocked' ? '🔒 ' : ''}
+                              {c.status === 'paused' ? '⏸ ' : ''}
+                              {c.kind}
+                              {c.page_id ? `:${c.page_id}` : ''}
+                            </>
+                          );
+                          if (canRerun && c.job_id) {
+                            return (
+                              <button
+                                key={`${c.kind}-${c.page_id ?? ''}-${c.job_id}`}
+                                type="button"
+                                className={className}
+                                title={`أعد ${c.kind}${c.page_id ? `:${c.page_id}` : ''}`}
+                                onClick={() => void rerunJob(c.job_id!)}
+                              >
+                                {label}
+                              </button>
+                            );
+                          }
+                          return (
+                            <span
+                              key={`${c.kind}-${c.page_id ?? ''}-${c.job_id ?? i}`}
+                              className={className}
+                              title={`${c.kind}${c.page_id ? ` ${c.page_id}` : ''} · ${c.status}`}
+                            >
+                              {label}
+                            </span>
+                          );
+                        })}
+                        {row.gen.images_total != null &&
+                        row.gen.images_total > 0 ? (
+                          <span className="rounded border border-v2-rule bg-v2-paper px-1.5 py-0.5 text-[11px] text-v2-ink-muted">
+                            img {row.gen.images_done ?? 0}/{row.gen.images_total}
+                          </span>
+                        ) : null}
+                      </div>
+                    ) : null}
+                    <div className="flex flex-wrap gap-2" dir="rtl">
+                      {row.gen.can_pause ||
+                      ['running', 'waiting'].includes(row.gen.day_status) ? (
+                        <button
+                          type="button"
+                          disabled={dayControlBusy === row.day}
+                          onClick={() => void pauseDay(row.day)}
+                          className="rounded-v2-chip border border-sky-300 bg-white px-2 py-0.5 text-xs text-sky-950 disabled:opacity-40"
+                        >
+                          {dayControlBusy === row.day ? '…' : 'وقف'}
+                        </button>
+                      ) : null}
+                      {row.gen.can_resume ||
+                      row.gen.day_status === 'paused' ||
+                      row.gen.chips.some((c) => c.status === 'paused') ? (
+                        <button
+                          type="button"
+                          disabled={dayControlBusy === row.day}
+                          onClick={() => void resumeDay(row.day)}
+                          className="rounded-v2-chip bg-v2-action px-2 py-0.5 text-xs text-white disabled:opacity-40"
+                        >
+                          {dayControlBusy === row.day ? '…' : 'كمّل'}
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : null}
+                <div className="mt-3 flex flex-wrap gap-2" dir="rtl">
                   <button
                     type="button"
-                    disabled={!row.can_generate || anyBusy}
+                    disabled={!row.can_generate || anyBusy || batchBusy}
                     onClick={() => void generate(row.day)}
                     className="rounded-v2-chip bg-v2-primary px-2 py-1 text-xs text-white disabled:opacity-40"
                   >
-                    {rowBusy && busyKind === 'generate' ? 'Generating…' : 'Generate'}
+                    {rowBusy && busyKind === 'generate' ? 'بيولّد…' : 'Generate'}
                   </button>
                   {row.status ? (
-                    <>
-                      <button
-                        type="button"
-                        disabled={anyBusy}
-                        onClick={() => void generateQuestions(row.day)}
-                        className="rounded-v2-chip border border-v2-rule px-2 py-1 text-xs disabled:opacity-40"
-                      >
-                        {rowBusy && busyKind === 'questions'
-                          ? 'Questions…'
-                          : 'Generate questions'}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={anyBusy}
-                        onClick={() => void generateStory(row.day)}
-                        className="rounded-v2-chip border border-v2-rule px-2 py-1 text-xs disabled:opacity-40"
-                      >
-                        {rowBusy && busyKind === 'story'
-                          ? 'Story…'
-                          : 'Regenerate story'}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={anyBusy || pollingDay === row.day}
-                        onClick={() => void generateImages(row.day)}
-                        className="rounded-v2-chip border border-v2-rule px-2 py-1 text-xs disabled:opacity-40"
-                      >
-                        {(rowBusy && busyKind === 'images') ||
-                        pollingDay === row.day
-                          ? 'Images…'
-                          : 'Generate images'}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={anyBusy}
-                        onClick={() => void loadJobGraph(row.day)}
-                        className="rounded-v2-chip border border-v2-rule px-2 py-1 text-xs disabled:opacity-40"
-                      >
-                        Jobs
-                      </button>
-                      <button
-                        type="button"
-                        disabled={anyBusy}
-                        onClick={() => void rerunStale(row.day)}
-                        className="rounded-v2-chip border border-v2-rule px-2 py-1 text-xs disabled:opacity-40"
-                      >
-                        Rerun stale
-                      </button>
-                      <button
-                        type="button"
-                        disabled={anyBusy}
-                        onClick={() => void warmAudio(row.day)}
-                        className="rounded-v2-chip border border-v2-rule px-2 py-1 text-xs disabled:opacity-40"
-                      >
-                        {rowBusy && busyKind === 'warm' ? 'Warming…' : 'Warm audio'}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={anyBusy}
-                        onClick={() => void openPreview(row.day)}
-                        className="rounded-v2-chip border border-v2-rule px-2 py-1 text-xs disabled:opacity-40"
-                      >
-                        Preview
-                      </button>
-                      {row.status === 'draft' ? (
-                        <button
-                          type="button"
-                          disabled={anyBusy}
-                          onClick={() => void setStatus(row.day, 'reviewed')}
-                          className="rounded-v2-chip border border-v2-rule px-2 py-1 text-xs disabled:opacity-40"
-                        >
-                          Review
-                        </button>
-                      ) : null}
-                      {row.status === 'reviewed' || row.status === 'draft' ? (
-                        <button
-                          type="button"
-                          disabled={anyBusy}
-                          onClick={() => void setStatus(row.day, 'published')}
-                          className="rounded-v2-chip border border-v2-rule px-2 py-1 text-xs disabled:opacity-40"
-                        >
-                          Publish
-                        </button>
-                      ) : null}
-                      <Link
-                        href={`/day/${row.day}`}
-                        className="rounded-v2-chip border border-v2-rule px-2 py-1 text-xs text-v2-ink-muted"
-                      >
-                        /day/{row.day}
-                      </Link>
-                    </>
+                    <button
+                      type="button"
+                      disabled={!row.can_generate || anyBusy || batchBusy}
+                      onClick={() => void generate(row.day)}
+                      className="rounded-v2-chip border border-v2-rule px-2 py-1 text-xs disabled:opacity-40"
+                    >
+                      {rowBusy && busyKind === 'generate'
+                        ? 'بيولّد…'
+                        : 'Regenerate'}
+                    </button>
+                  ) : null}
+                  {dayHasFailedSteps(row.gen) ? (
+                    <button
+                      type="button"
+                      disabled={anyBusy || dayControlBusy === row.day}
+                      onClick={() => void retryFailedDay(row.day)}
+                      className="rounded-v2-chip border border-amber-400 bg-amber-50 px-2 py-1 text-xs text-amber-950 disabled:opacity-40"
+                    >
+                      {dayControlBusy === row.day ? '…' : 'صلح الفاشل'}
+                    </button>
                   ) : null}
                 </div>
               </li>

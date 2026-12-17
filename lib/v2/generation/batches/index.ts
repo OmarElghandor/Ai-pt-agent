@@ -24,11 +24,25 @@ export {
 } from './failures';
 export { lintDaysForBatch, partitionLintByDay } from './lint';
 export { estimateBatch } from './estimate';
-export { startBatch } from './start';
+export {
+  startBatch,
+  findOverlappingBatch,
+  findAllOverlappingBatches,
+  findOverlapInActiveBatches,
+  findAllOverlapsInActiveBatches,
+  OverlappingBatchError,
+} from './start';
+export {
+  activeBatchDaySet,
+  rangeOverlapsActive,
+  dayInActiveBatch,
+} from './overlap';
 export {
   drainBatches,
   drainBatchPool,
   requestBatchDrainContinue,
+  setBatchDrainContinueScheduler,
+  scheduleInProcessDrainContinue,
   drainSecretOk,
   countBatchWorkLeft,
   isDrainHeartbeatAlive,
@@ -38,6 +52,9 @@ export {
   resumeBatch,
   cancelBatch,
   retryFailedInBatch,
+  retryFailedForDay,
+  pauseDayGeneration,
+  resumeDayGeneration,
   skipSoftJob,
 } from './control';
 export {
