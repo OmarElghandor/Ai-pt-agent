@@ -1,5 +1,6 @@
 import { betterAuth } from 'better-auth';
 import { mongodbAdapter } from '@better-auth/mongo-adapter';
+import { expo } from '@better-auth/expo';
 import { nextCookies } from 'better-auth/next-js';
 import { username } from 'better-auth/plugins';
 import { MongoClient } from 'mongodb';
@@ -46,6 +47,12 @@ function createAuth() {
       clientId: env.googleClientId,
       clientSecret: env.googleClientSecret,
       scopes: ['openid', 'email', 'profile'],
+      /**
+       * Pin redirect to BETTER_AUTH_URL (localhost in dev) so Android can
+       * fetch via 10.0.2.2 while Chrome Custom Tabs complete OAuth on
+       * localhost through `adb reverse`.
+       */
+      redirectURI: `${env.betterAuthUrl}/api/auth/callback/google`,
     },
   };
   if (env.apple) {
@@ -160,6 +167,21 @@ function createAuth() {
           required: false,
           input: false,
         },
+        ui_locale: {
+          type: 'string',
+          required: false,
+          input: true,
+        },
+        active_course: {
+          type: 'string',
+          required: false,
+          input: true,
+        },
+        push_token: {
+          type: 'string',
+          required: false,
+          input: true,
+        },
       },
     },
     session: {
@@ -218,8 +240,10 @@ function createAuth() {
         },
       },
     },
-    // Must be last so Set-Cookie from the handler is forwarded through next/headers.
+    // Expo plugin before nextCookies so native Set-Cookie / origins work (B1).
+    // nextCookies must stay last so Set-Cookie reaches next/headers on web.
     plugins: [
+      expo(),
       username({
         minUsernameLength: 3,
         maxUsernameLength: 30,
@@ -272,6 +296,9 @@ type AuthInstance = ReturnType<typeof createAuth>;
  * Lazy Better Auth. Never call createAuth at module load — `next build` imports
  * route modules while collecting page data, often without deploy secrets.
  * First use creates the instance and caches it on globalThis.
+ *
+ * Dev note: `globalThis` survives Turbopack HMR. After changing trustedOrigins /
+ * auth env, restart `next dev` (or the process) so this cache rebuilds.
  */
 export function getAuth(): AuthInstance {
   if (!globalForAuth.__v2BetterAuth) {

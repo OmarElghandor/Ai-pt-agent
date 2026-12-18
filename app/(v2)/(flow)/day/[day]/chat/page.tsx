@@ -2,19 +2,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { LessonChatSession } from '@/components/v2/lesson-chat/LessonChatSession';
 import { LessonProgressBootstrap } from '@/components/v2/player/LessonProgressBootstrap';
-import { getCurrentV2User, getCurrentV2UserId } from '@/lib/v2/auth/session';
-import {
-  getLatestLessonPack,
-  getPublishedLesson,
-} from '@/lib/v2/content/getPublishedLesson';
-import { getStoryById } from '@/lib/v2/generation/lesson/storySave';
-import {
-  rehydrateLessonImages,
-  rehydrateStoryImages,
-} from '@/lib/v2/images/rehydrate';
-import { connectMongo, mongoConfigured } from '@/lib/mongo';
-import { buildDaySteps } from '@/lib/v2/progress/daySteps';
-import { createMongoProgressStore } from '@/lib/v2/progress/events';
+import { getCurrentV2User } from '@/lib/v2/auth/session';
+import { loadLessonPlay } from '@/lib/v2/apiLoaders/lessonPlay';
+import { mongoConfigured } from '@/lib/mongo';
 
 export default async function LessonChatPage({
   params,
@@ -24,10 +14,19 @@ export default async function LessonChatPage({
   const { day: raw } = await params;
   const day = Number(raw);
   if (!Number.isInteger(day) || day < 1) notFound();
+  if (!mongoConfigured()) {
+    return (
+      <main className="px-4 py-8">
+        <p className="font-[family-name:var(--font-v2-arabic)]">
+          الدرس مش متاح دلوقتي.
+        </p>
+      </main>
+    );
+  }
 
-  const published =
-    (await getPublishedLesson(day)) ?? (await getLatestLessonPack(day));
-  if (!published) {
+  const user = await getCurrentV2User();
+  const payload = await loadLessonPlay({ day, user });
+  if (!payload) {
     return (
       <main className="px-4 py-8">
         <Link href={`/day/${day}`} className="text-sm">
@@ -40,46 +39,7 @@ export default async function LessonChatPage({
     );
   }
 
-  const pack = await rehydrateLessonImages({
-    day: published.day,
-    targetLang: published.target_lang,
-    version: published.version,
-    pack: published.pack,
-  });
-
-  const storyId = pack.lesson.story_id ?? null;
-  const rawStory = storyId ? await getStoryById(storyId) : null;
-  const story = rawStory ? await rehydrateStoryImages(rawStory) : null;
-
-  const built = await buildDaySteps({ day });
-
-  let initialResume: {
-    step_id: string;
-    item_index?: number;
-    turn_index?: number;
-  } | null = null;
-
-  let learnerName: string | null = null;
-  const user = await getCurrentV2User();
-  if (user) {
-    learnerName = user.name?.trim() || user.username || null;
-  }
-  const userId = user?.id ?? (await getCurrentV2UserId());
-  if (userId && mongoConfigured()) {
-    await connectMongo();
-    const store = createMongoProgressStore();
-    const progress = await store.getLesson(userId, 'pt-PT', day);
-    if (progress?.resume?.step_id) {
-      initialResume = {
-        step_id: progress.resume.step_id,
-        item_index: progress.resume.item_index,
-        turn_index: progress.resume.turn_index,
-      };
-    }
-  }
-
-  const chatScript = (pack as { chat_script?: Record<string, unknown> })
-    .chat_script;
+  const built = payload.steps;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -93,11 +53,11 @@ export default async function LessonChatPage({
       ) : null}
       <LessonChatSession
         day={day}
-        pack={pack}
-        story={story}
-        chatScript={chatScript as never}
-        initialResume={initialResume}
-        learnerName={learnerName}
+        pack={payload.pack as never}
+        story={payload.story as never}
+        chatScript={payload.chat_script as never}
+        initialResume={payload.resume}
+        learnerName={payload.learner_name}
       />
     </div>
   );

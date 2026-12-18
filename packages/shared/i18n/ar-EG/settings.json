@@ -1,0 +1,16 @@
+{
+  "title": "الإعدادات",
+  "uiLanguage": "لغة الواجهة",
+  "course": "الكورس",
+  "studyLevel": "مستوى المذاكرة",
+  "privacy": "الخصوصية",
+  "deleteAccount": "امسح حسابي",
+  "deleteConfirmTitle": "تمسح الحساب؟",
+  "deleteConfirmBody": "ده بيمسح تقدمك وكل بياناتك. مفيش رجوع.",
+  "deleteConfirmYes": "امسح",
+  "deleteConfirmNo": "إلغاء",
+  "deleteFailed": "مسح الحساب فشل.",
+  "forceUpdateTitle": "حدّث التطبيق",
+  "forceUpdateBody": "النسخة دي قديمة. نزّل النسخة الجديدة من المتجر.",
+  "forceUpdateCta": "افتح المتجر"
+}

@@ -1,0 +1,15 @@
+{
+  "uiLanguage": "Interface language",
+  "pickCourse": "Choose your course",
+  "yourName": "Your name",
+  "yourGender": "How should we address you?",
+  "genderM": "He / him",
+  "genderF": "She / her",
+  "studyLevel": "How much time per day?",
+  "studyLight": "Light",
+  "studyNormal": "Normal",
+  "studyIntensive": "Intensive",
+  "reminderTime": "When should we remind you?",
+  "continue": "Continue",
+  "skipCourse": "Only one course — skipping this step"
+}

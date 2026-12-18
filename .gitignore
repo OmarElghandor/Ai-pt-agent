@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+**/node_modules
 /.pnp
 .pnp.*
 .yarn/*
@@ -9,6 +10,16 @@
 !.yarn/plugins
 !.yarn/releases
 !.yarn/versions
+
+# expo / mobile
+apps/mobile/.expo
+apps/mobile/dist
+apps/mobile/web-build
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+*.orig.*
 
 # testing
 /coverage

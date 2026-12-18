@@ -165,57 +165,11 @@ export function graduateAfterIntensive(
   return tryGraduate(next);
 }
 
-/** In-session relearn: again → after ~5 cards, ≤2×; hard → once at end. */
-export type RelearnPlan = {
-  /** Insert after this many remaining cards (again). */
-  againAfter: number;
-  againMax: number;
-  hardAtEnd: boolean;
-};
+/** In-session relearn helpers — lifted to `@a-z-talkie/shared` (MB2). */
+export {
+  type RelearnPlan,
+  DEFAULT_RELEARN,
+  DECK_SESSION_RELEARN,
+  applyInSessionRelearn,
+} from '@a-z-talkie/shared/decks';
 
-export const DEFAULT_RELEARN: RelearnPlan = {
-  againAfter: 5,
-  againMax: 2,
-  hardAtEnd: true,
-};
-
-/** Deck study (21 §6.2.1): wrong once → come back once; wrong again → leave. */
-export const DECK_SESSION_RELEARN: RelearnPlan = {
-  againAfter: 5,
-  againMax: 1,
-  hardAtEnd: true,
-};
-
-/**
- * Pure helper: given remaining queue + rating, return the next queue.
- */
-export function applyInSessionRelearn(opts: {
-  remaining: string[];
-  item_id: string;
-  rating: 'again' | 'hard' | 'easy' | 'know';
-  againCounts: Map<string, number>;
-  plan?: RelearnPlan;
-}): { remaining: string[]; againCounts: Map<string, number> } {
-  const plan = opts.plan ?? DEFAULT_RELEARN;
-  const againCounts = new Map(opts.againCounts);
-  let remaining = [...opts.remaining];
-
-  if (opts.rating === 'again') {
-    const n = (againCounts.get(opts.item_id) ?? 0) + 1;
-    againCounts.set(opts.item_id, n);
-    if (n <= plan.againMax) {
-      const at = Math.min(plan.againAfter, remaining.length);
-      remaining = [
-        ...remaining.slice(0, at),
-        opts.item_id,
-        ...remaining.slice(at),
-      ];
-    }
-  } else if (opts.rating === 'hard' && plan.hardAtEnd) {
-    // Once at end — only if not already queued at end
-    if (remaining[remaining.length - 1] !== opts.item_id) {
-      remaining = [...remaining, opts.item_id];
-    }
-  }
-  return { remaining, againCounts };
-}

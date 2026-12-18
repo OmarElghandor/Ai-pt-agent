@@ -1,0 +1,15 @@
+{
+  "uiLanguage": "لغة الواجهة",
+  "pickCourse": "اختار الكورس",
+  "yourName": "اسمك",
+  "yourGender": "إنت ولد ولا بنت؟",
+  "genderM": "ولد",
+  "genderF": "بنت",
+  "studyLevel": "قد إيه هتذاكر في اليوم؟",
+  "studyLight": "خفيف",
+  "studyNormal": "عادي",
+  "studyIntensive": "مكثّف",
+  "reminderTime": "متى نذكّرك؟",
+  "continue": "كمّل",
+  "skipCourse": "كورس واحد بس — هنعدّي الخطوة دي"
+}

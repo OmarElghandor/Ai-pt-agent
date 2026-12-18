@@ -20,11 +20,17 @@ export async function GET() {
   return NextResponse.json({
     reports: docs.map((d) => ({
       id: String(d._id),
+      kind: (d as { kind?: string }).kind ?? 'content',
       item_id: d.item_id ?? null,
       question_id: d.question_id ?? null,
       day: d.day,
       note: d.note,
       user_id: d.user_id ?? null,
+      message_text: (d as { message_text?: string }).message_text ?? null,
+      session_id: (d as { session_id?: string }).session_id ?? null,
+      pair_id: (d as { pair_id?: string }).pair_id ?? null,
+      course_id: (d as { course_id?: string }).course_id ?? null,
+      surface: (d as { surface?: string }).surface ?? null,
       created_at: (d as { createdAt?: Date }).createdAt ?? null,
     })),
   });

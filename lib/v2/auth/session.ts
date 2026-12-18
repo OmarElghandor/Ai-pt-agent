@@ -39,6 +39,11 @@ function toV2User(raw: Record<string, unknown>): V2User {
     practice: normalizePractice(raw.practice),
     onboarded_at: (raw.onboarded_at as Date | string | null) ?? null,
     langify_user_id: (raw.langify_user_id as string | null) ?? null,
+    ui_locale: normalizeUiLocale(raw.ui_locale),
+    active_course:
+      typeof raw.active_course === 'string' && raw.active_course.trim()
+        ? raw.active_course.trim()
+        : null,
     timezone:
       typeof raw.timezone === 'string' && raw.timezone.trim()
         ? raw.timezone
@@ -47,6 +52,13 @@ function toV2User(raw: Record<string, unknown>): V2User {
     createdAt: (raw.createdAt as Date | string) ?? new Date(0),
     updatedAt: (raw.updatedAt as Date | string) ?? new Date(0),
   };
+}
+
+function normalizeUiLocale(
+  raw: unknown,
+): V2User['ui_locale'] {
+  if (raw === 'en' || raw === 'ar-EG') return raw;
+  return null;
 }
 
 /**
@@ -92,6 +104,11 @@ export async function getCurrentV2User(): Promise<V2User | null> {
       user.proficiency = normalizeProficiency(doc.proficiency);
       user.reminders = normalizeReminders(doc.reminders);
       user.practice = normalizePractice(doc.practice);
+      user.ui_locale = normalizeUiLocale(doc.ui_locale);
+      user.active_course =
+        typeof doc.active_course === 'string' && doc.active_course.trim()
+          ? String(doc.active_course).trim()
+          : null;
       user.timezone =
         typeof doc.timezone === 'string' && doc.timezone.trim()
           ? String(doc.timezone)

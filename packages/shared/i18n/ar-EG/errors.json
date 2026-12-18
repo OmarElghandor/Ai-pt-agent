@@ -1,0 +1,12 @@
+{
+  "UNAUTHORIZED": "لازم تدخل على حسابك.",
+  "FORBIDDEN": "مفيش صلاحية.",
+  "NOT_FOUND": "مش لاقيين اللي بتدور عليه.",
+  "VALIDATION_FAILED": "البيانات مش مظبوطة.",
+  "QUOTA_REACHED": "وصلت للحد النهارده.",
+  "LESSON_GENERATING": "الدرس لسه بيتجهز.",
+  "MONGO_UNAVAILABLE": "السيرفر مش جاهز دلوقتي.",
+  "RATE_LIMITED": "استنى شوية وحاول تاني.",
+  "STT_FAILED": "ماقدرناش نفهم التسجيل.",
+  "MIN_APP_VERSION": "حدّث التطبيق عشان تكمّل."
+}

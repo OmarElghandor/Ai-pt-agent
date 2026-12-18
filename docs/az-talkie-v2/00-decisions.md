@@ -5,9 +5,10 @@ If any other doc disagrees with this file, this file wins. Each line is a decisi
 ## 0. Platform (new, 2026-10-19)
 
 - **(new) Product brand:** the shipped app name is **A-Z Talkie** (PWA short name **Talkie**, npm package `a-z-talkie`). **Langify** in this pack means only the legacy Expo/Express product and its Mongo collections; do not use Langify as the current product name in UI, metadata, or learner-facing copy.
-- **Everything in v2 is built from scratch in one repo: `ai-agent-talk`** (folder `ai-pt-agent`). That covers content, renderer, cards, practice, the daily loop and generation.
-  - Stack: Next.js 16 App Router, React 19, Tailwind 4, zod 4, Mongoose 9, the Anthropic SDK, plus the existing TTS and STT routes. Read the repo's `AGENTS.md` first, because this Next.js version differs from what models know.
-- v2 is a **mobile-first web app (PWA)**, RTL, designed at 390px width and centered on wider screens. The Stitch designs are the visual target.
+- **Everything in v2 is built from scratch in one repo: `ai-agent-talk`** (folder `ai-pt-agent`). That covers content, renderer, cards, practice, the daily loop, generation, and the native mobile clients.
+  - Stack: Next.js 16 App Router, React 19, Tailwind 4, zod 4, Mongoose 9, the Anthropic SDK, plus the existing TTS and STT routes. Native learners: Expo (managed) + Expo Router + EAS (`20-mobile-rn-plan.md`). Read the repo's `AGENTS.md` first, because this Next.js version differs from what models know.
+- **(changed 2026-12-18) Clients:** v2 ships as a **mobile-first web app (PWA)** and as **native iOS + Android apps** (one Expo codebase, two stores). The Next.js app on Vercel (`aztalkie.com`) is the **only backend**; native apps call `/api/v2/*` only. Admin, generation and library admin stay web-only. Detail: `20-mobile-rn-plan.md`.
+- **(changed 2026-12-18) Direction:** layout direction follows the learner's **UI language** (`ui_locale`): `ar-*` → RTL, `en` / `pt` / `de` / `es` → LTR. Not hardcoded. The web sets `dir` from `ui_locale`; the native app sets the platform layout direction at start (reload once when direction flips). Logical start/end sides only. Content segments still carry their own language/direction (rich text). The PWA remains designed at 390px width and centered on wider screens. The Stitch designs are the visual target.
 - The `langify` repo (Express backend plus the Expo app) is **legacy and frozen**. **(changed 2026-11-09)** v2 owns its users and signs them in with Google (§0b). Langify `users` is read only once, at first sign-in, to link an existing account. v2 never writes Langify collections.
 - All v2 data lives in this repo's own collections, prefixed `v2_`.
 - The grader and the reactor are internal modules called by v2's own answer route. There is no cross-service HTTP and no shared secret.
@@ -18,7 +19,8 @@ If any other doc disagrees with this file, this file wins. Each line is a decisi
 Full detail: `10-auth.md`. Tasks: `10-auth-tasks.md`.
 
 - **Sign-in (changed 2026-11-24):** email/password + username (Better Auth username plugin), and social: Google (required), Apple and Facebook when env is set. Google scopes stay `openid email profile`. Better Auth + MongoDB adapter in this repo; Auth.js / NextAuth not used for new work. Next.js 16 uses `proxy` (not `middleware`) for the early redirect. Email verification is enabled but does not block the first session.
-- **Collections:** `v2_users`, `v2_auth_sessions`, `v2_auth_accounts`, `v2_auth_verifications`. `v2_users` holds name, email, email_verified, picture, optional `username`, `role` (learner | admin), `gender` (m | f | null), `coach_dialect`, `motivations`, `proficiency`, `reminders`, `practice`, `onboarded_at`, `langify_user_id`, created and last-seen.
+- **(changed 2026-12-18) Native sign-in:** the iOS/Android apps use the Better Auth Expo plugin; the session token lives in the device secure store and is sent as a header on every `/api/v2/*` call. Trusted origin includes the app scheme `aztalkie://`. **Sign in with Apple is required on iOS** (App Store guideline 4.8 next to Google). Apple "hide my email" addresses do not Langify-link; that is acceptable.
+- **Collections:** `v2_users`, `v2_auth_sessions`, `v2_auth_accounts`, `v2_auth_verifications`. `v2_users` holds name, email, email_verified, picture, optional `username`, `role` (learner | admin), `gender` (m | f | null), `coach_dialect`, `motivations`, `proficiency`, `reminders`, `practice`, `onboarded_at`, `langify_user_id`, optional `ui_locale`, optional `active_course`, optional push token, created and last-seen.
 - **Every learner document is keyed by the v2 user id.** A migration rekeys any docs still keyed by a Langify id (dry run, then idempotent real run).
 - **Langify link (once):** on first Google (or verified email) sign-in, if the email is verified and matches a Langify `users` email, store `langify_user_id` via `lib/langifyRead`. Never write Langify. A failed read never blocks sign-in.
 - **Who is the user:** one server helper from the session. The user id never comes from the request body, query or headers.
@@ -27,6 +29,16 @@ Full detail: `10-auth.md`. Tasks: `10-auth-tasks.md`.
 - **UI (Lumina):** `/sign-in` and `/sign-up` (RTL Stitch layout, Lumina tokens). One-time onboarding (6 steps): name → gender → dialect → motivation → proficiency → daily minutes, then day 1. No guest mode for v1. Settings: name, gender, dialect, daily minutes, sign out, delete account.
 - **Deletion:** "امسح حسابي" deletes the v2 user, sessions, accounts, and every v2 document keyed by their id. Langify and shared content are untouched.
 - **Env (server only):** `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `ADMIN_EMAILS`; optional `APPLE_CLIENT_ID` / `APPLE_CLIENT_SECRET` / `APPLE_APP_BUNDLE_IDENTIFIER`, `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET`. Dev-only test sign-in route; must not be reachable in production.
+
+## 0d. Language pairs and courses (new, 2026-12-18)
+
+Full detail: `20-mobile-rn-plan.md` §2.9–§2.12. Applies to web and native.
+
+- **Three language axes (never mix in code):** `ui_locale` (UI chrome), `target_lang` (what is learned), `helper_lang` (coach explanations). UI strings live in shared translation files; the server never sends learner-facing UI sentences (error codes + params only). Content (lessons, coach lines) belongs to the pair/course.
+- **Pair = helper → target** with its own parallel agent folder (copied, not shared). Existing Egyptian → European Portuguese agent is **untouched** and registered as pair `arz-pt-PT`. Launch order after that: `arz-en` (main product), then `arz-de`, then `en-de`.
+- **Course = pair + audience + curriculum.** Progress and item state are keyed by user + course. The learner's `active_course` on `v2_users` is the only source of pair/course for a request (missing → `arz-pt-PT-portugal`). Clients cannot pick another pair via headers.
+- **Shared engine, separate content:** screens, SRS, mic scoring, role-play/free-chat mechanics are one codebase; only agent + curriculum differ per course.
+- Repo layout for mobile: `packages/shared` + `apps/mobile`; web stays at repo root until a later optional move (`20` §2.2).
 
 ## 0c. Admin dashboard (new, 2026-11-21)
 
@@ -691,6 +703,7 @@ Full detail: `11-profile-progress.md`. Where that doc and this section disagree 
 - Native review of weeks 1–2 before release.
 - Pilot: generate days 1–3 end to end before the rest.
 - Test Google sign-in in an installed iPhone PWA and Android before the pilot (`10-auth.md`).
-- Apple / Facebook OAuth consoles + env before pilot if those buttons should work in production; email magic link: decide after the pilot.
+- ~~Apple sign-in: decide after pilot~~ — **closed 2026-12-18 for iOS native:** Sign in with Apple is required next to Google (`20-mobile-rn-plan.md` §2.3). Still configure Apple/Facebook OAuth consoles + env before those buttons ship in production; email magic link: decide after the pilot.
+- Native mobile: follow `20-mobile-rn-plan.md` (MB0–MB13). Open product inputs before Track C: `arz-en` brief (A1 vs A2 start, US vs UK accent); Google Play personal vs organization account.
 - Guest mode (try day 1 before signing in): decide after the pilot.
 - Langify users who signed up with an email that isn't a Google account: how they reach their old progress, if at all.

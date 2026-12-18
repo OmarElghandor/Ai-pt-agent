@@ -1,0 +1,19 @@
+{
+  "title": "Library",
+  "loading": "Loading episodes…",
+  "loadError": "Couldn’t load the library.",
+  "retry": "Retry",
+  "empty": "No episodes ready yet.",
+  "comingSoon": "Coming soon",
+  "finished": "Done",
+  "play": "Play",
+  "pause": "Pause",
+  "duration": "{{mins}} min",
+  "microTitle": "Micro clips",
+  "microDaily": "Today’s clip",
+  "microSeries": "Series",
+  "microEmpty": "No clip for today.",
+  "microOpen": "Open clip",
+  "offlineQueued": "Saved offline — will send when you’re back online.",
+  "offlineFlushing": "Sending saved answers…"
+}

@@ -414,11 +414,30 @@ export function V2ItemModel(): Model<V2ItemDoc> {
 
 const v2ReportSchema = new Schema(
   {
+    /** content = lesson/item; ai_reply = long-press report on AI bubble (B6). */
+    kind: {
+      type: String,
+      required: true,
+      enum: ['content', 'ai_reply'],
+      default: 'content',
+      index: true,
+    },
     item_id: { type: String, required: false, index: true },
     question_id: { type: String, required: false, index: true },
-    day: { type: Number, required: true, index: true },
+    /** Lesson day for content reports; 0 for AI replies. */
+    day: { type: Number, required: false, default: 0, index: true },
     note: { type: String, required: true },
     user_id: { type: String, required: false, index: true },
+    /** AI reply fields (B6). */
+    message_text: { type: String, required: false },
+    session_id: { type: String, required: false, index: true },
+    pair_id: { type: String, required: false, index: true },
+    course_id: { type: String, required: false, index: true },
+    surface: {
+      type: String,
+      required: false,
+      enum: ['chat', 'roleplay', 'lesson', 'practice', 'other'],
+    },
     status: {
       type: String,
       required: true,

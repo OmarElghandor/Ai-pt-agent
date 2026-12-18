@@ -64,6 +64,19 @@ describe('v2 auth origins', () => {
     const origins = authTrustedOrigins('http://localhost:3000');
     assert.ok(origins.includes('http://localhost:3000'));
     assert.ok(origins.includes('https://www.aztalkie.com'));
+    assert.ok(origins.includes('aztalkie://'));
+  });
+
+  it('trustedOrigins include Expo Go wildcards outside production', () => {
+    const prev = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'development';
+    try {
+      const origins = authTrustedOrigins('http://localhost:3000');
+      assert.ok(origins.includes('exp://'));
+      assert.ok(origins.includes('exp://**'));
+    } finally {
+      process.env.NODE_ENV = prev;
+    }
   });
 
   it('https detection follows BETTER_AUTH_URL not NODE_ENV', () => {

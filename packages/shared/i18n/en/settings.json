@@ -1,0 +1,16 @@
+{
+  "title": "Settings",
+  "uiLanguage": "Interface language",
+  "course": "Course",
+  "studyLevel": "Study level",
+  "privacy": "Privacy",
+  "deleteAccount": "Delete my account",
+  "deleteConfirmTitle": "Delete account?",
+  "deleteConfirmBody": "This erases your progress and personal data. It can’t be undone.",
+  "deleteConfirmYes": "Delete",
+  "deleteConfirmNo": "Cancel",
+  "deleteFailed": "Couldn’t delete the account.",
+  "forceUpdateTitle": "Update required",
+  "forceUpdateBody": "This version is too old. Please install the latest from the store.",
+  "forceUpdateCta": "Open store"
+}

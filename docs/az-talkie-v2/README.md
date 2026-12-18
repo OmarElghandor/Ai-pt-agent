@@ -1,6 +1,6 @@
 # A-Z Talkie (v2) · Cursor handoff pack
 
-This pack holds everything decided in design sessions for **A-Z Talkie** (product brand; technical pack path `docs/az-talkie-v2`): European Portuguese for Egyptian Arabic speakers, with a book-like interactive page experience. **All of v2 is built from scratch in the `ai-agent-talk` repo** (folder `ai-pt-agent`, Next.js 16; npm package `a-z-talkie`): a mobile-first web app (PWA). The old `langify` repo is legacy; v2 only reads users from it. Copy this pack into the root of `ai-agent-talk`. The `.cursor/rules` folder merges with the existing rules, and `docs/az-talkie-v2` is new.
+This pack holds everything decided in design sessions for **A-Z Talkie** (product brand; technical pack path `docs/az-talkie-v2`): European Portuguese for Egyptian Arabic speakers, with a book-like interactive page experience. **All of v2 is built from scratch in the `ai-agent-talk` repo** (folder `ai-pt-agent`, Next.js 16; npm package `a-z-talkie`): a mobile-first web app (PWA) plus native iOS/Android clients (`20-mobile-rn-plan.md`). The old `langify` repo is legacy; v2 only reads users from it. Copy this pack into the root of `ai-agent-talk`. The `.cursor/rules` folder merges with the existing rules, and `docs/az-talkie-v2` is new.
 
 ## How to use it with Cursor
 
@@ -43,6 +43,7 @@ This pack holds everything decided in design sessions for **A-Z Talkie** (produc
 | `docs/az-talkie-v2/18-review-chat-ui.md` | Review chat UI: مراجعة النهارده as a Lumina coach chat, tokens, every question type, components, tasks R0–R8 | English |
 | `docs/az-talkie-v2/19-micro-clips.md` | لقطات / Micro clips: themed series of connected sheets (list · pairs · scene · rule), admin generate, home daily clip, مواضيع decks, reel export (M0–M8) | English |
 | `docs/az-talkie-v2/19-image-kinds-themes.md` | Image kinds (`object` / `action` / `scene`) + twelve colour themes; object sketchbook look; wins over `00` §10 for word images (I1–I5) | English |
+| `docs/az-talkie-v2/20-mobile-rn-plan.md` | Native iOS + Android (Expo): API-first mobile client, i18n, pairs/courses, MB0–MB13 tasks | English |
 | `docs/az-talkie-v2/20-work-deck-tab.md` | Work deck tab «الشغل»: «Mãos à obra», sentence cards, intensive ladder, import + weights + admin images (T0–T4a) | English |
 | `docs/az-talkie-v2/21-vocab-levels.md` | Vocabulary levels «المستويات»: A1/A2/B1 topics + small decks, one app-wide new-card budget, path, deck study/browse, English base + image library (L0–L6, U1–U2, X0) | English |
 | `docs/az-talkie-v2/21-daily-review.md` | Daily flashcard review: two sessions a day (صبح / ليل), path-home card, study levels خفيف·عادي·مكثّف (D0–D2). Wins on daily counts / session size / streak for layer B | English |

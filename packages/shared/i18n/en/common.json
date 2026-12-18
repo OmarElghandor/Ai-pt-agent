@@ -1,0 +1,8 @@
+{
+  "appName": "A-Z Talkie",
+  "loading": "Loading…",
+  "reportReply": "Report this reply",
+  "reportSent": "Report received. Thank you.",
+  "reportFailed": "Couldn’t send the report. Try again.",
+  "reportReason": "There’s a problem with this reply"
+}

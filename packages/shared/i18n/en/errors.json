@@ -1,0 +1,12 @@
+{
+  "UNAUTHORIZED": "Please sign in.",
+  "FORBIDDEN": "You don’t have access.",
+  "NOT_FOUND": "We couldn’t find that.",
+  "VALIDATION_FAILED": "Something in the request was invalid.",
+  "QUOTA_REACHED": "You’ve hit today’s limit.",
+  "LESSON_GENERATING": "That lesson is still being prepared.",
+  "MONGO_UNAVAILABLE": "The server isn’t ready right now.",
+  "RATE_LIMITED": "Please wait a moment and try again.",
+  "STT_FAILED": "We couldn’t understand that recording.",
+  "MIN_APP_VERSION": "Please update the app to continue."
+}

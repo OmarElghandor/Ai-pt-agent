@@ -1,0 +1,19 @@
+{
+  "title": "المكتبة",
+  "loading": "بنحمّل الحلقات…",
+  "loadError": "مقدرناش نحمّل المكتبة.",
+  "retry": "حاول تاني",
+  "empty": "مفيش حلقات جاهزة لسه.",
+  "comingSoon": "قريبًا",
+  "finished": "خلصت",
+  "play": "شغّل",
+  "pause": "وقف",
+  "duration": "{{mins}} د",
+  "microTitle": "لقطات قصيرة",
+  "microDaily": "لقطة النهارده",
+  "microSeries": "السلاسل",
+  "microEmpty": "مفيش لقطة النهارده.",
+  "microOpen": "افتح اللقطة",
+  "offlineQueued": "الإجابة اتسجلت أوفلاين — هتتبعت أول ما نتصل.",
+  "offlineFlushing": "بنبعت الإجابات المحفوظة…"
+}

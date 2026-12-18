@@ -54,6 +54,10 @@ export type V2User = {
   onboarded_at: Date | string | null;
   langify_user_id: string | null;
   timezone: string | null;
+  /** Learner UI chrome locale (20 §2.9 / B7). */
+  ui_locale: 'ar-EG' | 'en' | null;
+  /** Active course id; missing → arz-pt-PT-portugal (00 §0d / B10). */
+  active_course: string | null;
   streak: V2UserStreak | null;
   /** Practice engine budget (16 §2.2 / §7) + shared new-card budget (21 §4 / 21-daily-review §3). */
   practice?: {

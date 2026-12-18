@@ -39,8 +39,12 @@ type PatchBody = {
   motivations?: string[];
   proficiency?: string;
   practice?: { daily_minutes?: number; pace?: 'light' | 'normal' | 'intense' };
-  reminders?: { daily_enabled?: boolean };
+  reminders?: { daily_enabled?: boolean; hour?: number };
   onboarded?: boolean;
+  /** ISO date or true — mobile onboarding (B7). */
+  onboarded_at?: string | boolean;
+  ui_locale?: 'ar-EG' | 'en';
+  active_course?: string;
 };
 
 function serializeUser(user: V2User, fresh: Record<string, unknown> | null) {
@@ -98,6 +102,8 @@ export async function PATCH(req: Request) {
     motivations?: string[];
     proficiency?: string | null;
     reminders?: { daily_enabled: boolean };
+    ui_locale?: string;
+    active_course?: string;
   } = {};
   const directUpdates: Record<string, unknown> = {};
 
@@ -172,6 +178,18 @@ export async function PATCH(req: Request) {
     betterAuthBody.reminders = {
       daily_enabled: Boolean(body.reminders.daily_enabled),
     };
+    if (typeof body.reminders.hour === 'number') {
+      directUpdates.reminder_hour = Math.min(
+        23,
+        Math.max(0, Math.round(body.reminders.hour)),
+      );
+    }
+  }
+  if (body?.ui_locale === 'ar-EG' || body?.ui_locale === 'en') {
+    betterAuthBody.ui_locale = body.ui_locale;
+  }
+  if (typeof body?.active_course === 'string' && body.active_course.trim()) {
+    betterAuthBody.active_course = body.active_course.trim();
   }
   if (body?.practice && typeof body.practice === 'object') {
     const existing = result.user.practice ?? null;
@@ -256,8 +274,11 @@ export async function PATCH(req: Request) {
       directUpdates.practice = practicePatch;
     }
   }
-  if (body?.onboarded === true) {
+  if (body?.onboarded === true || body?.onboarded_at === true) {
     directUpdates.onboarded_at = new Date();
+  } else if (typeof body?.onboarded_at === 'string' && body.onboarded_at.trim()) {
+    const d = new Date(body.onboarded_at);
+    if (!Number.isNaN(d.getTime())) directUpdates.onboarded_at = d;
   }
 
   if (
