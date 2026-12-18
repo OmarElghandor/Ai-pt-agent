@@ -64,8 +64,8 @@ A bare word card ("apertar = يشدّ") didn't stick. Each card is now **a sente
 
 ### 2.3 The tab's own review
 
-- One entry: **«راجع كلام الشغل»** at the top of the tab, plus the deck tile under it. **(2026-12-10)** This is **extra practice** outside the two daily sessions; the home daily queue is owned by `21-daily-review.md`.
-- **Session = due cards first, then new cards.** **(changed 2026-12-09)** The work deck's own **10 new cards a day** (`WORK_DECK_NEW_PER_DAY`) is **replaced by `21-vocab-levels` §4** (shared budget) and **study-level numbers in `21-daily-review.md` §3**. The intensive ladder (§2.3b) stays. At the default shared pace the 153 items still introduce over a short stretch before 2027-01-18 when this deck is intensive.
+- One entry: **«راجع كلام الشغل»** at the top of the tab, plus the deck tile under it, and a **home row** on «مراجعة النهارده» while intensive (`25-review-layers.md` §5). **(changed 2026-12-18)** This is **layer A** — isolated from morning/evening (layer B). See `25-review-layers.md` (wins on queue membership).
+- **Session = due cards first, then new cards.** **(changed 2026-12-18)** Layer A again has its **own 10 new cards a day** (`WORK_DECK_NEW_PER_DAY`), **not** from the study-level budget in `21-vocab-levels` §4. B's shrink rule never cuts A. The intensive ladder (§2.3b) stays.
 - **Order: priority score** (`17` §6: weight × learner need), highest first. So essential + survival items (Não percebi, Pode repetir?, Cuidado!, Está bem assim?) come first, situational words last.
 - **No session size cap other than due + new** for this tab entry; if due cards pass 40 in one day, the lowest scores wait for tomorrow (same "drop from the bottom" rule as `17` §7.3). Daily morning/evening caps live in `21-daily-review.md`.
 - **Group filter (optional chips):** «الكل · أفعال · تعليمات · الفصل · المكان · وصف · حاجات». Default «الكل». A filter narrows the same session; it never changes the SRS.
@@ -77,7 +77,7 @@ A bare word card ("apertar = يشدّ") didn't stick. Each card is now **a sente
 This deck is studied intensively before a fixed date, so its items use **shorter intervals** than the normal ladder.
 
 - Official decks get two optional fields: `ladder: intensive` and `intensive_until` (a date). «Mãos à obra»: `intensive`, until **2027-01-18**.
-- **Inside the session:** a card rated «صعب» or missed comes back in the same session after about 5 other cards, at most twice. A «متوسط» comes back once at the end of the session.
+- **Inside the session (layer A while intensive only):** a card rated «صعب» or missed comes back in the same session after about 5 other cards, at most twice. A «متوسط» comes back once at the end of the session. Cap 3 shows. After `intensive_until`, and in every other layer, use `25` §3 («متوسط» leaves).
 - **Intensive ladder (days):** 1 → 2 → 3 → 5 → 8 → 12. «سهل» skips one step; «عارفها» skips two. A miss goes back to step 1 (not to zero), «صعب» drops one step.
 - **Graduation while intensive:** none. Items stay in rotation at most 12 days apart until the end date, so nothing drops out before the course.
 - **After `intensive_until`:** each item moves to the normal ladder at the step nearest its current interval (12 → 14), and the normal graduation rules apply from there.
@@ -87,14 +87,14 @@ This deck is studied intensively before a fixed date, so its items use **shorter
 
 ### 2.4 Separate from the daily deck, one SRS
 
-- Items in this tab are **never added** to the daily curriculum deck (`12` §2.6 stays). **(2026-12-10)** They **do** enter the unified daily flashcard queue in `21-daily-review.md` when due/new, ranked with everything else; this tab's own session stays for extra practice.
+- Items in this tab are **never added** to the daily curriculum deck (`12` §2.6 stays). **(changed 2026-12-18)** While intensive they **do not** enter layer B (`21-daily-review` morning/evening) or layer C; after `intensive_until` they may. Overlap items belong to A until that date (`25` §2.1).
 - Item state is still **one per user × item**. If «fazer» is both a lesson item and in this deck, reviewing it in either place updates the same state.
 - **No double review in one day:** an item already rated today anywhere is skipped in the other session.
 - Graduation: official lesson items keep their own rule; deck-only items follow `12` §2.6 (interval ≥ 21 days) for produce, `17` §8.3 for understand.
 
 ### 2.8 Daily sessions and study levels
 
-Moved to its own doc, `21-daily-review.md` (2026-12-10): two sessions a day, the home card and the three study levels apply to **all cards** (curriculum, «الشغل», custom and official decks), not only this deck. Where §2.3 here gives daily numbers for this deck (10 new a day, due cap 40 / 60), the learner's study level in `21-daily-review` decides instead; this deck keeps only its intensive ladder (§2.3b) and its own session entry in the tab.
+Layer B (morning/evening) and study levels: `21-daily-review.md`. **(changed 2026-12-18)** Work cards are layer A (`25-review-layers.md`): own new limit, own home row while intensive, not in the combined B queue. This deck keeps its intensive ladder (§2.3b) and tab session.
 
 ### 2.5 What the learner sees
 

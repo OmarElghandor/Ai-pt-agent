@@ -413,20 +413,100 @@ export async function getLatestLesson(
   };
 }
 
+/** Latest version per day — status/meta only (no pack `data`). For admin lists. */
+export type SavedLessonMeta = {
+  day: number;
+  target_lang: string;
+  version: number;
+  status: SavedLesson['status'];
+  meta?: GenerationMeta;
+};
+
+/**
+ * Latest lesson row per day without loading pack `data`.
+ * Admin tables only need status / version / flagged / cost.
+ */
+export async function listLatestLessonMeta(
+  targetLang = 'pt-PT',
+  opts?: { maxTimeMS?: number },
+): Promise<SavedLessonMeta[]> {
+  if (!mongoConfigured()) return [];
+  await connectMongo();
+  const cursor = V2LessonModel().aggregate([
+    { $match: { target_lang: targetLang } },
+    { $sort: { day: 1 as const, version: -1 as const } },
+    {
+      $group: {
+        _id: '$day',
+        day: { $first: '$day' },
+        target_lang: { $first: '$target_lang' },
+        version: { $first: '$version' },
+        status: { $first: '$status' },
+        // Keep only list fields — full meta (stages/outline/handoffs) is huge.
+        flagged: { $first: '$meta.flagged' },
+        cost: { $first: '$meta.cost' },
+        prepare_error_eg: { $first: '$meta.prepare_error_eg' },
+      },
+    },
+    { $sort: { day: 1 as const } },
+    {
+      $project: {
+        _id: 0,
+        day: 1,
+        target_lang: 1,
+        version: 1,
+        status: 1,
+        flagged: 1,
+        cost: 1,
+        prepare_error_eg: 1,
+      },
+    },
+  ]);
+  if (opts?.maxTimeMS != null) cursor.option({ maxTimeMS: opts.maxTimeMS });
+  const docs = await cursor.exec();
+  return docs.map((doc) => {
+    const meta: GenerationMeta = {};
+    if (doc.flagged != null) meta.flagged = Boolean(doc.flagged);
+    if (doc.cost != null) meta.cost = doc.cost as GenerationMeta['cost'];
+    if (doc.prepare_error_eg != null) {
+      meta.prepare_error_eg = String(doc.prepare_error_eg);
+    }
+    return {
+      day: doc.day as number,
+      target_lang: doc.target_lang as string,
+      version: doc.version as number,
+      status: doc.status as SavedLesson['status'],
+      meta: Object.keys(meta).length ? meta : undefined,
+    };
+  });
+}
+
 export async function listLatestLessons(
   targetLang = 'pt-PT',
 ): Promise<SavedLesson[]> {
   if (!mongoConfigured()) return [];
   await connectMongo();
+  // Latest version per day first (no data), then fetch those docs only.
+  const metas = await listLatestLessonMeta(targetLang);
+  if (!metas.length) return [];
+
+  const or = metas.map((m) => ({
+    day: m.day,
+    target_lang: m.target_lang,
+    version: m.version,
+  }));
   const docs = await V2LessonModel()
-    .find({ target_lang: targetLang })
-    .sort({ day: 1, version: -1 })
+    .find({ $or: or })
     .lean();
 
-  const byDay = new Map<number, SavedLesson>();
-  for (const doc of docs) {
-    if (byDay.has(doc.day)) continue;
-    byDay.set(doc.day, {
+  const byKey = new Map(
+    docs.map((doc) => [`${doc.day}:${doc.version}`, doc] as const),
+  );
+  const lessons: SavedLesson[] = [];
+  for (const m of metas) {
+    const doc = byKey.get(`${m.day}:${m.version}`);
+    if (!doc) continue;
+    lessons.push({
       day: doc.day,
       target_lang: doc.target_lang,
       version: doc.version,
@@ -435,7 +515,7 @@ export async function listLatestLessons(
       meta: (doc as { meta?: GenerationMeta }).meta,
     });
   }
-  return [...byDay.values()].sort((a, b) => a.day - b.day);
+  return lessons.sort((a, b) => a.day - b.day);
 }
 
 export async function loadPriorPacks(

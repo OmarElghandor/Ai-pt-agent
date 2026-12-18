@@ -152,15 +152,28 @@ export function specFromAuthoredScene(opts: {
   ratio?: AuthoredImage['ratio'] | null;
   kind?: ImageKind | null;
   theme?: string | null;
+  /** Number cards: Western digit is the subject (`num.19` → `"19"`). */
+  digit?: string | null;
 }): ImageSpec {
   const type = typeFromKind(opts.kind, opts.ratio);
   const characters = type === 'object' ? [] : opts.characters;
+  const digit = (opts.digit ?? '').trim();
+  const allowDigits = Boolean(digit);
+  const subject = allowDigits
+    ? `the numeral ${digit}`
+    : opts.scenePrompt.slice(0, 240);
+  const intent = allowDigits
+    ? `the numeral ${digit}`
+    : opts.scenePrompt.slice(0, 280);
+  const must_avoid = allowDigits
+    ? ['text', 'letters']
+    : ['text', 'letters', 'numbers'];
   return {
     type,
-    subject: opts.scenePrompt.slice(0, 240),
+    subject,
     characters,
-    intent: opts.scenePrompt.slice(0, 280),
-    must_avoid: ['text', 'letters', 'numbers'],
+    intent,
+    must_avoid,
     ...(opts.theme && type !== 'object' ? { theme: opts.theme } : {}),
   };
 }

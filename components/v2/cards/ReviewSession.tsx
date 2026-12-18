@@ -23,12 +23,18 @@ import {
   dailyReviewSessionDoneLine,
   DECK_SESSION_RELEARN,
   EARLY_REVIEW_RELEARN,
+  WORK_INTENSIVE_RELEARN,
   deckSessionIdleLine,
   deckSessionNextReviewLine,
   deckSessionSummaryTitle,
   isDailyReviewQueueDone,
+  requeueFailedSaveCard,
   summarizeSessionCards,
 } from '@/lib/v2/decks/sessionEnd';
+import {
+  weekProgressDeltaLine,
+  weekReviewEndTitle,
+} from '@/lib/v2/decks/weekReviewCopy';
 import { toArDigits } from '@/lib/v2/formatAr';
 
 export { shouldShowCustomSessionDone } from '@/components/v2/cards/reviewSessionHelpers';
@@ -51,8 +57,14 @@ type TodayPayload = {
 
 type CustomSessionCard = {
   item_id: string;
-  kind: 'due' | 'new';
+  kind: 'due' | 'new' | 'early';
   face: CardFacePayload | null;
+};
+
+type WeekBeforeCounts = {
+  studied: number;
+  learned: number;
+  total: number;
 };
 
 type CustomSessionPayload = {
@@ -67,10 +79,26 @@ type CustomSessionPayload = {
   past_budget_line?: string | null;
   early_review?: boolean;
   next_review_label?: string;
+  intensive_session?: boolean;
+  /** Layer C */
+  week?: number;
+  level?: string;
+  leftover?: number;
+  rated_today_skipped?: number;
+  before?: WeekBeforeCounts;
+  no_streak?: boolean;
+  include_new?: boolean;
+  offset?: number;
 };
 
 type Face = 'front' | 'hint' | 'back';
 type Rating = 'again' | 'hard' | 'easy' | 'know';
+
+function isWeekDeckId(
+  deckId: string | undefined,
+): deckId is `week:${string}` {
+  return Boolean(deckId?.startsWith('week:'));
+}
 
 function isCustomOrOfficialDeck(deckId: string | undefined): deckId is string {
   if (!deckId) return false;
@@ -85,7 +113,18 @@ function isCustomOrOfficialDeck(deckId: string | undefined): deckId is string {
 function isDeckSessionMode(deckId: string | undefined): deckId is string {
   if (!deckId) return false;
   if (deckId.startsWith('day:')) return true;
+  if (isWeekDeckId(deckId)) return true;
   return isCustomOrOfficialDeck(deckId);
+}
+
+function parseWeekDeckId(deckId: string): {
+  level: 'A1' | 'A2' | 'B1';
+  week: number;
+} | null {
+  // week:A1:8
+  const m = /^week:(A1|A2|B1):(\d+)$/.exec(deckId);
+  if (!m) return null;
+  return { level: m[1] as 'A1' | 'A2' | 'B1', week: Number(m[2]) };
 }
 
 function ContinueStudyStrip({
@@ -138,6 +177,8 @@ export function ReviewSession({
   mode,
   dailySession,
   isAdmin = false,
+  weekIncludeNew = false,
+  weekOffset = 0,
 }: {
   dayOverride: number | null;
   deckId?: string;
@@ -153,13 +194,19 @@ export function ReviewSession({
   dailySession?: 'morning' | 'evening';
   /** Admin-only scene image regenerate on work/levels cards. */
   isAdmin?: boolean;
+  /** Layer C: optional new cards from the week. */
+  weekIncludeNew?: boolean;
+  /** Layer C: continue offset for «كمّل». */
+  weekOffset?: number;
 }) {
   const deckSessionMode = isDeckSessionMode(deckId);
   const customMode = deckSessionMode;
+  const weekMode = isWeekDeckId(deckId);
   const needsGate =
     Boolean(deckId) &&
     isCustomOrOfficialDeck(deckId) &&
-    !deckId.startsWith('day:');
+    !deckId.startsWith('day:') &&
+    !weekMode;
 
   const [activeMode, setActiveMode] = useState<
     'study' | 'browse' | 'early' | null
@@ -204,6 +251,8 @@ export function ReviewSession({
   const [pickBusy, setPickBusy] = useState(false);
   const [pickedItems, setPickedItems] = useState<Set<string>>(() => new Set());
   const [pauseBusy, setPauseBusy] = useState(false);
+  const [weekAfter, setWeekAfter] = useState<WeekBeforeCounts | null>(null);
+  const weekAfterFetched = useRef(false);
   const playedOnFlip = useRef<string | null>(null);
   /** item_ids with a rating POST in flight — blocks double-tap, not the next card. */
   const ratingInFlight = useRef(new Set<string>());
@@ -281,6 +330,22 @@ export function ReviewSession({
 
   const loadDeckSession = useCallback(async () => {
     if (!deckId) throw new Error('missing_deck');
+    if (isWeekDeckId(deckId)) {
+      const parsed = parseWeekDeckId(deckId);
+      if (!parsed) throw new Error('bad_week');
+      const sp = new URLSearchParams({
+        level: parsed.level,
+        week: String(parsed.week),
+      });
+      if (weekIncludeNew) sp.set('include_new', '1');
+      if (weekOffset > 0) sp.set('offset', String(weekOffset));
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const res = await fetch(`/api/v2/levels/week-session?${sp}`, {
+        headers: { 'x-timezone': tz },
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      return (await res.json()) as CustomSessionPayload;
+    }
     const base = deckId.startsWith('day:')
       ? `/api/v2/decks/${encodeURIComponent(deckId)}/session`
       : `/api/v2/custom-decks/${encodeURIComponent(deckId)}/session`;
@@ -296,7 +361,7 @@ export function ReviewSession({
     const res = await fetch(`${base}${qs}`);
     if (!res.ok) throw new Error(String(res.status));
     return (await res.json()) as CustomSessionPayload;
-  }, [deckId, itemIds, group, activeMode, mode]);
+  }, [deckId, itemIds, group, activeMode, mode, weekIncludeNew, weekOffset]);
 
   const postDeckAction = useCallback(
     async (action: 'study' | 'browse') => {
@@ -469,6 +534,25 @@ export function ReviewSession({
     setDeckStateReady(true);
     setChoiceBusy(false);
   }
+
+  useEffect(() => {
+    if (!weekMode || !customDone || !deckId || weekAfterFetched.current) return;
+    const parsed = parseWeekDeckId(deckId);
+    if (!parsed) return;
+    weekAfterFetched.current = true;
+    let cancelled = false;
+    void fetch(
+      `/api/v2/levels/week-session?level=${parsed.level}&week=${parsed.week}&progress=1`,
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { before?: WeekBeforeCounts } | null) => {
+        if (!cancelled && data?.before) setWeekAfter(data.before);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [weekMode, customDone, deckId]);
 
   useEffect(() => {
     if (!needsChoice || !deckId || !isCustomOrOfficialDeck(deckId)) return;
@@ -657,18 +741,19 @@ export function ReviewSession({
     setError(null);
 
     if (customMode && deckId) {
-      const prevRated = customRated;
-      const prevQueue = customQueue;
-      const prevAgain = new Map(againCountsRef.current);
-      const prevShows = new Map(showCountsRef.current);
       const nextRated = customRated + 1;
+      const plan = earlyMode
+        ? EARLY_REVIEW_RELEARN
+        : customSession?.intensive_session
+          ? WORK_INTENSIVE_RELEARN
+          : DECK_SESSION_RELEARN;
       const advanced = advanceDeckSessionQueue({
         queue: customQueue,
         item_id: itemIdRated,
         rating,
         againCounts: againCountsRef.current,
         showCounts: showCountsRef.current,
-        plan: earlyMode ? EARLY_REVIEW_RELEARN : DECK_SESSION_RELEARN,
+        plan,
       });
       againCountsRef.current = advanced.againCounts;
       showCountsRef.current = advanced.showCounts;
@@ -706,19 +791,18 @@ export function ReviewSession({
           deck_id: deckId,
           hint: hintUsed,
           early_review:
-            earlyMode || customCard?.kind === 'due',
+            earlyMode ||
+            customCard?.kind === 'early' ||
+            (!weekMode && customCard?.kind === 'due'),
         }),
       })
         .then((res) => {
           if (!res.ok) throw new Error(String(res.status));
         })
         .catch(() => {
-          setCustomRated(prevRated);
-          setCustomQueue(prevQueue);
-          againCountsRef.current = prevAgain;
-          showCountsRef.current = prevShows;
+          // 25 §3: put back only this card; never restore an older queue.
+          setCustomQueue((cur) => requeueFailedSaveCard(cur, itemIdRated));
           setCustomDone(false);
-          setFace('back');
           setError('rate_failed');
         })
         .finally(() => {
@@ -875,6 +959,7 @@ export function ReviewSession({
   if (
     customMode &&
     customSession &&
+    !weekMode &&
     shouldShowDeckSessionIdle({
       cardsLength: customSession.cards.length,
       customDone,
@@ -928,8 +1013,36 @@ export function ReviewSession({
     customSession &&
     customSession.cards.length === 0 &&
     !customDone &&
-    (browseOnly || earlyMode)
+    (browseOnly || earlyMode || weekMode)
   ) {
+    if (weekMode && deckId && !weekIncludeNew) {
+      return (
+        <main className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-12 text-center">
+          <p className="font-[family-name:var(--font-v2-arabic)] text-lg text-v2-primary">
+            مفيش حاجة تتراجع في الأسبوع ده دلوقتي
+          </p>
+          {(customSession.rated_today_skipped ?? 0) > 0 ? (
+            <p className="font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
+              {toArDigits(customSession.rated_today_skipped ?? 0)} كارت اتراجع
+              النهارده
+            </p>
+          ) : null}
+          <Link
+            href={cardsHref('/cards/review', dayOverride, {
+              deck: deckId,
+              mode: 'study',
+              include_new: '1',
+            })}
+            className="font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-primary"
+          >
+            ضيف كروت جديدة من الأسبوع
+          </Link>
+          <PrimaryButton href={cardsHref('/cards', dayOverride)}>
+            تمام
+          </PrimaryButton>
+        </main>
+      );
+    }
     const emptyMsg =
       customSession.empty_reason === 'group_empty'
         ? 'المجموعة دي فاضية.'
@@ -963,11 +1076,26 @@ export function ReviewSession({
       customSession?.title_ar?.trim() ||
       choiceMeta?.title_ar ||
       'الديك';
-    const counts = summarizeSessionCards(customSession?.cards ?? []);
+    const counts = summarizeSessionCards(
+      (customSession?.cards ?? []).map((c) => ({
+        item_id: c.item_id,
+        kind: c.kind === 'early' ? 'due' : c.kind,
+      })),
+    );
     const nextLabel = customSession?.next_review_label ?? 'بكرة';
-    const doneTitle = dailySession
-      ? 'خلصت مراجعة النهارده 🔥'
-      : deckSessionSummaryTitle(titleAr);
+    const weekNum = customSession?.week;
+    const doneTitle =
+      weekMode && weekNum
+        ? weekReviewEndTitle(weekNum)
+        : dailySession
+          ? 'خلصت مراجعة النهارده 🔥'
+          : deckSessionSummaryTitle(titleAr);
+
+    const leftover = customSession?.leftover ?? 0;
+    const skipped = customSession?.rated_today_skipped ?? 0;
+    const before = customSession?.before;
+    const after = weekAfter ?? before;
+
     return (
       <main className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-12 text-center">
         <Icon name="check_circle" size={32} className="text-v2-primary" />
@@ -978,20 +1106,43 @@ export function ReviewSession({
           <p>جديد: {toArDigits(counts.newCount)}</p>
           <p>مراجعة: {toArDigits(counts.reviewCount)}</p>
           <p>{deckSessionNextReviewLine(nextLabel)}</p>
+          {weekMode && before && after ? (
+            <p>{weekProgressDeltaLine(before, after)}</p>
+          ) : null}
+          {weekMode && skipped > 0 ? (
+            <p>{toArDigits(skipped)} كارت اتراجع النهارده</p>
+          ) : null}
         </div>
         <div className="flex flex-col items-center gap-3">
           <PrimaryButton
             href={
-              deckId
-                ? cardsHref(`/cards/deck/${deckId}`, dayOverride, {
-                    group: customSession?.group ?? group,
-                  })
-                : cardsHref('/cards', dayOverride)
+              weekMode
+                ? cardsHref('/cards', dayOverride)
+                : deckId
+                  ? cardsHref(`/cards/deck/${deckId}`, dayOverride, {
+                      group: customSession?.group ?? group,
+                    })
+                  : cardsHref('/cards', dayOverride)
             }
           >
             تمام
           </PrimaryButton>
-          {deckId ? (
+          {weekMode && leftover > 0 && deckId ? (
+            <Link
+              href={cardsHref('/cards/review', dayOverride, {
+                deck: deckId,
+                include_new: weekIncludeNew ? '1' : undefined,
+                offset: String(
+                  (customSession?.offset ?? 0) +
+                    (customSession?.cards.length ?? 0),
+                ),
+              })}
+              className="font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-primary"
+            >
+              كمّل · {toArDigits(leftover)} كارت
+            </Link>
+          ) : null}
+          {!weekMode && deckId ? (
             <Link
               href={cardsHref('/cards/review', dayOverride, {
                 deck: deckId,

@@ -15,6 +15,8 @@ type Props = {
     group?: string;
     mode?: string;
     session?: string;
+    include_new?: string;
+    offset?: string;
   }>;
 };
 
@@ -51,6 +53,12 @@ export default async function CardsReviewPage({ searchParams }: Props) {
     sessionRaw === 'morning' || sessionRaw === 'evening'
       ? sessionRaw
       : undefined;
+  const weekIncludeNew = sp.include_new === '1';
+  const weekOffsetRaw = Number(sp.offset ?? '0');
+  const weekOffset =
+    Number.isFinite(weekOffsetRaw) && weekOffsetRaw > 0
+      ? Math.floor(weekOffsetRaw)
+      : 0;
 
   let previewFace = null;
   const user = await getCurrentV2User();
@@ -73,6 +81,8 @@ export default async function CardsReviewPage({ searchParams }: Props) {
       mode={mode}
       dailySession={dailySession}
       isAdmin={isAdmin}
+      weekIncludeNew={weekIncludeNew}
+      weekOffset={weekOffset}
     />
   );
 }

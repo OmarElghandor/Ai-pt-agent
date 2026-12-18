@@ -234,7 +234,7 @@ export function OnboardingForm({
     try {
       await patch(payload);
       if (stepIndex >= STEPS.length - 1) {
-        router.replace('/day/1');
+        router.replace('/day/1/chat');
         return;
       }
       setStepIndex((i) => i + 1);

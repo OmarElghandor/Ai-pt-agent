@@ -36,9 +36,11 @@ export {
 } from './session';
 export {
   DECK_SESSION_RELEARN,
+  WORK_INTENSIVE_RELEARN,
   EARLY_REVIEW_RELEARN,
   MAX_SHOWS_PER_CARD,
   advanceDeckSessionQueue,
+  requeueFailedSaveCard,
   runAllCorrectSession,
   summarizeSessionCards,
   deckSessionIdleLine,
@@ -126,6 +128,31 @@ export {
   type LevelsWeekChunk,
   type LevelsWeekChunkDeck,
 } from './levelsWeekChunks';
+export {
+  excludeWorkIdsFromLayerB,
+  workLayerNewCap,
+  workDeckNewPerDay,
+  countWorkLayerQueue,
+  buildWorkHomeRow,
+  type WorkHomeRow,
+  type WorkLayerQueueState,
+} from './reviewLayers';
+export {
+  weekReviewEndTitle,
+  weekReviewButtonLabel,
+  weekProgressDeltaLine,
+  type WeekProgressCounts,
+} from './weekReviewCopy';
+export {
+  WEEK_SESSION_CAP,
+  WEEK_OPTIONAL_NEW,
+  buildWeekReviewQueue,
+  buildWeekReviewSession,
+  countWeekReviewable,
+  countWeekProgress,
+  type WeekReviewQueueCard,
+  type WeekReviewQueueResult,
+} from './weekReviewSession';
 export {
   pickLevelsPathNewIds,
   currentPathDeckKey,

@@ -15,6 +15,8 @@ import { markPageDone } from './session';
 import { playSpeech } from './speech';
 
 const EASTERN = '٠١٢٣٤٥٦٧٨٩';
+/** Brief «صح!» pause before next round (matches review chat). */
+const CORRECT_ADVANCE_MS = 1000;
 
 function eastern(n: number): string {
   return String(n).replace(/\d/g, (d) => EASTERN[Number(d)]!);
@@ -86,6 +88,7 @@ export function FindImageStep({
   const [finished, setFinished] = useState(false);
   const autoplayed = useRef<Set<number>>(new Set());
   const abortRef = useRef<AbortController | null>(null);
+  const advanceTimerRef = useRef<number | null>(null);
 
   const total = rounds.length;
   const round = rounds[index] ?? null;
@@ -94,6 +97,13 @@ export function FindImageStep({
   function stopAudio() {
     abortRef.current?.abort();
     abortRef.current = null;
+  }
+
+  function clearAdvanceTimer() {
+    if (advanceTimerRef.current != null) {
+      window.clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
   }
 
   function playTarget(tl: string) {
@@ -142,6 +152,7 @@ export function FindImageStep({
   }
 
   function goNext() {
+    clearAdvanceTimer();
     if (!solved && !finished) return;
     if (index + 1 >= total) {
       if (!embedded) markPageDone(day, 'find_image');
@@ -154,6 +165,20 @@ export function FindImageStep({
     setSolved(false);
     setScoredThisRound(false);
   }
+
+  // After «صح!», auto-advance (~1s). Footer button still skips the wait.
+  useEffect(() => {
+    if (!solved || finished) {
+      clearAdvanceTimer();
+      return;
+    }
+    advanceTimerRef.current = window.setTimeout(() => {
+      advanceTimerRef.current = null;
+      goNext();
+    }, CORRECT_ADVANCE_MS);
+    return () => clearAdvanceTimer();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when solved flips
+  }, [solved, finished, index]);
 
   function finish() {
     if (!embedded) markPageDone(day, 'find_image');

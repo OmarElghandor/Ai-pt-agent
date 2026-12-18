@@ -201,32 +201,11 @@ export async function getWorkDeckTabHome(opts: {
     .lean();
   const byDay =
     (userDeck?.new_cards_by_day as Record<string, number> | undefined) ?? {};
-  const { loadTodayNewBudgetContext } = await import(
-    '@/lib/v2/practice/todayBudget'
-  );
-  const { remainingForSource } = await import(
-    '@/lib/v2/practice/sharedNewBudget'
-  );
-  const budgetCtx = await loadTodayNewBudgetContext({
-    userId: opts.user_id,
-    local_date: opts.local_date,
-    now,
-  });
-  const intensiveActive =
-    deck.ladder === 'intensive' &&
-    deck.intensive_until != null &&
-    new Date(deck.intensive_until as Date) >= now;
-  const sharedCap = intensiveActive
-    ? remainingForSource(
-        budgetCtx.ledger,
-        budgetCtx.effectiveAutomaticCap,
-        'intensive',
-      )
-    : 0;
+  // Layer A: own WORK_DECK_NEW_PER_DAY — not the study-level budget (25 §2).
   const deckNewKey = newCardsByDayKey(opts.local_date);
   const deckNewSlots = Math.max(
     0,
-    sharedCap - Number(byDay[deckNewKey] ?? 0),
+    WORK_DECK_NEW_PER_DAY - Number(byDay[deckNewKey] ?? 0),
   );
   const due_today = deckSplit.due;
   const new_today = Math.min(deckSplit.unseen, deckNewSlots);
@@ -242,7 +221,7 @@ export async function getWorkDeckTabHome(opts: {
     const groupNewKey = newCardsByDayKey(opts.local_date, g.id);
     const groupNewSlots = Math.max(
       0,
-      sharedCap - Number(byDay[groupNewKey] ?? 0),
+      WORK_DECK_NEW_PER_DAY - Number(byDay[groupNewKey] ?? 0),
     );
     return {
       id: g.id,

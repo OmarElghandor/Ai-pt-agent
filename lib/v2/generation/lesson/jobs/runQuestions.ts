@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { Question, Skill } from '@/lib/v2/content/lesson';
 import type { Item } from '@/lib/v2/content/items';
 import type { LessonBrief } from '../brief';
+import { appendPromptNote, getDaySpec } from '../daySpec';
 import {
   coerceToRt,
   hyphenlessNearMiss,
@@ -1224,7 +1225,8 @@ export async function runQuestionsJob(opts: {
     ),
   }));
 
-  const user =
+  const daySpec = getDaySpec('pt-PT', opts.brief.day);
+  let user =
     modelSlots.length === 0
       ? ''
       : `STAGE: DAY QUESTIONS (slot fill)
@@ -1251,6 +1253,7 @@ ${JSON.stringify(
   ].slice(0, 80),
 )}
 `;
+  if (user) user = appendPromptNote(user, daySpec, 'questions');
 
   const emptyCall = {
     timing: emptyTiming as Awaited<ReturnType<typeof callJobTool>>['timing'],

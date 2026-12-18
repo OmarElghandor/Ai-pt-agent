@@ -16,6 +16,7 @@ import {
   specWithoutKey,
   type ImageJobInput,
 } from '@/lib/v2/images';
+import { numberCardDigit } from '@/lib/v2/images/numberCard';
 import { resolveLockSkip } from '@/lib/v2/images/lockSkip';
 import { qualityForImageType } from '@/lib/v2/images/qualityTiers';
 import { V2ImageModel } from '@/lib/v2/mongo/models';
@@ -328,6 +329,7 @@ export async function processImageJob(job: JobView): Promise<void> {
         ratio: resolved.ratio,
         kind: resolved.kind,
         theme: resolved.theme,
+        digit: numberCardDigit(key),
       });
       promptSource = resolved.source;
     } else {

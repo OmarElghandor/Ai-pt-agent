@@ -115,7 +115,7 @@ export function createEmptyLesson(opts: {
     user_id: opts.user_id,
     target_lang: opts.target_lang,
     day: opts.day,
-    status: opts.status ?? (opts.day === 1 ? 'available' : 'locked'),
+    status: opts.status ?? 'available',
     opens_on: null,
     lesson_version: null,
     steps: [],

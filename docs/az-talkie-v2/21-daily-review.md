@@ -2,9 +2,9 @@
 
 Status: plan, 2026-12-10. App: **az-talkie**. Author: Omar + Claude. Implementation: Cursor.
 
-**Scope: every card in the app** — the daily curriculum deck, the «الشغل» tab, official themed decks and learner custom decks. One daily queue is built from all of them.
+**Scope: layer B («مراجعة النهارده»)** — levels path + «ذاكر» decks + lesson items + themed / custom «ذاكر» decks. **(changed 2026-12-18)** Work-deck items are **not** in this combined morning/evening queue while the work deck is intensive; they have their own layer A. See `25-review-layers.md` (wins on which cards enter which review).
 
-Read first: `00-decisions.md` §5, `11-profile-progress.md` §5 and §7.2, `16-practice-engine.md` §4, `17-item-weights.md` §6–§7, `20-work-deck-tab.md` §2.3 and §2.3b, `AGENTS.md`. Where this doc disagrees with them about daily card counts, session size, the daily deck or the streak, **this doc wins**, and task D0 writes the changes into those docs.
+Read first: `00-decisions.md` §5, `11-profile-progress.md` §5 and §7.2, `16-practice-engine.md` §4, `17-item-weights.md` §6–§7, `20-work-deck-tab.md` §2.3 and §2.3b, `25-review-layers.md`, `AGENTS.md`. Where this doc disagrees with older docs about daily card counts, session size, the daily deck or the streak, **this doc wins** — except queue membership vs work / week layers, where **`25` wins**.
 
 No code in this document by design.
 
@@ -22,7 +22,7 @@ One long session scatters focus, and a card missed in the morning sticks better 
 - **If the morning session is skipped**, the first session of the day is the morning one, whatever the time. Cards never pile up across sessions: what is left at midnight rolls into tomorrow's morning session by priority.
 - **Streak:** one finished session counts for the day. Finishing both gives a small extra mark on the home screen (e.g. a second dot), never a penalty for one.
 - **Setting (later):** «جلسة واحدة / جلستين» in profile settings; default two.
-- Applies to the daily curriculum deck, the «الشغل» tab and custom decks alike: one combined morning and evening queue built from all of them, each deck's own daily new limit still applies.
+- Applies to the daily curriculum deck, levels / «ذاكر» decks and custom decks: one combined morning and evening queue (layer B). **(changed 2026-12-18)** The «الشغل» tab is **not** in this queue while intensive — layer A in `25-review-layers.md`. After `intensive_until`, work items may join B.
 
 ## 2. Home screen: the sessions card
 

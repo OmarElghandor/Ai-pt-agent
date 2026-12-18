@@ -174,6 +174,7 @@ async function main() {
           ratio: resolved.ratio,
           kind: resolved.kind,
           theme: resolved.theme,
+          digit: key.match(/^num\.(\d+)$/)?.[1] ?? null,
         })
       : null;
     if (!spec) {

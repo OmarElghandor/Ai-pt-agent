@@ -56,6 +56,10 @@ function toEastern(n: number): string {
     .join('');
 }
 
+function lessonChatHref(dayMapHref: string): string {
+  return `${dayMapHref}/chat`;
+}
+
 function heroCta(steps: CurrentDayStepsProp | null, bakra: boolean): {
   label: string;
   href: string | null;
@@ -67,30 +71,31 @@ function heroCta(steps: CurrentDayStepsProp | null, bakra: boolean): {
   if (!steps) {
     return { label: 'يلا نبدأ', href: null, disabled: true };
   }
+  const chatHref = lessonChatHref(steps.day_map_href);
   if (steps.completed) {
     return {
       label: 'راجع الدرس',
-      href: steps.day_map_href,
+      href: chatHref,
       disabled: false,
     };
   }
   if (!steps.started) {
     return {
       label: 'يلا نبدأ',
-      href: steps.first_step_href ?? steps.day_map_href,
+      href: chatHref,
       disabled: false,
     };
   }
   if (steps.next_step) {
     return {
       label: `كمّل: ${steps.next_step.title}`,
-      href: steps.next_step.href ?? steps.day_map_href,
+      href: chatHref,
       disabled: false,
     };
   }
   return {
     label: 'راجع الدرس',
-    href: steps.day_map_href,
+    href: chatHref,
     disabled: false,
   };
 }
@@ -316,7 +321,7 @@ export function PathRoadmap({
                     ) : null}
                     {current.is_story ? (
                       <Link
-                        href={`/day/${current.day}`}
+                        href={`/day/${current.day}/chat`}
                         className="flex h-10 w-full items-center justify-center rounded-xl border border-v2-line bg-v2-card px-5 text-sm font-semibold text-v2-ink"
                       >
                         <span className="font-[family-name:var(--font-v2-arabic)]">
@@ -390,7 +395,6 @@ export function PathRoadmap({
                     <Link
                       href={
                         currentDaySteps?.day_map_href ??
-                        current.href ??
                         `/day/${current.day}`
                       }
                       className="text-center font-[family-name:var(--font-v2-arabic)] text-xs font-semibold text-v2-primary hover:underline"

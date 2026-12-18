@@ -41,6 +41,7 @@ import { V2ItemWeightModel } from '@/lib/v2/mongo/models';
 import { WORK_DECK_KEY, WORK_DECK_TAB } from './importWorkDeck';
 import { isIntensiveActive } from '@/lib/v2/progress/intensiveLadder';
 import { createItemState } from '@/lib/v2/progress/srs';
+import { excludeWorkIdsFromLayerB } from './reviewLayers';
 
 function stageOf(doc: Record<string, unknown> | undefined): number {
   const n = Number(doc?.stage ?? 1);
@@ -185,9 +186,20 @@ export async function buildUnifiedTodayExtras(opts: {
     }
   }
 
+  const workDeck = officialDecks.find(
+    (d) => d.key === WORK_DECK_KEY && d.tab === WORK_DECK_TAB,
+  );
+  const workIntensive = Boolean(workDeck && isIntensiveActive(workDeck, now));
+  const workItemIds = new Set(
+    workDeck
+      ? ((workDeck.item_ids ?? []) as string[]).map(String)
+      : [],
+  );
+
   const extraDue: string[] = [];
   const requested: Partial<Record<NewCardSource, number>> = {
     lesson: opts.lessonNewIds?.length ?? 0,
+    // 25 §2: layer A owns work new cards — never from study-level budget.
     intensive: 0,
     levels_path: 0,
   };
@@ -199,7 +211,11 @@ export async function buildUnifiedTodayExtras(opts: {
     const deck = deckById.get(deckId);
     if (!deck) continue;
     const st = stateByDeck.get(deckId) ?? 'none';
-  const ids = ((deck.item_ids ?? []) as string[]).map(String);
+    const ids = excludeWorkIdsFromLayerB(
+      ((deck.item_ids ?? []) as string[]).map(String),
+      workItemIds,
+      workIntensive,
+    );
     if (includeDueFromDeckState(st)) {
       for (const id of ids) {
         const doc = stateById.get(id);
@@ -225,7 +241,11 @@ export async function buildUnifiedTodayExtras(opts: {
     const deckId = String(ud.deck_id);
     const deck = deckById.get(deckId);
     if (!deck) continue;
-    const ids = ((deck.item_ids ?? []) as string[]).map(String);
+    const ids = excludeWorkIdsFromLayerB(
+      ((deck.item_ids ?? []) as string[]).map(String),
+      workItemIds,
+      workIntensive,
+    );
     const picked = Array.isArray(ud.picked_item_ids)
       ? (ud.picked_item_ids as string[]).map(String)
       : [];
@@ -234,19 +254,6 @@ export async function buildUnifiedTodayExtras(opts: {
       if (stateById.has(id)) continue;
       if (!learnerPickedIds.includes(id)) learnerPickedIds.push(id);
     }
-  }
-
-  // Work deck intensive share (not studying-state — global intensive ladder).
-  const workDeck = officialDecks.find(
-    (d) => d.key === WORK_DECK_KEY && d.tab === WORK_DECK_TAB,
-  );
-  if (workDeck && isIntensiveActive(workDeck)) {
-    const ids = ((workDeck.item_ids ?? []) as string[]).map(String);
-    let unseen = 0;
-    for (const id of ids) {
-      if (!stateById.has(id)) unseen += 1;
-    }
-    requested.intensive = unseen;
   }
 
   // Levels path new candidates
@@ -315,7 +322,11 @@ export async function buildUnifiedTodayExtras(opts: {
     for (const deckId of studyingOrder) {
       const deck = deckById.get(deckId);
       if (!deck || !includeNewFromDeckState(stateByDeck.get(deckId)!)) continue;
-      const ids = ((deck.item_ids ?? []) as string[]).map(String);
+      const ids = excludeWorkIdsFromLayerB(
+        ((deck.item_ids ?? []) as string[]).map(String),
+        workItemIds,
+        workIntensive,
+      );
       for (const id of ids) {
         if (!stateById.has(id)) rankedPicked.push(id);
       }
@@ -339,33 +350,24 @@ export async function buildUnifiedTodayExtras(opts: {
     // Curriculum queue already carries lesson new cards — ledger only.
   }
 
-  if (alloc.intensive > 0 && workDeck) {
-    const taken = await takeAutomaticSlots(
-      opts.user_id,
-      'intensive',
-      alloc.intensive,
-      {
-        local_date: opts.local_date,
-        effectiveAutomaticCap: budget.effectiveAutomaticCap,
-      },
-    );
-    const ids = ((workDeck.item_ids ?? []) as string[]).map(String);
-    const unseen = ids.filter((id) => !stateById.has(id));
-    const ranked = sortIdsByPriorityScore(unseen, rankState, now);
-    extraNew.push(...ranked.slice(0, taken));
-  }
+  // Layer A new cards stay out of B (25 §2) — no intensive slots into extras.
 
   if (pathNew.length && alloc.levels_path > 0) {
+    const pathForB = excludeWorkIdsFromLayerB(
+      pathNew,
+      workItemIds,
+      workIntensive,
+    );
     const taken = await takeAutomaticSlots(
       opts.user_id,
       'levels_path',
-      alloc.levels_path,
+      Math.min(alloc.levels_path, pathForB.length),
       {
         local_date: opts.local_date,
         effectiveAutomaticCap: budget.effectiveAutomaticCap,
       },
     );
-    extraNew.push(...pathNew.slice(0, taken));
+    extraNew.push(...pathForB.slice(0, taken));
     const currentKey = currentPathDeckKey(levelsDecks, starting, progress);
     if (currentKey) {
       const meta = officialDecks.find((d) => String(d.key) === currentKey);

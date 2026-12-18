@@ -68,7 +68,7 @@ describe('v2 lesson completion tracking (11 §3.2)', () => {
     const lesson = await store.getLesson('u1', 'pt-PT', 1);
     assert.equal(lesson?.status, 'completed');
     assert.equal(done.next_day?.day, 2);
-    assert.equal(done.next_day?.status, 'scheduled');
+    assert.equal(done.next_day?.status, 'available');
     assert.equal(currentDayFromCompleted([1]), 2);
   });
 
@@ -107,7 +107,7 @@ describe('v2 lesson completion tracking (11 §3.2)', () => {
     assert.equal(lesson?.status, 'completed');
     assert.ok(lesson?.completed_at);
     assert.equal(result.next_day?.day, 3);
-    assert.equal(result.next_day?.status, 'scheduled');
+    assert.equal(result.next_day?.status, 'available');
   });
 
   it('lesson_finished does not fake-complete when total is 0', async () => {

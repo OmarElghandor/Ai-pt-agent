@@ -2,23 +2,16 @@ import type { Item } from '@/lib/v2/content/items';
 import type { StoryDoc, StoryLine } from '@/lib/v2/content/story';
 import type { CoreItem } from './coreItems';
 import { resolveGrammarFocusPatternIds } from './grammarFocus';
-import { CHARACTERS } from '../lists';
 import {
   contentTokensFromTl,
   functionWordSets,
   type FunctionWordSets,
 } from './functionWords';
 import { resolvePatternKind, type PatternKind } from './patternTemplates';
-import { castNameTokens } from './storyAllowed';
+import { castNameTokens, storySetValueEntries } from './storyAllowed';
 import { normToken, tokenizeTl } from './storyTokens';
 import type { MustCoverEntry } from './mustCover';
 import { fatal, fix, warning, type TierIssue } from './tiers';
-
-const CAST_IDS = new Set(
-  CHARACTERS.split('\n')
-    .map((line) => line.split('—')[0]?.trim().toLowerCase())
-    .filter(Boolean) as string[],
-);
 
 const ARTICLE_DEF = new Set(['o', 'a']);
 const ARTICLE_INDEF = new Set(['um', 'uma']);
@@ -207,6 +200,36 @@ function idsForSentence(
   return kept;
 }
 
+/** Remap speakers outside {learner, partner, narrator} onto the partner. */
+export function remapOffCastSpeakers(
+  lines: StoryLine[],
+  cast: { id: string; role: string }[],
+): { lines: StoryLine[]; fixes: TierIssue[] } {
+  const partner =
+    cast.find((c) => c.role === 'character')?.id.toLowerCase() ?? null;
+  const allowed = new Set(
+    ['learner', 'narrator', ...cast.map((c) => c.id.toLowerCase())].map((s) =>
+      s.toLowerCase(),
+    ),
+  );
+  const fixes: TierIssue[] = [];
+  if (!partner) return { lines, fixes };
+
+  const next = lines.map((line, i) => {
+    const sp = line.speaker.trim().toLowerCase();
+    if (allowed.has(sp)) return line;
+    fixes.push(
+      fix(
+        `lines[${i}].speaker`,
+        'speaker_remap',
+        `remapped ${line.speaker} → ${partner}`,
+      ),
+    );
+    return { ...line, speaker: partner };
+  });
+  return { lines: next, fixes };
+}
+
 /**
  * Drop unknown / unmatched ids; strip "/"; normalize punct; split multi-sentence;
  * drop invalid replies_to. Promote pattern.*.ex.N → parent; auto-tag covered patterns.
@@ -343,6 +366,36 @@ export function autoFixStoryLines(
         fixes.push(
           fix(`lines[${i}].ids`, 'pattern_auto_tag', `tagged ${core.id}`),
         );
+      }
+    }
+
+    // Auto-tag set values when the line uses their tl / tl_f.
+    if (coreItems.some((c) => c.kind === 'set') || [...itemsById.values()].some((i) => i.type === 'set')) {
+      const lineHay = normToken(tl);
+      const tagged = new Set<string>();
+      const consider = (src: Item | CoreItem) => {
+        for (const entry of storySetValueEntries(src)) {
+          if (seen.has(entry.id) || tagged.has(entry.id)) continue;
+          if (highlightIds && !highlightIds.has(entry.id)) continue;
+          const needles = [entry.tl, entry.tl_f].filter(Boolean) as string[];
+          const hit = needles.some((n) => {
+            const needle = normToken(n);
+            return needle.length > 1 && lineHay.includes(needle);
+          });
+          if (!hit) continue;
+          keptIds.push(entry.id);
+          seen.add(entry.id);
+          tagged.add(entry.id);
+          fixes.push(
+            fix(`lines[${i}].ids`, 'set_value_auto_tag', `tagged ${entry.id}`),
+          );
+        }
+      };
+      for (const c of coreItems) {
+        if (c.kind === 'set') consider(c);
+      }
+      for (const item of itemsById.values()) {
+        if (item.type === 'set') consider(item);
       }
     }
 
@@ -709,10 +762,10 @@ export function checkStory(ctx: StoryCheckContext): TierIssue[] {
   }
 
   const castIds = new Set(story.cast.map((c) => c.id.toLowerCase()));
+  // Speakers must be in the fixed cast (or narrator). Off-cast ids are remapped earlier.
   const speakerSet = new Set(
-    ['learner', 'narrator', ...CAST_IDS, ...castIds].map((s) => s.toLowerCase()),
+    ['learner', 'narrator', ...castIds].map((s) => s.toLowerCase()),
   );
-  if (ctx.chatCharacter) speakerSet.add(ctx.chatCharacter.toLowerCase());
 
   if (!weekly) {
     const learners = story.cast.filter((c) => c.role === 'learner');
@@ -745,7 +798,7 @@ export function checkStory(ctx: StoryCheckContext): TierIssue[] {
       );
     }
     const sp = line.speaker.trim().toLowerCase();
-    if (!speakerSet.has(sp) && !castIds.has(sp)) {
+    if (!speakerSet.has(sp)) {
       issues.push(
         fatal(
           `lines[${i}].speaker`,

@@ -3,6 +3,7 @@ import {
   loadConjugationSeed,
   resolveForm,
 } from '@/lib/v2/content/conjugations/resolve';
+import { isCardsPresent, setValueCardId } from '@/lib/v2/content/setHelpers';
 import type { CoreItem } from './coreItems';
 import { coreItemsThroughDay } from './coreItems';
 import { listDaySpecs } from './daySpec';
@@ -17,6 +18,90 @@ function addTlTokens(out: Set<string>, tl: string | undefined | null): void {
     const n = normToken(t);
     if (n) out.add(n);
   }
+}
+
+type SetValueRow = {
+  tl?: string;
+  tl_f?: string;
+  n?: number;
+  id?: string;
+};
+
+function setValuesOf(item: Item | CoreItem): SetValueRow[] {
+  if ('kind' in item && (item as CoreItem).kind === 'set') {
+    return (item as CoreItem).values ?? [];
+  }
+  if ('type' in item && (item as Item).type === 'set') {
+    return (
+      (item as Extract<Item, { type: 'set' }>).values as SetValueRow[]
+    ) ?? [];
+  }
+  return [];
+}
+
+function isSetItem(item: Item | CoreItem): boolean {
+  if ('kind' in item && (item as CoreItem).kind === 'set') return true;
+  if ('type' in item && (item as Item).type === 'set') return true;
+  return false;
+}
+
+function setPresentOf(item: Item | CoreItem): string | undefined {
+  if ('present' in item && typeof (item as { present?: string }).present === 'string') {
+    return (item as { present?: string }).present;
+  }
+  return undefined;
+}
+
+function setTypeOf(item: Item | CoreItem): string | undefined {
+  if ('set_type' in item && typeof (item as { set_type?: string }).set_type === 'string') {
+    return (item as { set_type?: string }).set_type;
+  }
+  return undefined;
+}
+
+/**
+ * Story highlight / digest id for a set value:
+ * cards or words sets → value id; grid sets → set id.
+ */
+export function storySetValueId(
+  set: { id: string; set_type?: string; present?: string | null },
+  value: SetValueRow,
+): string {
+  // Grid sets (incl. number sets without present:cards) tag the set id.
+  if (set.present === 'grid' || (!isCardsPresent(set) && set.set_type === 'number')) {
+    return set.id;
+  }
+  if (isCardsPresent(set) || set.set_type === 'words') {
+    return setValueCardId(
+      { id: set.id, set_type: set.set_type },
+      { id: value.id, n: value.n, tl: value.tl ?? '' },
+    );
+  }
+  // Default / unspecified present → grid
+  return set.id;
+}
+
+/** Every set value surface for allowed tokens / digest / autofix. */
+export function storySetValueEntries(
+  item: Item | CoreItem,
+): Array<{ id: string; tl: string; tl_f?: string }> {
+  if (!isSetItem(item)) return [];
+  const setMeta = {
+    id: item.id,
+    set_type: setTypeOf(item),
+    present: setPresentOf(item),
+  };
+  const out: Array<{ id: string; tl: string; tl_f?: string }> = [];
+  for (const v of setValuesOf(item)) {
+    if (!v.tl?.trim()) continue;
+    const id = storySetValueId(setMeta, v);
+    out.push({
+      id,
+      tl: v.tl.trim(),
+      ...(v.tl_f?.trim() ? { tl_f: v.tl_f.trim() } : {}),
+    });
+  }
+  return out;
 }
 
 /** Extract speakable TL strings from an item or core row. */
@@ -43,6 +128,11 @@ function tlsFromItem(item: Item | CoreItem): string[] {
     for (const v of variantTl) {
       if (typeof v === 'string' && v.trim()) out.push(v);
     }
+  }
+  // Set values are today's words — never extras.
+  for (const entry of storySetValueEntries(item)) {
+    out.push(entry.tl);
+    if (entry.tl_f) out.push(entry.tl_f);
   }
   return out;
 }
@@ -177,6 +267,7 @@ export function castNameTokens(
 /**
  * ITEM_DIGEST lines for the story prompt: skip pattern.*.ex.N;
  * patterns must show template tl (fall back to core file when draft omits tl).
+ * Set values: `<value id or set id>: <tl>` (and tl_f as a second line).
  */
 export function buildStoryItemDigestLines(
   items: Item[],
@@ -184,8 +275,23 @@ export function buildStoryItemDigestLines(
 ): string[] {
   const coreById = new Map(coreItems.map((c) => [c.id, c]));
   const lines: string[] = [];
+  const seenSetIds = new Set<string>();
+
+  const emitSetValues = (item: Item | CoreItem) => {
+    if (seenSetIds.has(item.id)) return;
+    seenSetIds.add(item.id);
+    for (const entry of storySetValueEntries(item)) {
+      lines.push(`${entry.id}: ${entry.tl}`);
+      if (entry.tl_f) lines.push(`${entry.id}: ${entry.tl_f}`);
+    }
+  };
+
   for (const item of items) {
     if (/^pattern\..+\.ex\.\d+$/.test(item.id)) continue;
+    if (item.type === 'set' || isSetItem(item)) {
+      emitSetValues(item);
+      continue;
+    }
     if (item.type === 'pattern') {
       const rawTl =
         'tl' in item && typeof (item as { tl?: string }).tl === 'string'
@@ -206,7 +312,32 @@ export function buildStoryItemDigestLines(
       'tl' in item && typeof item.tl === 'string' ? item.tl : '';
     lines.push(`${item.id} (${item.type}): ${tl}`);
   }
+
+  // Core sets not yet in the bank still belong in today's digest.
+  for (const c of coreItems) {
+    if (c.kind === 'set') emitSetValues(c);
+  }
+
   return lines;
+}
+
+/** Highlight ids for today's set values (value id or set id for grid). */
+export function storySetHighlightIds(
+  items: Item[],
+  coreItems: CoreItem[] = [],
+): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const add = (item: Item | CoreItem) => {
+    for (const entry of storySetValueEntries(item)) {
+      if (seen.has(entry.id)) continue;
+      seen.add(entry.id);
+      out.push(entry.id);
+    }
+  };
+  for (const item of items) add(item);
+  for (const c of coreItems) add(c);
+  return out;
 }
 
 /** Compact ALLOWED_PRIOR lines (id + tl) for prior/recycle, capped. */

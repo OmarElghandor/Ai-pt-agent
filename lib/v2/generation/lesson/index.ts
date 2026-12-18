@@ -45,8 +45,10 @@ export {
   getLatestLesson,
   getLessonVersion,
   listLatestLessons,
+  listLatestLessonMeta,
   loadPriorPacks,
   type SavedLesson,
+  type SavedLessonMeta,
   type GenerationMeta,
 } from './save';
 export {

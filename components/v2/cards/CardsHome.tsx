@@ -901,6 +901,9 @@ function LevelsWeekSection({
   onToggle,
   deckHref,
   pathDeckRef,
+  level,
+  reviewableCount,
+  dayOverride,
 }: {
   week: number;
   decks: LevelsDeckRow[];
@@ -910,7 +913,22 @@ function LevelsWeekSection({
   onToggle: () => void;
   deckHref: (deckRef: string) => string;
   pathDeckRef: RefObject<HTMLDivElement | null>;
+  level: 'A1' | 'A2' | 'B1';
+  reviewableCount: number | null;
+  dayOverride: number | null;
 }) {
+  const weekDeckId = `week:${level}:${week}`;
+  const count = reviewableCount ?? 0;
+  const reviewHref = cardsHref('/cards/review', dayOverride, {
+    deck: weekDeckId,
+    mode: 'study',
+  });
+  const reviewNewHref = cardsHref('/cards/review', dayOverride, {
+    deck: weekDeckId,
+    mode: 'study',
+    include_new: '1',
+  });
+
   return (
     <section
       className="overflow-hidden rounded-2xl border border-[#D5DEDA] bg-white"
@@ -948,15 +966,37 @@ function LevelsWeekSection({
         />
       </button>
       {open ? (
-        <div className="grid grid-cols-2 gap-3 border-t border-[#D5DEDA] px-3 pb-3 pt-3">
-          {decks.map((deck) => (
-            <LevelsDeckTile
-              key={deck.key}
-              deck={deck}
-              href={deckHref(deck.deck_ref)}
-              tileRef={deck.is_current ? pathDeckRef : undefined}
-            />
-          ))}
+        <div className="space-y-3 border-t border-[#D5DEDA] px-3 pb-3 pt-3">
+          <div className="grid grid-cols-2 gap-3">
+            {decks.map((deck) => (
+              <LevelsDeckTile
+                key={deck.key}
+                deck={deck}
+                href={deckHref(deck.deck_ref)}
+                tileRef={deck.is_current ? pathDeckRef : undefined}
+              />
+            ))}
+          </div>
+          {count > 0 ? (
+            <Link
+              href={reviewHref}
+              className="flex w-full items-center justify-center rounded-xl bg-v2-primary px-3 py-3 font-[family-name:var(--font-v2-arabic)] text-sm font-bold text-white"
+            >
+              راجع كروت الأسبوع {toArDigits(week)} · {toArDigits(count)} كارت
+            </Link>
+          ) : (
+            <div className="space-y-2 rounded-xl bg-v2-paper-deep px-3 py-3 text-center">
+              <p className="font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink-muted">
+                مفيش حاجة تتراجع في الأسبوع ده دلوقتي
+              </p>
+              <Link
+                href={reviewNewHref}
+                className="inline-flex font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-primary"
+              >
+                ضيف كروت جديدة
+              </Link>
+            </div>
+          )}
         </div>
       ) : null}
     </section>
@@ -986,6 +1026,29 @@ function LevelsTabPanel({
   const chunks = searching ? [] : chunkLevelsDecks(filteredDecks, 6);
   /** Weeks the learner collapsed — all others stay open by default. */
   const [closedWeeks, setClosedWeeks] = useState<Set<number>>(() => new Set());
+  const [weekCounts, setWeekCounts] = useState<Record<string, number>>({});
+  const levelBand = (home?.level ?? home?.starting_level ?? 'A1') as
+    | 'A1'
+    | 'A2'
+    | 'B1';
+
+  useEffect(() => {
+    if (!home || home.empty || home.needs_starting_level || searching) return;
+    let cancelled = false;
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    void fetch(
+      `/api/v2/levels/week-session?counts=1&level=${encodeURIComponent(levelBand)}`,
+      { headers: { 'x-timezone': tz } },
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { weeks?: Record<string, number> } | null) => {
+        if (!cancelled && data?.weeks) setWeekCounts(data.weeks);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [home, levelBand, searching]);
 
   if (loading) return <EmptyHint text="بنحمّل المستويات…" />;
   if (!home || home.empty) {
@@ -1068,6 +1131,13 @@ function LevelsTabPanel({
               }
               deckHref={deckHref}
               pathDeckRef={pathDeckRef}
+              level={levelBand}
+              reviewableCount={
+                weekCounts[String(chunk.week)] != null
+                  ? weekCounts[String(chunk.week)]!
+                  : null
+              }
+              dayOverride={dayOverride}
             />
           ))}
         </div>

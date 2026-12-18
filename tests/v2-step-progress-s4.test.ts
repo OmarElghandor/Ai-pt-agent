@@ -8,7 +8,7 @@ describe('S4 · path tiles from server status', () => {
     const status = pathTileStatus({
       learner_status: 'in_progress',
       bakra: false,
-      href: '/day/3',
+      href: '/day/3/chat',
       status: 'available',
     });
     assert.notEqual(status, 'done');
@@ -16,7 +16,7 @@ describe('S4 · path tiles from server status', () => {
       pathTileStatus({
         learner_status: 'completed',
         bakra: false,
-        href: '/day/3',
+        href: '/day/3/chat',
         status: 'available',
       }),
       'done',

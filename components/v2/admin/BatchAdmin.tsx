@@ -88,9 +88,7 @@ export function BatchAdmin(props: {
       }
     };
     void tick();
-    const pollMs =
-      summary?.status === 'running' || summary?.status === 'paused' ? 2000 : 15000;
-    const t = setInterval(() => void tick(), pollMs);
+    const t = setInterval(() => void tick(), 60_000);
     return () => {
       cancelled = true;
       clearInterval(t);
@@ -98,7 +96,7 @@ export function BatchAdmin(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [batchId, loadSummary, summary?.status]);
 
-  // Kick drain every 30s if heartbeat dead while work remains
+  // Kick drain every 60s if heartbeat dead while work remains
   useEffect(() => {
     if (!batchId || !summary || summary.status !== 'running') return;
     const t = setInterval(() => {
@@ -108,7 +106,7 @@ export function BatchAdmin(props: {
         summary.counts.waiting_days > 0 ||
         summary.failures.some((f) => f.status === 'blocked');
       if (!alive && hasWork) void kickDrain();
-    }, 30_000);
+    }, 60_000);
     return () => clearInterval(t);
   }, [batchId, summary, kickDrain]);
 

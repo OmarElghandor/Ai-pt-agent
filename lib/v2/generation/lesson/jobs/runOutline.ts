@@ -766,7 +766,8 @@ item_first_index: ${opts.story.item_first_index.map((e) => `${e.id}@${e.line}`).
 `
     : '(no story handoff)';
 
-  const user = `STAGE: OUTLINE ONLY
+  const daySpec = getDaySpec('pt-PT', opts.brief.day);
+  let user = `STAGE: OUTLINE ONLY
 Return { "pages": [...] } via submit_outline.
 Each page: index, preset, title_eg, introduces[], purpose_eg (≤15 words).
 Use only ITEM_DIGEST ids in introduces — do not invent new ids.
@@ -784,6 +785,7 @@ ${pagePlan}
 ITEM_DIGEST
 ${itemLines || '(none)'}
 `;
+  user = appendPromptNote(user, daySpec, 'pages');
 
   const systemModules = [
     { name: 'core', version: '1' },

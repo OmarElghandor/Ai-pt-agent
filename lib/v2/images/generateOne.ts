@@ -11,6 +11,7 @@ import {
   type ImageSpec,
 } from '@/lib/v2/generation/images/templates';
 import type { PromptSource } from './resolveScene';
+import { numberCardDigit } from './numberCard';
 import {
   editImage,
   generateImage,
@@ -961,6 +962,8 @@ export async function generateContentImage(opts: {
     }
 
     const levelCard = Boolean(opts.levelCard);
+    const digit = numberCardDigit(key);
+    const allowDigits = Boolean(digit);
     let prompt = opts.scenePrompt?.trim()
       ? buildAuthoredImagePrompt({
           characters:
@@ -972,6 +975,8 @@ export async function generateContentImage(opts: {
           prompt: opts.scenePrompt,
           kind: spec.type,
           theme: spec.theme,
+          allowDigits,
+          digit: digit ?? undefined,
         })
       : buildImagePrompt({
           ...spec,
@@ -995,7 +1000,12 @@ export async function generateContentImage(opts: {
         : sizeForType(spec.type);
     const quality: ImageQuality =
       opts.quality ?? qualityForImageType(spec.type);
-    const qaOpts = levelCard ? { levelCard: true as const } : undefined;
+    const qaOpts = {
+      ...(levelCard ? { levelCard: true as const } : {}),
+      ...(allowDigits && digit
+        ? { allowDigits: true as const, digit }
+        : {}),
+    };
 
     let attempt = await runModelAttempt({
       prompt,
@@ -1009,6 +1019,9 @@ export async function generateContentImage(opts: {
       attempt.buffer,
       {
         ...spec,
+        ...(allowDigits && digit
+          ? { subject: `the numeral ${digit}`, intent: `the numeral ${digit}` }
+          : {}),
         characters: uniqueChars,
       },
       qaOpts,
@@ -1034,6 +1047,12 @@ export async function generateContentImage(opts: {
         attempt.buffer,
         {
           ...spec,
+          ...(allowDigits && digit
+            ? {
+                subject: `the numeral ${digit}`,
+                intent: `the numeral ${digit}`,
+              }
+            : {}),
           characters: uniqueChars,
         },
         qaOpts,

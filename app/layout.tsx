@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { IBM_Plex_Sans_Arabic } from 'next/font/google';
 import './globals.css';
 
@@ -12,12 +12,15 @@ export const metadata: Metadata = {
   title: 'A-Z Talkie',
   description: 'تعلّم البرتغالي الأوروبي مع A-Z Talkie',
   applicationName: 'A-Z Talkie',
-  themeColor: '#14545A',
   appleWebApp: {
     capable: true,
     title: 'Talkie',
     statusBarStyle: 'default',
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#14545A',
 };
 
 export default function RootLayout({

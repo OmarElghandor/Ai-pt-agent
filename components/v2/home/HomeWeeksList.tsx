@@ -11,7 +11,7 @@ import type {
   WeeksSummaryBlock,
 } from '@/lib/v2/progress/weekCounts';
 import {
-  dayMapHref,
+  dayChatHref,
   deckTileHref,
   isDeckTileTappable,
   lockedDeckLabel,
@@ -145,7 +145,7 @@ function DaysRow({
           );
         }
         return (
-          <Link key={d.day} href={dayMapHref(d.day)}>
+          <Link key={d.day} href={dayChatHref(d.day)}>
             {chip}
           </Link>
         );

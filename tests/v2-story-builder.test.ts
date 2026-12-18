@@ -17,6 +17,7 @@ import {
   autoFixStoryLines,
   checkStory,
   formatStoryRetryHints,
+  remapOffCastSpeakers,
   scanStoryExtras,
   splitSentences,
 } from '../lib/v2/generation/lesson/storyChecks';
@@ -31,8 +32,11 @@ import { fatal, warning } from '../lib/v2/generation/lesson/tiers';
 import {
   buildStoryAllowedVocab,
   buildStoryItemDigestLines,
+  storySetHighlightIds,
 } from '../lib/v2/generation/lesson/storyAllowed';
 import { coreItemsThroughDay } from '../lib/v2/generation/lesson/coreItems';
+import { buildMustCover } from '../lib/v2/generation/lesson/mustCover';
+import { getDaySpec } from '../lib/v2/generation/lesson/daySpec';
 import { buildStoryHandoff } from '../lib/v2/generation/lesson/handoffs';
 import { buildStorySystemPrompt } from '../lib/v2/generation/lesson/prompts/story';
 import { approxTokens, BUDGET } from '../lib/v2/generation/lesson/budgets';
@@ -462,11 +466,13 @@ describe('story checks', () => {
   it('invalid replies_to is autofixed, not fatal', () => {
     const story = baseStory();
     const lines = [...story.lines];
-    lines[1] = { ...lines[1]!, replies_to: 5 };
+    // Use a non-duplicate learner line (index 3) so dedupe does not drop it first.
+    lines[3] = { ...lines[3]!, replies_to: 99 };
     const itemsById = new Map(day3Items.map((i) => [i.id, i]));
     const { lines: fixed, fixes } = autoFixStoryLines(lines, itemsById);
     assert.ok(fixes.some((f) => f.rule === 'replies_to_invalid'));
-    assert.equal(fixed[1]!.replies_to, undefined);
+    const learnerAsk = fixed.find((l) => l.tl.includes('Queria'));
+    assert.equal(learnerAsk?.replies_to, undefined);
   });
 
   it('fewer than 4 lines is a structure fatal', () => {
@@ -855,6 +861,108 @@ describe('story checks', () => {
     assert.ok(!lines.some((l) => l.includes('.ex.')));
     assert.ok(lines.some((l) => l.startsWith('pattern.queria_noun') && l.includes('Queria')));
   });
+
+  it('ITEM_DIGEST lists set values as id: tl (cards use value ids)', () => {
+    const setItem = {
+      type: 'set',
+      id: 'numbers.1_10',
+      set_type: 'number',
+      present: 'cards',
+      tl: '1–10',
+      ar: 'أرقام',
+      values: [
+        { n: 1, id: 'num.1', tl: 'um', ar: 'واحد', tl_f: 'uma' },
+        { n: 2, id: 'num.2', tl: 'dois', ar: 'اثنان', tl_f: 'duas' },
+      ],
+    } as Item;
+    const lines = buildStoryItemDigestLines([setItem], [
+      {
+        id: 'numbers.1_10',
+        kind: 'set',
+        tl: '1–10',
+        eg: '',
+        priority: 'essential',
+        set_type: 'number',
+        present: 'cards',
+        values: [
+          { n: 1, id: 'num.1', tl: 'um', ar: 'واحد', tl_f: 'uma' },
+          { n: 2, id: 'num.2', tl: 'dois', ar: 'اثنان', tl_f: 'duas' },
+        ],
+      },
+    ]);
+    assert.ok(lines.some((l) => l === 'num.1: um'));
+    assert.ok(lines.some((l) => l === 'num.1: uma'));
+    assert.ok(lines.some((l) => l === 'num.2: dois'));
+    assert.ok(storySetHighlightIds([setItem]).includes('num.1'));
+  });
+
+  it('set value tokens are allowed (not extras)', () => {
+    const core: CoreItem[] = [
+      {
+        id: 'numbers.1_10',
+        kind: 'set',
+        tl: '1–10',
+        eg: '',
+        priority: 'essential',
+        set_type: 'number',
+        present: 'cards',
+        values: [{ n: 1, id: 'num.1', tl: 'um', ar: 'واحد', tl_f: 'uma' }],
+      },
+    ];
+    const allowed = buildStoryAllowedVocab({
+      day: 8,
+      coreItems: core,
+      recycleIds: [],
+      items: [],
+    });
+    assert.ok(allowed.has('um'));
+    assert.ok(allowed.has('uma'));
+  });
+});
+
+describe('buildMustCover from day spec', () => {
+  it('uses spec.story.must_cover ids exactly (including variant_group member)', () => {
+    const spec = getDaySpec('pt-PT', 1);
+    const core = spec.items.map((i) => ({
+      id: i.id,
+      kind: i.kind,
+      tl: i.tl,
+      eg: i.eg,
+      priority: i.priority,
+      variant_group: i.variant_group,
+    })) as CoreItem[];
+    const entries = buildMustCover({
+      mustCoverIds: spec.story.must_cover,
+      coreItems: core,
+    });
+    assert.deepEqual(
+      entries.map((e) => e.id),
+      spec.story.must_cover,
+    );
+    assert.ok(entries.some((e) => e.id === 'phrase.good_morning'));
+    assert.ok(!entries.some((e) => e.id === 'phrase.good_afternoon'));
+    const morning = entries.find((e) => e.id === 'phrase.good_morning');
+    assert.equal(morning?.variant_group, 'greeting.time_of_day');
+  });
+});
+
+describe('remapOffCastSpeakers', () => {
+  it('remaps speakers outside cast onto the partner', () => {
+    const cast = [
+      { id: 'learner', name: 'أنت', role: 'learner' as const },
+      { id: 'manuel', name: 'Manuel', role: 'character' as const },
+    ];
+    const { lines, fixes } = remapOffCastSpeakers(
+      [
+        { speaker: 'ines', tl: 'Olá!' },
+        { speaker: 'learner', tl: 'Bom dia!' },
+      ],
+      cast,
+    );
+    assert.equal(lines[0]!.speaker, 'manuel');
+    assert.equal(lines[1]!.speaker, 'learner');
+    assert.ok(fixes.some((f) => f.rule === 'speaker_remap'));
+  });
 });
 
 describe('story code enrich', () => {
@@ -1081,6 +1189,10 @@ describe('story handoff + prompt', () => {
     assert.ok(/Dictionary owns leftover nouns|words are optional/i.test(p));
     assert.ok(!/Every core word, phrase and pattern/i.test(p));
     assert.ok(/15%/i.test(p));
+    assert.ok(/CAST is fixed/i.test(p));
+    assert.ok(!/Prefer CHAT_CHARACTER/i.test(p));
+    assert.ok(!/otherwise pick another registry character/i.test(p));
+    assert.ok(!/CHAT_CHARACTER/i.test(p));
   });
 });
 

@@ -216,6 +216,87 @@ export async function loadDailyReviewHome(opts: {
   } catch {
     // level label optional
   }
+  let work_row: import('./dailyReviewSession').DailyReviewWorkHomeRow | null =
+    null;
+  try {
+    const { V2OfficialDeckModel, V2ItemStateModel, V2UserDeckModel } =
+      await import('@/lib/v2/mongo/models');
+    const { WORK_DECK_KEY, WORK_DECK_TAB } = await import(
+      '@/lib/v2/decks/importWorkDeck'
+    );
+    const { isIntensiveActive } = await import(
+      '@/lib/v2/progress/intensiveLadder'
+    );
+    const { newCardsByDayKey } = await import('@/lib/v2/decks/session');
+    const {
+      buildWorkHomeRow,
+      countWorkLayerQueue,
+      workDeckNewPerDay,
+    } = await import('@/lib/v2/decks/reviewLayers');
+    const workDeck = await V2OfficialDeckModel()
+      .findOne({
+        key: WORK_DECK_KEY,
+        tab: WORK_DECK_TAB,
+        status: 'published',
+      })
+      .select({ _id: 1, item_ids: 1, ladder: 1, intensive_until: 1 })
+      .lean();
+    if (workDeck && isIntensiveActive(workDeck, now)) {
+      const deck_id = String(workDeck._id);
+      const deck_ref = `official:${deck_id}`;
+      const item_ids = ((workDeck.item_ids ?? []) as string[]).map(String);
+      const states = await V2ItemStateModel()
+        .find({ user_id: opts.user_id, item_id: { $in: item_ids } })
+        .select({
+          item_id: 1,
+          lastCardReviewLocalDate: 1,
+          card: 1,
+        })
+        .lean();
+      const stateById = new Map(
+        states.map((s) => {
+          const card = (s.card ?? {}) as Record<string, unknown>;
+          return [
+            String(s.item_id),
+            {
+              dueAt: card.dueAt as string | Date | null | undefined,
+              lastCardReviewLocalDate:
+                typeof s.lastCardReviewLocalDate === 'string'
+                  ? s.lastCardReviewLocalDate
+                  : null,
+              masteryLevel: card.masteryLevel as string | null | undefined,
+              knowCheckDueAt: card.knowCheckDueAt as
+                | string
+                | Date
+                | null
+                | undefined,
+              hasState: true,
+            },
+          ] as const;
+        }),
+      );
+      const userDeck = await V2UserDeckModel()
+        .findOne({ user_id: opts.user_id, deck_id })
+        .select({ new_cards_by_day: 1 })
+        .lean();
+      const byDay =
+        (userDeck?.new_cards_by_day as Record<string, number> | undefined) ??
+        {};
+      const alreadyNew = Number(byDay[newCardsByDayKey(opts.local_date)] ?? 0);
+      const { count } = countWorkLayerQueue({
+        item_ids,
+        stateById,
+        local_date: opts.local_date,
+        now,
+        alreadyNewToday: alreadyNew,
+        newPerDay: workDeckNewPerDay(),
+      });
+      work_row = buildWorkHomeRow({ count, deck_ref });
+    }
+  } catch {
+    work_row = null;
+  }
+
   return buildDailyReviewHomeCard({
     split: {
       morning: stored.morning,
@@ -238,6 +319,7 @@ export async function loadDailyReviewHome(opts: {
     tomorrowMorningCount: stored.leftover.length,
     level_label,
     nudge,
+    work_row,
   });
 }
 

@@ -6,7 +6,7 @@ import {
 } from '@/lib/v2/content/lesson';
 import type { Item } from '@/lib/v2/content/items';
 import type { LessonBrief } from '../brief';
-import { getDaySpec } from '../daySpec';
+import { appendPromptNote, getDaySpec } from '../daySpec';
 import { buildMicroSystemPrompt } from '../prompts';
 import { wordCount } from '../prompts/core';
 import { NUMBERS_INTRO_DAY } from '../buildRequest';
@@ -299,7 +299,7 @@ export async function runMicroJob(opts: {
       : '(none)';
 
   const omitTool = !micro;
-  const user = omitTool
+  let user = omitTool
     ? `STAGE: MICRO ONLY
 Return { "micro": { morning, evening } } via submit_micro — OMIT tool (day has no micro_step).
 ${microLine}
@@ -318,6 +318,7 @@ SAID_PHRASE_IDS (morning.phrase MUST be one of these): ${JSON.stringify(saidIds)
 Day ${opts.brief.day}: ${opts.brief.day < NUMBERS_INTRO_DAY ? 'NO number words or digits in tool TL.' : 'numbers allowed.'}
 drills must be 2 full quiz objects (prompt + options), not question ids.
 `;
+  user = appendPromptNote(user, spec, 'micro');
 
   const systemModules = [
     { name: 'core', version: '1' },

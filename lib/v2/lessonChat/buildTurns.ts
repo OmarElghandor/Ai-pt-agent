@@ -17,7 +17,6 @@ import type {
   TeacherBubble,
 } from './types';
 
-const CHIP_AGAIN: ReplyChip = { id: 'again', label: 'تاني' };
 const CHIP_WHY: ReplyChip = { id: 'why', label: 'يعني إيه؟' };
 const CHIP_ANOTHER: ReplyChip = { id: 'another_example', label: 'مثال تاني' };
 
@@ -302,7 +301,7 @@ export function buildLessonChatTurns(
         fillerWhy ||
         whyFromScript(opts.chatScript, `why:item:${itemId}`) ||
         itemNoteWhy(item);
-      const chips: ReplyChip[] = [CHIP_AGAIN];
+      const chips: ReplyChip[] = [];
       if (why) chips.push(CHIP_WHY);
 
       // set / picture-cards: teach_eg as Nour bubbles (on the set, or first value).

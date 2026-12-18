@@ -93,6 +93,7 @@ export {
   type PromptSource,
   type ResolvedImageScene,
 } from './resolveScene';
+export { NUMBER_CARD_KEY_RE, numberCardDigit } from './numberCard';
 export {
   assignRotatedPairs,
   pickLessonCast,

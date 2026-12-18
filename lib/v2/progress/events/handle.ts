@@ -9,7 +9,6 @@ import {
   type ProgressStore,
 } from '@/lib/v2/progress/events/store';
 import {
-  nextLocalDate,
   resolveLearnerTimezone,
   userLocalDate,
 } from '@/lib/v2/progress/userLocalDate';
@@ -23,8 +22,8 @@ export type HandleProgressEventOpts = {
   now?: Date;
   store: ProgressStore;
   /**
-   * Admin session + client `?dev=1` (via body `dev: true`).
-   * Allows writing progress on locked/scheduled days outside day 1.
+   * Legacy admin+dev flag. Sequential unlock is off; all days are writable.
+   * Kept so existing callers can still pass it.
    */
   allowDevUnlock?: boolean;
   /** Optional hook when streak-eligible activity first lands (P11). */
@@ -36,31 +35,14 @@ export type HandleProgressEventOpts = {
 };
 
 /**
- * Lock guard (13 §3): step_done / lesson_opened must not mutate locked or
- * future-scheduled days except day 1 and admin+dev. Due scheduled days
- * (opens_on <= today) may promote to available.
+ * Any day is writable — sequential unlock is off. Locked/scheduled rows
+ * promote to available on open / step_done. `allowDevUnlock` kept for callers.
  */
 export function lessonProgressWritable(
-  lesson: Pick<LessonProgressRecord, 'day' | 'status' | 'opens_on'>,
-  opts: { localDate: string; allowDevUnlock?: boolean },
+  _lesson: Pick<LessonProgressRecord, 'day' | 'status' | 'opens_on'>,
+  _opts: { localDate: string; allowDevUnlock?: boolean },
 ): boolean {
-  if (
-    lesson.status === 'available' ||
-    lesson.status === 'in_progress' ||
-    lesson.status === 'completed'
-  ) {
-    return true;
-  }
-  if (lesson.day === 1) return true;
-  if (opts.allowDevUnlock) return true;
-  if (
-    lesson.status === 'scheduled' &&
-    lesson.opens_on &&
-    lesson.opens_on <= opts.localDate
-  ) {
-    return true;
-  }
-  return false;
+  return true;
 }
 
 export type HandleProgressEventResult = {
@@ -235,15 +217,13 @@ async function completeLightDayIfNeeded(
   lesson.status = 'completed';
   lesson.completed_at = now;
   lesson = await store.upsertLesson(lesson);
-  const nextDay = await scheduleNextDay(store, lesson, timezone, localDate);
+  const nextDay = await scheduleNextDay(store, lesson);
   return { lesson, nextDay };
 }
 
 async function scheduleNextDay(
   store: ProgressStore,
   lesson: LessonProgressRecord,
-  timezone: string,
-  today: string,
 ): Promise<LessonProgressRecord | null> {
   const { loadStudyOrder, nextDayInSeq } = await import(
     '@/lib/v2/progress/studyOrder'
@@ -257,15 +237,11 @@ async function scheduleNextDay(
       user_id: lesson.user_id,
       target_lang: lesson.target_lang,
       day: nextDayId,
-      status: 'locked',
+      status: 'available',
     });
   if (next.status === 'locked' || next.status === 'scheduled') {
-    next.status = 'scheduled';
-    next.opens_on = nextLocalDate(today, timezone);
-    // Never open same day.
-    if (next.opens_on <= today) {
-      next.opens_on = nextLocalDate(today, timezone);
-    }
+    next.status = 'available';
+    next.opens_on = null;
   }
   return store.upsertLesson(next);
 }
@@ -315,15 +291,9 @@ export async function handleProgressEvent(
         });
         break;
       }
-      if (lesson.status === 'scheduled' && lesson.opens_on && lesson.opens_on <= localDate) {
+      if (lesson.status === 'scheduled' || lesson.status === 'locked') {
         lesson.status = 'available';
         lesson.opens_on = null;
-      }
-      if (lesson.status === 'locked') {
-        // Day 1 safety, or admin+dev unlock.
-        if (event.day === 1 || opts.allowDevUnlock) {
-          lesson.status = 'available';
-        }
       }
       if (
         lesson.status === 'available' ||
@@ -388,7 +358,7 @@ export async function handleProgressEvent(
       ) {
         break;
       }
-      if (lesson.status === 'scheduled' && lesson.opens_on && lesson.opens_on <= localDate) {
+      if (lesson.status === 'scheduled' || lesson.status === 'locked') {
         lesson.status = 'available';
         lesson.opens_on = null;
       }
@@ -396,10 +366,6 @@ export async function handleProgressEvent(
         lesson.status = 'in_progress';
         if (!lesson.started_at) lesson.started_at = now;
       }
-      if (lesson.status === 'locked' && (event.day === 1 || opts.allowDevUnlock)) {
-        lesson.status = 'available';
-      }
-      if (lesson.status === 'locked') break;
       lesson.resume = event.resume;
       lesson.last_opened_at = now;
       lesson = await store.upsertLesson(lesson);
@@ -426,26 +392,15 @@ export async function handleProgressEvent(
         });
         break;
       }
-      if (lesson.status === 'scheduled' && lesson.opens_on && lesson.opens_on <= localDate) {
+      if (lesson.status === 'scheduled' || lesson.status === 'locked') {
         lesson.status = 'available';
         lesson.opens_on = null;
-      }
-      if (lesson.status === 'locked' && (event.day === 1 || opts.allowDevUnlock)) {
-        lesson.status = 'available';
       }
       if (lesson.status === 'completed') {
         // Replay: update resume/steps without touching completed_at.
       } else if (lesson.status === 'available') {
         lesson.status = 'in_progress';
         if (!lesson.started_at) lesson.started_at = now;
-      } else if (lesson.status === 'locked') {
-        // Still locked after guard — should not happen; refuse write.
-        console.info('[progress] step_done blocked (still locked)', {
-          userId,
-          day: event.day,
-          step_id: event.step_id,
-        });
-        break;
       }
       const idx = lesson.steps.findIndex((s) => s.id === event.step_id);
       if (idx >= 0) {
@@ -504,7 +459,7 @@ export async function handleProgressEvent(
           upToDay: lesson.day,
           now,
         });
-        nextDay = await scheduleNextDay(store, lesson, timezone, localDate);
+        nextDay = await scheduleNextDay(store, lesson);
         enqueueNextConvoReviewPack({ completedDay: lesson.day });
       }
       activity = await bumpActivity(store, userId, localDate, {
@@ -533,7 +488,7 @@ export async function handleProgressEvent(
             upToDay: lesson.day,
             now,
           });
-          nextDay = await scheduleNextDay(store, lesson, timezone, localDate);
+          nextDay = await scheduleNextDay(store, lesson);
           enqueueNextConvoReviewPack({ completedDay: lesson.day });
         }
       } else {

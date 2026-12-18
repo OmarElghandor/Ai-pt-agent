@@ -93,6 +93,8 @@ export type CustomDeckSession = {
   early_review?: boolean;
   /** Idle / summary: next review label (e.g. بكرة). */
   next_review_label?: string;
+  /** Layer A intensive in-session relearn (`20` §2.3b / `25` §3). */
+  intensive_session?: boolean;
 };
 
 function parseDeckRef(raw: string): {
@@ -324,7 +326,9 @@ export async function buildCustomDeckSession(opts: {
   const now = opts.now ?? new Date();
   const newDayKey = newCardsByDayKey(opts.local_date, group);
   let budgetCap: number | undefined;
-  if (opts.newCardSource) {
+  /** Layer A: own daily new limit, not the study-level ledger (25 §2). */
+  const layerAOwnNew = opts.newCardSource === 'intensive';
+  if (opts.newCardSource && !layerAOwnNew) {
     const ctx = await loadTodayNewBudgetContext({
       userId: opts.user_id,
       local_date: opts.local_date,
@@ -344,11 +348,13 @@ export async function buildCustomDeckSession(opts: {
   const newCap =
     opts.newCap != null && Number.isFinite(opts.newCap)
       ? Math.max(0, Math.floor(opts.newCap))
-      : budgetCap === Number.POSITIVE_INFINITY
-        ? item_ids.length
-        : budgetCap != null && Number.isFinite(budgetCap)
-          ? Math.max(0, Math.floor(budgetCap))
-          : deckNewCardsPerDay(opts.pace);
+      : layerAOwnNew
+        ? deckNewCardsPerDay(opts.pace)
+        : budgetCap === Number.POSITIVE_INFINITY
+          ? item_ids.length
+          : budgetCap != null && Number.isFinite(budgetCap)
+            ? Math.max(0, Math.floor(budgetCap))
+            : deckNewCardsPerDay(opts.pace);
   const userDeck = await V2UserDeckModel()
     .findOne({ user_id: opts.user_id, deck_id: parsed.id })
     .lean();
@@ -446,7 +452,8 @@ export async function buildCustomDeckSession(opts: {
     }
 
     if (newIds.length > 0) {
-      if (opts.newCardSource) {
+      // Layer A intensive news never consume the study-level budget (25 §2.1).
+      if (opts.newCardSource && opts.newCardSource !== 'intensive') {
         const ctx = await loadTodayNewBudgetContext({
           userId: opts.user_id,
           local_date: opts.local_date,
@@ -676,6 +683,7 @@ export async function buildCustomDeckSession(opts: {
     past_budget_line,
     next_review_label,
     ...(opts.earlyReview ? { early_review: true as const } : {}),
+    ...(intensive ? { intensive_session: true as const } : {}),
     ...(cards.length === 0
       ? { empty_reason: 'no_cards_today' as const }
       : {}),
@@ -811,7 +819,8 @@ export async function buildSituationDeckSession(opts: {
   };
 }
 
-async function hydrateCustomFaces(
+/** Hydrate faces for official/custom pool item ids (deck + week sessions). */
+export async function hydrateCustomFaces(
   ids: string[],
 ): Promise<Map<string, CardFacePayload>> {
   const map = new Map<string, CardFacePayload>();

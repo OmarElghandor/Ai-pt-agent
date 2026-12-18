@@ -139,10 +139,7 @@ Bug seen by Omar: after the last card of a deck, the session starts the same car
 - its **not-yet-learned** cards in the deck's order.
 - Cards already learned and **not due** are **not** in the queue. They come back through «مراجعة النهارده» on their due date.
 
-**Inside the session:**
-- A card answered right **leaves** the session.
-- A card answered wrong comes back **once**, about 3–5 cards later (or at the end if fewer are left). If it's wrong again, it leaves the session and is due **tomorrow** in the daily review. A card is never shown more than **3 times** in one session.
-- Nothing is added to the queue while the session runs. The queue only gets shorter.
+**Inside the session:** **(changed 2026-12-18)** advance rules for «ذاكر», daily review, week review and early review are owned by `25-review-layers.md` §3 (that doc wins): «سهل» / «متوسط» / «عارفها» leave; «صعب» comes back once then leaves; max 3 shows; hint allows «متوسط» and it leaves; a failed save requeues only that card. Layer A while intensive keeps `20` §2.3b. Nothing is added to the queue while the session runs — it only gets shorter.
 
 **When the queue is empty, the session ends** on a summary screen:
 - «خلصت «العفش» النهارده» · new cards learned · cards reviewed · cards for tomorrow.

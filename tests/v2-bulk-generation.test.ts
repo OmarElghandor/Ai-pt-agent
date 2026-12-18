@@ -628,8 +628,11 @@ describe('24 bulk · UX fix · override / overlap / drain continue / progress', 
       path.join(process.cwd(), 'app/(v2)/v2-admin/lessons/page.tsx'),
       'utf8',
     );
-    assert.match(page, /DRAIN_KICK_MIN_MS\s*=\s*20_000/);
+    assert.match(page, /DRAIN_KICK_MIN_MS\s*=\s*60_000/);
+    assert.match(page, /setInterval\(\(\) => void tick\(\), 60_000\)/);
     assert.match(page, /drainTextAlive \|\| drainImagesAlive/);
+    assert.match(page, /\.catch\(\(\) =>/);
+    assert.match(page, /inFlight/);
     assert.doesNotMatch(page, /setInterval\(\(\) => \{\s*if \(prepareRunId/);
 
     const lessonsRoute = fs.readFileSync(
@@ -637,6 +640,30 @@ describe('24 bulk · UX fix · override / overlap / drain continue / progress', 
       'utf8',
     );
     assert.match(lessonsRoute, /MONGO_LIST_TIMEOUT_MS\s*=\s*12_000/);
+    assert.match(lessonsRoute, /listLatestLessonMeta/);
+    assert.match(lessonsRoute, /maxTimeMS/);
+    assert.doesNotMatch(lessonsRoute, /getBatchSummary/);
+    assert.match(lessonsRoute, /gen\.active_batch/);
+
+    const save = fs.readFileSync(
+      path.join(process.cwd(), 'lib/v2/generation/lesson/save.ts'),
+      'utf8',
+    );
+    assert.match(save, /export async function listLatestLessonMeta/);
+    assert.match(save, /\$group/);
+
+    const batchAdmin = fs.readFileSync(
+      path.join(process.cwd(), 'components/v2/admin/BatchAdmin.tsx'),
+      'utf8',
+    );
+    assert.match(batchAdmin, /setInterval\(\(\) => void tick\(\), 60_000\)/);
+    assert.match(batchAdmin, /}, 60_000\);\s*return \(\) => clearInterval\(t\);/);
+
+    const dayPage = fs.readFileSync(
+      path.join(process.cwd(), 'app/(v2)/v2-admin/lessons/[day]/page.tsx'),
+      'utf8',
+    );
+    assert.match(dayPage, /}, 60_000\);\s*return \(\) => clearInterval\(t\);/);
   });
 });
 

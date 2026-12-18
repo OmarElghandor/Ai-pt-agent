@@ -3,35 +3,28 @@ import { denyUnlessV2Admin } from '@/lib/v2/generation/adminGate';
 import { listDaySpecs } from '@/lib/v2/generation/lesson/daySpec';
 import { loadPlan } from '@/lib/v2/generation/lesson/plan';
 import {
-  listLatestLessons,
-  type SavedLesson,
+  listLatestLessonMeta,
+  type SavedLessonMeta,
 } from '@/lib/v2/generation/lesson/save';
 import { getDaysGenProgress } from '@/lib/v2/generation/batches/dayProgress';
-import { getBatchSummary } from '@/lib/v2/generation/batches/summary';
 import { mongoConfigured } from '@/lib/mongo';
 
 export const runtime = 'nodejs';
 
-/** Above connectMongo's 10s buffer so cold Atlas connect isn't raced under poll load. */
+/** Abort the lean list on Mongo so we don't leave a zombie full-pack scan. */
 const MONGO_LIST_TIMEOUT_MS = 12_000;
 
 async function listLessonsOrEmpty(targetLang: string): Promise<{
-  lessons: SavedLesson[];
+  lessons: SavedLessonMeta[];
   mongoError?: string;
 }> {
   if (!mongoConfigured()) {
     return { lessons: [], mongoError: 'MongoDB not configured' };
   }
   try {
-    const lessons = await Promise.race([
-      listLatestLessons(targetLang),
-      new Promise<never>((_, reject) => {
-        setTimeout(
-          () => reject(new Error(`Mongo list timed out after ${MONGO_LIST_TIMEOUT_MS}ms`)),
-          MONGO_LIST_TIMEOUT_MS,
-        );
-      }),
-    ]);
+    const lessons = await listLatestLessonMeta(targetLang, {
+      maxTimeMS: MONGO_LIST_TIMEOUT_MS,
+    });
     return { lessons };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -56,12 +49,9 @@ export async function GET() {
       byDay: {} as Record<number, never>,
       active_batch_id: null as string | null,
       active_batch_status: null as string | null,
+      active_batch: null,
       locked_days: [] as number[],
     }));
-
-    const activeSummary = gen.active_batch_id
-      ? await getBatchSummary(gen.active_batch_id).catch(() => null)
-      : null;
 
     const rows = specs.map((d) => {
       const lesson = byDay.get(d.day);
@@ -92,7 +82,7 @@ export async function GET() {
       days: rows,
       active_batch_id: gen.active_batch_id,
       active_batch_status: gen.active_batch_status,
-      active_batch: activeSummary,
+      active_batch: gen.active_batch,
       locked_days: gen.locked_days ?? [],
       ...(mongoError ? { warning: mongoError } : {}),
     });

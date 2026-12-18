@@ -67,8 +67,7 @@ The next turn **never appears until the learner acts**. This is what makes it a 
 
 Under the last piece of a turn, optional chips. They are **pre-written, no model call**. (Changed 2026-12-14: the floating down arrow of §12.2 is now the way to advance, and «تمام» / «كمّلي» are removed.)
 
-- **«تاني»**: replay the audio of the card.
-- **«يعني إيه؟» / «ليه كده؟»**: only when the item has an authored `why` line (from `chat_script` or the item's existing note). Shows one extra teacher bubble, then the same chips minus that one.
+- **«يعني إيه؟» / «ليه كده؟»**: only when the item has an authored `why` line (from `chat_script` or the item's existing note). Shows one extra teacher bubble, then the same chips minus that one. (Replay is on the card’s «اسمع» — no «تاني» chip.)
 - On a micro check the answer itself is the action; no chips. Pattern may keep «مثال تاني».
 
 The tapped chip stays in the chat as a small learner bubble (left side; Nour is on the right), so the history reads as a dialogue. Learner bubbles are short and quiet (no avatar, small).
@@ -247,7 +246,7 @@ The first build rendered the whole lesson as one long page at once, with its own
 - If the learner has **scrolled up**, the first tap scrolls back to the current turn; the next tap advances.
 - On a **micro check or a question**, the arrow is dimmed until the learner answers; after the answer it is active again. (A wrong answer still never blocks.)
 - On the last turn the arrow becomes the end action (goes to the end card).
-- Because of the arrow, the «تمام» / «كمّلي» chip is removed. The chips left are only the optional ones: «تاني» (replay) and «يعني إيه؟» when a `why` line exists. Changes §4.3.
+- Because of the arrow, the «تمام» / «كمّلي» chip is removed. The optional chip left is «يعني إيه؟» when a `why` line exists (no «تاني» — replay is «اسمع» on the card). Changes §4.3.
 
 ### 12.3 The story uses the existing StoryPlayer
 

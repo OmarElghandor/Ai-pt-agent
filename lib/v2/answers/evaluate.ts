@@ -340,8 +340,11 @@ function evaluateCardReview(
     item_state: state,
     errors: [],
     /** Hint for handle: deck session streak when ≥10 ratings today. */
+    /** Layer C week review never counts for streak (25 §4.3). */
     deck_session_streak:
-      payload.deck_id && payload.deck_id.length > 0
+      payload.deck_id &&
+      payload.deck_id.length > 0 &&
+      !payload.deck_id.startsWith('week:')
         ? { deck_id: payload.deck_id, threshold: 10 }
         : undefined,
   };

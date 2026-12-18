@@ -119,11 +119,11 @@ describe('P2 · progress events', () => {
     assert.equal(lesson?.status, 'completed');
     assert.ok(lesson?.steps.some((s) => s.status === 'not_started'));
     assert.equal(done.next_day?.day, 4);
-    assert.equal(done.next_day?.status, 'scheduled');
-    assert.equal(done.next_day?.opens_on, '2024-06-16');
+    assert.equal(done.next_day?.status, 'available');
+    assert.equal(done.next_day?.opens_on, null);
   });
 
-  it('keeps N+1 scheduled until the next local date', async () => {
+  it('opens N+1 as available immediately (same local day)', async () => {
     const store = createMemoryProgressStore();
     const morning = new Date('2024-06-15T08:00:00.000Z');
     await handleProgressEvent(
@@ -138,10 +138,10 @@ describe('P2 · progress events', () => {
       { userId: 'u1', timezone: 'Europe/Lisbon', now: morning, store },
     );
     const next = await store.getLesson('u1', 'pt-PT', 2);
-    assert.equal(next?.status, 'scheduled');
-    assert.equal(next?.opens_on, '2024-06-16');
+    assert.equal(next?.status, 'available');
+    assert.equal(next?.opens_on, null);
 
-    // Same local day reopen of day 2 stays scheduled.
+    // Same local day open of day 2 is allowed.
     await handleProgressEvent(
       {
         kind: 'lesson_opened',
@@ -150,19 +150,6 @@ describe('P2 · progress events', () => {
         day: 2,
       },
       { userId: 'u1', timezone: 'Europe/Lisbon', now: morning, store },
-    );
-    assert.equal((await store.getLesson('u1', 'pt-PT', 2))?.status, 'scheduled');
-
-    // Next local date promotes on open.
-    const nextMorning = new Date('2024-06-16T08:00:00.000Z');
-    await handleProgressEvent(
-      {
-        kind: 'lesson_opened',
-        event_id: eid(),
-        target_lang: 'pt-PT',
-        day: 2,
-      },
-      { userId: 'u1', timezone: 'Europe/Lisbon', now: nextMorning, store },
     );
     assert.equal(
       (await store.getLesson('u1', 'pt-PT', 2))?.status,

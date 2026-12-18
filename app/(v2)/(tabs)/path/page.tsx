@@ -22,7 +22,7 @@ export default async function PathPage() {
 
   let learnerDays: LearnerPathDay[] = days.map((d) => ({
     ...d,
-    learner_status: (d.day === 1 && d.href ? 'available' : 'locked') as
+    learner_status: (d.href ? 'available' : 'locked') as
       | 'locked'
       | 'scheduled'
       | 'available'

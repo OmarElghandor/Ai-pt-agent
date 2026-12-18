@@ -13,10 +13,20 @@ type HomeRow = {
   label: string;
 };
 
+type WorkHomeRow = {
+  status: 'done' | 'ready';
+  count: number;
+  minutes: number;
+  label: string;
+  href: string;
+  deck_ref: string;
+};
+
 type HomePayload = {
   title: string;
   morning: HomeRow;
   evening: HomeRow;
+  work_row?: WorkHomeRow | null;
   quiet_line: string;
   both_done: boolean;
   both_done_line: string | null;
@@ -138,10 +148,29 @@ export function DailyReviewCard() {
       </header>
 
       {home.both_done ? (
-        <div className="space-y-1 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink">
-          <p>{home.both_done_line}</p>
-          {home.next_line ? (
-            <p className="text-v2-ink-muted">{home.next_line}</p>
+        <div className="space-y-3 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink">
+          <div className="space-y-1">
+            <p>{home.both_done_line}</p>
+            {home.next_line ? (
+              <p className="text-v2-ink-muted">{home.next_line}</p>
+            ) : null}
+          </div>
+          {home.work_row ? (
+            <div className="flex items-center justify-between gap-3">
+              <p className="min-w-0 truncate text-sm text-v2-ink">
+                {home.work_row.label}
+              </p>
+              {home.work_row.status === 'done' ? (
+                <span className="shrink-0 text-sm text-v2-primary">✓</span>
+              ) : (
+                <Link
+                  href={home.work_row.href}
+                  className="shrink-0 rounded-xl bg-v2-primary px-3 py-1.5 text-sm font-semibold text-white"
+                >
+                  ابدأ
+                </Link>
+              )}
+            </div>
           ) : null}
         </div>
       ) : (
@@ -197,6 +226,25 @@ export function DailyReviewCard() {
               </button>
             )}
           </li>
+          {home.work_row ? (
+            <li className="flex items-center justify-between gap-3">
+              <p className="min-w-0 truncate font-[family-name:var(--font-v2-arabic)] text-sm text-v2-ink">
+                {home.work_row.label}
+              </p>
+              {home.work_row.status === 'done' ? (
+                <span className="shrink-0 font-[family-name:var(--font-v2-arabic)] text-sm text-v2-primary">
+                  ✓
+                </span>
+              ) : (
+                <Link
+                  href={home.work_row.href}
+                  className="shrink-0 rounded-xl bg-v2-primary px-3 py-1.5 font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-white"
+                >
+                  ابدأ
+                </Link>
+              )}
+            </li>
+          ) : null}
         </ul>
       )}
 

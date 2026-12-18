@@ -28,10 +28,10 @@ REQUIRED OUTPUT via submit_story:
 }
 
 RULES
-1. Cast: learner + one recurring character from CHARACTERS whose home fits the setting. Prefer CHAT_CHARACTER when their place fits; otherwise pick another registry character for the place. Optional narrator only if needed.
+1. CAST is fixed: learner + the partner named in CAST (a registry character). Optional narrator only if needed. Do not pick another character.
 2. Aim ~6–10 lines (code may split sentences); weekly 12–20 in 2–3 scenes. Learner speaks 2–4 lines on normal days.
-3. Cover every id in MUST_COVER (phrases + the chosen variant_group member + grammar pattern). Do NOT force other variant_group members or dictionary words into the story.
-4. Prefer core words in natural lists when easy (e.g. "Tem pão, queijo e ovos."). Dictionary owns leftover nouns — words are optional.
+3. Cover every id in MUST_COVER from the day spec (resolved to tl). Do NOT force other variant_group members or dictionary words into the story.
+4. Prefer core words in natural lists when easy (e.g. "Tem pão, queijo e ovos."). Dictionary owns leftover nouns — words are optional. Set values in ITEM_DIGEST are today's words (not extras); tag their value id (or set id for grid sets) in ids[].
 5. One sentence per line (one trailing .!?… only). Never a bare noun. No "/" in tl. Stay within max_words (phase max + 3).
 6. Learner replies that answer a heard line must set replies_to to that earlier index.
 7. Extras outside CORE + RECYCLE + ALLOWED_PRIOR are OK up to 15% of content tokens — list each in extra[] with an Arabic gloss. Extras are never tested.

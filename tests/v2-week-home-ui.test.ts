@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  dayChatHref,
+  dayMapHref,
   deckTileHref,
   isDeckTileTappable,
   lockedDeckLabel,
@@ -11,6 +13,11 @@ import {
 } from '../lib/v2/progress/weekHomeUi';
 
 describe('weekHomeUi', () => {
+  it('day open hrefs: map stays /day/N, chat is /day/N/chat', () => {
+    assert.equal(dayMapHref(8), '/day/8');
+    assert.equal(dayChatHref(8), '/day/8/chat');
+  });
+
   it('locked day tile is not tappable and shows يفتح Dia N', () => {
     assert.equal(isDeckTileTappable('locked'), false);
     assert.equal(isDeckTileTappable('open'), true);

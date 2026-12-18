@@ -5,15 +5,22 @@
 
 import {
   applyInSessionRelearn,
+  DEFAULT_RELEARN,
   type RelearnPlan,
 } from '@/lib/v2/progress/intensiveLadder';
 
-/** Deck study: wrong once → come back once; wrong again → leave. Max 3 shows. */
+/**
+ * Deck study / layer B / C / «ذاكر» (25 §3):
+ * «سهل»·«متوسط»·«عارفها» leave; «صعب» comes back once. Max 3 shows.
+ */
 export const DECK_SESSION_RELEARN: RelearnPlan = {
   againAfter: 5,
   againMax: 1,
-  hardAtEnd: true,
+  hardAtEnd: false,
 };
+
+/** Layer A while intensive (`20` §2.3b): «صعب» ≤2; «متوسط» once at end. */
+export const WORK_INTENSIVE_RELEARN: RelearnPlan = DEFAULT_RELEARN;
 
 /** Early review: one pass, no wrong-answer requeue. */
 export const EARLY_REVIEW_RELEARN: RelearnPlan = {
@@ -32,6 +39,18 @@ export type AdvanceDeckSessionResult = {
   showCounts: Map<string, number>;
   done: boolean;
 };
+
+/**
+ * After a failed rating save: put only that card at the end of the *current*
+ * remaining queue. Never restore an older queue snapshot (25 §3).
+ */
+export function requeueFailedSaveCard(
+  remaining: string[],
+  item_id: string,
+): string[] {
+  if (remaining.includes(item_id)) return remaining;
+  return [...remaining, item_id];
+}
 
 /**
  * Advance the in-session queue after a rating.

@@ -138,7 +138,7 @@ export async function buildPathPayload(opts?: {
         is_test: Boolean(d.is_test),
         status,
         version: row.version,
-        href: `/day/${d.day}`,
+        href: `/day/${d.day}/chat`,
       };
     }
 

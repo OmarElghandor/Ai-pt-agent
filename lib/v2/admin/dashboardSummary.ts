@@ -3,7 +3,7 @@ import { listAdminCustomDecks, listAdminOfficialDecks } from '@/lib/v2/decks/adm
 import { listAdminSituationDecks } from '@/lib/v2/decks/situationAdmin';
 import { listReviewQueue } from '@/lib/v2/generation/prepare/reviewQueue';
 import { loadPlan } from '@/lib/v2/generation/lesson/plan';
-import { listLatestLessons } from '@/lib/v2/generation/lesson/save';
+import { listLatestLessonMeta } from '@/lib/v2/generation/lesson/save';
 import { V2ImageModel, V2JobModel } from '@/lib/v2/mongo/models';
 import { V2LibraryJobModel } from '@/lib/v2/mongo/libraryModels';
 
@@ -178,7 +178,7 @@ export async function loadDashboardSummary(
     todayLibraryJobs,
     todayImageDocs,
   ] = await Promise.all([
-    listLatestLessons(targetLang),
+    listLatestLessonMeta(targetLang),
     listAdminSituationDecks(targetLang),
     listAdminOfficialDecks(),
     listAdminCustomDecks({ filter: 'reported' }),

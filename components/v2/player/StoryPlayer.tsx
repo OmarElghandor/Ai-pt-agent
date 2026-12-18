@@ -62,6 +62,8 @@ type StorySpeed = (typeof STORY_SPEEDS)[number];
 
 const TTS_CAP_MS = 12_000;
 const FAIL_SKIP_MS = 300;
+/** Abort hung story TTS so autoplay can fail-skip instead of freezing. */
+const TTS_FETCH_TIMEOUT_MS = 15_000;
 
 function isLearner(speaker: string, cast?: StoryDoc['cast']): boolean {
   const sp = speaker.trim().toLowerCase();
@@ -117,6 +119,10 @@ async function fetchLineBlob(opts: {
   speaker: string;
   signal?: AbortSignal;
 }): Promise<Blob | null> {
+  const timeout = AbortSignal.timeout(TTS_FETCH_TIMEOUT_MS);
+  const signal = opts.signal
+    ? AbortSignal.any([opts.signal, timeout])
+    : timeout;
   try {
     const res = await fetch(
       `/api/v2/stories/${encodeURIComponent(opts.storyId)}/lines/${opts.lineIndex}/tts`,
@@ -127,10 +133,10 @@ async function fetchLineBlob(opts: {
           speed: 'normal',
           speaker: opts.speaker,
         }),
-        signal: opts.signal,
+        signal,
       },
     );
-    if (!res.ok || opts.signal?.aborted) return null;
+    if (!res.ok || signal.aborted) return null;
     return await res.blob();
   } catch {
     return null;
@@ -259,11 +265,24 @@ export function StoryPlayer({
   }
 
   function goNextPage() {
-    if (!atEnd) return;
+    // Embedded chat: «خلصت» is always an escape hatch (spec §6.2) — do not
+    // trap the learner if TTS hangs before the last line.
     if (embedded) {
+      setWantPlay(false);
+      playGenRef.current += 1;
+      const a = audioRef.current;
+      if (a) {
+        a.pause();
+        a.onended = null;
+        a.onerror = null;
+        audioRef.current = null;
+      }
+      setAudioBusy(false);
+      setAtEnd(true);
       onDone?.();
       return;
     }
+    if (!atEnd) return;
     markPageDone(day, page.id);
     router.push(nextHref ?? `/day/${day}`);
   }
@@ -600,6 +619,7 @@ export function StoryPlayer({
 
         <p className="mt-4 font-[family-name:var(--font-v2-arabic)] text-xs text-v2-ink-muted">
           جملة {index + 1} من {total}
+          {audioBusy && wantPlay && !atEnd ? ' · جاري الصوت…' : ''}
         </p>
         <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-v2-rule">
           <div
@@ -631,10 +651,10 @@ export function StoryPlayer({
           <button
             type="button"
             onClick={goNextPage}
-            disabled={!atEnd}
+            disabled={embedded ? false : !atEnd}
             className={[
               'inline-flex w-full min-h-11 items-center justify-center gap-2 rounded-v2-chip px-5 py-2.5 font-[family-name:var(--font-v2-arabic)] text-base font-semibold transition',
-              atEnd
+              embedded || atEnd
                 ? 'bg-v2-action text-white shadow-[var(--shadow-v2-soft)]'
                 : 'border border-v2-line bg-v2-card text-v2-primary opacity-60',
             ].join(' ')}

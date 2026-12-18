@@ -31,6 +31,13 @@ export type VisionQaResult = {
 export type VisionQaOptions = {
   /** Level flashcards (22 §5.0): no person_count gate; meaning on sentence. */
   levelCard?: boolean;
+  /**
+   * Number cards: the Western digit is the subject.
+   * `no_text` passes when that numeral is present and nothing else is readable.
+   */
+  allowDigits?: boolean;
+  /** Expected Western digit when `allowDigits` (e.g. "19"). */
+  digit?: string;
 };
 
 function haikuModel(): string {
@@ -91,6 +98,8 @@ export async function visionQa(
   }
 
   const levelCard = Boolean(opts?.levelCard);
+  const digit = (opts?.digit ?? '').trim();
+  const allowDigits = Boolean(opts?.allowDigits && digit);
   const isObject = spec.type === 'object';
   const expectedPeople = isObject ? 0 : (spec.characters?.length ?? 0);
   const needsInteraction =
@@ -99,7 +108,9 @@ export async function visionQa(
     (expectedPeople >= 2 ||
       spec.type === 'scene' ||
       spec.type === 'story_panel');
-  const intent = (spec.intent || spec.subject || '').trim();
+  const intent = allowDigits
+    ? `the numeral ${digit}`
+    : (spec.intent || spec.subject || '').trim();
   const theme = !isObject && !levelCard ? getImageTheme(spec.theme) : null;
   const buf = typeof image === 'string' ? readFileSync(image) : image;
   const b64 = buf.toString('base64');
@@ -107,13 +118,19 @@ export async function visionQa(
   const qaContext = (spec.qa_context ?? '').trim();
   const meaningQ = levelCard
     ? levelCardMeaningQuestion(intent, qaContext)
-    : isObject
-      ? `meaning_ok: Without any label, would a learner clearly say this picture shows "${intent || spec.subject}"? (true only if the meaning is unmistakable)`
-      : `meaning_ok: Does this image clearly show this intended meaning (not a symbolic shortcut): "${intent}"?`;
+    : allowDigits
+      ? `meaning_ok: Does this picture clearly show the Western numeral "${digit}" as the main subject?`
+      : isObject
+        ? `meaning_ok: Without any label, would a learner clearly say this picture shows "${intent || spec.subject}"? (true only if the meaning is unmistakable)`
+        : `meaning_ok: Does this image clearly show this intended meaning (not a symbolic shortcut): "${intent}"?`;
 
   const styleQ = isObject
     ? `style_ok: Is it ink linework with soft watercolour washes on textured white paper (not photorealistic, not 3D, not cartoon sticker)?`
     : `style_ok: Is it ink linework with soft watercolour washes on textured paper, adult proportions (not photorealistic, not 3D, not childish cartoon)?`;
+
+  const noTextQ = allowDigits
+    ? `no_text: The image should show the Western numeral ${digit} as the main subject. Set true if that numeral is clearly visible and there is NO other readable text, letters, or extra numbers. Set false if other text/letters appear, or if the numeral ${digit} is missing.`
+    : `no_text: Is there NO readable text, letters, or numbers in the image? (true = no text)`;
 
   const objectExtra = isObject
     ? `
@@ -151,7 +168,7 @@ Also include "style_fail_reason": null if style_ok is true, otherwise a short En
               ? `Answer these questions about the illustration with YES or NO only, as JSON:
 {"no_text":true/false,"style_ok":true/false,"meaning_ok":true/false,"style_fail_reason":null}
 
-1. no_text: Is there NO readable text, letters, or numbers in the image? (true = no text)
+1. ${noTextQ}
 2. ${styleQ}
 3. ${meaningQ}
 ${levelExtra}
@@ -160,9 +177,9 @@ Do NOT judge how many people appear. JSON only.`
               : `Answer these questions about the illustration with YES or NO only, as JSON:
 {"no_text":true/false,"person_count_ok":true/false,"subject_clear":true/false,"style_ok":true/false,"meaning_ok":true/false,"interacting_ok":true/false,"object_frame_ok":true/false,"theme_ok":true/false}
 
-1. no_text: Is there NO readable text, letters, or numbers in the image? (true = no text)
+1. ${noTextQ}
 2. person_count_ok: Is the number of foreground people exactly ${expectedPeople}? (true if yes; if expected is 0, true only when there are no people and no hands in the foreground)
-3. subject_clear: Is the subject "${spec.subject}" clear without explanation?
+3. subject_clear: Is the subject "${allowDigits ? `the numeral ${digit}` : spec.subject}" clear without explanation?
 4. ${styleQ}
 5. ${meaningQ}
 6. interacting_ok: ${

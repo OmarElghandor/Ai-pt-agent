@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { SkillChip } from '@/components/v2/SkillChip';
 import { ScoreFeedbackPanel } from '@/components/v2/speech/CorrectFixedPanel';
 import type { Item } from '@/lib/v2/content/items';
@@ -26,6 +26,9 @@ import {
   type SessionStats,
 } from './types';
 import { WriteQuestion } from './WriteQuestion';
+
+/** Brief feedback pause before next question (matches review chat). */
+const CORRECT_ADVANCE_MS = 1000;
 
 function newAnswerId(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
@@ -131,11 +134,19 @@ export function QuestionSession({
     usedCorrectly: [],
     focusNote: null,
   });
+  const advanceTimerRef = useRef<number | null>(null);
 
   const q = questions[index];
   const total = questions.length;
   const progress = total ? ((index + (graded ? 1 : 0)) / total) * 100 : 0;
   const rwItemId = q ? realWorldItemId(q, itemMap) : null;
+
+  function clearAdvanceTimer() {
+    if (advanceTimerRef.current != null) {
+      window.clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
+  }
 
   function bumpStats(
     question: Question,
@@ -407,6 +418,7 @@ export function QuestionSession({
   }
 
   function goNext() {
+    clearAdvanceTimer();
     if (index + 1 >= total) {
       setFinished(true);
       onComplete();
@@ -420,6 +432,20 @@ export function QuestionSession({
     setDraftText('');
     setScoreFeedback(null);
   }
+
+  // After correct feedback, auto-advance (~1s). «التالي» still skips the wait.
+  useEffect(() => {
+    if (!graded || !lastCorrect || finished) {
+      clearAdvanceTimer();
+      return;
+    }
+    advanceTimerRef.current = window.setTimeout(() => {
+      advanceTimerRef.current = null;
+      goNext();
+    }, CORRECT_ADVANCE_MS);
+    return () => clearAdvanceTimer();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when graded correct
+  }, [graded, lastCorrect, finished, index]);
 
   if (finished) {
     return <SessionEnd day={day} stats={stats} />;

@@ -195,6 +195,17 @@ export function initInstallCapture() {
 export async function registerServiceWorker() {
   if (typeof window === 'undefined') return;
   if (!('serviceWorker' in navigator)) return;
+  // Dev: never register — SW would intercept Turbopack/HMR chunks and flood Network.
+  // Also drop any leftover registration from an earlier session.
+  if (process.env.NODE_ENV === 'development') {
+    try {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister()));
+    } catch {
+      /* ignore */
+    }
+    return;
+  }
   try {
     await navigator.serviceWorker.register('/sw.js');
   } catch {

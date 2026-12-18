@@ -52,7 +52,7 @@
             "kind": "object",
             "ratio": "1:1",
             "characters": [],
-            "prompt": "Exactly one white coffee cup on a saucer placed apart on a plain wooden table so each one is easy to count. Nothing else on the table. No numbers or writing."
+            "prompt": "Large Western numeral 1 as the only subject, centred on clean white watercolour paper, bold hand-inked digit with a soft wash shadow. No other objects, no letters, no people."
           },
           "tl_f": "uma"
         },
@@ -65,7 +65,7 @@
             "kind": "object",
             "ratio": "1:1",
             "characters": [],
-            "prompt": "Exactly two red apples placed apart on a plain wooden table so each one is easy to count. Nothing else on the table. No numbers or writing."
+            "prompt": "Large Western numeral 2 as the only subject, centred on clean white watercolour paper, bold hand-inked digit with a soft wash shadow. No other objects, no letters, no people."
           },
           "tl_f": "duas"
         },
@@ -78,7 +78,7 @@
             "kind": "object",
             "ratio": "1:1",
             "characters": [],
-            "prompt": "Exactly three oranges placed apart on a plain wooden table so each one is easy to count. Nothing else on the table. No numbers or writing."
+            "prompt": "Large Western numeral 3 as the only subject, centred on clean white watercolour paper, bold hand-inked digit with a soft wash shadow. No other objects, no letters, no people."
           }
         },
         {
@@ -90,7 +90,7 @@
             "kind": "object",
             "ratio": "1:1",
             "characters": [],
-            "prompt": "Exactly four bread rolls placed apart on a plain wooden table so each one is easy to count. Nothing else on the table. No numbers or writing."
+            "prompt": "Large Western numeral 4 as the only subject, centred on clean white watercolour paper, bold hand-inked digit with a soft wash shadow. No other objects, no letters, no people."
           }
         },
         {
@@ -102,7 +102,7 @@
             "kind": "object",
             "ratio": "1:1",
             "characters": [],
-            "prompt": "Exactly five yellow lemons placed apart on a plain wooden table so each one is easy to count. Nothing else on the table. No numbers or writing."
+            "prompt": "Large Western numeral 5 as the only subject, centred on clean white watercolour paper, bold hand-inked digit with a soft wash shadow. No other objects, no letters, no people."
           }
         },
         {
@@ -114,7 +114,7 @@
             "kind": "object",
             "ratio": "1:1",
             "characters": [],
-            "prompt": "Exactly six eggs placed apart on a plain wooden table so each one is easy to count. Nothing else on the table. No numbers or writing."
+            "prompt": "Large Western numeral 6 as the only subject, centred on clean white watercolour paper, bold hand-inked digit with a soft wash shadow. No other objects, no letters, no people."
           }
         },
         {
@@ -126,7 +126,7 @@
             "kind": "object",
             "ratio": "1:1",
             "characters": [],
-            "prompt": "Exactly seven green pears placed apart on a plain wooden table so each one is easy to count. Nothing else on the table. No numbers or writing."
+            "prompt": "Large Western numeral 7 as the only subject, centred on clean white watercolour paper, bold hand-inked digit with a soft wash shadow. No other objects, no letters, no people."
           }
         },
         {
@@ -138,7 +138,7 @@
             "kind": "object",
             "ratio": "1:1",
             "characters": [],
-            "prompt": "Exactly eight tomatoes placed apart on a plain wooden table so each one is easy to count. Nothing else on the table. No numbers or writing."
+            "prompt": "Large Western numeral 8 as the only subject, centred on clean white watercolour paper, bold hand-inked digit with a soft wash shadow. No other objects, no letters, no people."
           }
         },
         {
@@ -150,7 +150,7 @@
             "kind": "object",
             "ratio": "1:1",
             "characters": [],
-            "prompt": "Exactly nine small bananas placed apart on a plain wooden table so each one is easy to count. Nothing else on the table. No numbers or writing."
+            "prompt": "Large Western numeral 9 as the only subject, centred on clean white watercolour paper, bold hand-inked digit with a soft wash shadow. No other objects, no letters, no people."
           }
         },
         {
@@ -162,12 +162,12 @@
             "kind": "object",
             "ratio": "1:1",
             "characters": [],
-            "prompt": "Exactly ten plums placed apart on a plain wooden table so each one is easy to count. Nothing else on the table. No numbers or writing."
+            "prompt": "Large Western numeral 10 as the only subject, centred on clean white watercolour paper, bold hand-inked digit with a soft wash shadow. No other objects, no letters, no people."
           }
         }
       ],
       "teach_eg": [
-        "الأرقام من 1 لـ 10، كل رقم مع صورته: اسمعه وعدّ الحاجات اللي في الصورة.",
+        "الأرقام من 1 لـ 10، كل رقم مع صورته: اسمعه وشوف الرقم اللي في الصورة.",
         "um وdois بس اللي ليهم مؤنث: um euro بس uma água، dois euros بس duas águas."
       ]
     },

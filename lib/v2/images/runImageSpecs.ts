@@ -23,6 +23,7 @@ import {
   type ManifestEntry,
 } from './manifest';
 import { storySceneKey } from './keys';
+import { numberCardDigit } from './numberCard';
 import {
   resolveImageScene,
   specFromAuthoredScene,
@@ -669,6 +670,7 @@ export async function runImageSpecs(opts: {
         ratio: resolved.ratio,
         kind: resolved.kind,
         theme: resolved.theme,
+        digit: numberCardDigit(key),
       }),
     }),
   );

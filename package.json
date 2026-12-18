@@ -26,6 +26,7 @@
     "lint:days": "python3 scripts/lint_day_specs_reference.py .",
     "check:days": "tsx --env-file=.env scripts/v2/check-days.ts",
     "check:day": "tsx --env-file=.env scripts/v2/check-days.ts",
+    "check:stories": "tsx --env-file=.env scripts/v2/check-stories.ts",
     "v2:validate-core-items": "tsx scripts/v2/validate-core-items.ts",
     "v2:print-weeks": "tsx scripts/v2/print-weeks.ts",
     "v2:import-frequency-list": "tsx scripts/v2/import-frequency-list.ts",

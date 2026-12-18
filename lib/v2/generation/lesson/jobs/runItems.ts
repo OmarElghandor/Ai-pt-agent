@@ -12,7 +12,7 @@ import {
 import { runGenerationChecks } from '../generationChecks';
 import type { KnownIdTl } from '../hash';
 import { checkTlCollisions } from '../registry';
-import { getDaySpec } from '../daySpec';
+import { appendPromptNote, getDaySpec } from '../daySpec';
 import { buildItemsSystemPrompt } from '../prompts';
 import {
   ItemsJobSchema,
@@ -830,7 +830,8 @@ export async function runItemsJob(opts: {
       ? '(none yet)'
       : opts.known.map((k) => `${k.id} (${k.type}): ${k.tl}`).join('\n');
 
-  const user = `STAGE: ITEMS ONLY
+  const daySpec = getDaySpec('pt-PT', opts.brief.day);
+  let user = `STAGE: ITEMS ONLY
 Return { "items": [...] } via submit_items.
 Do not write say (retired).
 Do not emit sets / numbers.* items — code owns them from the day spec.
@@ -852,6 +853,7 @@ ${missingRecycleIdsForPrompt(opts.brief.recycle_ids, knownFull).join(', ') || '(
 KNOWN_ITEMS (selected matches + recycle only; reuse these ids and tl exactly; do not redefine known ones)
 ${knownLines}
 `;
+  user = appendPromptNote(user, daySpec, 'items');
 
   const systemModules = [
     { name: 'core', version: '1' },

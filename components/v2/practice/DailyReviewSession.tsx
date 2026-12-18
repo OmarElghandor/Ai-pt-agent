@@ -166,7 +166,7 @@ export function DailyReviewSession({
     });
     const href =
       copy.ctaDay != null && copy.ctaDay > 0
-        ? `/day/${copy.ctaDay}`
+        ? `/day/${copy.ctaDay}/chat`
         : '/path';
     return (
       <main className="flex flex-1 flex-col items-stretch justify-center gap-4 p-6">

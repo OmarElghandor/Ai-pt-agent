@@ -36,7 +36,7 @@ import {
 } from '@/lib/v2/lessonChat';
 import type { VocabFlowSlide } from '@/lib/v2/vocabFlow';
 import { markChatResume, markPageDone } from '@/components/v2/player/session';
-import { playSpeech, playTeacherLine } from '@/components/v2/player/speech';
+import { playTeacherLine } from '@/components/v2/player/speech';
 import { StoryPlayer } from '@/components/v2/player/StoryPlayer';
 import { VocabFlowPlayer } from '@/components/v2/player/VocabFlowPlayer';
 import { SectionsPage } from '@/components/v2/player/SectionsPage';
@@ -62,6 +62,9 @@ function typingDelayMs(text: string, skip: boolean): number {
 function needsAnswerGate(kind: string): boolean {
   return kind === 'micro_check' || kind === 'day_question';
 }
+
+/** Brief feedback pause before next turn (matches review chat). */
+const CORRECT_ADVANCE_MS = 1000;
 
 const SHELL_WIDTH = 390;
 
@@ -151,6 +154,7 @@ export function LessonChatSession({
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const doneSteps = useRef<Set<string>>(new Set());
   const typingTimer = useRef<number | null>(null);
+  const advanceTimerRef = useRef<number | null>(null);
 
   const storyLines = useMemo(
     () =>
@@ -306,8 +310,16 @@ export function LessonChatSession({
     }
   };
 
+  const clearAdvanceTimer = () => {
+    if (advanceTimerRef.current != null) {
+      window.clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
+  };
+
   const advance = () => {
     if (!active) return;
+    clearAdvanceTimer();
     setWhyOpen(false);
     setExtraReactions([]);
     finishStepIfNeeded(active);
@@ -340,6 +352,11 @@ export function LessonChatSession({
     advance();
   };
 
+  // Drop pending auto-advance when the active turn changes.
+  useEffect(() => {
+    clearAdvanceTimer();
+  }, [cursor.activeIndex]);
+
   const rememberChip = (chip: ReplyChip) => {
     if (!active) return;
     setUsedChipsByTurn((prev) => {
@@ -352,16 +369,6 @@ export function LessonChatSession({
   const onChip = (chip: ReplyChip) => {
     if (!active) return;
     rememberChip(chip);
-    if (chip.id === 'again') {
-      const itemId =
-        typeof active.content.itemId === 'string'
-          ? active.content.itemId
-          : null;
-      const item = itemId ? itemsById.get(itemId) : null;
-      const tl = item && 'tl' in item ? String(item.tl) : '';
-      if (tl && !muted) void playSpeech(tl, 'pt', new AbortController().signal);
-      return;
-    }
     if (chip.id === 'why') {
       setWhyOpen(true);
       return;
@@ -549,7 +556,13 @@ export function LessonChatSession({
                         (Number(turn.content.total) || 1) - next;
                       setExtraReactions([`ماشي كويس، فاضل ${left}.`]);
                     }
-                    void ok;
+                    if (ok) {
+                      clearAdvanceTimer();
+                      advanceTimerRef.current = window.setTimeout(() => {
+                        advanceTimerRef.current = null;
+                        advance();
+                      }, CORRECT_ADVANCE_MS);
+                    }
                   }}
                 />
               )}

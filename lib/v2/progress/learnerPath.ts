@@ -4,7 +4,6 @@ import { buildDaySteps } from '@/lib/v2/progress/daySteps';
 import type { LessonProgressRecord } from '@/lib/v2/progress/events/store';
 import { currentDayFromCompleted } from '@/lib/v2/progress/learnerDay';
 import { buildStepView } from '@/lib/v2/progress/stepView';
-import { userLocalDate } from '@/lib/v2/progress/userLocalDate';
 
 export type LearnerPathStatus =
   | 'locked'
@@ -44,7 +43,7 @@ function toProgressRecord(
 
 /**
  * Merge curriculum/content path rows with v2_lesson_progress for the learner.
- * Fresh user: day 1 available (if content exists), rest locked.
+ * Any day with generated content is available (no sequential unlock).
  * In-progress days get counted station done/total for the path tile.
  */
 export async function mergeLearnerPath(opts: {
@@ -54,7 +53,6 @@ export async function mergeLearnerPath(opts: {
   targetLang?: string;
 }): Promise<LearnerPathDay[]> {
   const target_lang = opts.targetLang ?? 'pt-PT';
-  const today = userLocalDate(opts.timezone);
   const docs = await V2LessonProgressModel()
     .find({ user_id: opts.userId, target_lang })
     .lean();
@@ -63,45 +61,42 @@ export async function mergeLearnerPath(opts: {
   return Promise.all(
     opts.days.map(async (row) => {
       const doc = byDay.get(row.day);
+      const contentLocked = !row.href || row.status === 'locked';
       let learner_status: LearnerPathStatus;
       let opens_on: string | null = null;
 
       if (doc) {
         learner_status = doc.status as LearnerPathStatus;
         opens_on = (doc.opens_on as string | null) ?? null;
+        // Sequential unlock is off: locked/scheduled content days surface as available.
         if (
-          learner_status === 'scheduled' &&
-          opens_on &&
-          opens_on <= today
+          !contentLocked &&
+          (learner_status === 'locked' || learner_status === 'scheduled')
         ) {
           learner_status = 'available';
           opens_on = null;
         }
-      } else if (row.day === 1 && row.href) {
+      } else if (!contentLocked) {
         learner_status = 'available';
       } else {
         learner_status = 'locked';
       }
 
-      const contentLocked = !row.href || row.status === 'locked';
       const practised = Boolean(
         doc?.practice &&
           typeof (doc.practice as { times?: number }).times === 'number' &&
           (doc.practice as { times: number }).times > 0,
       );
 
-      const bakra = learner_status === 'scheduled';
-      // Bakra keeps content href so generated lessons (e.g. story day) stay
-      // openable for play; progress still blocks until opens_on.
-      const href =
-        contentLocked || learner_status === 'locked' ? null : row.href;
+      const bakra = false;
+      const href = contentLocked ? null : row.href;
 
       const status: PathDayStatus =
         learner_status === 'completed'
           ? row.status === 'locked'
             ? 'locked'
             : row.status
-          : learner_status === 'locked' || learner_status === 'scheduled'
+          : contentLocked
             ? 'locked'
             : row.status === 'locked'
               ? 'locked'

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { Item } from '@/lib/v2/content/items';
 import type { LessonBrief } from '../brief';
 import {
+  appendPromptNote,
   DEFAULT_DAY_SPEC_LANG,
   getDaySpec,
   listDaySpecs,
@@ -197,7 +198,8 @@ export async function runRealWorldJob(opts: {
   const { allowed: allowedNumberWords, lexicon: numberLexicon } =
     numberWordSetsForDay(opts.brief.day);
 
-  const user = `STAGE: REAL_WORLD ONLY
+  const daySpec = getDaySpec(DEFAULT_DAY_SPEC_LANG, opts.brief.day);
+  let user = `STAGE: REAL_WORLD ONLY
 Return { "phrases": [...], "tip": {...} } via submit_real_world.
 Write 1–3 phrases people really say in THIS situation in Lisbon — beyond CORE items.
 The tip MUST be about today's situation only (never Quero→Queria unless today is ordering).
@@ -214,6 +216,7 @@ ${opts.brief.core_items.map((c) => `- ${c.id}: ${c.tl} (${c.eg})`).join('\n')}
 ITEM_DIGEST (known today):
 ${JSON.stringify(itemDigest)}
 `;
+  user = appendPromptNote(user, daySpec, 'real_world');
 
   const emptyTiming = {
     label: 'real_world',

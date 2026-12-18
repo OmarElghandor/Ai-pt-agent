@@ -168,8 +168,8 @@ describe('S2 · step view', () => {
   });
 });
 
-describe('S2 · lock guard', () => {
-  it('step_done on a locked day 4 writes nothing', async () => {
+describe('S2 · unlock all days', () => {
+  it('step_done on a locked day 4 promotes and writes', async () => {
     const store = createMemoryProgressStore();
     await store.upsertLesson(
       createEmptyLesson({
@@ -179,7 +179,6 @@ describe('S2 · lock guard', () => {
         status: 'locked',
       }),
     );
-    const before = await store.getLesson('u1', 'pt-PT', 4);
     await handleProgressEvent(
       {
         kind: 'step_done',
@@ -196,12 +195,11 @@ describe('S2 · lock guard', () => {
       },
     );
     const after = await store.getLesson('u1', 'pt-PT', 4);
-    assert.equal(after?.status, 'locked');
-    assert.deepEqual(after?.steps, before?.steps);
-    assert.equal(after?.resume, null);
+    assert.equal(after?.status, 'in_progress');
+    assert.equal(after?.steps.find((s) => s.id === 'story')?.status, 'done');
   });
 
-  it('lesson_opened on locked day 4 writes nothing', async () => {
+  it('lesson_opened on locked day 4 promotes to in_progress', async () => {
     const store = createMemoryProgressStore();
     await store.upsertLesson(
       createEmptyLesson({
@@ -230,8 +228,8 @@ describe('S2 · lock guard', () => {
       },
     );
     const after = await store.getLesson('u1', 'pt-PT', 4);
-    assert.equal(after?.status, 'locked');
-    assert.equal(after?.steps.length, 0);
+    assert.equal(after?.status, 'in_progress');
+    assert.equal(after?.steps.length, 2);
   });
 
   it('day 1 still unlocks from locked via step_done', async () => {
@@ -264,48 +262,17 @@ describe('S2 · lock guard', () => {
     assert.equal(after?.steps[0]?.status, 'done');
   });
 
-  it('admin+dev unlocks a locked day 4', async () => {
-    const store = createMemoryProgressStore();
-    await store.upsertLesson(
-      createEmptyLesson({
-        user_id: 'u1',
-        target_lang: 'pt-PT',
-        day: 4,
-        status: 'locked',
-      }),
+  it('lessonProgressWritable allows locked and future scheduled days', () => {
+    assert.equal(
+      lessonProgressWritable(
+        { day: 5, status: 'locked', opens_on: null },
+        { localDate: '2024-06-15' },
+      ),
+      true,
     );
-    await handleProgressEvent(
-      {
-        kind: 'step_done',
-        event_id: eid(),
-        target_lang: 'pt-PT',
-        day: 4,
-        step_id: 'story',
-      },
-      {
-        userId: 'u1',
-        timezone: 'Europe/Lisbon',
-        now: new Date('2024-06-15T12:00:00.000Z'),
-        store,
-        allowDevUnlock: true,
-      },
-    );
-    const after = await store.getLesson('u1', 'pt-PT', 4);
-    assert.equal(after?.status, 'in_progress');
-    assert.equal(after?.steps.find((s) => s.id === 'story')?.status, 'done');
-  });
-
-  it('lessonProgressWritable rejects future scheduled days', () => {
     assert.equal(
       lessonProgressWritable(
         { day: 5, status: 'scheduled', opens_on: '2099-01-01' },
-        { localDate: '2024-06-15' },
-      ),
-      false,
-    );
-    assert.equal(
-      lessonProgressWritable(
-        { day: 5, status: 'scheduled', opens_on: '2024-06-15' },
         { localDate: '2024-06-15' },
       ),
       true,

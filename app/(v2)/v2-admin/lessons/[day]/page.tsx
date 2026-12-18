@@ -243,7 +243,7 @@ export default function V2AdminLessonPage() {
         failedExtraPollDone.current = true;
         void load();
       }
-    }, 2000);
+    }, 60_000);
     return () => clearInterval(t);
   }, [load, data?.job.status]);
 

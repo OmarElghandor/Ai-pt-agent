@@ -56,6 +56,13 @@ export function LessonChatHeader({
         </h1>
 
         <div className="flex items-center gap-0.5">
+          <Link
+            href={`/day/${day}`}
+            aria-label="تفاصيل اليوم"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-v2-ink-muted hover:bg-v2-panel hover:text-v2-ink"
+          >
+            <Icon name="map" size={20} />
+          </Link>
           <button
             type="button"
             aria-label="عرض الشرائح"

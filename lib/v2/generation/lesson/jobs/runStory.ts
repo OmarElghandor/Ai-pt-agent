@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import {
-  charactersForPlace,
   genderForCharacter,
   getCharacter,
   voiceForCharacter,
@@ -26,6 +25,7 @@ import {
   buildAllowedPriorDigest,
   buildStoryAllowedVocab,
   buildStoryItemDigestLines,
+  storySetHighlightIds,
 } from '../storyAllowed';
 import { enrichStoryDocument } from '../storyCodeEnrich';
 import {
@@ -34,6 +34,7 @@ import {
   formatStoryRetryHints,
   isStoryStructureFatal,
   learnerLineIndexes,
+  remapOffCastSpeakers,
 } from '../storyChecks';
 import { saveStoryDoc } from '../storySave';
 import { warning, type TierIssue } from '../tiers';
@@ -106,22 +107,18 @@ type StoryCastRow = z.infer<typeof StoryToolSchema>['cast'][number] & {
 };
 
 /**
- * Cast comes from day-spec story.cast only: ['learner', <one character>].
+ * Cast comes from day-spec story.cast: ['learner', <one character>].
  * Reject a partner equal to the learner / yassin.
  */
 function ensureLearnerCast(
   cast: z.infer<typeof StoryToolSchema>['cast'],
   opts: {
-    chatCharacter?: string;
-    place?: string;
+    /** Fallback partner only when the day spec omits cast[1] (weekly/test). */
+    fallbackPartner?: string;
     /** Authored ids from daySpec.story.cast — source of truth when present. */
     specCast?: string[];
   },
 ): StoryCastRow[] {
-  const prefer = (opts.chatCharacter ?? 'ines').toLowerCase();
-  const place = opts.place ?? '';
-  const placeFits = charactersForPlace(place).map((c) => c.id);
-
   const stamp = (entry: StoryCastRow): StoryCastRow => {
     const lookupId =
       entry.role === 'learner' || entry.id === 'learner'
@@ -160,11 +157,8 @@ function ensureLearnerCast(
     ];
   }
 
-  const partnerId =
-    (placeFits.includes(prefer) ? prefer : null) ||
-    placeFits.find((id) => id !== 'yassin' && id !== 'learner') ||
-    prefer;
-
+  // Spec incomplete (weekly/test): keep learner + one non-learner from model or fallback.
+  const partnerId = (opts.fallbackPartner ?? 'ines').toLowerCase();
   const hasLearner = cast.some(
     (c) => c.role === 'learner' || c.id === 'learner',
   );
@@ -172,7 +166,6 @@ function ensureLearnerCast(
     .filter((entry) => {
       const id = entry.id.toLowerCase();
       if (entry.role === 'learner' || id === 'learner') return true;
-      // Never keep a "character" that is the learner persona.
       if (id === 'yassin') return false;
       return true;
     })
@@ -255,7 +248,11 @@ export async function runStoryJob(opts: {
   const minLines = weekly ? 12 : 6;
   const maxLineWords = opts.brief.max_words + 3;
 
-  const mustCover = buildMustCover({ coreItems, grammarFocusId });
+  const mustCover = buildMustCover({
+    mustCoverIds: spec.story?.must_cover ?? [],
+    coreItems,
+    byId: itemsById,
+  });
   const mustCoverBlock = formatMustCoverBlock(mustCover);
 
   const itemLines = buildStoryItemDigestLines(opts.items, coreItems).join('\n');
@@ -283,7 +280,17 @@ export async function runStoryJob(opts: {
     .map((c) => `${c.id} (${c.kind}): ${c.tl}`)
     .join('\n');
 
-  const user = `STAGE: STORY ONLY
+  const specCast = (spec.story?.cast ?? [])
+    .map((c) => c.trim().toLowerCase())
+    .filter(Boolean);
+  const partnerId =
+    specCast.length >= 2 && specCast[0] === 'learner'
+      ? specCast[1]!
+      : chatCharacter;
+  const partnerRec = getCharacter(partnerId);
+  const partnerName = partnerRec?.name ?? partnerId;
+
+  let user = `STAGE: STORY ONLY
 Return cast, setting, and lines via submit_story.
 ${lineCountHint}
 max_words per line: ${maxLineWords} (phase max ${opts.brief.max_words} + 3).
@@ -292,11 +299,8 @@ Cover every id in MUST_COVER. Words are optional — dictionary owns them. Prefe
 Extras OK up to 15% (list in extra[] with ar gloss). Allowed freely: MUST_COVER + RECYCLE + ALLOWED_PRIOR + ITEM_DIGEST.
 ${focusHint}
 
-CHAT_CHARACTER: ${chatCharacter} (prefer when their home fits; otherwise any CHARACTERS id whose home matches the setting)
+CAST (fixed): learner + ${partnerId} (${partnerName})
 SETTING_HINT: ${opts.brief.situation_eg}
-PLACE_CAST: ${charactersForPlace(`${opts.brief.situation_eg ?? ''} ${opts.brief.title_tl ?? ''}`)
-  .map((c) => c.id)
-  .join(', ') || chatCharacter}
 GRAMMAR_FOCUS: ${grammarFocusId ? opts.brief.grammar_focus : opts.brief.rule_eg}${focusPatternIds.length ? ` → patterns: ${focusPatternIds.join(', ')}` : ''}
 
 MUST_COVER
@@ -318,6 +322,7 @@ ${weekLines || '(none)'}
 `
     : ''
 }`;
+  user = appendPromptNote(user, spec, 'story');
 
   const systemModules = [
     { name: 'core', version: '1' },
@@ -338,36 +343,36 @@ ${weekLines || '(none)'}
     warnings: TierIssue[];
   } => {
     const fixes: TierIssue[] = [];
-    let specCast: string[] = [];
-    try {
-      specCast = getDaySpec('pt-PT', opts.brief.day).story?.cast ?? [];
-    } catch {
-      specCast = [];
-    }
     const cast = ensureLearnerCast(data.cast, {
-      chatCharacter,
-      place: `${data.setting ?? ''} ${opts.brief.situation_eg ?? ''}`,
-      specCast,
+      fallbackPartner: partnerId,
+      specCast: spec.story?.cast ?? [],
     });
-    const rawLines = data.lines.map((line) => ({
-      speaker: line.speaker,
-      tl: line.tl ?? '',
-      ids: line.ids ?? [],
-      ...(line.en != null && line.en.trim()
-        ? { en: line.en.trim() }
-        : {}),
-      ...(line.extra != null ? { extra: line.extra } : {}),
-      ...(line.replies_to != null ? { replies_to: line.replies_to } : {}),
-    }));
-    // Only today's core + real_world ids get highlighted in line.ids.
-    const highlightIds = new Set(
-      coreItems.map((c) => c.id).concat(
-        opts.items
-          .filter((i) => Boolean((i as { real_world?: boolean }).real_world))
-          .map((i) => i.id),
-      ),
+    const remapped = remapOffCastSpeakers(
+      data.lines.map((line) => ({
+        speaker: line.speaker,
+        tl: line.tl ?? '',
+        ids: line.ids ?? [],
+        ...(line.en != null && line.en.trim()
+          ? { en: line.en.trim() }
+          : {}),
+        ...(line.extra != null ? { extra: line.extra } : {}),
+        ...(line.replies_to != null ? { replies_to: line.replies_to } : {}),
+      })),
+      cast,
     );
-    const autofix = autoFixStoryLines(rawLines, itemsById, {
+    fixes.push(...remapped.fixes);
+    // Today's core + real_world + set value/set ids get highlighted in line.ids.
+    const highlightIds = new Set(
+      coreItems
+        .map((c) => c.id)
+        .concat(
+          opts.items
+            .filter((i) => Boolean((i as { real_world?: boolean }).real_world))
+            .map((i) => i.id),
+        )
+        .concat(storySetHighlightIds(opts.items, coreItems)),
+    );
+    const autofix = autoFixStoryLines(remapped.lines, itemsById, {
       allowedTokens,
       coreItems,
       knownIds,

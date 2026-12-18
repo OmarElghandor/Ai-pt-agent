@@ -168,6 +168,9 @@ function escapeXml(s: string) {
 }
 
 /** Azure REST (no word boundaries) — used for lessons/cache and fallback. */
+/** Azure REST can hang with no response; abort so story locks clear. */
+const AZURE_TTS_TIMEOUT_MS = 20_000;
+
 async function speakPortugueseRest(
   text: string,
   voice: string,
@@ -186,6 +189,7 @@ async function speakPortugueseRest(
         'X-Microsoft-OutputFormat': 'audio-16khz-64kbitrate-mono-mp3',
       },
       body: ssml,
+      signal: AbortSignal.timeout(AZURE_TTS_TIMEOUT_MS),
     },
   );
 

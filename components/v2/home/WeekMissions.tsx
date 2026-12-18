@@ -6,7 +6,7 @@ import { Icon } from '@/components/v2/Icon';
 import { WeekProgressBar } from '@/components/v2/home/WeekProgressBar';
 import { toArDigits } from '@/lib/v2/formatAr';
 import type { WeeksSummaryBlock } from '@/lib/v2/progress/weekCounts';
-import { dayMapHref } from '@/lib/v2/progress/weekHomeUi';
+import { dayChatHref } from '@/lib/v2/progress/weekHomeUi';
 
 type CurrentDaySteps = {
   completed: boolean;
@@ -39,9 +39,7 @@ export function WeekMissions({
   const review = weeks.week_review;
   const reviewLocked = !review || review.status === 'locked';
   const lessonHref =
-    currentDaySteps?.next_step?.href ??
-    currentDaySteps?.first_step_href ??
-    (currentDay != null ? dayMapHref(currentDay) : null);
+    currentDay != null ? dayChatHref(currentDay) : null;
   const diaNum = currentDaySeq ?? currentDay;
   const opensAfterSeq =
     review?.opens_after_seq ?? review?.opens_after_day ?? null;
@@ -84,7 +82,7 @@ export function WeekMissions({
 
           {currentDay != null && !currentDaySteps?.completed ? (
             <Link
-              href={lessonHref ?? dayMapHref(currentDay)}
+              href={lessonHref ?? dayChatHref(currentDay)}
               className="flex items-center justify-between gap-2 rounded-xl bg-v2-primary-tint px-3 py-2.5"
             >
               <span className="font-[family-name:var(--font-v2-arabic)] text-sm font-semibold text-v2-ink">

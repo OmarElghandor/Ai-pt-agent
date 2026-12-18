@@ -263,7 +263,8 @@ export default function V2AdminPage() {
     const batchActive = batchStatus === 'running' || batchStatus === 'paused';
     if (!prepareRunId && !batchActive && !anyDayGenerating) return;
     let cancelled = false;
-    const DRAIN_KICK_MIN_MS = 20_000;
+    let inFlight = false;
+    const DRAIN_KICK_MIN_MS = 60_000;
 
     const maybeKickDrain = () => {
       if (!prepareRunId || batchStatus !== 'running') return;
@@ -275,16 +276,23 @@ export default function V2AdminPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ batch_id: prepareRunId, pool: 'all' }),
+      }).catch(() => {
+        /* network / navigation — avoid unhandledRejection */
       });
     };
 
     const tick = async () => {
-      if (cancelled) return;
-      await refresh({ quiet: true });
-      maybeKickDrain();
+      if (cancelled || inFlight) return;
+      inFlight = true;
+      try {
+        await refresh({ quiet: true });
+        if (!cancelled) maybeKickDrain();
+      } finally {
+        inFlight = false;
+      }
     };
     void tick();
-    const pollId = window.setInterval(() => void tick(), 2000);
+    const pollId = window.setInterval(() => void tick(), 60_000);
     return () => {
       cancelled = true;
       window.clearInterval(pollId);

@@ -50,10 +50,22 @@ export type DailyReviewHomeRow = {
   label: string;
 };
 
+/** Layer A home row while work deck is intensive (25 §5). */
+export type DailyReviewWorkHomeRow = {
+  status: 'done' | 'ready';
+  count: number;
+  minutes: number;
+  label: string;
+  href: string;
+  deck_ref: string;
+};
+
 export type DailyReviewHomeCard = {
   title: string;
   morning: DailyReviewHomeRow;
   evening: DailyReviewHomeRow;
+  /** Present while the work deck is intensive. */
+  work_row?: DailyReviewWorkHomeRow | null;
   quiet_line: string;
   both_done: boolean;
   both_done_line: string | null;
@@ -348,6 +360,8 @@ export function buildDailyReviewHomeCard(opts: {
   /** Small level line under the title (21-daily-review §3). */
   level_label?: string | null;
   nudge?: { kind: 'down' | 'up'; message: string } | null;
+  /** Layer A row while work intensive (25 §5). Quiet line stays B-only. */
+  work_row?: DailyReviewWorkHomeRow | null;
 }): DailyReviewHomeCard {
   const tz = opts.timeZone ?? 'UTC';
   const morningDone = opts.state.morning_status === 'done';
@@ -424,6 +438,7 @@ export function buildDailyReviewHomeCard(opts: {
     title: 'مراجعة النهارده',
     morning: morningRow,
     evening: eveningRow,
+    work_row: opts.work_row ?? null,
     quiet_line: quiet,
     both_done: bothDone,
     both_done_line: bothDone ? 'خلصت مراجعة النهارده ✓' : null,

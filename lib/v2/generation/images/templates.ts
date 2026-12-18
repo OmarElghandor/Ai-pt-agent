@@ -8,6 +8,12 @@ import { themePromptLine } from '@/lib/v2/images/themes';
 /** Shared base for every kind (19 §3). No people interaction. */
 export const STYLE_BASE = `Hand-drawn editorial illustration in ink and soft watercolour: loose, confident pen linework with visible sketchy hatching, light watercolour washes that leave some paper showing, subtle paper grain. Adult realistic proportions where people appear. No text, no letters, no numbers, no logos, no flags, no speech bubbles, no watermark. Not cartoonish, not childish, not 3D, not photorealistic.`;
 
+/**
+ * Number-card exception (19 §7): Western numeral is the subject.
+ * Still bans other text, letters, logos.
+ */
+export const STYLE_BASE_ALLOW_DIGIT = `Hand-drawn editorial illustration in ink and soft watercolour: loose, confident pen linework with visible sketchy hatching, light watercolour washes that leave some paper showing, subtle paper grain. Adult realistic proportions where people appear. The only readable marks allowed are the Western numeral specified in the scene. No other text, no letters, no logos, no flags, no speech bubbles, no watermark. Not cartoonish, not childish, not 3D, not photorealistic.`;
+
 /** Object add-on — thing alone on white paper (19 §3). */
 export const STYLE_OBJECT = `A single subject (or a small group of the same thing with its natural props) in the centre, filling about 55–65% of the frame, on clean white watercolour paper with a soft wash shadow under it and generous white space around it. Loose watercolour splashes in the subject's own colours are welcome. No people, no hands, no table scene, no room or background. Like a page from an illustrated food or object sketchbook.`;
 
@@ -80,9 +86,11 @@ function referenceLine(characters: string[] | undefined): string {
 
 function styleBlockForKind(
   kind: ImageSpec['type'] | 'object' | 'action' | 'scene',
+  allowDigits?: boolean,
 ): string {
-  if (kind === 'object') return `${STYLE_BASE} ${STYLE_OBJECT}`;
-  return `${STYLE_BASE} ${STYLE_PEOPLE}`;
+  const base = allowDigits ? STYLE_BASE_ALLOW_DIGIT : STYLE_BASE;
+  if (kind === 'object') return `${base} ${STYLE_OBJECT}`;
+  return `${base} ${STYLE_PEOPLE}`;
 }
 
 /** Final prompt for a hand-authored (or admin-overridden) scene description. */
@@ -93,6 +101,10 @@ export function buildAuthoredImagePrompt(opts: {
   scene?: boolean;
   kind?: ImageSpec['type'] | 'object' | 'action' | 'scene';
   theme?: string;
+  /** Number cards: allow the Western digit as the subject. */
+  allowDigits?: boolean;
+  /** Expected Western digit when `allowDigits` (e.g. "19"). */
+  digit?: string;
 }): string {
   const kind: ImageSpec['type'] =
     opts.kind ??
@@ -101,13 +113,21 @@ export function buildAuthoredImagePrompt(opts: {
       : (opts.characters?.length ?? 0) === 0
         ? 'object'
         : 'scene');
-  const avoid = mergeMustAvoid(undefined, { kind });
+  const allowDigits = Boolean(opts.allowDigits);
+  const avoid = mergeMustAvoid(undefined, { kind }).filter(
+    (a) => !(allowDigits && a.toLowerCase() === 'numbers'),
+  );
+  const digitLine =
+    allowDigits && opts.digit
+      ? `The subject is the Western numeral ${opts.digit} only.`
+      : null;
   const themeLine =
     kind !== 'object' ? themePromptLine(opts.theme) : null;
   return [
     referenceLine(opts.characters),
     '',
-    styleBlockForKind(kind),
+    styleBlockForKind(kind, allowDigits),
+    digitLine,
     '',
     opts.prompt.trim(),
     themeLine,

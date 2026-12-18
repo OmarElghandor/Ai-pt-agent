@@ -118,6 +118,33 @@ describe('I2 · style split and object template', () => {
     assert.ok(prompt.includes(STYLE_PEOPLE.slice(0, 40)));
     assert.match(prompt, /Colour theme:/);
   });
+
+  it('number cards allow the Western digit in authored prompts', () => {
+    const nineteen = getAuthoredItemImage(9, 'num.19')!;
+    assert.match(nineteen.prompt, /numeral 19/i);
+    assert.doesNotMatch(nineteen.prompt, /blueberries|easy to count/i);
+
+    const prompt = buildAuthoredImagePrompt({
+      characters: [],
+      prompt: nineteen.prompt,
+      kind: 'object',
+      allowDigits: true,
+      digit: '19',
+    });
+    assert.match(prompt, /Western numeral 19|numeral 19/i);
+    assert.doesNotMatch(prompt, /Avoid:.*\bnumbers\b/i);
+    assert.match(prompt, /only readable marks allowed are the Western numeral/i);
+
+    const spec = specFromAuthoredScene({
+      scenePrompt: nineteen.prompt,
+      characters: [],
+      ratio: '1:1',
+      kind: 'object',
+      digit: '19',
+    });
+    assert.equal(spec.intent, 'the numeral 19');
+    assert.ok(!spec.must_avoid?.includes('numbers'));
+  });
 });
 
 describe('I3 · colour themes', () => {

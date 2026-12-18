@@ -140,6 +140,8 @@ export async function getDaysGenProgress(opts?: {
   byDay: Record<number, DayGenProgress>;
   active_batch_id: string | null;
   active_batch_status: string | null;
+  /** Full summary for the primary active batch (avoids a second fetch). */
+  active_batch: Awaited<ReturnType<typeof getBatchSummary>>;
   /** Union of days across all running/paused batches (for UI locks). */
   locked_days: number[];
 }> {
@@ -150,6 +152,7 @@ export async function getDaysGenProgress(opts?: {
       byDay,
       active_batch_id: null,
       active_batch_status: null,
+      active_batch: null,
       locked_days: [],
     };
   }
@@ -157,6 +160,7 @@ export async function getDaysGenProgress(opts?: {
 
   let active_batch_id: string | null = null;
   let active_batch_status: string | null = null;
+  let active_batch: Awaited<ReturnType<typeof getBatchSummary>> = null;
 
   const active = await listActiveBatches(targetLang);
   const locked = new Set<number>();
@@ -169,6 +173,7 @@ export async function getDaysGenProgress(opts?: {
   if (primary) {
     const summary = await getBatchSummary(primary.id as string);
     if (summary) {
+      active_batch = summary;
       active_batch_id = summary.id;
       active_batch_status = summary.status;
       for (const row of summary.days_rows) {
@@ -198,6 +203,16 @@ export async function getDaysGenProgress(opts?: {
   const jobs = await V2JobModel()
     .find(jobFilter)
     .sort({ createdAt: -1 })
+    .select({
+      _id: 1,
+      day: 1,
+      kind: 1,
+      status: 1,
+      version: 1,
+      batch_id: 1,
+      page_id: 1,
+      blocked_by: 1,
+    })
     .limit(800)
     .lean();
 
@@ -265,6 +280,7 @@ export async function getDaysGenProgress(opts?: {
     byDay,
     active_batch_id,
     active_batch_status,
+    active_batch,
     locked_days,
   };
 }

@@ -10,6 +10,28 @@ import { getStoryById, saveStoryDoc } from '@/lib/v2/generation/lesson/storySave
 
 const locks = new Map<string, Promise<{ key: string; cached: boolean }>>();
 
+/** Cap in-flight Azure/Omni generation so locks always clear. */
+const STORY_TTS_TIMEOUT_MS = 25_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error(`${label} timed out after ${ms}ms`)),
+      ms,
+    );
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err: unknown) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
+
 function audioKey(
   storyId: string,
   lineIndex: number,
@@ -119,7 +141,11 @@ export async function ensureStoryLineAudio(opts: {
       contentType = disk.contentType;
     } else {
       try {
-        const spoken = await speakSegment({ lang: 'pt', text: tl, voice });
+        const spoken = await withTimeout(
+          speakSegment({ lang: 'pt', text: tl, voice }),
+          STORY_TTS_TIMEOUT_MS,
+          'Story line TTS',
+        );
         buffer = spoken.buffer;
         contentType = spoken.contentType;
         storeCachedAudio(cacheLang(speed), cacheText(tl, speed, voice), spoken);

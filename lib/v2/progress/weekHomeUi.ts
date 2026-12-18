@@ -18,6 +18,11 @@ export function dayMapHref(day: number): string {
   return `/day/${day}`;
 }
 
+/** Default lesson open target — chat mode (§3d). */
+export function dayChatHref(day: number): string {
+  return `/day/${day}/chat`;
+}
+
 export function isDeckTileTappable(status: WeekDayDeckStatus): boolean {
   return status !== 'locked';
 }
