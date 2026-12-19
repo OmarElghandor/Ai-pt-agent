@@ -57,3 +57,7 @@ next-env.d.ts
 
 # local acceptance screenshots
 /tmp/
+
+# nour-session harness output
+/reports/nour-session/
+

@@ -1600,6 +1600,59 @@ export function V2ChatSessionModel(): Model<V2ChatSessionDoc> {
   );
 }
 
+/** Nour-led session state (§4.3). User-keyed. */
+const v2NourSessionSchema = new Schema(
+  {
+    _id: { type: String, required: true },
+    user_id: { type: String, required: true, index: true },
+    topic: { type: String, required: true, index: true },
+    layer_index: { type: Number, required: true, default: 0 },
+    messages: { type: Schema.Types.Mixed, required: true, default: [] },
+    status: {
+      type: String,
+      required: true,
+      enum: ['active', 'closed'],
+      default: 'active',
+    },
+    word_facts: { type: Schema.Types.Mixed, required: true, default: [] },
+    corrections: { type: Schema.Types.Mixed, required: true, default: [] },
+    events: { type: Schema.Types.Mixed, required: true, default: [] },
+    notebook: { type: Schema.Types.Mixed, required: true },
+    metrics: { type: Schema.Types.Mixed, required: true, default: [] },
+    director_logs: { type: Schema.Types.Mixed, required: true, default: [] },
+    drops: { type: Schema.Types.Mixed, required: true, default: [] },
+    end_summary: { type: Schema.Types.Mixed, required: false, default: null },
+    day_key: { type: String, required: true, index: true },
+    day_learner_count: { type: Number, required: true, default: 0 },
+    nour_reply_count: { type: Number, required: true, default: 0 },
+    not_understood_in_block: { type: Number, required: true, default: 0 },
+    arabic_only_streak: { type: Number, required: true, default: 0 },
+    last_director_message_index: { type: Number, required: true, default: 0 },
+    pending_director: { type: Schema.Types.Mixed, required: false, default: null },
+    pending_director_log: {
+      type: Schema.Types.Mixed,
+      required: false,
+      default: null,
+    },
+    director_skip_streak: { type: Number, required: true, default: 0 },
+    recall_armed_at: { type: Number, required: false, default: null },
+    weak_points_written: { type: Boolean, required: true, default: false },
+    follow_up: { type: Boolean, required: true, default: false },
+  },
+  { timestamps: true, collection: 'v2_nour_sessions', _id: false },
+);
+
+export type V2NourSessionDoc = InferSchemaType<typeof v2NourSessionSchema> & {
+  _id: string;
+};
+
+export function V2NourSessionModel(): Model<V2NourSessionDoc> {
+  return (
+    (mongoose.models.V2NourSession as Model<V2NourSessionDoc>) ||
+    mongoose.model<V2NourSessionDoc>('V2NourSession', v2NourSessionSchema)
+  );
+}
+
 /** Cached generated free-talk goals per language × topic slug (v3 V7 + F5 lesson.day-N). */
 const v2ConvoGoalBankSchema = new Schema(
   {

@@ -1,0 +1,26 @@
+import { NextResponse } from 'next/server';
+import { getCurrentV2UserId } from '@/lib/v2/auth/session';
+import { isV2Enabled } from '@/lib/v2/flags';
+import { getNourSession } from '@/lib/v2/session/store';
+
+export const runtime = 'nodejs';
+
+/** Harness/debug read of a saved session. User id comes from the session only. */
+export async function GET(req: Request) {
+  if (!isV2Enabled()) {
+    return NextResponse.json({ error: 'v2 disabled' }, { status: 403 });
+  }
+  const userId = await getCurrentV2UserId();
+  if (!userId) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+  const sessionId = new URL(req.url).searchParams.get('session_id')?.trim();
+  if (!sessionId) {
+    return NextResponse.json({ error: 'session_id required' }, { status: 400 });
+  }
+  const session = await getNourSession(sessionId, userId);
+  if (!session) {
+    return NextResponse.json({ error: 'session not found' }, { status: 404 });
+  }
+  return NextResponse.json({ session });
+}
