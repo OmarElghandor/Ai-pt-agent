@@ -12,5 +12,6 @@ export const ApiErrorCodeSchema = z.enum([
   'RATE_LIMITED',
   'STT_FAILED',
   'MIN_APP_VERSION',
+  'LIMIT_REACHED',
 ]);
 export type ApiErrorCode = z.infer<typeof ApiErrorCodeSchema>;

@@ -9,11 +9,9 @@ import {
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import {
-  LibraryHomeResponseSchema,
   MicroDailyResponseSchema,
   MicroSeriesListSchema,
   tokens,
-  type LibraryHomeEpisode,
   type MicroDailyResponse,
   type MicroSeriesList,
 } from '@a-z-talkie/shared';
@@ -25,7 +23,6 @@ import { ScreenLoading } from '../ui/ScreenLoading';
 export function LibraryHome() {
   const { t } = useTranslation();
   const router = useRouter();
-  const [episodes, setEpisodes] = useState<LibraryHomeEpisode[]>([]);
   const [daily, setDaily] = useState<MicroDailyResponse | null>(null);
   const [series, setSeries] = useState<MicroSeriesList | null>(null);
   const [loading, setLoading] = useState(true);
@@ -39,16 +36,10 @@ export function LibraryHome() {
       void flushAnswerQueue().then((r) => {
         if (r.sent > 0) setFlushNote(t('library.offlineFlushing'));
       });
-      const [homeRes, dailyRes, seriesRes] = await Promise.all([
-        apiFetch('/api/v2/library/home'),
+      const [dailyRes, seriesRes] = await Promise.all([
         apiFetch('/api/v2/micro/daily'),
         apiFetch('/api/v2/micro/series'),
       ]);
-      if (!homeRes.ok) throw new Error(`home_${homeRes.status}`);
-      const home = LibraryHomeResponseSchema.safeParse(await homeRes.json());
-      if (!home.success) throw new Error('home_shape');
-      setEpisodes(home.data.episodes);
-
       if (dailyRes.ok) {
         const d = MicroDailyResponseSchema.safeParse(await dailyRes.json());
         if (d.success) setDaily(d.data);
@@ -87,7 +78,7 @@ export function LibraryHome() {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Text style={styles.title}>{t('library.title')}</Text>
+      <Text style={styles.title}>{t('library.microTitle')}</Text>
       {flushNote ? <Text style={styles.meta}>{flushNote}</Text> : null}
 
       <Text style={styles.section}>{t('library.microTitle')}</Text>
@@ -143,39 +134,6 @@ export function LibraryHome() {
           ))}
         </View>
       ) : null}
-
-      <Text style={styles.section}>{t('library.title')}</Text>
-      {episodes.length === 0 ? (
-        <Text style={styles.meta}>{t('library.empty')}</Text>
-      ) : (
-        episodes.map((ep) => (
-          <Pressable
-            key={ep.slug}
-            style={styles.card}
-            onPress={() =>
-              router.push({
-                pathname: '/library/[slug]',
-                params: { slug: ep.slug },
-              })
-            }
-          >
-            <Text style={styles.cardTl}>{ep.title_tl}</Text>
-            <Text style={styles.cardAr}>{ep.title_ar}</Text>
-            <View style={styles.metaRow}>
-              {ep.duration_sec != null ? (
-                <Text style={styles.meta}>
-                  {t('library.duration', {
-                    mins: Math.max(1, Math.round(ep.duration_sec / 60)),
-                  })}
-                </Text>
-              ) : null}
-              {ep.finished ? (
-                <Text style={styles.done}>{t('library.finished')}</Text>
-              ) : null}
-            </View>
-          </Pressable>
-        ))
-      )}
     </ScrollView>
   );
 }

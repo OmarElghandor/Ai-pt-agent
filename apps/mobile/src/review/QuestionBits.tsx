@@ -69,11 +69,12 @@ export function ReadingCard({
   lines?: Array<{ tl?: string; price?: string; ar?: string }>;
   total?: string;
 }) {
+  const { t } = useTranslation();
   return (
     <View style={styles.receipt}>
       <View style={styles.receiptHead}>
         <Text style={[styles.kicker, latinFont]}>
-          {kind === 'receipt' ? 'Recibo / Talão' : 'قراءة'}
+          {kind === 'receipt' ? t('talk.receipt') : t('talk.reading')}
         </Text>
         <Text style={[styles.kicker, latinFont]}>Lisboa</Text>
       </View>

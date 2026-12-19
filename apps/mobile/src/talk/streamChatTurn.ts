@@ -4,6 +4,7 @@ import {
   type ChatStreamEvent,
 } from '@a-z-talkie/shared';
 import { apiFetch } from '../lib/api';
+import { parseLimitReached, type LimitReachedPayload } from '../lib/errors';
 
 export type ChatTurnHandlers = {
   onDelta?: (text: string) => void;
@@ -11,6 +12,7 @@ export type ChatTurnHandlers = {
   onMeaning?: (tl: string, ar: string) => void;
   onDone?: (ev: Extract<ChatStreamEvent, { type: 'done' }>) => void;
   onError?: (message: string) => void;
+  onLimit?: (body: LimitReachedPayload) => void;
 };
 
 export async function streamChatTurn(
@@ -21,7 +23,11 @@ export async function streamChatTurn(
     method: 'POST',
     body: JSON.stringify(body),
   });
-  if (res.status === 429) return 'cap';
+  if (res.status === 429) {
+    const hit = await parseLimitReached(res);
+    if (hit) handlers.onLimit?.(hit);
+    return 'cap';
+  }
   if (!res.ok || !res.body) {
     handlers.onError?.(`turn_${res.status}`);
     return 'error';

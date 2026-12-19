@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -24,6 +25,7 @@ import { ScreenLoading } from '../ui/ScreenLoading';
 import { formatCount } from '../lib/formatLocale';
 import { postClosedAnswer, postOpenAnswer } from './answers';
 import { MicBar } from './MicBar';
+import { reportAiReply } from '../lib/reportAiReply';
 import {
   correctOptionIndex,
   optionsFromQuestion,
@@ -339,6 +341,36 @@ export function PracticeSession() {
                   <Text style={styles.model}>
                     {t('practice.modelAnswer', { tl: feedback.modelTl })}
                   </Text>
+                ) : null}
+                {feedback.whyEg || feedback.modelTl ? (
+                  <Pressable
+                    onPress={() => {
+                      const text = [feedback.whyEg, feedback.modelTl]
+                        .filter(Boolean)
+                        .join(' ');
+                      Alert.alert(t('common.reportReply'), undefined, [
+                        { text: t('settings.deleteConfirmNo'), style: 'cancel' },
+                        {
+                          text: t('common.reportReply'),
+                          onPress: () => {
+                            void reportAiReply({
+                              messageText: text,
+                              surface: 'practice',
+                              note: t('common.reportReason'),
+                            }).then((ok) =>
+                              Alert.alert(
+                                ok
+                                  ? t('common.reportSent')
+                                  : t('common.reportFailed'),
+                              ),
+                            );
+                          },
+                        },
+                      ]);
+                    }}
+                  >
+                    <Text style={styles.why}>{t('common.reportReply')}</Text>
+                  </Pressable>
                 ) : null}
               </>
             )}

@@ -11,5 +11,14 @@
   "studyIntensive": "Intensive",
   "reminderTime": "When should we remind you?",
   "continue": "Continue",
-  "skipCourse": "Only one course — skipping this step"
+  "skipCourse": "Only one course — skipping this step",
+  "consentTitle": "Voice and AI",
+  "consentWhat": "When you speak or type, we send your voice, typed messages, and answers so the tutor can reply.",
+  "consentWho": "Those messages go to the AI model provider and speech services that turn voice into text and text into audio.",
+  "consentWhy": "We use them only to run lessons, chat, and scoring. You can re-read this later in Settings.",
+  "consentAgree": "I agree",
+  "coursePt": "Portuguese",
+  "courseEn": "English",
+  "courseDe": "German",
+  "notifyAsk": "Allow reminders at your chosen hour?"
 }

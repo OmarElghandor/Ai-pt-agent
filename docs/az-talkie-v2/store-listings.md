@@ -3,7 +3,10 @@
 Copy for App Store Connect + Google Play Console. Keep Arabic (`ar-EG`) and English (`en`) in sync. Screenshots: one set per language, both RTL and LTR where the UI flips.
 
 **Bundle / package:** `com.aztalkie.app`  
-**Display name:** A-Z Talkie (short: Talkie)
+**Display name:** A-Z Talkie (short: Talkie)  
+**Devices:** iPhone and Android phone only (no iPad in v1).
+
+Until `arz-en` is `live`, name **Portuguese** only. When English is live, add it in the same sentences.
 
 ---
 
@@ -21,16 +24,18 @@ A-Z Talkie helps you speak from day one.
 • Hold-to-talk answers scored for meaning  
 • Daily review sessions that fit your study level  
 • Role-play calls and free conversation with Nour  
-• Library episodes and short micro clips  
+• Short micro clips  
 
-One subscription unlocks every course on your account. Interface in Arabic or English; direction follows your language.
+Every feature is open. A subscription gives higher daily practice limits with Nour. Interface in Arabic or English; direction follows your language.
 
-Privacy: we store your account, progress, and short voice clips only while speech recognition runs. Delete your account any time in Settings.
+Privacy: we store your account, progress, and short voice clips only while speech recognition runs. Voice, typed messages, and answers are sent to AI and speech services after you agree. Delete your account any time in Settings or at https://aztalkie.com/delete-account.
 
 **Keywords:** language learning, speak, Arabic, Portuguese, English, conversation, pronunciation, role play
 
 **Support URL:** https://aztalkie.com  
-**Privacy URL:** https://aztalkie.com/privacy
+**Privacy URL:** https://aztalkie.com/privacy  
+**Terms URL:** https://aztalkie.com/terms  
+**Account deletion URL:** https://aztalkie.com/delete-account
 
 ---
 
@@ -48,14 +53,16 @@ A-Z Talkie يساعدك تتكلم من أول يوم.
 • إجابات بالمايك وتتصحح بالمعنى  
 • مراجعة يومية على قد وقتك  
 • رول بلاي وكلام حر مع نور  
-• حلقات مكتبة ولقطات قصيرة  
+• لقطات قصيرة  
 
-اشتراك واحد يفتح كل الكورسات على حسابك. الواجهة عربي أو إنجليزي، والاتجاه يتبع لغة الواجهة.
+كل المميزات مفتوحة. الاشتراك بيدّي حدود يومية أعلى للتدريب مع نور. الواجهة عربي أو إنجليزي، والاتجاه يتبع لغة الواجهة.
 
-الخصوصية: بنخزن حسابك وتقدمك، والتسجيلات الصوتية بس طول ما التحويل لكلام شغال. تقدر تمسح حسابك من الإعدادات في أي وقت.
+الخصوصية: بنخزن حسابك وتقدمك، والتسجيلات الصوتية بس طول ما التحويل لكلام شغال. الصوت والرسايل والإجابات بتتبعت لخدمات الذكاء الاصطناعي والصوت بعد موافقتك. تقدر تمسح حسابك من الإعدادات أو من https://aztalkie.com/delete-account.
 
 **رابط الدعم:** https://aztalkie.com  
-**رابط الخصوصية:** https://aztalkie.com/privacy
+**رابط الخصوصية:** https://aztalkie.com/privacy  
+**رابط الشروط:** https://aztalkie.com/terms  
+**رابط مسح الحساب:** https://aztalkie.com/delete-account
 
 ---
 
@@ -65,6 +72,6 @@ A-Z Talkie يساعدك تتكلم من أول يوم.
 2. Lesson chat with Nour bubble  
 3. Practice / mic answer  
 4. Role-play call  
-5. Library episode or cards session  
+5. Cards session or micro clip  
 
-Capture on a recent iPhone and a common Android size used in Egypt.
+Capture on a recent iPhone and a common Android size used in Egypt. No iPad shots.

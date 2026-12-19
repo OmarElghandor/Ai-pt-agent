@@ -12,5 +12,16 @@
   "deleteFailed": "Couldn’t delete the account.",
   "forceUpdateTitle": "Update required",
   "forceUpdateBody": "This version is too old. Please install the latest from the store.",
-  "forceUpdateCta": "Open store"
+  "forceUpdateCta": "Open store",
+  "terms": "Terms of use",
+  "aiConsent": "Voice and AI consent",
+  "aiConsentOn": "You agreed to send voice, messages, and answers to AI and speech services.",
+  "manageSubscription": "Manage subscription",
+  "usageToday": "Today’s usage",
+  "nourMute": "Mute Nour",
+  "lessonMode": "Lesson default",
+  "lessonChat": "Chat",
+  "lessonPages": "Pages",
+  "coursePt": "Portuguese",
+  "courseEn": "English"
 }

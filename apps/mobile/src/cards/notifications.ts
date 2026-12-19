@@ -11,6 +11,7 @@ Notifications.setNotificationHandler({
 });
 
 const EVENING_NOTIF_ID = 'az-evening-review';
+const DAILY_NOTIF_ID = 'az-daily-study';
 
 /**
  * Reschedule the local «جلسة الليل جاهزة · N كارت» notification (20 §2.7).
@@ -23,12 +24,7 @@ export async function scheduleEveningReviewNotification(opts: {
   body: string;
 }): Promise<void> {
   try {
-    const { status: existing } = await Notifications.getPermissionsAsync();
-    let status = existing;
-    if (existing !== 'granted') {
-      const req = await Notifications.requestPermissionsAsync();
-      status = req.status;
-    }
+    const { status } = await Notifications.getPermissionsAsync();
     if (status !== 'granted') return;
 
     if (Platform.OS === 'android') {
@@ -59,6 +55,43 @@ export async function scheduleEveningReviewNotification(opts: {
     });
   } catch {
     // Notifications need a development build; Expo Go may limit triggers.
+  }
+}
+
+export async function scheduleDailyStudyReminder(opts: {
+  hour: number;
+  title: string;
+  body: string;
+}): Promise<void> {
+  try {
+    const { status } = await Notifications.getPermissionsAsync();
+    if (status !== 'granted') return;
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync('study', {
+        name: 'Study',
+        importance: Notifications.AndroidImportance.DEFAULT,
+      });
+    }
+    await Notifications.cancelScheduledNotificationAsync(DAILY_NOTIF_ID).catch(
+      () => undefined,
+    );
+    const hour = Math.max(0, Math.min(23, Math.floor(opts.hour)));
+    await Notifications.scheduleNotificationAsync({
+      identifier: DAILY_NOTIF_ID,
+      content: {
+        title: opts.title,
+        body: opts.body,
+        data: { session: 'daily' },
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DAILY,
+        hour,
+        minute: 0,
+        channelId: Platform.OS === 'android' ? 'study' : undefined,
+      },
+    });
+  } catch {
+    // Notifications need a development build.
   }
 }
 

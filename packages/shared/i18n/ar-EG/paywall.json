@@ -1,6 +1,6 @@
 {
-  "title": "اشترك في Talkie",
-  "subtitle": "كورس كامل · كل اللغات على حسابك",
+  "title": "تدرّب أكتر مع Talkie",
+  "subtitle": "الاشتراك بيرفع حدود التدريب اليومية. البرتغالي متاح دلوقتي؛ الإنجليزي لما الكورس يبقى جاهز.",
   "offerSixMonths": "٦ شهور",
   "active": "اشتراكك شغال",
   "expired": "الاشتراك خلص",
@@ -21,5 +21,18 @@
   "sourceWeb": "من الموقع",
   "sourcePromo": "هدية",
   "openPaywall": "الاشتراك",
-  "statusRow": "حالة الاشتراك"
+  "statusRow": "حالة الاشتراك",
+  "productName": "Talkie Premium · ٦ شهور",
+  "autoRenew": "الدفع بيتخصم من حساب المتجر. الاشتراك بيتجدد لوحده إلا لو لغيت قبل نهاية الفترة بـ ٢٤ ساعة على الأقل.",
+  "cancelHow": "تقدر تلغي في أي وقت من إعدادات الاشتراك في App Store أو Google Play.",
+  "periodPrice": "{{period}} · {{price}}",
+  "terms": "الشروط",
+  "privacy": "الخصوصية",
+  "freeTier": "مجاني",
+  "paidTier": "مشترك",
+  "tierChat": "رسايل المحادثة: {{free}} / {{paid}}",
+  "tierRoleplay": "مكالمات الرول بلاي: {{free}} / {{paid}}",
+  "tierReview": "مراجعة بالكلام: {{free}} / {{paid}}",
+  "tierMic": "إجابات بالصوت: {{free}} / {{paid}}",
+  "tierExplain": "الشرح وإزاي أقول: {{free}} / {{paid}}"
 }

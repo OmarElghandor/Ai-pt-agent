@@ -37,7 +37,8 @@
     "dev:mobile": "npm run start --workspace=a-z-talkie-mobile",
     "build:mobile": "npm run export --workspace=a-z-talkie-mobile",
     "test:contracts": "tsx --test tests/v2-api-contracts.test.ts",
-    "test:shared": "tsx --test tests/shared/*.test.ts"
+    "test:shared": "tsx --test tests/shared/*.test.ts",
+    "test:store": "tsx --test tests/v2-store-readiness.test.ts tests/v2-auth.test.ts tests/shared/courses.test.ts"
   },
   "dependencies": {
     "@a-z-talkie/shared": "*",

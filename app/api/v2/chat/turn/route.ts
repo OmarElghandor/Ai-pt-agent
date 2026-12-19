@@ -12,11 +12,9 @@ import {
   appendChatMessages,
   buildLearnerLine,
   buildLessonTrailerMessage,
-  chatDailyCap,
   chatDayKey,
   chatTeachDailyCap,
   continueAfterChat,
-  countLearnerMessagesToday,
   countTeachTurnsToday,
   currentTask,
   defaultBankTopicId,
@@ -339,6 +337,11 @@ export async function POST(req: Request) {
   }
 
   const user = await getCurrentV2User();
+  if (user) {
+    const { aiConsentMissingResponse } = await import('@/lib/v2/auth/aiConsent');
+    const consentBlock = aiConsentMissingResponse(user);
+    if (consentBlock) return consentBlock;
+  }
   if (!user?.id) {
     return Response.json({ error: 'unauthorized' }, { status: 401 });
   }
@@ -402,15 +405,13 @@ export async function POST(req: Request) {
     return Response.json({ error: 'session not found' }, { status: 404 });
   }
 
+  const { guardPaidCall, recordUsageSuccess } = await import(
+    '@/lib/v2/usage/counters'
+  );
+  const usageGate = await guardPaidCall(user, req, 'chat_turns');
+  if (usageGate.blocked) return usageGate.blocked;
+  const usageUser = usageGate.user;
   const dayKey = chatDayKey();
-  const used = await countLearnerMessagesToday(user.id, dayKey);
-  const cap = chatDailyCap();
-  if (used >= cap) {
-    return Response.json(
-      { error: 'daily_cap', used, cap },
-      { status: 429 },
-    );
-  }
   const teachUsed = await countTeachTurnsToday(user.id, dayKey);
   const teachCap = chatTeachDailyCap();
   const teachCapHit = teachUsed >= teachCap;
@@ -1146,6 +1147,7 @@ export async function POST(req: Request) {
           metrics,
           session_id: sessionId,
         });
+        await recordUsageSuccess(usageUser, 'chat_turns');
       } catch (err) {
         meanings.stop();
         console.error('[api/v2/chat/turn]', err);

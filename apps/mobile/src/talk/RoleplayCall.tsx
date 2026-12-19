@@ -34,6 +34,10 @@ import {
   type ConvoStreamState,
 } from './streamConvoTurn';
 import { playTalkTts, stopTalkTts } from './tts';
+import { LimitSheet } from '../usage/LimitSheet';
+import { useUsage } from '../usage/useUsage';
+import { useTalkKeepAwake } from '../usage/keepAwake';
+import { parseLimitReached, type LimitReachedPayload } from '../lib/errors';
 
 type ResultState = {
   alone: number;
@@ -47,6 +51,9 @@ type ResultState = {
 export function RoleplayCall({ sceneId }: { sceneId: string }) {
   const { t } = useTranslation();
   const router = useRouter();
+  useTalkKeepAwake();
+  const { remaining, reload: reloadUsage } = useUsage('roleplay_calls');
+  const [limitHit, setLimitHit] = useState<LimitReachedPayload | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [titleTl, setTitleTl] = useState('');
   const [titleAr, setTitleAr] = useState('');
@@ -77,7 +84,13 @@ export function RoleplayCall({ sceneId }: { sceneId: string }) {
         }),
         apiFetch('/api/v2/roleplay/catalog'),
       ]);
+      const startHit = await parseLimitReached(startRes);
+      if (startHit) {
+        setLimitHit(startHit);
+        return;
+      }
       if (!startRes.ok) throw new Error(`start_${startRes.status}`);
+      void reloadUsage();
       const parsed = ConvoStartResponseSchema.safeParse(await startRes.json());
       if (!parsed.success || !parsed.data.session_id) {
         throw new Error('start_shape');
@@ -224,6 +237,11 @@ export function RoleplayCall({ sceneId }: { sceneId: string }) {
               method: 'POST',
               body: JSON.stringify({ text: tl, context: tl }),
             });
+            const hit = await parseLimitReached(res);
+            if (hit) {
+              setLimitHit(hit);
+              return;
+            }
             if (!res.ok) return;
             const parsed = ChatTranslateResponseSchema.safeParse(await res.json());
             if (parsed.success) {
@@ -297,7 +315,18 @@ export function RoleplayCall({ sceneId }: { sceneId: string }) {
   }
 
   if (!sessionId) {
-    return <ScreenLoading label={t('talk.preparingCall')} />;
+    return (
+      <View style={{ flex: 1, backgroundColor: tokens.paper }}>
+        <ScreenLoading label={t('talk.preparingCall')} />
+        <LimitSheet
+          hit={limitHit}
+          onLater={() => {
+            setLimitHit(null);
+            router.replace('/roleplay');
+          }}
+        />
+      </View>
+    );
   }
 
   if (result) {
@@ -407,7 +436,11 @@ export function RoleplayCall({ sceneId }: { sceneId: string }) {
     <View style={{ flex: 1, backgroundColor: tokens.paper }}>
       <TalkHeader
         title={titleTl || partner}
-        subtitle={titleAr || partner}
+        subtitle={
+          remaining != null
+            ? t('talk.remaining', { count: remaining })
+            : titleAr || partner
+        }
         titleLtr={Boolean(titleTl)}
         onBack={() => {
           stopTalkTts();
@@ -635,6 +668,7 @@ export function RoleplayCall({ sceneId }: { sceneId: string }) {
         }}
         sttLanguage="pt-PT"
       />
+      <LimitSheet hit={limitHit} onLater={() => setLimitHit(null)} />
     </View>
   );
 }

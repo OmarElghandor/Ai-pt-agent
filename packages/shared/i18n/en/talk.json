@@ -91,5 +91,9 @@
   "correctionTitle": "Correction",
   "taskLabel": "Task",
   "sayAgain": "Say it again",
-  "blockDone": "Stage complete"
+  "blockDone": "Stage complete",
+  "remaining": "{{count}} left today",
+  "limitTitle": "That’s today’s practice for this part",
+  "receipt": "Receipt",
+  "reading": "Reading"
 }

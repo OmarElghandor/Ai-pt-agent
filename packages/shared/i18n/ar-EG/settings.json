@@ -12,5 +12,16 @@
   "deleteFailed": "مسح الحساب فشل.",
   "forceUpdateTitle": "حدّث التطبيق",
   "forceUpdateBody": "النسخة دي قديمة. نزّل النسخة الجديدة من المتجر.",
-  "forceUpdateCta": "افتح المتجر"
+  "forceUpdateCta": "افتح المتجر",
+  "terms": "شروط الاستخدام",
+  "aiConsent": "موافقة الصوت والذكاء الاصطناعي",
+  "aiConsentOn": "وافقت إننا نبعت الصوت والرسايل والإجابات لخدمات الذكاء الاصطناعي والصوت.",
+  "manageSubscription": "إدارة الاشتراك",
+  "usageToday": "استخدامي النهارده",
+  "nourMute": "كتم نور",
+  "lessonMode": "شكل الدرس الافتراضي",
+  "lessonChat": "محادثة",
+  "lessonPages": "صفحات",
+  "coursePt": "برتغالي",
+  "courseEn": "إنجليزي"
 }

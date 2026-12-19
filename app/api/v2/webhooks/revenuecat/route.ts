@@ -19,13 +19,14 @@ export async function POST(req: Request) {
   }
 
   const secret = process.env.REVENUECAT_WEBHOOK_SECRET?.trim();
-  if (secret) {
-    const auth = req.headers.get('authorization') ?? '';
-    const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-    // Also accept raw secret in Authorization for RC "authorization header" field.
-    if (bearer !== secret && auth !== secret) {
-      return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-    }
+  if (!secret) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+  const auth = req.headers.get('authorization') ?? '';
+  const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  // Also accept raw secret in Authorization for RC "authorization header" field.
+  if (bearer !== secret && auth !== secret) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
 
   const body = (await req.json().catch(() => null)) as {

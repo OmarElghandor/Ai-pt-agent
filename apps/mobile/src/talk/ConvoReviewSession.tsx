@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -30,6 +30,11 @@ import {
   type ChatUiMode,
 } from './prefs';
 import { playTalkTts, stopTalkTts } from './tts';
+import { reportAiReply } from '../lib/reportAiReply';
+import { LimitSheet } from '../usage/LimitSheet';
+import { useUsage } from '../usage/useUsage';
+import { useTalkKeepAwake } from '../usage/keepAwake';
+import { parseLimitReached, type LimitReachedPayload } from '../lib/errors';
 
 type Phase =
   | 'loading'
@@ -82,6 +87,9 @@ function nid(prefix: string): string {
 export function ConvoReviewSession() {
   const { t } = useTranslation();
   const router = useRouter();
+  useTalkKeepAwake();
+  const { remaining, reload: reloadUsage } = useUsage('review_turns');
+  const [limitHit, setLimitHit] = useState<LimitReachedPayload | null>(null);
   const [phase, setPhase] = useState<Phase>('loading');
   const [message, setMessage] = useState('');
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
@@ -252,6 +260,12 @@ export function ConvoReviewSession() {
           continue_scene: extra?.continue_scene,
         }),
       });
+      const hit = await parseLimitReached(res);
+      if (hit) {
+        setLimitHit(hit);
+        return;
+      }
+      void reloadUsage();
       const parsed = ConvoReviewTurnResponseSchema.safeParse(await res.json());
       if (!parsed.success) return;
       const data = parsed.data;
@@ -500,7 +514,11 @@ export function ConvoReviewSession() {
     <View style={{ flex: 1, backgroundColor: tokens.paper }}>
       <TalkHeader
         title={t('talk.convoReviewTitle')}
-        subtitle={sceneTitle}
+        subtitle={
+          remaining != null
+            ? t('talk.remaining', { count: remaining })
+            : sceneTitle
+        }
         onBack={goBack}
         backLabel={t('talk.back')}
       />
@@ -589,6 +607,27 @@ export function ConvoReviewSession() {
                     {castDisplayName(b.speaker)}
                   </Text>
                   <Pressable
+                    onLongPress={() => {
+                      Alert.alert(t('common.reportReply'), undefined, [
+                        { text: t('settings.deleteConfirmNo'), style: 'cancel' },
+                        {
+                          text: t('common.reportReply'),
+                          onPress: () => {
+                            void reportAiReply({
+                              messageText: b.tl,
+                              surface: 'practice',
+                              note: t('common.reportReason'),
+                            }).then((ok) =>
+                              Alert.alert(
+                                ok
+                                  ? t('common.reportSent')
+                                  : t('common.reportFailed'),
+                              ),
+                            );
+                          },
+                        },
+                      ]);
+                    }}
                     onPress={() =>
                       setOpenMeanings((prev) => ({
                         ...prev,
@@ -769,6 +808,7 @@ export function ConvoReviewSession() {
           sttLanguage="pt-PT"
         />
       ) : null}
+      <LimitSheet hit={limitHit} onLater={() => setLimitHit(null)} />
     </View>
   );
 }

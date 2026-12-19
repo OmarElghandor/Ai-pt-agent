@@ -33,6 +33,8 @@ export const USER_KEYED_V2_COLLECTIONS = [
   'v2_roleplay_sessions',
   'v2_micro_progress',
   'v2_micro_daily',
+  'v2_entitlements',
+  'v2_usage_counters',
 ] as const;
 
 export type UserKeyedV2Collection = (typeof USER_KEYED_V2_COLLECTIONS)[number];

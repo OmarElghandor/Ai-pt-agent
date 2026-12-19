@@ -44,6 +44,7 @@ function toV2User(raw: Record<string, unknown>): V2User {
       typeof raw.active_course === 'string' && raw.active_course.trim()
         ? raw.active_course.trim()
         : null,
+    ai_consent_at: (raw.ai_consent_at as Date | string | null) ?? null,
     timezone:
       typeof raw.timezone === 'string' && raw.timezone.trim()
         ? raw.timezone
@@ -109,6 +110,8 @@ export async function getCurrentV2User(): Promise<V2User | null> {
         typeof doc.active_course === 'string' && doc.active_course.trim()
           ? String(doc.active_course).trim()
           : null;
+      user.ai_consent_at =
+        (doc.ai_consent_at as Date | string | null) ?? null;
       user.timezone =
         typeof doc.timezone === 'string' && doc.timezone.trim()
           ? String(doc.timezone)

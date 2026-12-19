@@ -15,7 +15,11 @@ import {
 } from '@a-z-talkie/shared';
 import { apiFetch } from '../lib/api';
 import { formatCount } from '../lib/formatLocale';
-import { scheduleEveningReviewNotification } from '../cards/notifications';
+import {
+  scheduleDailyStudyReminder,
+  scheduleEveningReviewNotification,
+} from '../cards/notifications';
+import { clientErrorMessage } from '../lib/errors';
 
 export type DailySoftLock = {
   message: string;
@@ -78,7 +82,11 @@ export function useHomeData() {
       ]);
 
       if (!summaryRes.ok) {
-        throw new Error(`summary_${summaryRes.status}`);
+        throw new Error(
+          clientErrorMessage(`summary_${summaryRes.status}`, {
+            status: summaryRes.status,
+          }),
+        );
       }
       const raw = await summaryRes.json();
       const parsed = MeSummarySchema.safeParse(raw);
@@ -111,12 +119,23 @@ export function useHomeData() {
       let me: HomeMe = { name: parsed.data.name, image: null };
       if (meRes.ok) {
         const meRaw = (await meRes.json()) as {
-          user?: { name?: string; image?: string | null };
+          user?: {
+            name?: string;
+            image?: string | null;
+            reminders?: { daily_enabled?: boolean; hour?: number };
+          };
         };
         me = {
           name: meRaw.user?.name || parsed.data.name,
           image: meRaw.user?.image ?? null,
         };
+        if (meRaw.user?.reminders?.daily_enabled !== false) {
+          void scheduleDailyStudyReminder({
+            hour: meRaw.user?.reminders?.hour ?? 19,
+            title: t('common.appName'),
+            body: t('onboarding.reminderTime'),
+          });
+        }
       }
 
       let micro: MicroDailyClip | null = null;
@@ -148,7 +167,7 @@ export function useHomeData() {
         });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'load_failed');
+      setError(clientErrorMessage(err));
       setData(null);
     } finally {
       setLoading(false);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
   EntitlementsResponseSchema,
@@ -8,11 +8,14 @@ import {
   type EntitlementsResponse,
 } from '@a-z-talkie/shared';
 import { apiFetch } from '../lib/api';
+import { API_BASE_URL } from '../lib/config';
 import { ScreenLoading } from '../ui/ScreenLoading';
 import { useSession } from '../lib/auth-client';
+import { useUsage } from '../usage/useUsage';
 import {
   initPurchases,
   loadPremiumPackage,
+  manageSubscriptions,
   purchasePremium,
   purchasesConfigured,
   restorePurchases,
@@ -23,6 +26,7 @@ export function PaywallScreen() {
   const { t } = useTranslation();
   const { data: session } = useSession();
   const userId = (session?.user as { id?: string } | undefined)?.id;
+  const { usage } = useUsage();
 
   const [ent, setEnt] = useState<EntitlementsResponse | null>(null);
   const [pkg, setPkg] = useState<StorePackage | null>(null);
@@ -71,7 +75,6 @@ export function PaywallScreen() {
       if (result.reason !== 'cancelled') setError(t('paywall.purchaseError'));
       return;
     }
-    // Webhook may lag — refresh a few times.
     await refresh();
     setTimeout(() => void refresh(), 1500);
   }
@@ -115,8 +118,11 @@ export function PaywallScreen() {
             ? 'paywall.sourcePromo'
             : null;
 
+  const free = usage?.limits.free;
+  const paid = usage?.limits.subscriber;
+
   return (
-    <View style={styles.root}>
+    <ScrollView contentContainerStyle={styles.root}>
       <Text style={styles.title}>{t('paywall.title')}</Text>
       <Text style={styles.subtitle}>{t('paywall.subtitle')}</Text>
 
@@ -140,14 +146,45 @@ export function PaywallScreen() {
         {sourceKey ? <Text style={styles.meta}>{t(sourceKey)}</Text> : null}
       </View>
 
+      {free && paid ? (
+        <View style={styles.tiers}>
+          <View style={styles.tierCol}>
+            <Text style={styles.tierTitle}>{t('paywall.freeTier')}</Text>
+            <Text style={styles.meta}>{t('usage.kind.chat_turns')}: {free.chat_turns}</Text>
+            <Text style={styles.meta}>{t('usage.kind.roleplay_calls')}: {free.roleplay_calls}</Text>
+            <Text style={styles.meta}>{t('usage.kind.review_turns')}: {free.review_turns}</Text>
+            <Text style={styles.meta}>{t('usage.kind.mic_answers')}: {free.mic_answers}</Text>
+            <Text style={styles.meta}>{t('usage.kind.explain_answers')}: {free.explain_answers}</Text>
+          </View>
+          <View style={styles.tierCol}>
+            <Text style={styles.tierTitle}>{t('paywall.paidTier')}</Text>
+            <Text style={styles.meta}>{t('usage.kind.chat_turns')}: {paid.chat_turns}</Text>
+            <Text style={styles.meta}>{t('usage.kind.roleplay_calls')}: {paid.roleplay_calls}</Text>
+            <Text style={styles.meta}>{t('usage.kind.review_turns')}: {paid.review_turns}</Text>
+            <Text style={styles.meta}>{t('usage.kind.mic_answers')}: {paid.mic_answers}</Text>
+            <Text style={styles.meta}>{t('usage.kind.explain_answers')}: {paid.explain_answers}</Text>
+          </View>
+        </View>
+      ) : null}
+
       {!active ? (
         <View style={styles.offer}>
-          <Text style={styles.offerTitle}>{t('paywall.offerSixMonths')}</Text>
+          <Text style={styles.offerTitle}>
+            {pkg?.title || t('paywall.productName')}
+          </Text>
+          <Text style={styles.meta}>{t('paywall.offerSixMonths')}</Text>
           {pkg?.priceString ? (
-            <Text style={styles.price}>{pkg.priceString}</Text>
+            <Text style={styles.price}>
+              {t('paywall.periodPrice', {
+                period: t('paywall.offerSixMonths'),
+                price: pkg.priceString,
+              })}
+            </Text>
           ) : (
             <Text style={styles.meta}>{t('paywall.notConfigured')}</Text>
           )}
+          <Text style={styles.meta}>{t('paywall.autoRenew')}</Text>
+          <Text style={styles.meta}>{t('paywall.cancelHow')}</Text>
           <Pressable
             disabled={busy}
             onPress={() => void onSubscribe()}
@@ -156,7 +193,15 @@ export function PaywallScreen() {
             <Text style={styles.btnText}>{t('paywall.subscribe')}</Text>
           </Pressable>
         </View>
-      ) : null}
+      ) : (
+        <Pressable
+          disabled={busy}
+          onPress={() => void manageSubscriptions()}
+          style={styles.btn}
+        >
+          <Text style={styles.btnText}>{t('paywall.manage')}</Text>
+        </Pressable>
+      )}
 
       <Pressable
         disabled={busy}
@@ -166,15 +211,23 @@ export function PaywallScreen() {
         <Text style={styles.secondaryText}>{t('paywall.restore')}</Text>
       </Pressable>
 
+      <View style={styles.links}>
+        <Pressable onPress={() => void Linking.openURL(`${API_BASE_URL}/terms`)}>
+          <Text style={styles.secondaryText}>{t('paywall.terms')}</Text>
+        </Pressable>
+        <Pressable onPress={() => void Linking.openURL(`${API_BASE_URL}/privacy`)}>
+          <Text style={styles.secondaryText}>{t('paywall.privacy')}</Text>
+        </Pressable>
+      </View>
+
       {note ? <Text style={styles.meta}>{note}</Text> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   root: {
-    flex: 1,
     backgroundColor: tokens.paper,
     padding: 24,
     gap: 14,
@@ -216,4 +269,14 @@ const styles = StyleSheet.create({
   btnText: { color: tokens.paper, fontWeight: '700', fontSize: 16 },
   secondary: { alignItems: 'center', paddingVertical: 8 },
   secondaryText: { color: tokens.primary, fontWeight: '600' },
+  links: { flexDirection: 'row', justifyContent: 'center', gap: 24 },
+  tiers: { flexDirection: 'row', gap: 12 },
+  tierCol: {
+    flex: 1,
+    backgroundColor: tokens.panel,
+    borderRadius: 14,
+    padding: 12,
+    gap: 6,
+  },
+  tierTitle: { fontSize: 16, fontWeight: '700', color: tokens.ink },
 });

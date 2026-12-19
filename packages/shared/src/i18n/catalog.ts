@@ -13,6 +13,7 @@ import arTalk from '../../i18n/ar-EG/talk.json';
 import arLibrary from '../../i18n/ar-EG/library.json';
 import arMicro from '../../i18n/ar-EG/micro.json';
 import arPaywall from '../../i18n/ar-EG/paywall.json';
+import arUsage from '../../i18n/ar-EG/usage.json';
 
 import enAuth from '../../i18n/en/auth.json';
 import enOnboarding from '../../i18n/en/onboarding.json';
@@ -27,6 +28,7 @@ import enTalk from '../../i18n/en/talk.json';
 import enLibrary from '../../i18n/en/library.json';
 import enMicro from '../../i18n/en/micro.json';
 import enPaywall from '../../i18n/en/paywall.json';
+import enUsage from '../../i18n/en/usage.json';
 
 export type TranslationBundle = {
   common: typeof arCommon;
@@ -42,6 +44,7 @@ export type TranslationBundle = {
   library: typeof arLibrary;
   micro: typeof arMicro;
   paywall: typeof arPaywall;
+  usage: typeof arUsage;
 };
 
 export const TRANSLATIONS: Record<UiLocale, TranslationBundle> = {
@@ -59,6 +62,7 @@ export const TRANSLATIONS: Record<UiLocale, TranslationBundle> = {
     library: arLibrary,
     micro: arMicro,
     paywall: arPaywall,
+    usage: arUsage,
   },
   en: {
     common: enCommon,
@@ -74,6 +78,7 @@ export const TRANSLATIONS: Record<UiLocale, TranslationBundle> = {
     library: enLibrary,
     micro: enMicro,
     paywall: enPaywall,
+    usage: enUsage,
   },
 };
 
@@ -94,7 +99,25 @@ export function i18nResourcesFor(locale: UiLocale): Record<string, unknown> {
     ...prefixKeys('library', b.library),
     ...prefixKeys('micro', b.micro),
     ...prefixKeys('paywall', b.paywall),
+    ...prefixKeys('usage', flattenUsage(b.usage)),
   };
+}
+
+function flattenUsage(usage: {
+  kind: Record<string, string>;
+  [key: string]: unknown;
+}): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(usage)) {
+    if (k === 'kind' && v && typeof v === 'object') {
+      for (const [kind, label] of Object.entries(v as Record<string, string>)) {
+        out[`kind.${kind}`] = label;
+      }
+      continue;
+    }
+    if (typeof v === 'string') out[k] = v;
+  }
+  return out;
 }
 
 function prefixKeys(

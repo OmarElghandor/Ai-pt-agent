@@ -8,6 +8,7 @@ import {
   OAUTH_BROWSER_BASE_URL,
   nativeAuthCallbackURL,
 } from './config';
+import { clientErrorMessage } from './errors';
 
 const COOKIE_KEY = 'aztalkie_cookie';
 
@@ -42,7 +43,7 @@ export async function signInWithGoogleAndroid(): Promise<
   } catch (e) {
     return {
       ok: false,
-      error: `Can’t reach ${API_BASE_URL}. Is next dev on :3000?`,
+      error: clientErrorMessage(e),
     };
   }
 

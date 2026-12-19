@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "NSMicrophoneUsageDescription": "A-Z Talkie محتاج المايك عشان تجاوب بصوتك في الدروس والمكالمات.",
+    "NSUserNotificationsUsageDescription": "A-Z Talkie يقدر يبعت تذكير مذاكرة يومي وتنبيه مراجعة بالليل."
+  },
+  "android": {
+    "recordAudioPermission": "A-Z Talkie محتاج المايك عشان تجاوب بصوتك في الدروس والمكالمات."
+  }
+}

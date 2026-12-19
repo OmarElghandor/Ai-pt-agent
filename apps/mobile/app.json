@@ -6,10 +6,17 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "aztalkie",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "runtimeVersion": {
       "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/REPLACE_WITH_EAS_PROJECT_ID"
+    },
+    "locales": {
+      "en": "./locales/en.json",
+      "ar": "./locales/ar.json"
     },
     "extra": {
       "eas": {
@@ -17,14 +24,13 @@
       }
     },
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
+      "usesAppleSignIn": true,
       "bundleIdentifier": "com.aztalkie.app",
       "buildNumber": "1",
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "Talkie needs the microphone so you can answer out loud.",
-        "UIBackgroundModes": [
-          "audio"
-        ]
+        "NSMicrophoneUsageDescription": "A-Z Talkie needs the microphone so you can answer out loud in lessons and calls.",
+        "NSUserNotificationsUsageDescription": "A-Z Talkie can send a daily study reminder and an evening review notice."
       }
     },
     "android": {
@@ -50,12 +56,13 @@
       "expo-secure-store",
       "expo-web-browser",
       "expo-localization",
+      "expo-apple-authentication",
       [
         "expo-audio",
         {
-          "microphonePermission": "Talkie needs the microphone so you can answer out loud.",
+          "microphonePermission": "A-Z Talkie needs the microphone so you can answer out loud in lessons and calls.",
           "recordAudioAndroid": true,
-          "enableBackgroundPlayback": true
+          "enableBackgroundPlayback": false
         }
       ],
       [

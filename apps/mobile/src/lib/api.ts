@@ -8,6 +8,7 @@ export function appClientHeaders(): Record<string, string> {
     'x-app-version': APP_VERSION,
     'x-app-platform': Platform.OS === 'ios' ? 'ios' : 'android',
     'x-ui-locale': getUiLocale(),
+    'x-timezone': Intl.DateTimeFormat().resolvedOptions().timeZone,
   };
 }
 

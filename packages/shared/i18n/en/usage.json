@@ -1,0 +1,14 @@
+{
+  "limitTitle": "That’s today’s practice for this part",
+  "limitBody": "You used today’s {{kind}}. Lessons and cards are still open. Subscribe for a higher daily limit, or come back tomorrow.",
+  "subscribe": "Subscribe",
+  "later": "Later",
+  "usedOf": "{{used}} / {{limit}}",
+  "kind": {
+    "chat_turns": "chat turns",
+    "roleplay_calls": "role-play calls",
+    "review_turns": "review talk",
+    "mic_answers": "spoken answers",
+    "explain_answers": "explain answers"
+  }
+}

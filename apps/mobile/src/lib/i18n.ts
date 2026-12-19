@@ -1,4 +1,5 @@
 import { DevSettings, I18nManager } from 'react-native';
+import * as Updates from 'expo-updates';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import * as Localization from 'expo-localization';
@@ -48,7 +49,13 @@ function applyLayoutDirection(locale: UiLocale): boolean {
 }
 
 function reloadForDirection(): void {
-  DevSettings.reload();
+  if (typeof __DEV__ !== 'undefined' && __DEV__) {
+    DevSettings.reload();
+    return;
+  }
+  void Updates.reloadAsync().catch(() => {
+    DevSettings.reload();
+  });
 }
 
 async function persistUiLocale(locale: UiLocale): Promise<void> {

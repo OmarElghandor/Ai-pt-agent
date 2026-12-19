@@ -91,5 +91,9 @@
   "correctionTitle": "تصحيح",
   "taskLabel": "المهمة",
   "sayAgain": "قولها تاني",
-  "blockDone": "خلصت المرحلة"
+  "blockDone": "خلصت المرحلة",
+  "remaining": "فاضل {{count}} النهارده",
+  "limitTitle": "كده كفاية تدريب النهارده في الجزء ده",
+  "receipt": "إيصال",
+  "reading": "قراءة"
 }

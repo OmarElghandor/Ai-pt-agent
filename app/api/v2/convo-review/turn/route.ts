@@ -22,10 +22,20 @@ export async function POST(req: Request) {
   if (!mongoConfigured()) {
     return NextResponse.json({ error: 'mongo' }, { status: 503 });
   }
-  const userId = await getCurrentV2UserId();
-  if (!userId) {
+  const { getCurrentV2User } = await import('@/lib/v2/auth/session');
+  const user = await getCurrentV2User();
+  const userId = user?.id ?? (await getCurrentV2UserId());
+  if (!userId || !user) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
+  const { aiConsentMissingResponse } = await import('@/lib/v2/auth/aiConsent');
+  const consentBlock = aiConsentMissingResponse(user);
+  if (consentBlock) return consentBlock;
+  const { guardPaidCall, recordUsageSuccess } = await import(
+    '@/lib/v2/usage/counters'
+  );
+  const usageGate = await guardPaidCall(user, req, 'review_turns');
+  if (usageGate.blocked) return usageGate.blocked;
 
   const body = (await req.json().catch(() => ({}))) as {
     session_id?: string;
@@ -99,6 +109,8 @@ export async function POST(req: Request) {
     character_ar: view.beat?.line_ar ?? beat?.line_ar,
     help_first_words: view.beat?.help_first_words,
   };
+
+  await recordUsageSuccess(usageGate.user, 'review_turns');
 
   return NextResponse.json({
     ...result,

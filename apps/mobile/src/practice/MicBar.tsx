@@ -67,8 +67,9 @@ export function MicBar({
         return;
       }
       onTranscript(result.text);
-    } catch {
-      onError('practice.sttError');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      onError(msg === 'LIMIT_REACHED' ? 'errors.LIMIT_REACHED' : 'practice.sttError');
     } finally {
       setPhase('idle');
     }

@@ -35,7 +35,7 @@ export async function configureAudioSession(
         playsInSilentMode: true,
         interruptionMode: 'doNotMix',
         allowsRecording: false,
-        shouldPlayInBackground: true,
+        shouldPlayInBackground: false,
         shouldRouteThroughEarpiece: false,
       });
       break;
@@ -69,10 +69,7 @@ function onAppStateChange(next: AppStateStatus) {
   if (next === 'inactive') {
     for (const fn of interruptListeners) fn('app_inactive');
   } else if (next === 'background') {
-    // Library may keep playing; lesson/tutor listeners should pause.
-    if (currentKind !== 'library') {
-      for (const fn of interruptListeners) fn('app_background');
-    }
+    for (const fn of interruptListeners) fn('app_background');
   }
 }
 

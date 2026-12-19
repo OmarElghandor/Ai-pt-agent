@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import * as Notifications from 'expo-notifications';
 import {
   COURSE_REGISTRY,
   tokens,
@@ -17,6 +18,7 @@ import {
 } from '@a-z-talkie/shared';
 import { apiFetch } from '../src/lib/api';
 import { getUiLocale, setUiLocale } from '../src/lib/i18n';
+import { scheduleDailyStudyReminder } from '../src/cards/notifications';
 
 type Step =
   | 'uiLanguage'
@@ -24,9 +26,17 @@ type Step =
   | 'name'
   | 'gender'
   | 'studyLevel'
+  | 'consent'
   | 'reminder';
 
 const LIVE_COURSES = COURSE_REGISTRY.filter((c) => c.status === 'live');
+
+function courseLabel(id: string, t: (k: string) => string): string {
+  if (id === 'arz-pt-PT-portugal') return t('onboarding.coursePt');
+  if (id === 'arz-en') return t('onboarding.courseEn');
+  if (id === 'arz-de' || id === 'en-de') return t('onboarding.courseDe');
+  return id;
+}
 
 export default function OnboardingScreen() {
   const { t, i18n } = useTranslation();
@@ -34,7 +44,7 @@ export default function OnboardingScreen() {
   const steps = useMemo(() => {
     const s: Step[] = ['uiLanguage'];
     if (!skipCourse) s.push('course');
-    s.push('name', 'gender', 'studyLevel', 'reminder');
+    s.push('name', 'gender', 'studyLevel', 'consent', 'reminder');
     return s;
   }, [skipCourse]);
 
@@ -58,6 +68,10 @@ export default function OnboardingScreen() {
       setIdx((i) => i + 1);
       return;
     }
+    if (step === 'consent') {
+      setIdx((i) => i + 1);
+      return;
+    }
     if (idx < steps.length - 1) {
       setIdx((i) => i + 1);
       return;
@@ -65,6 +79,13 @@ export default function OnboardingScreen() {
     setBusy(true);
     setError(null);
     try {
+      const hour = Number(reminderHour) || 19;
+      await Notifications.requestPermissionsAsync();
+      await scheduleDailyStudyReminder({
+        hour,
+        title: t('common.appName'),
+        body: t('onboarding.reminderTime'),
+      });
       const res = await apiFetch('/api/v2/me', {
         method: 'PATCH',
         body: JSON.stringify({
@@ -75,8 +96,10 @@ export default function OnboardingScreen() {
           practice: { pace },
           reminders: {
             daily_enabled: true,
-            hour: Number(reminderHour) || 19,
+            hour,
           },
+          ai_consent: true,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           onboarded_at: new Date().toISOString(),
         }),
       });
@@ -130,7 +153,7 @@ export default function OnboardingScreen() {
               style={[styles.chip, course === c.id && styles.chipOn]}
               onPress={() => setCourse(c.id)}
             >
-              <Text style={styles.chipText}>{c.id}</Text>
+              <Text style={styles.chipText}>{courseLabel(c.id, t)}</Text>
             </Pressable>
           ))}
         </View>
@@ -188,6 +211,15 @@ export default function OnboardingScreen() {
         </View>
       ) : null}
 
+      {step === 'consent' ? (
+        <View style={styles.block}>
+          <Text style={styles.title}>{t('onboarding.consentTitle')}</Text>
+          <Text style={styles.body}>{t('onboarding.consentWhat')}</Text>
+          <Text style={styles.body}>{t('onboarding.consentWho')}</Text>
+          <Text style={styles.body}>{t('onboarding.consentWhy')}</Text>
+        </View>
+      ) : null}
+
       {step === 'reminder' ? (
         <View style={styles.block}>
           <Text style={styles.title}>{t('onboarding.reminderTime')}</Text>
@@ -199,6 +231,7 @@ export default function OnboardingScreen() {
             placeholder="19"
             placeholderTextColor={tokens.meta}
           />
+          <Text style={styles.body}>{t('onboarding.notifyAsk')}</Text>
         </View>
       ) : null}
 
@@ -209,7 +242,11 @@ export default function OnboardingScreen() {
         disabled={busy}
         onPress={() => void next()}
       >
-        <Text style={styles.ctaText}>{t('onboarding.continue')}</Text>
+        <Text style={styles.ctaText}>
+          {step === 'consent'
+            ? t('onboarding.consentAgree')
+            : t('onboarding.continue')}
+        </Text>
       </Pressable>
     </ScrollView>
   );
@@ -226,6 +263,7 @@ const styles = StyleSheet.create({
   progress: { color: tokens.meta, textAlign: 'center' },
   block: { gap: 12 },
   title: { fontSize: 22, fontWeight: '700', color: tokens.ink },
+  body: { fontSize: 15, color: tokens.inkMuted, lineHeight: 22 },
   chip: {
     borderRadius: 12,
     borderWidth: 1,
@@ -255,5 +293,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   ctaText: { color: '#fff', fontWeight: '700', fontSize: 16 },
-  error: { color: tokens.danger },
+  error: { color: tokens.attention },
 });

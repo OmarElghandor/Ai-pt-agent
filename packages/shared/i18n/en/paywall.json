@@ -1,6 +1,6 @@
 {
-  "title": "Subscribe to Talkie",
-  "subtitle": "Full course · every language on your account",
+  "title": "Practice more with Talkie",
+  "subtitle": "A subscription raises daily practice limits. Portuguese is available now; English when the course is live.",
   "offerSixMonths": "6 months",
   "active": "You’re subscribed",
   "expired": "Subscription ended",
@@ -21,5 +21,18 @@
   "sourceWeb": "Website",
   "sourcePromo": "Gift",
   "openPaywall": "Subscription",
-  "statusRow": "Subscription status"
+  "statusRow": "Subscription status",
+  "productName": "Talkie Premium · 6 months",
+  "autoRenew": "Payment is charged to your store account. The subscription renews automatically unless you cancel at least 24 hours before the period ends.",
+  "cancelHow": "Cancel anytime in your App Store or Google Play subscription settings.",
+  "periodPrice": "{{period}} · {{price}}",
+  "terms": "Terms",
+  "privacy": "Privacy",
+  "freeTier": "Free",
+  "paidTier": "Subscriber",
+  "tierChat": "Chat turns: {{free}} / {{paid}}",
+  "tierRoleplay": "Role-play calls: {{free}} / {{paid}}",
+  "tierReview": "Review talk: {{free}} / {{paid}}",
+  "tierMic": "Spoken answers: {{free}} / {{paid}}",
+  "tierExplain": "Explain answers: {{free}} / {{paid}}"
 }

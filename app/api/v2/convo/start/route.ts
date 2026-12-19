@@ -52,9 +52,12 @@ export async function POST(req: Request) {
 
   const user = await getCurrentV2User();
   const userId = user?.id ?? (await getCurrentV2UserId());
-  if (!userId) {
+  if (!userId || !user) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
+  const { aiConsentMissingResponse } = await import('@/lib/v2/auth/aiConsent');
+  const consentBlock = aiConsentMissingResponse(user);
+  if (consentBlock) return consentBlock;
   const learnerGender = learnerGenderFromUser(user);
   const learnerName = user?.name?.trim().split(/\s+/)[0] ?? null;
 
@@ -94,6 +97,17 @@ export async function POST(req: Request) {
         dayHint != null && isOpenTopicId(topicId)
           ? suggestedWordsForDay(dayHint)
           : undefined;
+      const { guardPaidCall, recordUsageSuccess } = await import(
+        '@/lib/v2/usage/counters'
+      );
+      // Lesson-day conversation stays unlimited; catalog role-play is capped.
+      const countsAsRoleplay = dayHint == null;
+      let usageUser = user;
+      if (countsAsRoleplay && !body?.session_id) {
+        const usageGate = await guardPaidCall(user, req, 'roleplay_calls');
+        if (usageGate.blocked) return usageGate.blocked;
+        usageUser = usageGate.user;
+      }
       const levelOverride = levelOverrideFromBody(body?.level);
       const learnerLevel = await learnerConvoLevel(userId, levelOverride);
       const result = await startFreeConvoSession({
@@ -121,6 +135,10 @@ export async function POST(req: Request) {
         isLessonDay,
         freeStepKind: result.session.free_step.kind,
       });
+
+      if (countsAsRoleplay && !isLessonDay && !result.resumed) {
+        await recordUsageSuccess(usageUser, 'roleplay_calls');
+      }
 
       const sessionPayload = {
         id: result.session.id,

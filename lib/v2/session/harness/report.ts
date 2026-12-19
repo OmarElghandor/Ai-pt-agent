@@ -90,11 +90,13 @@ function roleCost(
 }
 
 function productCost(session: NourSession): number | null {
-  const parts = (['chat', 'teach', 'director', 'correct'] as const).map((route) =>
-    roleCost(session.metrics, route),
-  );
-  if (parts.some((value) => value == null)) return null;
-  return parts.reduce((sum, value) => sum + (value ?? 0), 0);
+  let sum = 0;
+  for (const route of ['chat', 'teach', 'director', 'correct'] as const) {
+    const value = roleCost(session.metrics, route);
+    if (value == null) return null;
+    sum += value;
+  }
+  return sum;
 }
 
 function lineRatio(session: NourSession): { pt: number; eg: number; ratio: string } {

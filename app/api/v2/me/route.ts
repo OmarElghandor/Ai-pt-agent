@@ -45,6 +45,8 @@ type PatchBody = {
   onboarded_at?: string | boolean;
   ui_locale?: 'ar-EG' | 'en';
   active_course?: string;
+  ai_consent?: boolean;
+  timezone?: string;
 };
 
 function serializeUser(user: V2User, fresh: Record<string, unknown> | null) {
@@ -72,16 +74,30 @@ function serializeUser(user: V2User, fresh: Record<string, unknown> | null) {
     practice: normalizePractice(fresh?.practice ?? user.practice),
     onboarded_at:
       (fresh?.onboarded_at as Date | string | null) ?? user.onboarded_at ?? null,
+    ai_consent_at:
+      (fresh?.ai_consent_at as Date | string | null) ??
+      user.ai_consent_at ??
+      null,
+    timezone:
+      (typeof fresh?.timezone === 'string' && fresh.timezone.trim()
+        ? fresh.timezone
+        : user.timezone) ?? null,
+    active_course:
+      (typeof fresh?.active_course === 'string' && fresh.active_course.trim()
+        ? String(fresh.active_course).trim()
+        : user.active_course) ?? null,
   };
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   if (!isV2Enabled()) {
     return NextResponse.json({ error: 'v2 disabled' }, { status: 403 });
   }
   const result = await requireV2User();
   if (result.error) return result.error;
-  return NextResponse.json({ user: result.user });
+  const { persistLearnerTimezone } = await import('@/lib/v2/usage/counters');
+  const user = await persistLearnerTimezone(result.user, req);
+  return NextResponse.json({ user });
 }
 
 export async function PATCH(req: Request) {
@@ -103,7 +119,6 @@ export async function PATCH(req: Request) {
     proficiency?: string | null;
     reminders?: { daily_enabled: boolean };
     ui_locale?: string;
-    active_course?: string;
   } = {};
   const directUpdates: Record<string, unknown> = {};
 
@@ -189,7 +204,32 @@ export async function PATCH(req: Request) {
     betterAuthBody.ui_locale = body.ui_locale;
   }
   if (typeof body?.active_course === 'string' && body.active_course.trim()) {
-    betterAuthBody.active_course = body.active_course.trim();
+    const { courseSelectableForLearner } = await import(
+      '@a-z-talkie/shared'
+    );
+    const courseId = body.active_course.trim();
+    if (
+      !courseSelectableForLearner(courseId, {
+        admin: result.user.role === 'admin',
+      })
+    ) {
+      return NextResponse.json(
+        { error: 'active_course not allowed' },
+        { status: 400 },
+      );
+    }
+    directUpdates.active_course = courseId;
+  }
+  if (body?.ai_consent === true) {
+    directUpdates.ai_consent_at = new Date();
+  }
+  if (typeof body?.timezone === 'string') {
+    const { normalizeIanaTimeZone } = await import('@/lib/v2/usage/timezone');
+    const tz = normalizeIanaTimeZone(body.timezone);
+    if (!tz) {
+      return NextResponse.json({ error: 'timezone not allowed' }, { status: 400 });
+    }
+    directUpdates.timezone = tz;
   }
   if (body?.practice && typeof body.practice === 'object') {
     const existing = result.user.practice ?? null;

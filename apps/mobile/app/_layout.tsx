@@ -107,8 +107,12 @@ function RootLayout() {
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="force-update" options={{ headerShown: false }} />
-        <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-        <Stack.Screen name="paywall" options={{ title: 'Subscribe' }} />
+        <Stack.Screen
+          name="consent"
+          options={{ title: i18n.t('onboarding.consentTitle'), headerShown: false }}
+        />
+        <Stack.Screen name="settings" options={{ title: i18n.t('settings.title') }} />
+        <Stack.Screen name="paywall" options={{ title: i18n.t('paywall.title') }} />
         <Stack.Screen
           name="day/[day]/index"
           options={{ title: 'Day', headerShown: false }}
@@ -173,8 +177,8 @@ function RootLayout() {
           name="roleplay/[id]"
           options={{ title: 'Role-play', headerShown: false }}
         />
-        <Stack.Screen name="library/[slug]" options={{ title: 'Episode' }} />
-        <Stack.Screen name="micro/index" options={{ title: 'Clips' }} />
+        <Stack.Screen name="library/[slug]" options={{ headerShown: false }} />
+        <Stack.Screen name="micro/index" options={{ title: i18n.t('micro.title') }} />
         <Stack.Screen
           name="micro/[series]/index"
           options={{ title: 'Clip', headerShown: false }}

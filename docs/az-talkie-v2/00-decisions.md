@@ -24,7 +24,7 @@ Full detail: `10-auth.md`. Tasks: `10-auth-tasks.md`.
 - **Every learner document is keyed by the v2 user id.** A migration rekeys any docs still keyed by a Langify id (dry run, then idempotent real run).
 - **Langify link (once):** on first Google (or verified email) sign-in, if the email is verified and matches a Langify `users` email, store `langify_user_id` via `lib/langifyRead`. Never write Langify. A failed read never blocks sign-in.
 - **Who is the user:** one server helper from the session. The user id never comes from the request body, query or headers.
-- **Protection:** `/api/v2/*` (except auth + public health + `GET /api/v2/auth/providers`) and `(v2)` pages (except landing + sign-in + sign-up + privacy) require a signed-in user. `proxy` only redirects early; the helper is the real guard. Admin pages/APIs need `role: admin` from `ADMIN_EMAILS` applied on sign-in.
+- **Protection:** `/api/v2/*` (except auth + public health + `GET /api/v2/auth/providers`) and `(v2)` pages (except landing + sign-in + sign-up + privacy + terms + delete-account) require a signed-in user. `proxy` only redirects early; the helper is the real guard. Admin pages/APIs need `role: admin` from `ADMIN_EMAILS` applied on sign-in.
 - **Sessions:** DB-backed, httpOnly Secure SameSite=Lax, 60 days rolling. Full-page social redirect (no popup). Sign-out deletes the session.
 - **UI (Lumina):** `/sign-in` and `/sign-up` (RTL Stitch layout, Lumina tokens). One-time onboarding (6 steps): name → gender → dialect → motivation → proficiency → daily minutes, then day 1. No guest mode for v1. Settings: name, gender, dialect, daily minutes, sign out, delete account.
 - **Deletion:** "امسح حسابي" deletes the v2 user, sessions, accounts, and every v2 document keyed by their id. Langify and shared content are untouched.
@@ -39,6 +39,16 @@ Full detail: `20-mobile-rn-plan.md` §2.9–§2.12. Applies to web and native.
 - **Course = pair + audience + curriculum.** Progress and item state are keyed by user + course. The learner's `active_course` on `v2_users` is the only source of pair/course for a request (missing → `arz-pt-PT-portugal`). Clients cannot pick another pair via headers.
 - **Shared engine, separate content:** screens, SRS, mic scoring, role-play/free-chat mechanics are one codebase; only agent + curriculum differ per course.
 - Repo layout for mobile: `packages/shared` + `apps/mobile`; web stays at repo root until a later optional move (`20` §2.2).
+
+## 0e. Egypt launch (new, 2026-12-19)
+
+These override older wording in this file and in `20-mobile-rn-plan.md` about Portuguese-private listings, Library in native v1, feature-unlock subscriptions, iPad, and background audio.
+
+- **Launch courses:** Portuguese (`arz-pt-PT-portugal`) and English (`arz-en`) both go `live` for the Egypt launch. English stays `dev` until Track C content exists; until then the listing names Portuguese only.
+- **Nothing is locked behind the subscription.** Every feature is open to every learner. Free users get daily usage limits; subscribers get higher limits. Lessons, cards, SRS reviews, and micro clips stay unlimited. Limits live in one server config; counters increment only after a successful model/speech reply.
+- **No Library in native v1.** Episodes are hidden; background audio is off. Micro clips stay, reached from home and Cards. Server library routes stay.
+- **iPad is off for v1.** Native app is iPhone and Android phone only; UI stays light.
+- **AI consent:** before the first mic or chat send, the app discloses what is sent, to whom, and gets permission. Consent is stored with a date on `v2_users`.
 
 ## 0c. Admin dashboard (new, 2026-11-21)
 

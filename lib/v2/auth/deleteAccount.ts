@@ -30,6 +30,10 @@ export async function deleteV2UserData(userId: string): Promise<{
   const db = await getAuthDb();
   const deleted: Record<string, number> = {};
 
+  const { revokeAppleTokensForUser } = await import('./appleRevoke');
+  const apple = await revokeAppleTokensForUser(db, userId);
+  deleted.apple_tokens_revoked = apple.revoked;
+
   for (const name of USER_KEYED_V2_COLLECTIONS) {
     const result = await db.collection(name).deleteMany({ [USER_ID_FIELD]: userId });
     deleted[name] = result.deletedCount ?? 0;

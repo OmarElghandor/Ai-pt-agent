@@ -29,7 +29,11 @@ export function proxy(request: NextRequest) {
     pathname === '/sign-up' ||
     pathname.startsWith('/sign-up/') ||
     pathname === '/privacy' ||
-    pathname.startsWith('/privacy/');
+    pathname.startsWith('/privacy/') ||
+    pathname === '/terms' ||
+    pathname.startsWith('/terms/') ||
+    pathname === '/delete-account' ||
+    pathname.startsWith('/delete-account/');
 
   if (!isV2Page || isPublicV2) {
     return NextResponse.next();

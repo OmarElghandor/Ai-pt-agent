@@ -18,9 +18,17 @@ export async function POST(req: Request) {
   }
   const user = await getCurrentV2User();
   const userId = user?.id ?? (await getCurrentV2UserId());
-  if (!userId) {
+  if (!userId || !user) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
+  const { aiConsentMissingResponse } = await import('@/lib/v2/auth/aiConsent');
+  const consentBlock = aiConsentMissingResponse(user);
+  if (consentBlock) return consentBlock;
+  const { guardPaidCall, recordUsageSuccess } = await import(
+    '@/lib/v2/usage/counters'
+  );
+  const usageGate = await guardPaidCall(user, req, 'explain_answers');
+  if (usageGate.blocked) return usageGate.blocked;
 
   const body = (await req.json().catch(() => null)) as {
     session_id?: string;
@@ -55,5 +63,6 @@ export async function POST(req: Request) {
   if (!hint) {
     return NextResponse.json({ error: 'hint_failed' }, { status: 502 });
   }
+  await recordUsageSuccess(usageGate.user, 'explain_answers');
   return NextResponse.json(hint);
 }

@@ -41,6 +41,10 @@ import {
   type ChatUiMode,
 } from './prefs';
 import { streamChatTurn } from './streamChatTurn';
+import { LimitSheet } from '../usage/LimitSheet';
+import { useUsage } from '../usage/useUsage';
+import { useTalkKeepAwake } from '../usage/keepAwake';
+import { parseLimitReached, type LimitReachedPayload } from '../lib/errors';
 import { playTalkLines, playTalkTts, stopTalkTts } from './tts';
 import { formatCount } from '../lib/formatLocale';
 
@@ -86,6 +90,9 @@ export function FreeChatSession({
   const { t } = useTranslation();
   const router = useRouter();
   const customMode = mode === 'custom';
+  useTalkKeepAwake();
+  const { remaining, reload: reloadUsage } = useUsage('chat_turns');
+  const [limitHit, setLimitHit] = useState<LimitReachedPayload | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [busy, setBusy] = useState(false);
@@ -300,6 +307,7 @@ export function FreeChatSession({
             setMessages((prev) => prev.filter((m) => m.id !== asstId));
             setBootError(t('talk.loadError'));
           },
+          onLimit: (hit) => setLimitHit(hit),
         },
       );
 
@@ -307,8 +315,8 @@ export function FreeChatSession({
         setMessages((prev) =>
           prev.filter((m) => m.id !== asstId && m.id !== userId),
         );
-        setBootError(t('talk.dailyCap'));
       }
+      void reloadUsage();
       setBusy(false);
       requestAnimationFrame(() =>
         scrollRef.current?.scrollToEnd({ animated: true }),
@@ -344,6 +352,11 @@ export function FreeChatSession({
               method: 'POST',
               body: JSON.stringify({ text: tl, context: tl }),
             });
+            const hit = await parseLimitReached(res);
+            if (hit) {
+              setLimitHit(hit);
+              return;
+            }
             if (!res.ok) return;
             const parsed = ChatTranslateResponseSchema.safeParse(await res.json());
             if (parsed.success) {
@@ -368,6 +381,11 @@ export function FreeChatSession({
         method: 'POST',
         body: JSON.stringify({ session_id: sessionId }),
       });
+      const hit = await parseLimitReached(res);
+      if (hit) {
+        setLimitHit(hit);
+        return;
+      }
       if (!res.ok) return;
       const parsed = ChatHintResponseSchema.safeParse(await res.json());
       if (parsed.success) {
@@ -447,7 +465,11 @@ export function FreeChatSession({
     <View style={{ flex: 1, backgroundColor: tokens.paper }}>
       <TalkHeader
         title={t('talk.nour')}
-        subtitle={t('talk.nourRole')}
+        subtitle={
+          remaining != null
+            ? t('talk.remaining', { count: remaining })
+            : t('talk.nourRole')
+        }
         titleLtr
         onBack={goBack}
         backLabel={t('talk.back')}
@@ -923,6 +945,7 @@ export function FreeChatSession({
 
       {hint ? (
         <Pressable
+          onLongPress={() => report(`${hint.tl} ${hint.ar}`.trim())}
           onPress={() => {
             setFillText(hint.tl);
             setHint(null);
@@ -969,6 +992,7 @@ export function FreeChatSession({
         onHint={() => void onHint()}
         sttLanguage={lessonActive ? 'pt-PT' : 'pt'}
       />
+      <LimitSheet hit={limitHit} onLater={() => setLimitHit(null)} />
     </View>
   );
 }

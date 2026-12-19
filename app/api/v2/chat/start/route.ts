@@ -36,6 +36,9 @@ export async function POST(req: Request) {
   if (!user?.id) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
+  const { aiConsentMissingResponse } = await import('@/lib/v2/auth/aiConsent');
+  const consentBlock = aiConsentMissingResponse(user);
+  if (consentBlock) return consentBlock;
 
   const body = (await req.json().catch(() => null)) as {
     fresh?: boolean;

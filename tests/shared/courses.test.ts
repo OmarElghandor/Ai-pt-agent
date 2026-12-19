@@ -17,10 +17,15 @@ describe('@a-z-talkie/shared courses', () => {
     assert.equal(resolveActiveCourse('arz-en'), 'arz-en');
   });
 
-  it('registers existing pair as private portugal course', () => {
+  it('registers existing pair as live portugal course', () => {
     const row = COURSE_REGISTRY.find((c) => c.id === DEFAULT_COURSE_ID);
     assert.ok(row);
     assert.equal(row?.pairId, 'arz-pt-PT');
-    assert.equal(row?.status, 'private');
+    assert.equal(row?.status, 'live');
+  });
+
+  it('keeps arz-en in dev until Track C content exists', () => {
+    const row = COURSE_REGISTRY.find((c) => c.id === 'arz-en');
+    assert.equal(row?.status, 'dev');
   });
 });

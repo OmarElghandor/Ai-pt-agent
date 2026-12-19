@@ -47,12 +47,12 @@ export const AUTH_ALLOWED_HOSTS: string[] = [
 export const MOBILE_APP_SCHEME = 'aztalkie';
 
 /**
- * Expo Go deep links. Keep base `exp://` patterns always so Expo Go can OAuth
- * against production; IP-range wildcards stay dev-only.
+ * Expo Go deep links. Trusted only outside production; IP-range wildcards
+ * stay dev-only. Native store builds use `aztalkie://`.
  */
 function expoGoTrustedOrigins(): string[] {
+  if (process.env.NODE_ENV === 'production') return [];
   const base = ['exp://', 'exp://**'];
-  if (process.env.NODE_ENV === 'production') return base;
   return [
     ...base,
     'exp://192.168.*.*:*/**',

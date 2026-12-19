@@ -88,7 +88,10 @@ function createAuth() {
       protocol: https ? 'https' : 'http',
     },
     secret: env.betterAuthSecret,
-    trustedOrigins: authTrustedOrigins(env.betterAuthUrl),
+    trustedOrigins: [
+      ...authTrustedOrigins(env.betterAuthUrl),
+      'https://appleid.apple.com',
+    ],
     database: mongodbAdapter(db, {
       client,
       transaction: true,
@@ -132,7 +135,7 @@ function createAuth() {
           type: 'string',
           required: false,
           defaultValue: 'Europe/Lisbon',
-          input: true,
+          input: false,
         },
         native_lang: {
           type: 'string',
@@ -179,7 +182,12 @@ function createAuth() {
         active_course: {
           type: 'string',
           required: false,
-          input: true,
+          input: false,
+        },
+        ai_consent_at: {
+          type: 'date',
+          required: false,
+          input: false,
         },
         push_token: {
           type: 'string',

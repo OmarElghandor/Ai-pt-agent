@@ -13,6 +13,14 @@ const MAX_BYTES = 25 * 1024 * 1024;
 export async function POST(req: Request) {
   const auth = await requireV2User();
   if (auth.error) return auth.error;
+  const { aiConsentMissingResponse } = await import('@/lib/v2/auth/aiConsent');
+  const consentBlock = aiConsentMissingResponse(auth.user);
+  if (consentBlock) return consentBlock;
+  const { guardPaidCall, recordUsageSuccess } = await import(
+    '@/lib/v2/usage/counters'
+  );
+  const usageGate = await guardPaidCall(auth.user, req, 'mic_answers');
+  if (usageGate.blocked) return usageGate.blocked;
 
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
@@ -102,6 +110,7 @@ export async function POST(req: Request) {
     }
 
     const data = (await res.json()) as { text?: string };
+    await recordUsageSuccess(usageGate.user, 'mic_answers');
     return NextResponse.json({ text: data.text?.trim() ?? '' });
   } catch (err) {
     console.error('[v2/stt]', err);

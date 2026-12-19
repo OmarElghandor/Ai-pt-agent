@@ -58,6 +58,7 @@ export type V2User = {
   ui_locale: 'ar-EG' | 'en' | null;
   /** Active course id; missing → arz-pt-PT-portugal (00 §0d / B10). */
   active_course: string | null;
+  ai_consent_at: Date | string | null;
   streak: V2UserStreak | null;
   /** Practice engine budget (16 §2.2 / §7) + shared new-card budget (21 §4 / 21-daily-review §3). */
   practice?: {

@@ -11,6 +11,7 @@ import { apiFetch } from '../../../src/lib/api';
 import { LessonChatSession } from '../../../src/lesson/LessonChatSession';
 import { postProgressEvent } from '../../../src/lesson/progress';
 import { ScreenLoading } from '../../../src/ui/ScreenLoading';
+import { clientErrorMessage } from '../../../src/lib/errors';
 
 export default function DayChatScreen() {
   const { day: dayRaw } = useLocalSearchParams<{ day: string }>();
@@ -30,7 +31,11 @@ export default function DayChatScreen() {
     setError(null);
     try {
       const res = await apiFetch(`/api/v2/lessons/${day}/play`);
-      if (!res.ok) throw new Error(`play_${res.status}`);
+      if (!res.ok) {
+        throw new Error(
+          clientErrorMessage(`play_${res.status}`, { status: res.status }),
+        );
+      }
       const raw = await res.json();
       const parsed = LessonPlayResponseSchema.safeParse(raw);
       if (!parsed.success) throw new Error('play_shape');
@@ -45,7 +50,7 @@ export default function DayChatScreen() {
         steps: steps.map((s) => ({ id: s.id, present: true })),
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'load_failed');
+      setError(clientErrorMessage(err));
       setPayload(null);
     } finally {
       setLoading(false);
@@ -63,7 +68,7 @@ export default function DayChatScreen() {
   if (error || !payload) {
     return (
       <View style={styles.centered}>
-        <Text style={styles.error}>{t('lesson.loadError')}</Text>
+        <Text style={styles.error}>{error ?? t('lesson.loadError')}</Text>
         <Pressable onPress={() => void load()} style={styles.retry}>
           <Text style={styles.retryText}>{t('lesson.retry')}</Text>
         </Pressable>

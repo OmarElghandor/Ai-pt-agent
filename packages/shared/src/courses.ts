@@ -27,7 +27,7 @@ export const COURSE_REGISTRY: readonly CourseRegistryEntry[] = [
   {
     id: 'arz-pt-PT-portugal',
     pairId: 'arz-pt-PT',
-    status: 'private',
+    status: 'live',
     helperLang: 'arz',
     targetLang: 'pt-PT',
   },
@@ -64,4 +64,27 @@ export function resolveActiveCourse(
     return activeCourse as CourseId;
   }
   return DEFAULT_COURSE_ID;
+}
+
+export function courseById(
+  courseId: string | null | undefined,
+): CourseRegistryEntry | undefined {
+  if (!courseId) return undefined;
+  return COURSE_REGISTRY.find((c) => c.id === courseId);
+}
+
+/** Live for everyone; beta only for admins / testers. */
+export function courseSelectableForLearner(
+  courseId: string | null | undefined,
+  opts?: { admin?: boolean },
+): boolean {
+  const row = courseById(courseId);
+  if (!row) return false;
+  if (row.status === 'live') return true;
+  if (row.status === 'beta' && opts?.admin) return true;
+  return false;
+}
+
+export function liveCourses(): CourseRegistryEntry[] {
+  return COURSE_REGISTRY.filter((c) => c.status === 'live');
 }

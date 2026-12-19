@@ -67,6 +67,20 @@ describe('v2 auth origins', () => {
     assert.ok(origins.includes('aztalkie://'));
   });
 
+  it('trustedOrigins exclude Expo Go wildcards in production', () => {
+    const prev = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      const origins = authTrustedOrigins('https://aztalkie.com');
+      assert.equal(
+        origins.some((o) => o.startsWith('exp://')),
+        false,
+      );
+    } finally {
+      process.env.NODE_ENV = prev;
+    }
+  });
+
   it('trustedOrigins include Expo Go wildcards outside production', () => {
     const prev = process.env.NODE_ENV;
     process.env.NODE_ENV = 'development';

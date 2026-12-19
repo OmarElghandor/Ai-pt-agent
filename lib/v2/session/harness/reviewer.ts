@@ -159,10 +159,13 @@ Rules:
 - memory_ok: true/false only on memory-probe turns; otherwise null.
 - Use empty arrays when fine. Keep quote short.`;
 
-export async function reviewSession(
-  session: NourSession,
-  scenario: string,
-): Promise<SessionReviewResult> {
+export async function reviewSession({
+  session,
+  scenario,
+}: {
+  session: NourSession;
+  scenario: string;
+}): Promise<SessionReviewResult> {
   const model = reviewModelId();
   const empty: SessionReviewResult = {
     turns: [],

@@ -14,7 +14,8 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://aztalkie.com"
+        "EXPO_PUBLIC_API_URL": "https://aztalkie.com",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
       }
     },
     "preview": {
@@ -27,7 +28,8 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://aztalkie.com"
+        "EXPO_PUBLIC_API_URL": "https://aztalkie.com",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
       }
     },
     "production": {
@@ -40,7 +42,8 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://aztalkie.com"
+        "EXPO_PUBLIC_API_URL": "https://aztalkie.com",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
       }
     }
   },

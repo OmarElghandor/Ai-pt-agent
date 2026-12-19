@@ -8,5 +8,10 @@
   "MONGO_UNAVAILABLE": "The server isn’t ready right now.",
   "RATE_LIMITED": "Please wait a moment and try again.",
   "STT_FAILED": "We couldn’t understand that recording.",
-  "MIN_APP_VERSION": "Please update the app to continue."
+  "MIN_APP_VERSION": "Please update the app to continue.",
+  "LIMIT_REACHED": "You reached today’s limit for this practice.",
+  "network": "Couldn’t connect. Check your internet and try again.",
+  "networkDev": "Couldn’t reach the server. Is next dev on :3000?",
+  "server": "The server had a problem. Try again.",
+  "generic": "Something went wrong. Try again."
 }

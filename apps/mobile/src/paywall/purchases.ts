@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { DEFAULT_PREMIUM_PRODUCT_ID } from '@a-z-talkie/shared';
 
 /**
@@ -28,8 +28,12 @@ let configured = false;
 let purchasesMod: PurchasesLike | null = null;
 
 function apiKey(): string | null {
-  const key = process.env.EXPO_PUBLIC_REVENUECAT_API_KEY?.trim();
-  return key || null;
+  const ios = process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY?.trim();
+  const android = process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY?.trim();
+  const legacy = process.env.EXPO_PUBLIC_REVENUECAT_API_KEY?.trim();
+  if (Platform.OS === 'ios') return ios || legacy || null;
+  if (Platform.OS === 'android') return android || legacy || null;
+  return ios || android || legacy || null;
 }
 
 async function loadPurchases(): Promise<PurchasesLike | null> {
@@ -111,4 +115,12 @@ export async function restorePurchases(): Promise<boolean> {
 
 export function storeLabel(): 'ios' | 'android' {
   return Platform.OS === 'ios' ? 'ios' : 'android';
+}
+
+export async function manageSubscriptions(): Promise<void> {
+  const url =
+    Platform.OS === 'ios'
+      ? 'https://apps.apple.com/account/subscriptions'
+      : 'https://play.google.com/store/account/subscriptions';
+  await Linking.openURL(url);
 }
