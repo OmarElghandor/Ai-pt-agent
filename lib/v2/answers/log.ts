@@ -12,7 +12,8 @@ export type AnswerLogSource =
   | 'cards'
   | 'roleplay'
   | 'convo'
-  | 'free_chat';
+  | 'free_chat'
+  | 'nour_session';
 
 export type AnswerLogVerdict =
   | 'correct'
@@ -91,7 +92,7 @@ export function mapAnswerSource(payload: AnswerPayload): AnswerLogSource {
     case 'scene_mistake':
       return 'roleplay';
     case 'chat_mistake':
-      return 'free_chat';
+      return payload.source === 'nour_session' ? 'nour_session' : 'free_chat';
     case 'card_review':
       return 'cards';
     case 'convo':

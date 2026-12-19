@@ -10,6 +10,7 @@ export const USER_KEYED_V2_COLLECTIONS = [
   'v2_convo_review_sessions',
   'v2_chat_sessions',
   'v2_nour_sessions',
+  'v2_nour_notebooks',
   'v2_errors',
   'v2_answer_idempotency',
   'v2_answers',

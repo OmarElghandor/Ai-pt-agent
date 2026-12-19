@@ -738,14 +738,14 @@ async function handleChatMistake(
   const at = new Date();
   const created = await V2ErrorModel().create({
     user_id: userId,
-    tool_id: 'chat_free',
+    tool_id: payload.tool_id?.trim() || 'chat_free',
     skill: 'speaking',
     category: payload.category,
     scope: payload.scope,
     wrong: payload.wrong,
     right: payload.right,
     at,
-    source: 'free_chat',
+    source: payload.source === 'nour_session' ? 'nour_session' : 'free_chat',
     learner_tl: payload.learner_tl,
     corrected_tl: payload.corrected_tl,
   });

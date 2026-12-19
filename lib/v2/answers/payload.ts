@@ -141,6 +141,9 @@ export type ChatMistakePayload = {
   right: string;
   category: string;
   scope: string;
+  /** Defaults to free_chat. Session close writes nour_session. */
+  source?: 'free_chat' | 'nour_session';
+  tool_id?: string;
 } & AnswerLogMeta;
 
 /** Finish a micro clip: mark lines seen once and attach to series deck (19 M5). */
@@ -503,6 +506,12 @@ export function parseAnswerPayload(body: unknown): AnswerPayload | null {
       right,
       category,
       scope,
+      ...(body.source === 'nour_session' || body.source === 'free_chat'
+        ? { source: body.source }
+        : {}),
+      ...(typeof body.tool_id === 'string' && body.tool_id.trim()
+        ? { tool_id: body.tool_id.trim() }
+        : {}),
       ...logMeta(body),
     };
   }

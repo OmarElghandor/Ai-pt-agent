@@ -743,6 +743,8 @@ const V2_ANSWER_SOURCES = [
   'cards',
   'roleplay',
   'convo',
+  'free_chat',
+  'nour_session',
 ] as const;
 
 /** Append-only answer log (16 §9.2). User-keyed — joins A5. */
@@ -1655,6 +1657,30 @@ export function V2NourSessionModel(): Model<V2NourSessionDoc> {
   return (
     (mongoose.models.V2NourSession as Model<V2NourSessionDoc>) ||
     mongoose.model<V2NourSessionDoc>('V2NourSession', v2NourSessionSchema)
+  );
+}
+
+/** Follow-up notebook, one per user × topic. */
+const v2NourNotebookSchema = new Schema(
+  {
+    user_id: { type: String, required: true, index: true },
+    topic: { type: String, required: true, index: true },
+    learner_facts: { type: Schema.Types.Mixed, required: true, default: [] },
+    word_facts: { type: Schema.Types.Mixed, required: true, default: [] },
+    weak_points: { type: [String], required: true, default: [] },
+    where_we_stopped: { type: String, required: true, default: '' },
+    last_session_id: { type: String, required: true },
+  },
+  { timestamps: true, collection: 'v2_nour_notebooks' },
+);
+v2NourNotebookSchema.index({ user_id: 1, topic: 1 }, { unique: true });
+
+export type V2NourNotebookDoc = InferSchemaType<typeof v2NourNotebookSchema>;
+
+export function V2NourNotebookModel(): Model<V2NourNotebookDoc> {
+  return (
+    (mongoose.models.V2NourNotebook as Model<V2NourNotebookDoc>) ||
+    mongoose.model<V2NourNotebookDoc>('V2NourNotebook', v2NourNotebookSchema)
   );
 }
 

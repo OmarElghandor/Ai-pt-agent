@@ -8,6 +8,17 @@ import type { V2User } from '@/lib/v2/auth/types';
 import { buildLearnerLine } from '@/lib/v2/chat/prompt';
 import { cardsForReply } from './cards';
 import { buildEndSummary, closeLine, formatOpening } from './close';
+import { buildFollowUpOpening, type OpeningCall } from './followup';
+import {
+  followUpRecall,
+  getNourNotebook,
+  notebookFromSession,
+  saveNourNotebook,
+} from './notebook';
+import {
+  writeSessionWeakPoints,
+  type WeakPointWriter,
+} from './weakPoints';
 import {
   runDirectorOnce,
   type DirectorCall,
@@ -63,6 +74,8 @@ export type SessionDeps = {
   director?: DirectorCall;
   /** When true, wait for the director before returning. Live routes leave this off. */
   awaitDirector?: boolean;
+  opening?: OpeningCall;
+  writeWeakPoints?: WeakPointWriter;
 };
 
 const directorInflight = new Map<string, Promise<void>>();
@@ -144,6 +157,23 @@ export async function startNourSession(opts: {
   const address = addressOf(opts.user);
   const name = firstName(opts.user);
   const at = nowIso(opts.deps);
+  const prior = await getNourNotebook(opts.user.id, topic);
+  const learnerLine =
+    opts.deps?.learnerLine ??
+    (prior ? await buildLearnerLine(opts.user) : '');
+  let openingText = formatOpening(map, address, name);
+  let followUp = false;
+  if (prior) {
+    const generated = await buildFollowUpOpening({
+      notebook: prior,
+      learnerLine: learnerLine || 'Learner',
+      call: opts.deps?.opening,
+    });
+    if (generated) {
+      openingText = generated;
+      followUp = true;
+    }
+  }
   const session: NourSession = {
     id: newSessionId(),
     user_id: opts.user.id,
@@ -152,7 +182,7 @@ export async function startNourSession(opts: {
     messages: [
       {
         role: 'assistant',
-        text: formatOpening(map, address, name),
+        text: openingText,
         at,
       },
     ],
@@ -160,7 +190,16 @@ export async function startNourSession(opts: {
     word_facts: initialWordFacts(map),
     corrections: [],
     events: [],
-    notebook: layerPlan(map, 0),
+    notebook: (() => {
+      const plan = layerPlan(map, 0);
+      if (prior) {
+        const recall = followUpRecall(prior);
+        if (recall.length) plan.block_plan.recall = recall;
+        plan.learner_facts = prior.learner_facts;
+        plan.summary = prior.where_we_stopped;
+      }
+      return plan;
+    })(),
     metrics: [],
     director_logs: [],
     drops: [],
@@ -177,7 +216,7 @@ export async function startNourSession(opts: {
     director_skip_streak: 0,
     recall_armed_at: null,
     weak_points_written: false,
-    follow_up: false,
+    follow_up: followUp,
   };
   await saveNourSession(session);
   return session;
@@ -309,6 +348,45 @@ async function finishClose(
   return session;
 }
 
+async function persistClose(opts: {
+  session: NourSession;
+  map: TopicMap;
+  user: V2User;
+  deps?: SessionDeps;
+}): Promise<NourSession> {
+  if (opts.deps?.director || !useMemorySessionStore()) {
+    await scheduleDirector({
+      session: opts.session,
+      map: opts.map,
+      trigger: 'close',
+      call: opts.deps?.director,
+      awaitDirector: true,
+    });
+  }
+  const latest =
+    (await getNourSession(opts.session.id, opts.user.id)) ?? opts.session;
+  if (latest.pending_director) {
+    applyDirectorNotebook(
+      latest,
+      opts.map,
+      latest.pending_director,
+      latest.pending_director_decision ??
+        latest.pending_director_log?.decision ??
+        'stay',
+    );
+  }
+  await saveNourNotebook(notebookFromSession(latest));
+  if (!latest.weak_points_written) {
+    const writer =
+      opts.deps?.writeWeakPoints ??
+      (useMemorySessionStore() ? async () => 0 : writeSessionWeakPoints);
+    await writer({ userId: opts.user.id, session: latest });
+    latest.weak_points_written = true;
+  }
+  await saveNourSession(latest);
+  return latest;
+}
+
 export type TurnResult = {
   session: NourSession;
   reply: string;
@@ -349,9 +427,15 @@ export async function runNourTurn(opts: {
       });
       session.day_learner_count += 1;
       const closed = await finishClose(session, map, opts.user, opts.deps);
-      return {
+      const saved = await persistClose({
         session: closed,
-        reply: closed.messages.at(-1)?.text ?? '',
+        map,
+        user: opts.user,
+        deps: opts.deps,
+      });
+      return {
+        session: saved,
+        reply: saved.messages.at(-1)?.text ?? '',
         metrics: null,
         closed: true,
       };
@@ -380,18 +464,15 @@ export async function runNourTurn(opts: {
     isClosePhrase(learnerText) || turn >= sessionMaxTurns();
   if (shouldClose) {
     const closed = await finishClose(session, map, opts.user, opts.deps);
-    if (opts.deps?.director || !useMemorySessionStore()) {
-      await scheduleDirector({
-        session: closed,
-        map,
-        trigger: 'close',
-        call: opts.deps?.director,
-        awaitDirector: opts.deps?.awaitDirector,
-      });
-    }
-    return {
+    const saved = await persistClose({
       session: closed,
-      reply: closed.messages.at(-1)?.text ?? '',
+      map,
+      user: opts.user,
+      deps: opts.deps,
+    });
+    return {
+      session: saved,
+      reply: saved.messages.at(-1)?.text ?? '',
       metrics: null,
       closed: true,
     };
