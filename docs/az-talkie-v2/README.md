@@ -52,6 +52,7 @@ This pack holds everything decided in design sessions for **A-Z Talkie** (produc
 | `docs/az-talkie-v2/22-speech-answers.md` | Every mic → STT → shared scorer (≥ 80 pass); one pipeline, error-list scoring (SP0–SP5) | English |
 | `docs/az-talkie-v2/23-lesson-chat.md` | Lesson chat mode «الدرس كشات»: second renderer of the same pack, Nour turns, `chat_script`, C0–C3 | English |
 | `docs/az-talkie-v2/23-weekly-home.md` | Weeks: seq + light day; home PathRoadmap + «مهام الأسبوع»; المستويات browse chunks of 6; «مراجعة الأسبوع» | English |
+| `docs/az-talkie-v2/26-nour-led-session.md` | Nour-led session «حصة مع نور»: third talk mode, topic map, director, follow-up notebook, test harness (N0–N5). No UI in this phase | English |
 | `design/reference/lesson-chat/` | Stitch export 31 — fixed 390 shell, slim header, FAB; story/vocab/checks/end/resume screens | HTML / PNG |
 | `design/reference/library/` | Stitch screens for library home, story/podcast players, word sheet, end (see 14c) | HTML / PNG |
 | `examples/day06-example.json` | Gold ESTAR lesson (filename kept; `lesson.day` is **11** in the grammar-first order) | JSON |

@@ -132,6 +132,23 @@ Full spec: `23-lesson-chat.md`. Design refs: `design/reference/lesson-chat/`.
 - **Resume** stores `turn_index` inside the step. Reopening shows a short recap (`resume` filler + last item + continue / restart chips), not a faded full thread.
 - **Story characters stay inside the StoryPlayer card** — they never become chat bubbles beside Nour.
 
+### 3e. حصة مع نور (Nour-led session) (new 2026-12-19)
+
+Full spec: `26-nour-led-session.md`.
+
+- **Third conversation mode**, next to «كلام حر» and «دروس مخصصة». Nour leads: she picks the topic, asks the learner about his own life, and gives him missing words at the moment he needs them. He can ask «إزاي أقول…» at any point. It is not a lesson: no fixed order, no accepted answers, no verdicts, no tasks.
+- **What this mode adds:** a real conversation about the learner; testing inside the talk (he is asked to produce words he learned, without being told them); follow-up (what he used, missed and said about himself carries to the next session). The curriculum day and recent words are a hint, not a limit.
+- **First build:** one topic (the seasons) and a code test harness with full reports. No UI in this phase.
+- **Fixed rules:**
+  1. Code never judges every reply. The director plans every few turns; Nour's reply is free.
+  2. Words, meanings, cards and images come from the topic map or from code, never from the live model.
+  3. Input size is flat: system prompt, topic layer, notebook, last 12 messages. Turn-40 input tokens stay within 15% of turn 10.
+  4. No silent failure. Structured output is validated; a failure is logged with its reason and the old plan stays.
+  5. Hard nevers are filtered by code: Brazilian forms, Arabic letters inside Portuguese, facts about the learner he never said.
+  6. Separate module: own route, prompt file, orchestrator and collections. Free talk, custom lessons, the lesson chat and role-play are not touched. Shared helpers are imported; a needed change is an option that is off by default for old callers.
+  7. When something fails, change prompt, then topic map, then code. New structure is Omar's decision.
+  8. Model swaps only after the comparison report, with the same scenario for every model.
+
 ## 4. Page experience
 
 - **(changed 2026-11-24)** The look is **Lumina White Theme v2** globally across v2 (path, lessons, cards, questions, talk, admin): pure white canvas, botanical teal primary, emerald progress/success, restrained terracotta accents, IBM Plex Sans / IBM Plex Sans Arabic / Inter. Refs: `design/lumina/DESIGN.md`, token tables in `05-design-system.md`. Content pages still follow the layout structure of the older Stitch screens in `design/reference/`, but colors and chrome follow Lumina. **Daily review** is a coach chat — see `18-review-chat-ui.md` (wins over `16-practice-engine.md` §2.1 for the review session only). Guided behaviour still follows `prototypes/ser-estar.html`. **(changed 2026-11-09, superseded 2026-11-24)** Calm Kit. Warm Editorial and the v4 navy look are archived; don't copy those colors.
