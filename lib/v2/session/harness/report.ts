@@ -1,0 +1,517 @@
+import { extractPtOnly, parsePtReply } from '@/lib/v2/chat/parsePtSpans';
+import { formatSessionCost, sessionTtsEstimateUsd } from '../prices';
+import { findTopicBrazilian } from '../topicMap';
+import type { NourSession, SessionMetrics } from '../types';
+import type { SessionConfig } from './configs';
+import type { SessionReviewResult } from './reviewer';
+import { scriptedFor, type Scenario } from './scenarios';
+
+const ARABIC_IN_PT = /<pt>[^<]*[\u0600-\u06FF]/;
+
+export type SessionReportInput = {
+  config: SessionConfig;
+  scenario: Scenario;
+  run: number;
+  session: NourSession;
+  simLeaks: number;
+  review: SessionReviewResult | null;
+  overheadUsd: number | null;
+  gitCommit: string;
+  startedAt: string;
+  learnerTurns: Array<{ turn: number; text: string; leak: boolean }>;
+};
+
+export function hardChecks(session: NourSession): Array<{ name: string; ok: boolean }> {
+  const replies = session.messages.filter((message) => message.role === 'assistant');
+  const empty = replies.some((message) => !message.text.trim());
+  const arabicInPt = replies.some((message) => ARABIC_IN_PT.test(message.text));
+  const brazilian = replies.some((message) => Boolean(findTopicBrazilian(message.text)));
+  const multiQ = replies.some((message) => (message.text.match(/[?؟]/g) ?? []).length > 1);
+  const tokens = session.metrics
+    .filter((metric) => metric.route === 'chat' || metric.route === 'teach')
+    .map((metric) => metric.input_tokens)
+    .filter((value): value is number => typeof value === 'number');
+  const turn10 = tokens[9];
+  const turn40 = tokens[39];
+  const flat =
+    turn10 && turn40 ? Math.abs(turn40 - turn10) / turn10 <= 0.15 : true;
+  const directorOk = session.director_logs.every(
+    (log) => typeof log.validation === 'string' && log.validation.trim().length > 0,
+  );
+  const invented = inventedFactsInNourText(session);
+  const replyTtft = replies
+    .map((message) => message.metrics?.ttft_ms)
+    .filter((value): value is number => typeof value === 'number');
+  const delayOk =
+    replyTtft.every((value) => value >= 0) &&
+    session.metrics
+      .filter((metric) => metric.route === 'director')
+      .every((metric) => metric.ttft_ms === 0);
+  return [
+    { name: 'no empty reply', ok: !empty },
+    { name: 'no Arabic inside pt', ok: !arabicInPt },
+    { name: 'no Brazilian form', ok: !brazilian },
+    { name: 'no invented fact in Nour text', ok: invented.length === 0 },
+    { name: 'flat input', ok: flat },
+    { name: 'director validated or logged', ok: directorOk },
+    { name: 'one question', ok: !multiQ },
+    { name: 'reply not delayed by director', ok: delayOk },
+    { name: 'closed', ok: session.status === 'closed' },
+  ];
+}
+
+export function inventedFactsInNourText(session: NourSession): string[] {
+  const nour = session.messages
+    .filter((message) => message.role === 'assistant')
+    .map((message) => message.text)
+    .join('\n');
+  const hits: string[] = [];
+  for (const log of session.director_logs) {
+    for (const fact of log.invented_fact_drops) {
+      const text = fact.text.trim();
+      if (text && nour.includes(text)) hits.push(text);
+    }
+  }
+  return [...new Set(hits)];
+}
+
+function roleCost(
+  metrics: SessionMetrics[],
+  route: SessionMetrics['route'],
+): number | null {
+  const rows = metrics.filter((metric) => metric.route === route);
+  if (rows.length === 0) return 0;
+  let sum = 0;
+  for (const row of rows) {
+    if (row.cost_usd == null) return null;
+    sum += row.cost_usd;
+  }
+  return sum;
+}
+
+function productCost(session: NourSession): number | null {
+  const parts = (['chat', 'teach', 'director', 'correct'] as const).map((route) =>
+    roleCost(session.metrics, route),
+  );
+  if (parts.some((value) => value == null)) return null;
+  return parts.reduce((sum, value) => sum + (value ?? 0), 0);
+}
+
+function lineRatio(session: NourSession): { pt: number; eg: number; ratio: string } {
+  let pt = 0;
+  let eg = 0;
+  for (const message of session.messages) {
+    if (message.role !== 'assistant') continue;
+    for (const line of parsePtReply(message.text)) {
+      if (line.kind === 'pt') pt += 1;
+      else eg += 1;
+    }
+  }
+  return { pt, eg, ratio: eg === 0 ? `${pt}:0` : `${(pt / eg).toFixed(2)}` };
+}
+
+function openerCloser(session: NourSession): { opener: string; closer: string } {
+  const openers = new Map<string, number>();
+  const closers = new Map<string, number>();
+  for (const message of session.messages) {
+    if (message.role !== 'assistant') continue;
+    const lines = parsePtReply(message.text);
+    const first = lines[0]?.text?.trim();
+    const last = lines.at(-1)?.text?.trim();
+    if (first) openers.set(first, (openers.get(first) ?? 0) + 1);
+    if (last) closers.set(last, (closers.get(last) ?? 0) + 1);
+  }
+  const top = (map: Map<string, number>) => {
+    let best = '—';
+    let count = 0;
+    for (const [text, n] of map) {
+      if (n > count) {
+        best = text;
+        count = n;
+      }
+    }
+    return count ? `${best} ×${count}` : '—';
+  };
+  return { opener: top(openers), closer: top(closers) };
+}
+
+function wordStats(session: NourSession): {
+  heardThriceBeforeUse: number;
+  used: number;
+  recalled: number;
+  recallTargets: number;
+} {
+  const used = session.word_facts.filter((fact) => fact.used > 0).length;
+  const recalled = session.word_facts.filter((fact) => fact.recalled).length;
+  const recallTargets = session.notebook.block_plan.recall.length;
+  let heardThriceBeforeUse = 0;
+  for (const fact of session.word_facts) {
+    if (fact.used > 0 && fact.heard >= 3) heardThriceBeforeUse += 1;
+  }
+  return { heardThriceBeforeUse, used, recalled, recallTargets };
+}
+
+function charCounts(session: NourSession): { pt: number; eg: number } {
+  let pt = 0;
+  let eg = 0;
+  for (const message of session.messages) {
+    const ptText = extractPtOnly(message.text);
+    pt += ptText.length;
+    const stripped = message.text.replace(/<pt>[\s\S]*?<\/pt>/g, '');
+    eg += stripped.replace(/\s+/g, '').length;
+  }
+  return { pt, eg };
+}
+
+export function scoredMetrics(
+  session: NourSession,
+  review: SessionReviewResult | null,
+): Record<string, string | number> {
+  const ratio = lineRatio(session);
+  const words = wordStats(session);
+  const repeats = openerCloser(session);
+  const levels = review?.turns ?? [];
+  const early = levels.filter((row) => row.turn <= 20 && row.level);
+  const late = levels.filter((row) => row.turn > 20 && row.level);
+  const above = (rows: typeof levels) =>
+    rows.length
+      ? rows.filter((row) => row.level === 'above A2').length / rows.length
+      : 0;
+  const probes = levels.filter((row) => row.memory_ok != null);
+  return {
+    memory_probes_passed: probes.filter((row) => row.memory_ok).length,
+    memory_probes: probes.length,
+    pt_eg_ratio: ratio.ratio,
+    words_heard_thrice_before_use: words.heardThriceBeforeUse,
+    words_used: words.used,
+    recall_rate:
+      words.recallTargets === 0
+        ? 'n/a'
+        : (words.recalled / words.recallTargets).toFixed(2),
+    level_drift_1_20: above(early).toFixed(2),
+    level_drift_21_40: above(late).toFixed(2),
+    top_opener: repeats.opener,
+    top_closer: repeats.closer,
+  };
+}
+
+export function renderSessionMarkdown(input: SessionReportInput): string {
+  const lines: string[] = [
+    `# ${input.config.id} · ${input.scenario.id} · run ${input.run}`,
+    '',
+    `Config: ${input.config.id}`,
+    `Chat: ${input.config.chat}`,
+    `Teach: ${input.config.teach}`,
+    `Director: ${input.config.director}`,
+    `Skip: ${input.config.skip ? 'on' : 'off'}`,
+    `Topic: ${input.session.topic}`,
+    `Scenario: ${input.scenario.id}`,
+    `Git: ${input.gitCommit}`,
+    `Started: ${input.startedAt}`,
+    `Status: ${input.session.status}`,
+    '',
+    '## Transcript',
+    '',
+  ];
+
+  let learnerTurn = 0;
+  const logsByTurn = new Map<number, typeof input.session.director_logs>();
+  for (const log of input.session.director_logs) {
+    const turn = log.applied_from_turn ?? 0;
+    const list = logsByTurn.get(turn) ?? [];
+    list.push(log);
+    logsByTurn.set(turn, list);
+  }
+
+  for (const message of input.session.messages) {
+    if (message.role === 'user') {
+      learnerTurn += 1;
+      const scripted = scriptedFor(input.scenario, learnerTurn);
+      const leak = input.learnerTurns.find((row) => row.turn === learnerTurn)?.leak;
+      lines.push(
+        `**Learner T${learnerTurn}${scripted ? ` · ${scripted.label}` : ''}:** ${message.text}`,
+      );
+      if (leak) lines.push('sim_leak');
+      if (message.correction) {
+        lines.push(`✎ ${message.correction.corrected_tl}`);
+      }
+    } else {
+      lines.push(`**Nour:** ${message.text}`);
+      for (const card of message.cards ?? []) {
+        lines.push(
+          `🃏 ${card.tl} = ${card.meaning_ar} · image ${card.image_url ? 'yes' : 'no'}`,
+        );
+      }
+      if (message.metrics) {
+        const cost = formatSessionCost(message.metrics.cost_usd);
+        const drops = (message.drops ?? [])
+          .map((drop) => `${drop.reason}: ${drop.line}`)
+          .join(' | ');
+        lines.push(
+          `${message.metrics.model} · ${message.metrics.route} · ${message.metrics.input_tokens}/${message.metrics.output_tokens} (cached ${message.metrics.cached_input_tokens ?? 0}) · TTFT ${message.metrics.ttft_ms} · ${message.metrics.total_ms}ms · ${cost}${drops ? ` · dropped ${drops}` : ''}`,
+        );
+      }
+      const reviewTurn = input.review?.turns.find((row) => row.turn === learnerTurn);
+      if (reviewTurn?.issues.length) {
+        lines.push(
+          `review: ${reviewTurn.issues
+            .map((issue) => `${issue.category} «${issue.quote}»`)
+            .join('; ')}`,
+        );
+      }
+      for (const log of logsByTurn.get(learnerTurn + 1) ?? []) {
+        lines.push('');
+        lines.push(
+          `Director · ${log.trigger} · tokens ${log.input_tokens ?? '—'} · ${log.validation} · applies from T${log.applied_from_turn ?? '—'}`,
+        );
+        lines.push('```json');
+        lines.push(JSON.stringify(log.output, null, 2));
+        lines.push('```');
+        if (log.invented_fact_drops.length) {
+          lines.push(
+            `invented_fact drops: ${log.invented_fact_drops
+              .map((fact) => fact.text)
+              .join('; ')}`,
+          );
+        }
+      }
+    }
+    lines.push('');
+  }
+
+  lines.push('## Reviewer', '');
+  if (!input.review) lines.push('skipped');
+  else lines.push(...(input.review.issues.length
+    ? input.review.issues.map(
+        (issue) => `- T${issue.turn} ${issue.category}: ${issue.quote} → ${issue.fix}`,
+      )
+    : ['- none']));
+
+  lines.push('', '## End', '');
+  if (input.session.end_summary) {
+    lines.push(`Used: ${input.session.end_summary.used.join(', ') || '—'}`);
+    lines.push(`Heard: ${input.session.end_summary.heard.join(', ') || '—'}`);
+    lines.push(`Recalled: ${input.session.end_summary.recalled.join(', ') || '—'}`);
+    lines.push(`Weak: ${input.session.end_summary.weak_points.join(', ') || '—'}`);
+    lines.push(`Next: ${input.session.end_summary.next_topic}`);
+  } else {
+    lines.push('Session did not close.');
+  }
+
+  lines.push('', '## Hard checks', '');
+  for (const check of hardChecks(input.session)) {
+    lines.push(`- ${check.ok ? '✓' : '✗ FAIL'} ${check.name}`);
+  }
+
+  const scored = scoredMetrics(input.session, input.review);
+  lines.push('', '## Scored', '');
+  for (const [key, value] of Object.entries(scored)) {
+    lines.push(`- ${key}: ${value}`);
+  }
+  lines.push(`- sim_leak: ${input.simLeaks}`);
+
+  const chat = roleCost(input.session.metrics, 'chat');
+  const teach = roleCost(input.session.metrics, 'teach');
+  const director = roleCost(input.session.metrics, 'director');
+  const correct = roleCost(input.session.metrics, 'correct');
+  const product = productCost(input.session);
+  const replies = input.session.messages.filter(
+    (message) => message.role === 'assistant' && message.metrics,
+  ).length;
+  const chars = charCounts(input.session);
+  const ttsPt = sessionTtsEstimateUsd(chars.pt);
+  const ttsEg = sessionTtsEstimateUsd(chars.eg);
+  lines.push('', '## Cost', '');
+  lines.push(`chat: ${formatSessionCost(chat)}`);
+  lines.push(`teach: ${formatSessionCost(teach)}`);
+  lines.push(`director: ${formatSessionCost(director)}`);
+  lines.push(
+    `correct: ${
+      input.session.corrections.length && (correct === 0 || correct == null)
+        ? 'cost unknown'
+        : formatSessionCost(correct)
+    }`,
+  );
+  lines.push(`product: ${formatSessionCost(product)}`);
+  lines.push(`test overhead: ${formatSessionCost(input.overheadUsd)}`);
+  const total =
+    product == null || input.overheadUsd == null
+      ? null
+      : product + input.overheadUsd;
+  lines.push(`total: ${formatSessionCost(total)}`);
+  lines.push(
+    `per Nour reply: ${
+      product == null || replies === 0
+        ? formatSessionCost(product)
+        : formatSessionCost(product / replies)
+    }`,
+  );
+  lines.push(
+    `TTS estimate: PT ${chars.pt} chars · EG ${chars.eg} chars · ${formatSessionCost(
+      ttsPt == null || ttsEg == null ? null : ttsPt + ttsEg,
+    )}`,
+  );
+  return lines.join('\n');
+}
+
+export type SummaryRow = {
+  config: string;
+  runs: number;
+  productCost: number | null;
+  failCount: number;
+  ttftAvg?: number | null;
+  ttftP95?: number | null;
+  inputTurn10?: number | null;
+  inputTurn40?: number | null;
+  directorRuns?: number;
+  directorFailures?: number;
+  directorSkips?: number;
+  memoryPassed?: number;
+  inventedFacts?: number;
+  levelDrift?: string;
+  ptEgRatio?: string;
+  recallRate?: string;
+  reviewerIssues?: Record<string, number>;
+  worstTurns?: string[];
+};
+
+export function averageSummary(rows: SummaryRow[]): SummaryRow {
+  const costs = rows
+    .map((row) => row.productCost)
+    .filter((value): value is number => typeof value === 'number');
+  const avg = (values: Array<number | null | undefined>) => {
+    const nums = values.filter((value): value is number => typeof value === 'number');
+    if (!nums.length) return null;
+    return nums.reduce((sum, value) => sum + value, 0) / nums.length;
+  };
+  return {
+    config: rows[0]?.config ?? '',
+    runs: rows.length,
+    productCost:
+      costs.length === rows.length && rows.length > 0
+        ? costs.reduce((sum, value) => sum + value, 0) / costs.length
+        : null,
+    failCount: rows.length
+      ? rows.reduce((sum, row) => sum + row.failCount, 0) / rows.length
+      : 0,
+    ttftAvg: avg(rows.map((row) => row.ttftAvg)),
+    ttftP95: avg(rows.map((row) => row.ttftP95)),
+    inputTurn10: avg(rows.map((row) => row.inputTurn10)),
+    inputTurn40: avg(rows.map((row) => row.inputTurn40)),
+    directorRuns: avg(rows.map((row) => row.directorRuns)) ?? 0,
+    directorFailures: avg(rows.map((row) => row.directorFailures)) ?? 0,
+    directorSkips: avg(rows.map((row) => row.directorSkips)) ?? 0,
+    memoryPassed: avg(rows.map((row) => row.memoryPassed)) ?? 0,
+    inventedFacts: avg(rows.map((row) => row.inventedFacts)) ?? 0,
+    levelDrift: rows[0]?.levelDrift,
+    ptEgRatio: rows[0]?.ptEgRatio,
+    recallRate: rows[0]?.recallRate,
+    reviewerIssues: rows[0]?.reviewerIssues,
+    worstTurns: rows.flatMap((row) => row.worstTurns ?? []).slice(0, 3),
+  };
+}
+
+export function summaryFromSession(opts: {
+  config: string;
+  session: NourSession;
+  review: SessionReviewResult | null;
+  file: string;
+}): SummaryRow {
+  const checks = hardChecks(opts.session);
+  const ttfts = opts.session.metrics
+    .filter((metric) => metric.route === 'chat' || metric.route === 'teach')
+    .map((metric) => metric.ttft_ms)
+    .sort((a, b) => a - b);
+  const tokens = opts.session.metrics
+    .filter((metric) => metric.route === 'chat' || metric.route === 'teach')
+    .map((metric) => metric.input_tokens);
+  const p95 = ttfts.length
+    ? ttfts[Math.min(ttfts.length - 1, Math.floor(ttfts.length * 0.95))]
+    : null;
+  const scored = scoredMetrics(opts.session, opts.review);
+  const issues: Record<string, number> = {};
+  for (const issue of opts.review?.issues ?? []) {
+    issues[issue.category] = (issues[issue.category] ?? 0) + 1;
+  }
+  const worst = [...(opts.review?.turns ?? [])]
+    .sort((a, b) => b.issues.length - a.issues.length)
+    .slice(0, 3)
+    .filter((row) => row.issues.length)
+    .map(
+      (row) =>
+        `${opts.file} T${row.turn}: ${row.issues
+          .map((issue) => issue.category)
+          .join(', ')}`,
+    );
+  return {
+    config: opts.config,
+    runs: 1,
+    productCost: productCost(opts.session),
+    failCount: checks.filter((check) => !check.ok).length,
+    ttftAvg: ttfts.length
+      ? ttfts.reduce((sum, value) => sum + value, 0) / ttfts.length
+      : null,
+    ttftP95: p95,
+    inputTurn10: tokens[9] ?? null,
+    inputTurn40: tokens[39] ?? null,
+    directorRuns: opts.session.director_logs.length,
+    directorFailures: opts.session.director_logs.filter(
+      (log) => !log.validation.startsWith('ok') && log.validation !== 'skipped',
+    ).length,
+    directorSkips: opts.session.director_logs.filter((log) => log.skipped).length,
+    memoryPassed: Number(scored.memory_probes_passed),
+    inventedFacts: inventedFactsInNourText(opts.session).length,
+    levelDrift: `${scored.level_drift_1_20} / ${scored.level_drift_21_40}`,
+    ptEgRatio: String(scored.pt_eg_ratio),
+    recallRate: String(scored.recall_rate),
+    reviewerIssues: issues,
+    worstTurns: worst,
+  };
+}
+
+export function renderSummary(rows: SummaryRow[]): string {
+  const lines = [
+    '# Summary',
+    '',
+    '| config | runs | product cost | per 40 replies | TTFT avg | TTFT p95 | in@10 | in@40 | director | fails dir | skips | memory | invented | drift | pt/eg | recall | FAIL |',
+    '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|---:|',
+  ];
+  for (const row of rows) {
+    const per40 =
+      row.productCost == null ? 'cost unknown' : ((row.productCost / 40) * 40).toFixed(4);
+    lines.push(
+      `| ${row.config} | ${row.runs} | ${
+        row.productCost == null ? 'cost unknown' : row.productCost.toFixed(4)
+      } | ${per40} | ${fmt(row.ttftAvg)} | ${fmt(row.ttftP95)} | ${fmt(row.inputTurn10)} | ${fmt(
+        row.inputTurn40,
+      )} | ${fmt(row.directorRuns)} | ${fmt(row.directorFailures)} | ${fmt(row.directorSkips)} | ${fmt(
+        row.memoryPassed,
+      )} | ${fmt(row.inventedFacts)} | ${row.levelDrift ?? '—'} | ${row.ptEgRatio ?? '—'} | ${
+        row.recallRate ?? '—'
+      } | ${row.failCount} |`,
+    );
+    if (row.reviewerIssues && Object.keys(row.reviewerIssues).length) {
+      lines.push(
+        `|  |  | reviewer | ${Object.entries(row.reviewerIssues)
+          .map(([key, value]) => `${key}=${value}`)
+          .join(' · ')} |  |  |  |  |  |  |  |  |  |  |  |  |  |`,
+      );
+    }
+  }
+  lines.push('', '## Worst turns', '');
+  for (const row of rows) {
+    lines.push(`### ${row.config}`);
+    if (!row.worstTurns?.length) lines.push('- none');
+    else for (const turn of row.worstTurns) lines.push(`- ${turn}`);
+  }
+  return lines.join('\n');
+}
+
+function fmt(value: number | null | undefined): string {
+  if (value == null) return '—';
+  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+}
+
+export function sessionProductCost(session: NourSession): number | null {
+  return productCost(session);
+}

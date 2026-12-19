@@ -1,0 +1,237 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { generateText } from 'ai';
+import { getV2ChatModel } from '@/lib/model';
+import { extractUsageTokenCounts } from '@/lib/v2/chat/usageTokens';
+import { sessionCostUsd } from '../prices';
+import type { NourSession } from '../types';
+import { budgetUsd, overBudget } from './budget';
+import { parseConfigList, type SessionConfig } from './configs';
+import {
+  averageSummary,
+  renderSessionMarkdown,
+  renderSummary,
+  sessionProductCost,
+  summaryFromSession,
+  type SummaryRow,
+} from './report';
+import {
+  reviewSession,
+  type ReviewerCall,
+  type SessionReviewResult,
+} from './reviewer';
+import { parseScenarioList, scriptedFor, type Scenario } from './scenarios';
+import {
+  loadA1Surfaces,
+  nextSimMessage,
+  rememberHeard,
+  type SimCall,
+} from './sim';
+
+export type HarnessTurn = (opts: {
+  sessionId: string;
+  text: string;
+  config: SessionConfig;
+}) => Promise<NourSession>;
+
+export type HarnessStart = (opts: {
+  config: SessionConfig;
+  scenario: Scenario;
+  run: number;
+}) => Promise<NourSession>;
+
+export type HarnessOptions = {
+  configs?: string;
+  scenario?: string;
+  runs?: number;
+  budget?: number;
+  outDir: string;
+  start: HarnessStart;
+  turn: HarnessTurn;
+  simCall?: SimCall;
+  review?: ReviewerCall | false;
+  gitCommit?: string;
+  onBeforeRun?: (opts: {
+    config: SessionConfig;
+    run: number;
+  }) => Promise<void>;
+};
+
+function learnerVisible(session: NourSession): string {
+  const lines: string[] = [];
+  for (const message of session.messages.slice(-12)) {
+    if (message.role !== 'assistant') {
+      if (message.correction) {
+        lines.push(`correction: ${message.correction.corrected_tl}`);
+      }
+      continue;
+    }
+    lines.push(message.text);
+    for (const card of message.cards ?? []) {
+      lines.push(`card: ${card.tl} = ${card.meaning_ar}`);
+    }
+  }
+  return lines.join('\n');
+}
+
+const liveSimUsage: {
+  model: string;
+  input: ReturnType<typeof extractUsageTokenCounts> | null;
+} = { model: '', input: null };
+
+async function liveSimCall(prompt: string): Promise<string> {
+  const modelId =
+    process.env.V2_SESSION_LEARNER_SIM_MODEL?.trim() ||
+    'Qwen/Qwen3-235B-A22B-Instruct-2507';
+  const result = await generateText({
+    model: getV2ChatModel(modelId),
+    prompt,
+    maxOutputTokens: 80,
+    temperature: 0.7,
+  });
+  liveSimUsage.input = extractUsageTokenCounts(result.usage);
+  liveSimUsage.model = modelId;
+  return (result.text ?? '').trim();
+}
+
+export async function runHarness(opts: HarnessOptions): Promise<{
+  stoppedForBudget: boolean;
+  reports: string[];
+  summary: SummaryRow[];
+}> {
+  const configs = parseConfigList(opts.configs);
+  const scenarios = parseScenarioList(opts.scenario);
+  const runs = opts.runs && opts.runs > 0 ? opts.runs : 2;
+  const budget = opts.budget ?? budgetUsd();
+  mkdirSync(opts.outDir, { recursive: true });
+
+  let spent = 0;
+  let stoppedForBudget = false;
+  const reports: string[] = [];
+  const raw: unknown[] = [];
+  const byConfig = new Map<string, SummaryRow[]>();
+  const gitCommit = opts.gitCommit ?? 'unknown';
+
+  outer: for (const config of configs) {
+    for (let run = 1; run <= runs; run += 1) {
+      await opts.onBeforeRun?.({ config, run });
+      for (const scenario of scenarios) {
+        const startedAt = new Date().toISOString();
+        const spentBeforeSession = spent;
+        let session = await opts.start({ config, scenario, run });
+        const allowed = loadA1Surfaces();
+        for (const message of session.messages) {
+          if (message.role === 'assistant') rememberHeard(allowed, message.text);
+        }
+        let simLeaks = 0;
+        let overhead = 0;
+        let overheadUnknown = false;
+        const learnerTurns: Array<{ turn: number; text: string; leak: boolean }> =
+          [];
+
+        for (let turnNo = 1; turnNo <= scenario.turns; turnNo += 1) {
+          if (session.status === 'closed') break;
+          const scripted = scriptedFor(scenario, turnNo);
+          const sim = await nextSimMessage({
+            allowed,
+            visible: learnerVisible(session),
+            instruction: scripted?.instruction ?? null,
+            call: opts.simCall ?? liveSimCall,
+          });
+          if (sim.leak) simLeaks += 1;
+          if (!opts.simCall && liveSimUsage.input) {
+            const simCost = sessionCostUsd(liveSimUsage.model, {
+              input_tokens: liveSimUsage.input.inputTokens,
+              output_tokens: liveSimUsage.input.outputTokens,
+              cached_input_tokens: liveSimUsage.input.cachedInputTokens,
+            });
+            if (simCost == null) overheadUnknown = true;
+            else overhead += simCost * (sim.regenerated ? 2 : 1);
+          }
+          const text = sim.text || scripted?.instruction || 'Olá';
+          learnerTurns.push({ turn: turnNo, text, leak: sim.leak });
+          session = await opts.turn({
+            sessionId: session.id,
+            text,
+            config,
+          });
+          const last = [...session.messages]
+            .reverse()
+            .find((message) => message.role === 'assistant');
+          rememberHeard(allowed, last?.text ?? '');
+          for (const card of last?.cards ?? []) rememberHeard(allowed, card.tl);
+          const product = sessionProductCost(session);
+          if (product != null) {
+            spent = spentBeforeSession + product + overhead;
+          }
+          raw.push({
+            config: config.id,
+            scenario: scenario.id,
+            run,
+            turn: turnNo,
+            learner: text,
+            sim_leak: sim.leak,
+            session_id: session.id,
+            metrics: session.metrics.at(-1) ?? null,
+          });
+          if (product != null && overBudget(spent, budget)) {
+            stoppedForBudget = true;
+            break;
+          }
+        }
+
+        let review: SessionReviewResult | null = null;
+        if (opts.review !== false) {
+          const reviewer = opts.review ?? reviewSession;
+          review = await reviewer({ session, scenario: scenario.id });
+          if (review.cost_usd == null) overheadUnknown = true;
+          else overhead += review.cost_usd;
+        }
+
+        const product = sessionProductCost(session);
+        if (product != null) spent = spentBeforeSession + product + overhead;
+
+        const file = `${config.id}-${scenario.id}-run${run}.md`;
+        writeFileSync(
+          path.join(opts.outDir, file),
+          renderSessionMarkdown({
+            config,
+            scenario,
+            run,
+            session,
+            simLeaks,
+            review,
+            overheadUsd: overheadUnknown ? null : overhead,
+            gitCommit,
+            startedAt,
+            learnerTurns,
+          }),
+        );
+        reports.push(file);
+        const rows = byConfig.get(config.id) ?? [];
+        rows.push(
+          summaryFromSession({
+            config: config.id,
+            session,
+            review,
+            file,
+          }),
+        );
+        byConfig.set(config.id, rows);
+        raw.push({
+          config: config.id,
+          scenario: scenario.id,
+          run,
+          session,
+          review,
+        });
+        if (stoppedForBudget) break outer;
+      }
+    }
+  }
+
+  const summary = [...byConfig.values()].map((rows) => averageSummary(rows));
+  writeFileSync(path.join(opts.outDir, 'summary.md'), renderSummary(summary));
+  writeFileSync(path.join(opts.outDir, 'raw.json'), JSON.stringify(raw, null, 2));
+  return { stoppedForBudget, reports, summary };
+}

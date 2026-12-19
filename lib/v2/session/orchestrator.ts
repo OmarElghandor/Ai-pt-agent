@@ -150,6 +150,7 @@ async function defaultCorrect(opts: {
 export async function startNourSession(opts: {
   user: V2User;
   topic?: string;
+  chatModel?: string | null;
   deps?: SessionDeps;
 }): Promise<NourSession> {
   const topic = opts.topic?.trim() || 'seasons';
@@ -168,6 +169,7 @@ export async function startNourSession(opts: {
       notebook: prior,
       learnerLine: learnerLine || 'Learner',
       call: opts.deps?.opening,
+      modelId: opts.chatModel,
     });
     if (generated) {
       openingText = generated;
@@ -292,6 +294,7 @@ function scheduleDirector(opts: {
   trigger: string;
   call?: DirectorCall;
   awaitDirector?: boolean;
+  modelId?: string | null;
 }): Promise<void> {
   const sessionId = opts.session.id;
   const userId = opts.session.user_id;
@@ -302,6 +305,7 @@ function scheduleDirector(opts: {
       map: opts.map,
       trigger: opts.trigger,
       call: opts.call,
+      modelId: opts.modelId,
     });
     console.info(
       JSON.stringify({
@@ -353,6 +357,7 @@ async function persistClose(opts: {
   map: TopicMap;
   user: V2User;
   deps?: SessionDeps;
+  directorModel?: string | null;
 }): Promise<NourSession> {
   if (opts.deps?.director || !useMemorySessionStore()) {
     await scheduleDirector({
@@ -361,6 +366,7 @@ async function persistClose(opts: {
       trigger: 'close',
       call: opts.deps?.director,
       awaitDirector: true,
+      modelId: opts.directorModel,
     });
   }
   const latest =
@@ -400,6 +406,8 @@ export async function runNourTurn(opts: {
   text: string;
   chatModel?: string | null;
   teachModel?: string | null;
+  directorModel?: string | null;
+  directorSkip?: boolean | null;
   deps?: SessionDeps;
   onDelta?: (chunk: string) => void;
 }): Promise<TurnResult> {
@@ -432,6 +440,7 @@ export async function runNourTurn(opts: {
         map,
         user: opts.user,
         deps: opts.deps,
+        directorModel: opts.directorModel,
       });
       return {
         session: saved,
@@ -469,6 +478,7 @@ export async function runNourTurn(opts: {
       map,
       user: opts.user,
       deps: opts.deps,
+      directorModel: opts.directorModel,
     });
     return {
       session: saved,
@@ -585,8 +595,10 @@ export async function runNourTurn(opts: {
   }
 
   const trigger = directorTrigger(session, events);
+  const skipOn =
+    opts.directorSkip == null ? sessionDirectorSkipOn() : opts.directorSkip;
   const canSkip =
-    sessionDirectorSkipOn() &&
+    skipOn &&
     session.director_skip_streak < 1 &&
     blockWentFine(session) &&
     session.layer_index < map.layers.length - 1;
@@ -622,6 +634,7 @@ export async function runNourTurn(opts: {
       trigger,
       call: opts.deps?.director,
       awaitDirector: opts.deps?.awaitDirector,
+      modelId: opts.directorModel,
     });
   }
 

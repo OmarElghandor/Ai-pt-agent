@@ -19,11 +19,16 @@ export async function POST(req: Request) {
   }
   const body = (await req.json().catch(() => null)) as {
     topic?: string;
+    chat_model?: string;
   } | null;
   try {
     const session = await startNourSession({
       user,
       topic: body?.topic?.trim() || 'seasons',
+      chatModel:
+        process.env.NODE_ENV === 'production'
+          ? null
+          : body?.chat_model ?? null,
     });
     return NextResponse.json({
       session_id: session.id,

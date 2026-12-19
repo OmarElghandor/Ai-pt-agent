@@ -27,6 +27,8 @@ export async function POST(req: Request) {
     text?: string;
     chat_model?: string;
     teach_model?: string;
+    director_model?: string;
+    director_skip?: boolean;
   } | null;
   const sessionId = body?.session_id?.trim();
   const text = body?.text?.trim() ?? '';
@@ -56,6 +58,16 @@ export async function POST(req: Request) {
             process.env.NODE_ENV === 'production'
               ? null
               : body?.teach_model ?? null,
+          directorModel:
+            process.env.NODE_ENV === 'production'
+              ? null
+              : body?.director_model ?? null,
+          directorSkip:
+            process.env.NODE_ENV === 'production'
+              ? null
+              : typeof body?.director_skip === 'boolean'
+                ? body.director_skip
+                : null,
           onDelta: (chunk) => emit({ type: 'delta', text: chunk }),
         });
         const lastUser = [...result.session.messages]

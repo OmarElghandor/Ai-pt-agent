@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCurrentV2UserId } from '@/lib/v2/auth/session';
 import { isV2Enabled } from '@/lib/v2/flags';
+import { flushSessionDirector } from '@/lib/v2/session/orchestrator';
 import { getNourSession } from '@/lib/v2/session/store';
 
 export const runtime = 'nodejs';
@@ -14,9 +15,13 @@ export async function GET(req: Request) {
   if (!userId) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
-  const sessionId = new URL(req.url).searchParams.get('session_id')?.trim();
+  const params = new URL(req.url).searchParams;
+  const sessionId = params.get('session_id')?.trim();
   if (!sessionId) {
     return NextResponse.json({ error: 'session_id required' }, { status: 400 });
+  }
+  if (params.get('wait_director') === '1') {
+    await flushSessionDirector(sessionId);
   }
   const session = await getNourSession(sessionId, userId);
   if (!session) {
