@@ -9,13 +9,20 @@ import { buildLearnerLine } from '@/lib/v2/chat/prompt';
 import { cardsForReply } from './cards';
 import { buildEndSummary, closeLine, formatOpening } from './close';
 import {
+  runDirectorOnce,
+  type DirectorCall,
+} from './director';
+import {
   sessionChatModelId,
   sessionCorrectModelId,
+  sessionDirectorEvery,
+  sessionDirectorSkipOn,
   sessionMaxTurns,
   sessionTeachModelId,
 } from './env';
 import {
   detectEvents,
+  ensureWordFact,
   initialWordFacts,
   isClosePhrase,
   learnerTurnCount,
@@ -30,7 +37,9 @@ import { streamSessionTurn, type SessionStreamResult } from './stream';
 import {
   getNourSession,
   newSessionId,
+  patchDirectorState,
   saveNourSession,
+  useMemorySessionStore,
 } from './store';
 import { loadTopicMap, normalizeTopicTl, type TopicMap } from './topicMap';
 import type {
@@ -51,7 +60,17 @@ export type SessionDeps = {
   learnerLine?: string;
   imageLookup?: Parameters<typeof cardsForReply>[0]['lookup'];
   now?: () => string;
+  director?: DirectorCall;
+  /** When true, wait for the director before returning. Live routes leave this off. */
+  awaitDirector?: boolean;
 };
+
+const directorInflight = new Map<string, Promise<void>>();
+
+export async function flushSessionDirector(sessionId: string): Promise<void> {
+  const pending = directorInflight.get(sessionId);
+  if (pending) await pending;
+}
 
 function nowIso(deps?: SessionDeps): string {
   return deps?.now?.() ?? new Date().toISOString();
@@ -153,6 +172,7 @@ export async function startNourSession(opts: {
     arabic_only_streak: 0,
     last_director_message_index: 0,
     pending_director: null,
+    pending_director_decision: null,
     pending_director_log: null,
     director_skip_streak: 0,
     recall_armed_at: null,
@@ -161,6 +181,114 @@ export async function startNourSession(opts: {
   };
   await saveNourSession(session);
   return session;
+}
+
+function directorTrigger(
+  session: NourSession,
+  events: ReturnType<typeof detectEvents>,
+): string | null {
+  if (session.not_understood_in_block >= 2) return 'not_understood';
+  if (events.some((event) => event.kind === 'topic_change')) return 'topic_change';
+  if (session.arabic_only_streak >= 3) return 'arabic_only';
+  if (
+    session.nour_reply_count > 0 &&
+    session.nour_reply_count % sessionDirectorEvery() === 0
+  ) {
+    return 'every';
+  }
+  return null;
+}
+
+function blockWentFine(session: NourSession): boolean {
+  const since = session.last_director_message_index;
+  const recent = session.messages.slice(since);
+  const recentUser = new Set(
+    recent.filter((message) => message.role === 'user').map((message) => message.text),
+  );
+  if (session.events.some((event) => recentUser.has(event.text))) return false;
+  const used = new Set<string>();
+  for (const message of recent) {
+    if (message.role !== 'user') continue;
+    for (const word of session.notebook.block_plan.introduce) {
+      if (textContainsWord(message.text, word.tl)) used.add(normalizeTopicTl(word.tl));
+    }
+  }
+  if (used.size < 2) return false;
+  for (const fact of session.word_facts) {
+    if (!fact.struggled) continue;
+    const hits = recent.filter(
+      (message) => message.role === 'user' && textContainsWord(message.text, fact.tl),
+    ).length;
+    if (hits > 1) return false;
+  }
+  return true;
+}
+
+function applyDirectorNotebook(
+  session: NourSession,
+  map: TopicMap,
+  notebook: DirectorNotebook,
+  decision: NourSession['pending_director_decision'],
+): void {
+  session.notebook = notebook;
+  for (const word of notebook.block_plan.introduce) {
+    session.word_facts = ensureWordFact(session.word_facts, word.tl);
+  }
+  if (decision === 'next_layer' && session.layer_index < map.layers.length - 1) {
+    session.layer_index += 1;
+  }
+  const log = [...session.director_logs]
+    .reverse()
+    .find((row) => row.applied_from_turn == null && row.validation.startsWith('ok'));
+  if (log) log.applied_from_turn = learnerTurnCount(session.messages) + 1;
+  session.pending_director = null;
+  session.pending_director_decision = null;
+  session.pending_director_log = null;
+  session.director_skip_streak = 0;
+}
+
+function scheduleDirector(opts: {
+  session: NourSession;
+  map: TopicMap;
+  trigger: string;
+  call?: DirectorCall;
+  awaitDirector?: boolean;
+}): Promise<void> {
+  const sessionId = opts.session.id;
+  const userId = opts.session.user_id;
+  const snapshot = structuredClone(opts.session);
+  const run = (async () => {
+    const result = await runDirectorOnce({
+      session: snapshot,
+      map: opts.map,
+      trigger: opts.trigger,
+      call: opts.call,
+    });
+    console.info(
+      JSON.stringify({
+        tag: 'v2_session_director',
+        session_id: sessionId,
+        trigger: opts.trigger,
+        validation: result.log.validation,
+        decision: result.decision,
+        invented_fact_drops: result.log.invented_fact_drops.length,
+      }),
+    );
+    await patchDirectorState(sessionId, userId, {
+      pending_director: result.notebook,
+      pending_director_decision: result.decision,
+      pending_director_log: result.log,
+      log: result.log,
+      metrics: result.metrics,
+      last_director_message_index: snapshot.messages.length,
+    });
+  })().finally(() => {
+    directorInflight.delete(sessionId);
+  });
+  directorInflight.set(sessionId, run);
+  if (opts.awaitDirector) return run;
+  void run;
+  return Promise.resolve();
 }
 
 async function finishClose(
@@ -202,6 +330,35 @@ export async function runNourTurn(opts: {
   if (session.status !== 'active') throw new Error('session closed');
 
   const map = loadTopicMap(session.topic);
+  if (session.pending_director) {
+    const decision =
+      session.pending_director_decision ??
+      session.pending_director_log?.decision ??
+      'stay';
+    applyDirectorNotebook(
+      session,
+      map,
+      session.pending_director,
+      decision,
+    );
+    if (decision === 'wrap') {
+      session.messages.push({
+        role: 'user',
+        text: opts.text.trim(),
+        at: nowIso(opts.deps),
+      });
+      session.day_learner_count += 1;
+      const closed = await finishClose(session, map, opts.user, opts.deps);
+      return {
+        session: closed,
+        reply: closed.messages.at(-1)?.text ?? '',
+        metrics: null,
+        closed: true,
+      };
+    }
+    await saveNourSession(session);
+  }
+
   const learnerText = opts.text.trim();
   const at = nowIso(opts.deps);
   session.messages.push({ role: 'user', text: learnerText, at });
@@ -223,6 +380,15 @@ export async function runNourTurn(opts: {
     isClosePhrase(learnerText) || turn >= sessionMaxTurns();
   if (shouldClose) {
     const closed = await finishClose(session, map, opts.user, opts.deps);
+    if (opts.deps?.director || !useMemorySessionStore()) {
+      await scheduleDirector({
+        session: closed,
+        map,
+        trigger: 'close',
+        call: opts.deps?.director,
+        awaitDirector: opts.deps?.awaitDirector,
+      });
+    }
     return {
       session: closed,
       reply: closed.messages.at(-1)?.text ?? '',
@@ -323,7 +489,61 @@ export async function runNourTurn(opts: {
     drops: filtered.drops,
   });
 
+  const latest = await getNourSession(session.id, session.user_id);
+  if (latest?.pending_director && !session.pending_director) {
+    session.pending_director = latest.pending_director;
+    session.pending_director_decision = latest.pending_director_decision;
+    session.pending_director_log = latest.pending_director_log;
+    session.director_logs = latest.director_logs;
+    session.last_director_message_index = latest.last_director_message_index;
+    const haveDirector = session.metrics.filter((metric) => metric.route === 'director').length;
+    const latestDirector = latest.metrics.filter((metric) => metric.route === 'director');
+    if (latestDirector.length > haveDirector) {
+      session.metrics.push(...latestDirector.slice(haveDirector));
+    }
+  }
+
+  const trigger = directorTrigger(session, events);
+  const canSkip =
+    sessionDirectorSkipOn() &&
+    session.director_skip_streak < 1 &&
+    blockWentFine(session) &&
+    session.layer_index < map.layers.length - 1;
+  if (trigger && canSkip) {
+    session.layer_index += 1;
+    session.notebook = layerPlan(map, session.layer_index);
+    session.director_skip_streak = 1;
+    session.not_understood_in_block = 0;
+    session.arabic_only_streak = 0;
+    session.last_director_message_index = session.messages.length;
+    session.director_logs.push({
+      trigger,
+      input_tokens: 0,
+      output: session.notebook,
+      validation: 'skipped',
+      applied_from_turn: learnerTurnCount(session.messages) + 1,
+      invented_fact_drops: [],
+      skipped: true,
+    });
+  }
+
   await saveNourSession(session);
+
+  if (
+    trigger &&
+    !canSkip &&
+    !directorInflight.has(session.id) &&
+    (opts.deps?.director || !useMemorySessionStore())
+  ) {
+    await scheduleDirector({
+      session,
+      map,
+      trigger,
+      call: opts.deps?.director,
+      awaitDirector: opts.deps?.awaitDirector,
+    });
+  }
+
   return {
     session,
     reply: filtered.text,

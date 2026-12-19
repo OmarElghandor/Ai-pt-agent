@@ -1629,6 +1629,11 @@ const v2NourSessionSchema = new Schema(
     arabic_only_streak: { type: Number, required: true, default: 0 },
     last_director_message_index: { type: Number, required: true, default: 0 },
     pending_director: { type: Schema.Types.Mixed, required: false, default: null },
+    pending_director_decision: {
+      type: String,
+      required: false,
+      default: null,
+    },
     pending_director_log: {
       type: Schema.Types.Mixed,
       required: false,

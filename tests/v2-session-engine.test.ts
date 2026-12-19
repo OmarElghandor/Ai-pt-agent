@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import type { V2User } from '../lib/v2/auth/types';
 import { filterSessionReply, keepFirstQuestion } from '../lib/v2/session/filters';
-import { runNourTurn, startNourSession } from '../lib/v2/session/orchestrator';
+import {
+  flushSessionDirector,
+  runNourTurn,
+  startNourSession,
+} from '../lib/v2/session/orchestrator';
 import type { SessionStreamInput, SessionStreamResult } from '../lib/v2/session/stream';
 import { clearMemorySessions, getNourSession } from '../lib/v2/session/store';
 import type { SessionMetrics } from '../lib/v2/session/types';

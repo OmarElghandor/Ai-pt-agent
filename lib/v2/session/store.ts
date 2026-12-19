@@ -44,6 +44,7 @@ export async function saveNourSession(session: NourSession): Promise<void> {
         arabic_only_streak: session.arabic_only_streak,
         last_director_message_index: session.last_director_message_index,
         pending_director: session.pending_director,
+        pending_director_decision: session.pending_director_decision,
         pending_director_log: session.pending_director_log,
         director_skip_streak: session.director_skip_streak,
         recall_armed_at: session.recall_armed_at,
@@ -53,6 +54,33 @@ export async function saveNourSession(session: NourSession): Promise<void> {
     },
     { upsert: true },
   );
+}
+
+/** Merge director fields onto the latest saved session so a turn write is not clobbered. */
+export async function patchDirectorState(
+  sessionId: string,
+  userId: string,
+  patch: {
+    pending_director: NourSession['pending_director'];
+    pending_director_decision: NourSession['pending_director_decision'];
+    pending_director_log: NourSession['pending_director_log'];
+    log: NourSession['director_logs'][number];
+    metrics: NourSession['metrics'][number] | null;
+    last_director_message_index: number;
+  },
+): Promise<void> {
+  const latest = await getNourSession(sessionId, userId);
+  if (!latest) return;
+  latest.pending_director = patch.pending_director;
+  latest.pending_director_decision = patch.pending_director_decision;
+  latest.pending_director_log = patch.pending_director_log;
+  latest.director_logs.push(patch.log);
+  if (patch.metrics) latest.metrics.push(patch.metrics);
+  latest.last_director_message_index = patch.last_director_message_index;
+  latest.not_understood_in_block = 0;
+  latest.arabic_only_streak = 0;
+  latest.director_skip_streak = 0;
+  await saveNourSession(latest);
 }
 
 export async function getNourSession(
@@ -128,6 +156,9 @@ function fromDoc(doc: Record<string, unknown>): NourSession {
     last_director_message_index: Number(doc.last_director_message_index ?? 0),
     pending_director:
       (doc.pending_director as NourSession['pending_director']) ?? null,
+    pending_director_decision:
+      (doc.pending_director_decision as NourSession['pending_director_decision']) ??
+      null,
     pending_director_log:
       (doc.pending_director_log as NourSession['pending_director_log']) ?? null,
     director_skip_streak: Number(doc.director_skip_streak ?? 0),

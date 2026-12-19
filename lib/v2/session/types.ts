@@ -77,6 +77,8 @@ export type LearnerFact = {
   source_index: number;
 };
 
+export type DirectorDecision = 'stay' | 'next_layer' | 'extend' | 'wrap';
+
 export type DirectorNotebook = {
   summary: string;
   learner_facts: LearnerFact[];
@@ -91,6 +93,7 @@ export type DirectorLog = {
   validation: string;
   applied_from_turn: number | null;
   invented_fact_drops: LearnerFact[];
+  decision?: DirectorDecision | null;
   skipped?: boolean;
 };
 
@@ -124,6 +127,7 @@ export type NourSession = {
   arabic_only_streak: number;
   last_director_message_index: number;
   pending_director: DirectorNotebook | null;
+  pending_director_decision: DirectorDecision | null;
   pending_director_log: DirectorLog | null;
   director_skip_streak: number;
   recall_armed_at: number | null;
