@@ -1,0 +1,238 @@
+{
+  "slug": "seasons",
+  "title_eg": "فصول السنة",
+  "title_tl": "as estações do ano",
+  "openings": {
+    "male": {
+      "tl": [
+        "Olá, {name}! Tudo bem?",
+        "Hoje vamos falar das estações do ano."
+      ],
+      "eg": "النهارده هنتكلم عن فصول السنة. اسمع، ورد بأي كلمة تعرفها."
+    },
+    "female": {
+      "tl": [
+        "Olá, {name}! Tudo bem?",
+        "Hoje vamos falar das estações do ano."
+      ],
+      "eg": "اسمعي، وردّي بأي كلمة تعرفيها."
+    }
+  },
+  "layers": [
+    {
+      "id": "L1",
+      "title_eg": "الفصول والشتا",
+      "words": [
+        {
+          "tl": "as estações do ano",
+          "meaning_ar": "فصول السنة",
+          "concept_en": "seasons",
+          "kind": "chunk"
+        },
+        {
+          "tl": "a primavera",
+          "meaning_ar": "الربيع",
+          "concept_en": "spring",
+          "kind": "word"
+        },
+        {
+          "tl": "o verão",
+          "meaning_ar": "الصيف",
+          "concept_en": "summer",
+          "kind": "word"
+        },
+        {
+          "tl": "o outono",
+          "meaning_ar": "الخريف",
+          "concept_en": "autumn",
+          "kind": "word"
+        },
+        {
+          "tl": "o inverno",
+          "meaning_ar": "الشتاء",
+          "concept_en": "winter",
+          "kind": "word"
+        },
+        {
+          "tl": "está frio",
+          "meaning_ar": "الجو بارد",
+          "concept_en": "cold weather",
+          "kind": "chunk"
+        },
+        {
+          "tl": "a tua estação preferida",
+          "meaning_ar": "فصلك المفضّل",
+          "concept_en": "favourite season",
+          "kind": "chunk"
+        }
+      ],
+      "questions": [
+        "Hoje está frio?",
+        "Gostas do inverno?",
+        "Qual é a tua estação preferida?"
+      ],
+      "default_plan": "Name the four seasons with the months, say it's winter now, and find out whether he likes the cold and which season he prefers.",
+      "recall": []
+    },
+    {
+      "id": "L2",
+      "title_eg": "الصيف",
+      "words": [
+        {
+          "tl": "está calor",
+          "meaning_ar": "الجو حار",
+          "concept_en": "hot weather",
+          "kind": "chunk"
+        },
+        {
+          "tl": "há sol",
+          "meaning_ar": "توجد شمس",
+          "concept_en": "sun",
+          "kind": "chunk"
+        },
+        {
+          "tl": "porque",
+          "meaning_ar": "لأن",
+          "concept_en": "because",
+          "kind": "word"
+        },
+        {
+          "tl": "a praia",
+          "meaning_ar": "الشاطئ",
+          "concept_en": "beach",
+          "kind": "word"
+        },
+        {
+          "tl": "nadar",
+          "meaning_ar": "يسبح",
+          "concept_en": "swim",
+          "kind": "word"
+        },
+        {
+          "tl": "um gelado",
+          "meaning_ar": "مثلجات (آيس كريم)",
+          "concept_en": "ice cream",
+          "kind": "chunk"
+        }
+      ],
+      "questions": [
+        "No Egito, está muito calor no verão?",
+        "O que fazes no verão?",
+        "Vais à praia?",
+        "Gostas de nadar?"
+      ],
+      "default_plan": "Talk about summer heat in Lisbon and Egypt and what he does in summer. Get one \"porque\" sentence from him.",
+      "recall": ["o inverno"]
+    },
+    {
+      "id": "L3",
+      "title_eg": "الخريف والمطر",
+      "words": [
+        {
+          "tl": "chove",
+          "meaning_ar": "تمطر",
+          "concept_en": "it rains",
+          "kind": "word"
+        },
+        {
+          "tl": "a chuva",
+          "meaning_ar": "المطر",
+          "concept_en": "rain",
+          "kind": "word"
+        },
+        {
+          "tl": "o guarda-chuva",
+          "meaning_ar": "المظلّة",
+          "concept_en": "umbrella",
+          "kind": "word"
+        },
+        {
+          "tl": "o casaco",
+          "meaning_ar": "المعطف",
+          "concept_en": "coat",
+          "kind": "word"
+        }
+      ],
+      "questions": [
+        "Chove muito no Egito?",
+        "Gostas da chuva?",
+        "Tens um guarda-chuva?",
+        "Usas casaco no inverno?"
+      ],
+      "default_plan": "Autumn months and rain in Lisbon vs almost none in Egypt; umbrella and coat.",
+      "recall": ["está frio", "o verão"]
+    },
+    {
+      "id": "L4",
+      "title_eg": "الربيع",
+      "words": [
+        {
+          "tl": "o tempo está bom",
+          "meaning_ar": "الجو جميل",
+          "concept_en": "nice weather",
+          "kind": "chunk"
+        },
+        {
+          "tl": "as flores",
+          "meaning_ar": "الزهور",
+          "concept_en": "flowers",
+          "kind": "word"
+        },
+        {
+          "tl": "bonito / bonita",
+          "meaning_ar": "جميل / جميلة",
+          "concept_en": "beautiful",
+          "kind": "word"
+        }
+      ],
+      "questions": [
+        "Gostas da primavera?",
+        "Como é a primavera no Egito?"
+      ],
+      "default_plan": "Spring months, \"not cold, not hot\", flowers in Lisbon. Watch gender agreement (a primavera é boa).",
+      "recall": ["chove", "está calor"]
+    },
+    {
+      "id": "L5",
+      "title_eg": "مقارنة",
+      "words": [
+        {
+          "tl": "o tempo",
+          "meaning_ar": "الطقس",
+          "concept_en": "weather",
+          "kind": "word"
+        },
+        {
+          "tl": "longo",
+          "meaning_ar": "طويل",
+          "concept_en": "long",
+          "kind": "word"
+        },
+        {
+          "tl": "a melhor",
+          "meaning_ar": "الأفضل",
+          "concept_en": "best",
+          "kind": "word"
+        },
+        {
+          "tl": "mais quente",
+          "meaning_ar": "أكثر حرارة",
+          "concept_en": "hotter",
+          "kind": "chunk"
+        }
+      ],
+      "questions": [
+        "No Egito, como é o tempo no inverno?",
+        "Onde está mais calor, em Lisboa ou no Cairo?",
+        "Qual é a melhor estação para visitar Lisboa?"
+      ],
+      "default_plan": "He compares Egypt and Portugal in longer sentences; few new words; prepare to close.",
+      "recall": ["o outono", "a praia", "as flores"]
+    }
+  ],
+  "close": {
+    "male": "Perfeito, {name}! Já sabes falar das quatro estações. 👏",
+    "female": "Perfeito, {name}! Já sabes falar das quatro estações. 👏",
+    "next_topic": "roupa de inverno"
+  }
+}

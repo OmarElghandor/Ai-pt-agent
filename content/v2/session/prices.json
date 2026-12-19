@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-18",
+  "source": "DeepInfra model pages (Omar to confirm)",
+  "models": {
+    "Qwen/Qwen3-235B-A22B-Instruct-2507": {
+      "input": 0.09,
+      "output": 0.55
+    },
+    "Qwen/Qwen3.8-Max": {
+      "input": 1.65,
+      "output": 4.95
+    },
+    "Qwen/Qwen4-Max": {
+      "input": 1.41,
+      "output": 4.24
+    }
+  }
+}
