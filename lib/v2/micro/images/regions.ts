@@ -1,8 +1,15 @@
 /**
  * Scene region boxes as fractions of the image (19 §3.3b / M3).
+ * Pixel mapping lives in `@a-z-talkie/shared`.
  */
 
-export type RegionBox = { x: number; y: number; w: number; h: number };
+import {
+  boxToPixels,
+  type RegionBox,
+} from '@a-z-talkie/shared';
+
+export type { RegionBox };
+export { boxToPixels };
 
 export type RegionVisionResult = {
   hint: string;
@@ -42,20 +49,6 @@ export function isValidFractionBox(box: RegionBox): boolean {
     box.x + box.w <= 1.0001 &&
     box.y + box.h <= 1.0001
   );
-}
-
-/** Pixel placement from fractions — same spot at any container width. */
-export function boxToPixels(
-  box: RegionBox,
-  width: number,
-  height: number,
-): { left: number; top: number; width: number; height: number } {
-  return {
-    left: box.x * width,
-    top: box.y * height,
-    width: box.w * width,
-    height: box.h * height,
-  };
 }
 
 export type VisionCaller = (args: {

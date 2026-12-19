@@ -48,7 +48,7 @@ export const ReviewQuestionSchema = z
   })
   .passthrough();
 
-export type ReviewQuestion = z.infer<typeof ReviewQuestionSchema>;
+export type ReviewTodayQuestion = z.infer<typeof ReviewQuestionSchema>;
 
 export const ReviewStepSchema = z
   .object({
@@ -69,7 +69,7 @@ export const ReviewStepSchema = z
   })
   .passthrough();
 
-export type ReviewStep = z.infer<typeof ReviewStepSchema>;
+export type ReviewTodayStep = z.infer<typeof ReviewStepSchema>;
 
 /** GET /api/v2/review/today (and week) — session or empty/locked shell. */
 export const ReviewTodayResponseSchema = z
@@ -104,6 +104,22 @@ export const ReviewTodayResponseSchema = z
     locked: z.boolean().optional(),
     opens_after_day: z.number().nullable().optional(),
     has_lesson_today: z.boolean().optional(),
+    week_counts_before: z
+      .object({
+        studied: z.number(),
+        mastered: z.number(),
+        total: z.number(),
+      })
+      .nullable()
+      .optional(),
+    week_counts_after: z
+      .object({
+        studied: z.number(),
+        mastered: z.number(),
+        total: z.number(),
+      })
+      .nullable()
+      .optional(),
   })
   .passthrough();
 

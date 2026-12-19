@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/v2/Icon';
 import { playSpeech } from '@/components/v2/player/speech';
 import { toArDigits } from '@/lib/v2/formatAr';
+import { visibleArabic } from '@a-z-talkie/shared';
 import { PlaceholderBar } from './PlaceholderBar';
 import { ScenePicture } from './ScenePicture';
 import { TlWithHighlight } from './TlWithHighlight';
@@ -813,9 +814,4 @@ function FinishedRows({
 }
 
 /** Test helper: which Arabic strings would render for a reveal state. */
-export function visibleArabic(
-  lines: ClipLineView[],
-  revealed: number,
-): Array<string | null> {
-  return lines.map((l, i) => (i < revealed ? l.ar : null));
-}
+export { visibleArabic };

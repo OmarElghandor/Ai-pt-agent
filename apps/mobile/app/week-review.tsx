@@ -1,22 +1,17 @@
-import { StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { useTranslation } from 'react-i18next';
-import { tokens } from '@a-z-talkie/shared';
+import { ReviewSession } from '../src/review/ReviewSession';
 
-/** Stub until MB7 week review. */
-export default function WeekReviewStub() {
-  const { week } = useLocalSearchParams<{ week?: string }>();
-  const { t } = useTranslation();
+/** Week review — same native chat as the Review tab, GET /api/v2/review/week. */
+export default function WeekReviewScreen() {
+  const { week, repeat } = useLocalSearchParams<{
+    week?: string;
+    repeat?: string;
+  }>();
+  const weekNum = week ? Number(week) : NaN;
   return (
-    <View style={styles.root}>
-      <Text style={styles.title}>
-        {t('home.weekReview', { week: week ?? '—' })}
-      </Text>
-    </View>
+    <ReviewSession
+      week={Number.isFinite(weekNum) && weekNum > 0 ? weekNum : null}
+      repeat={repeat === '1'}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1, padding: 24, backgroundColor: tokens.paper, gap: 8 },
-  title: { fontSize: 22, fontWeight: '700', color: tokens.ink },
-});

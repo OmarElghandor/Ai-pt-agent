@@ -174,15 +174,19 @@ function RootLayout() {
           options={{ title: 'Role-play', headerShown: false }}
         />
         <Stack.Screen name="library/[slug]" options={{ title: 'Episode' }} />
+        <Stack.Screen name="micro/index" options={{ title: 'Clips' }} />
         <Stack.Screen
           name="micro/[series]/index"
-          options={{ title: 'Series' }}
+          options={{ title: 'Clip', headerShown: false }}
         />
         <Stack.Screen
           name="micro/[series]/[clip]"
-          options={{ title: 'Clip' }}
+          options={{ title: 'Clip', headerShown: false }}
         />
-        <Stack.Screen name="week-review" options={{ title: 'Week review' }} />
+        <Stack.Screen
+          name="week-review"
+          options={{ title: 'Week review', headerShown: false }}
+        />
       </Stack>
     </I18nextProvider>
   );

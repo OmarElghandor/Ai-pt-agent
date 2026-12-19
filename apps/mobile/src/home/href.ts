@@ -119,9 +119,40 @@ export function nativeLearnerHref(href: string | null | undefined): Href | null 
       },
     };
   }
+  if (href === '/micro' || href.startsWith('/micro?')) {
+    const q = href.includes('?') ? href.slice(href.indexOf('?') + 1) : '';
+    const params = new URLSearchParams(q);
+    const tab = params.get('tab');
+    return tab ? { pathname: '/micro', params: { tab } } : '/micro';
+  }
+  const microClip = href.match(/^\/micro\/([^/?]+)\/([^/?]+)/);
+  if (microClip) {
+    const q = href.includes('?') ? href.slice(href.indexOf('?') + 1) : '';
+    const params = new URLSearchParams(q);
+    const mode = params.get('mode');
+    return {
+      pathname: '/micro/[series]',
+      params: {
+        series: decodeURIComponent(microClip[1]!),
+        clip: decodeURIComponent(microClip[2]!),
+        ...(mode ? { mode } : {}),
+      },
+    };
+  }
   const micro = href.match(/^\/micro\/([^/?]+)/);
   if (micro) {
-    return { pathname: '/micro/[series]', params: { series: micro[1]! } };
+    const q = href.includes('?') ? href.slice(href.indexOf('?') + 1) : '';
+    const params = new URLSearchParams(q);
+    const clip = params.get('clip');
+    const mode = params.get('mode');
+    return {
+      pathname: '/micro/[series]',
+      params: {
+        series: decodeURIComponent(micro[1]!),
+        ...(clip ? { clip } : {}),
+        ...(mode ? { mode } : {}),
+      },
+    };
   }
   return href as Href;
 }

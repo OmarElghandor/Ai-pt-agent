@@ -4,13 +4,11 @@ import {
   type AnswerResponse,
   type ReviewQuestion,
 } from '@a-z-talkie/shared';
+import * as Crypto from 'expo-crypto';
 import { apiFetch } from '../lib/api';
 
-function answerId(): string {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
-    return crypto.randomUUID();
-  }
-  return `ans_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+export function answerId(): string {
+  return Crypto.randomUUID();
 }
 
 function timezone(): string {
@@ -27,6 +25,7 @@ export async function postOpenAnswer(opts: {
   text: string;
   inputMode: 'spoken' | 'typed';
   useScore?: boolean;
+  hintUsed?: boolean;
 }): Promise<AnswerResponse> {
   const q = opts.question;
   const qType = String(q.type ?? '');
@@ -48,6 +47,7 @@ export async function postOpenAnswer(opts: {
       input_mode: opts.inputMode,
       use_score: opts.useScore !== false,
       hint_eg: typeof q.hint === 'string' ? q.hint : undefined,
+      hint_used: Boolean(opts.hintUsed),
     }),
   });
   const raw = await res.json().catch(() => ({}));
@@ -63,6 +63,7 @@ export async function postClosedAnswer(opts: {
   question: ReviewQuestion;
   optionIndex: number;
   correctIndex: number;
+  hintUsed?: boolean;
 }): Promise<AnswerResponse> {
   const q = opts.question;
   const res = await apiFetch('/api/v2/answers', {
@@ -77,6 +78,7 @@ export async function postClosedAnswer(opts: {
       correct_index: opts.correctIndex,
       question_id: String(q.id ?? ''),
       question_type: String(q.type ?? ''),
+      hint_used: Boolean(opts.hintUsed),
     }),
   });
   const raw = await res.json().catch(() => ({}));

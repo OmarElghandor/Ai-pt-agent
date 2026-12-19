@@ -130,6 +130,8 @@ export const LEARNER_SCREEN_ROUTES: readonly LearnerScreenRouteRow[] = [
       'GET /api/v2/micro/daily',
       'GET /api/v2/micro/series',
       'GET /api/v2/micro/series/[slug]',
+      'POST /api/v2/micro/series/[slug]/ensure',
+      'GET /api/v2/micro/series/[slug]/ensure',
       'POST /api/v2/micro/clips/[id]/progress',
     ],
     status: 'ready',

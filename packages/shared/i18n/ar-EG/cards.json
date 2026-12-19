@@ -180,6 +180,8 @@
   "chipBathroom": "الحمام",
   "chipTransport": "المواصلات",
   "microClips": "{{done}} من {{total}}",
+  "microWatch": "اتفرج",
+  "microReview": "راجع",
   "addedCount": "{{count}}",
   "todayBadge": "{{count}}"
 }

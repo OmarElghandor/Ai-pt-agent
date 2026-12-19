@@ -83,7 +83,7 @@ export function LibraryHome() {
     );
   }
 
-  const seriesRows = series?.series ?? [];
+  const seriesRows = series?.all ?? series?.series ?? [];
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -96,7 +96,7 @@ export function LibraryHome() {
           style={styles.card}
           onPress={() =>
             router.push({
-              pathname: '/micro/[series]/[clip]',
+              pathname: '/micro/[series]',
               params: {
                 series: daily.clip!.series_slug,
                 clip: daily.clip!.clip_slug,
@@ -112,6 +112,12 @@ export function LibraryHome() {
       ) : (
         <Text style={styles.meta}>{t('library.microEmpty')}</Text>
       )}
+      <Pressable
+        onPress={() => router.push('/micro')}
+        style={styles.topicsLink}
+      >
+        <Text style={styles.link}>{t('library.microTopics')}</Text>
+      </Pressable>
 
       {seriesRows.length > 0 ? (
         <View style={styles.block}>
@@ -204,6 +210,7 @@ const styles = StyleSheet.create({
   cardTl: { fontSize: 18, fontWeight: '700', color: tokens.primary },
   cardAr: { fontSize: 15, color: tokens.ink },
   link: { marginTop: 6, color: tokens.primary, fontWeight: '600' },
+  topicsLink: { paddingVertical: 4 },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',

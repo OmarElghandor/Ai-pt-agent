@@ -1,15 +1,14 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useTranslation } from 'react-i18next';
-import { MicroSeriesScreen } from '../../../src/library/MicroSeries';
+import { MicroSeriesPlayer } from '../../../src/micro/MicroSeriesPlayer';
 
 export default function MicroSeriesRoute() {
-  const { t } = useTranslation();
   const { series } = useLocalSearchParams<{ series?: string }>();
+  const seriesSlug = Array.isArray(series) ? series[0] : series;
   return (
     <>
-      <Stack.Screen options={{ title: t('library.microSeries') }} />
-      {typeof series === 'string' ? (
-        <MicroSeriesScreen seriesSlug={series} />
+      <Stack.Screen options={{ headerShown: false }} />
+      {typeof seriesSlug === 'string' ? (
+        <MicroSeriesPlayer seriesSlug={seriesSlug} />
       ) : null}
     </>
   );

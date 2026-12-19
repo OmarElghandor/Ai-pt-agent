@@ -39,7 +39,7 @@
   "exclude": [
     "node_modules",
     "tests",
-    "scripts"
-  ],
-  "extends": "expo/tsconfig.base"
+    "scripts",
+    "apps"
+  ]
 }

@@ -598,18 +598,14 @@ export function CardsHome() {
             : null}
           {tab === 'themes'
             ? microFiltered.map((s) => (
-                <Pressable
-                  key={s.id ?? s.slug}
-                  style={styles.tile}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/micro/[series]',
-                      params: { series: s.slug },
-                    })
-                  }
-                >
-                  <View style={styles.tileImage}>
-                    <Text style={[{ color: tokens.inkMuted }, latinFont]}>
+                <View key={s.id ?? s.slug} style={styles.tile}>
+                  <View style={[styles.tileImage, styles.microTileImage]}>
+                    <Text
+                      style={[
+                        { color: tokens.paper, textAlign: 'center' },
+                        latinFont,
+                      ]}
+                    >
                       {s.title_tl}
                     </Text>
                   </View>
@@ -622,7 +618,48 @@ export function CardsHome() {
                       total: formatCount(s.clip_count ?? 0),
                     })}
                   </Text>
-                </Pressable>
+                  <View style={styles.microActions}>
+                    <Pressable
+                      style={styles.microWatch}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/micro/[series]',
+                          params: { series: s.slug },
+                        })
+                      }
+                    >
+                      <Text style={[styles.microWatchText, uiFont('semibold')]}>
+                        {t('cards.microWatch')}
+                      </Text>
+                    </Pressable>
+                    {s.official_deck_id ? (
+                      <Pressable
+                        style={styles.microReview}
+                        onPress={() =>
+                          router.push(
+                            cardsReviewHref({
+                              deck: `official:${s.official_deck_id}`,
+                            }),
+                          )
+                        }
+                      >
+                        <Text
+                          style={[styles.microReviewText, uiFont('semibold')]}
+                        >
+                          {t('cards.microReview')}
+                        </Text>
+                      </Pressable>
+                    ) : (
+                      <View style={[styles.microReview, styles.microReviewOff]}>
+                        <Text
+                          style={[styles.microReviewText, uiFont('semibold')]}
+                        >
+                          {t('cards.microReview')}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                </View>
               ))
             : null}
           {tab === 'themes'
@@ -1355,6 +1392,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  microTileImage: { backgroundColor: tokens.primary },
+  microActions: { flexDirection: 'row', gap: 8 },
+  microWatch: {
+    flex: 1,
+    borderRadius: 8,
+    backgroundColor: tokens.primary,
+    paddingVertical: 8,
+    alignItems: 'center',
+  },
+  microWatchText: { fontSize: 12, color: tokens.paper },
+  microReview: {
+    flex: 1,
+    borderRadius: 8,
+    backgroundColor: tokens.panel,
+    paddingVertical: 8,
+    alignItems: 'center',
+  },
+  microReviewOff: { opacity: 0.5 },
+  microReviewText: { fontSize: 12, color: tokens.ink },
   cover: { height: 128, width: '100%', borderRadius: 12 },
   tileTitleTl: {
     fontSize: 14,

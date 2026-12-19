@@ -11,6 +11,7 @@ import arCards from '../../i18n/ar-EG/cards.json';
 import arPractice from '../../i18n/ar-EG/practice.json';
 import arTalk from '../../i18n/ar-EG/talk.json';
 import arLibrary from '../../i18n/ar-EG/library.json';
+import arMicro from '../../i18n/ar-EG/micro.json';
 import arPaywall from '../../i18n/ar-EG/paywall.json';
 
 import enAuth from '../../i18n/en/auth.json';
@@ -24,6 +25,7 @@ import enCards from '../../i18n/en/cards.json';
 import enPractice from '../../i18n/en/practice.json';
 import enTalk from '../../i18n/en/talk.json';
 import enLibrary from '../../i18n/en/library.json';
+import enMicro from '../../i18n/en/micro.json';
 import enPaywall from '../../i18n/en/paywall.json';
 
 export type TranslationBundle = {
@@ -38,6 +40,7 @@ export type TranslationBundle = {
   practice: typeof arPractice;
   talk: typeof arTalk;
   library: typeof arLibrary;
+  micro: typeof arMicro;
   paywall: typeof arPaywall;
 };
 
@@ -54,6 +57,7 @@ export const TRANSLATIONS: Record<UiLocale, TranslationBundle> = {
     practice: arPractice,
     talk: arTalk,
     library: arLibrary,
+    micro: arMicro,
     paywall: arPaywall,
   },
   en: {
@@ -68,6 +72,7 @@ export const TRANSLATIONS: Record<UiLocale, TranslationBundle> = {
     practice: enPractice,
     talk: enTalk,
     library: enLibrary,
+    micro: enMicro,
     paywall: enPaywall,
   },
 };
@@ -87,6 +92,7 @@ export function i18nResourcesFor(locale: UiLocale): Record<string, unknown> {
     ...prefixKeys('practice', b.practice),
     ...prefixKeys('talk', b.talk),
     ...prefixKeys('library', b.library),
+    ...prefixKeys('micro', b.micro),
     ...prefixKeys('paywall', b.paywall),
   };
 }

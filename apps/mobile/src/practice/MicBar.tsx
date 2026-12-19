@@ -13,6 +13,7 @@ export function MicBar({
   onTranscript,
   onError,
   onPreferType,
+  preferTypeLabel,
 }: {
   disabled?: boolean;
   language?: string;
@@ -20,6 +21,7 @@ export function MicBar({
   onTranscript: (text: string) => void;
   onError: (key: string) => void;
   onPreferType: () => void;
+  preferTypeLabel?: string;
 }) {
   const { t } = useTranslation();
   const [phase, setPhase] = useState<Phase>('idle');
@@ -115,7 +117,9 @@ export function MicBar({
         disabled={disabled || phase === 'busy'}
         style={styles.typeLink}
       >
-        <Text style={styles.typeLinkText}>{t('practice.typeInstead')}</Text>
+        <Text style={styles.typeLinkText}>
+          {preferTypeLabel ?? t('practice.typeInstead')}
+        </Text>
       </Pressable>
     </View>
   );

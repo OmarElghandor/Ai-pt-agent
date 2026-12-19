@@ -15,7 +15,10 @@ export function DailyMicroCard({ clip }: { clip: MicroDailyClip | null }) {
       onPress={() =>
         router.push({
           pathname: '/micro/[series]',
-          params: { series: clip.series_slug },
+          params: {
+            series: clip.series_slug,
+            ...(clip.clip_slug ? { clip: clip.clip_slug } : {}),
+          },
         })
       }
       style={styles.card}

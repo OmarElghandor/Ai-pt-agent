@@ -180,6 +180,8 @@
   "chipBathroom": "Bathroom",
   "chipTransport": "Transport",
   "microClips": "{{done}} of {{total}}",
+  "microWatch": "Watch",
+  "microReview": "Review",
   "addedCount": "{{count}}",
   "todayBadge": "{{count}}"
 }
