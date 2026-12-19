@@ -3,20 +3,58 @@ import { useTranslation } from 'react-i18next';
 import {
   DailyReviewHomeSchema,
   MeSummarySchema,
+  MicroDailyResponseSchema,
+  PathPayloadSchema,
   WeeksSummaryBlockSchema,
   type DailyReviewHome,
   type MeSummary,
+  type MicroDailyClip,
+  type PathDayRowDto,
+  type PathPayloadDto,
   type WeeksSummaryBlock,
 } from '@a-z-talkie/shared';
 import { apiFetch } from '../lib/api';
 import { formatCount } from '../lib/formatLocale';
 import { scheduleEveningReviewNotification } from '../cards/notifications';
 
+export type DailySoftLock = {
+  message: string;
+  continue_label: string;
+  wait_label: string;
+};
+
+export type HomeMe = {
+  name: string;
+  image: string | null;
+};
+
 export type HomeData = {
   summary: MeSummary;
   weeks: WeeksSummaryBlock | null;
   daily: DailyReviewHome | null;
+  softLock: DailySoftLock | null;
+  path: PathPayloadDto;
+  days: PathDayRowDto[];
+  me: HomeMe;
+  micro: MicroDailyClip | null;
 };
+
+function parseSoftLock(raw: unknown): DailySoftLock | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as Record<string, unknown>;
+  if (
+    typeof o.message === 'string' &&
+    typeof o.continue_label === 'string' &&
+    typeof o.wait_label === 'string'
+  ) {
+    return {
+      message: o.message,
+      continue_label: o.continue_label,
+      wait_label: o.wait_label,
+    };
+  }
+  return null;
+}
 
 export function useHomeData() {
   const { t } = useTranslation();
@@ -29,11 +67,14 @@ export function useHomeData() {
     setError(null);
     try {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      const [summaryRes, dailyRes] = await Promise.all([
+      const [summaryRes, dailyRes, pathRes, meRes, microRes] = await Promise.all([
         apiFetch('/api/v2/me/summary'),
         apiFetch(`/api/v2/daily-review?tz=${encodeURIComponent(tz)}`, {
           headers: { 'x-timezone': tz },
         }),
+        apiFetch('/api/v2/path'),
+        apiFetch('/api/v2/me'),
+        apiFetch('/api/v2/micro/daily'),
       ]);
 
       if (!summaryRes.ok) {
@@ -44,20 +85,57 @@ export function useHomeData() {
       if (!parsed.success) {
         throw new Error('summary_shape');
       }
+
+      if (!pathRes.ok) {
+        throw new Error(`path_${pathRes.status}`);
+      }
+      const pathParsed = PathPayloadSchema.safeParse(await pathRes.json());
+      if (!pathParsed.success) {
+        throw new Error('path_shape');
+      }
+
       const weeksParsed = WeeksSummaryBlockSchema.safeParse(parsed.data.weeks);
+
       let daily: DailyReviewHome | null = null;
+      let softLock: DailySoftLock | null = null;
       if (dailyRes.ok) {
-        const dailyRaw = (await dailyRes.json()) as { home?: unknown };
+        const dailyRaw = (await dailyRes.json()) as {
+          home?: unknown;
+          soft_lock?: unknown;
+        };
         const d = DailyReviewHomeSchema.safeParse(dailyRaw.home);
         if (d.success) daily = d.data;
+        softLock = parseSoftLock(dailyRaw.soft_lock);
       }
+
+      let me: HomeMe = { name: parsed.data.name, image: null };
+      if (meRes.ok) {
+        const meRaw = (await meRes.json()) as {
+          user?: { name?: string; image?: string | null };
+        };
+        me = {
+          name: meRaw.user?.name || parsed.data.name,
+          image: meRaw.user?.image ?? null,
+        };
+      }
+
+      let micro: MicroDailyClip | null = null;
+      if (microRes.ok) {
+        const m = MicroDailyResponseSchema.safeParse(await microRes.json());
+        if (m.success) micro = m.data.clip;
+      }
+
       setData({
         summary: parsed.data,
         weeks: weeksParsed.success ? weeksParsed.data : null,
         daily,
+        softLock,
+        path: pathParsed.data,
+        days: pathParsed.data.days,
+        me,
+        micro,
       });
 
-      // §2.7 — reschedule evening local notification whenever home loads.
       if (daily?.evening && daily.evening.status !== 'done') {
         const hour = daily.evening.unlock_hour ?? 18;
         void scheduleEveningReviewNotification({
@@ -78,7 +156,10 @@ export function useHomeData() {
   }, [t]);
 
   useEffect(() => {
-    void reload();
+    const id = requestAnimationFrame(() => {
+      void reload();
+    });
+    return () => cancelAnimationFrame(id);
   }, [reload]);
 
   return { data, error, loading, reload };

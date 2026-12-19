@@ -1,10 +1,16 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { I18nManager } from 'react-native';
 import { I18nextProvider } from 'react-i18next';
+import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
 import { tokens } from '@a-z-talkie/shared';
-import { i18n, getLayoutDirection } from '../src/lib/i18n';
+import {
+  applyAccountUiLocale,
+  hydrateUiLocale,
+  i18n,
+} from '../src/lib/i18n';
+import { apiFetch } from '../src/lib/api';
 import { useSession } from '../src/lib/auth-client';
 import {
   clearSentryUser,
@@ -12,15 +18,11 @@ import {
   setSentryUser,
   Sentry,
 } from '../src/lib/sentry';
+import { fontAssets } from '../src/ui/fonts';
+import { ScreenLoading } from '../src/ui/ScreenLoading';
 
 initSentry();
-
-const dir = getLayoutDirection();
-if (I18nManager.isRTL !== (dir === 'rtl')) {
-  // Direction flips require a reload on native; set once at cold start.
-  void I18nManager.allowRTL(dir === 'rtl');
-  void I18nManager.forceRTL(dir === 'rtl');
-}
+void SplashScreen.preventAutoHideAsync();
 
 function SentryUserBridge() {
   const { data: session } = useSession();
@@ -45,10 +47,53 @@ function SentryUserBridge() {
   return null;
 }
 
+function AccountLocaleBridge() {
+  const { data: session } = useSession();
+  const userId = (session?.user as { id?: string } | undefined)?.id;
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await apiFetch('/api/v2/me');
+        if (!res.ok || cancelled) return;
+        const json = (await res.json()) as {
+          user?: { ui_locale?: string | null };
+        };
+        if (!cancelled) await applyAccountUiLocale(json.user?.ui_locale);
+      } catch {
+        /* keep the current UI locale */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+  return null;
+}
+
 function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts(fontAssets);
+  const [localeReady, setLocaleReady] = useState(false);
+
+  useEffect(() => {
+    void hydrateUiLocale().finally(() => setLocaleReady(true));
+  }, []);
+
+  useEffect(() => {
+    if ((fontsLoaded || fontError) && localeReady) {
+      void SplashScreen.hideAsync();
+    }
+  }, [fontsLoaded, fontError, localeReady]);
+
+  if ((!fontsLoaded && !fontError) || !localeReady) {
+    return <ScreenLoading />;
+  }
+
   return (
     <I18nextProvider i18n={i18n}>
       <SentryUserBridge />
+      <AccountLocaleBridge />
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
@@ -65,16 +110,65 @@ function RootLayout() {
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="paywall" options={{ title: 'Subscribe' }} />
         <Stack.Screen
+          name="day/[day]/index"
+          options={{ title: 'Day', headerShown: false }}
+        />
+        <Stack.Screen
           name="day/[day]/chat"
           options={{ title: 'Lesson', headerShown: false }}
         />
-        <Stack.Screen name="cards/deck/[id]" options={{ title: 'Deck' }} />
-        <Stack.Screen name="cards/review" options={{ title: 'Review' }} />
-        <Stack.Screen name="practice" options={{ title: 'Practice' }} />
-        <Stack.Screen name="talk/chat" options={{ title: 'Free chat' }} />
-        <Stack.Screen name="talk/custom/index" options={{ title: 'Custom' }} />
-        <Stack.Screen name="talk/custom/[id]" options={{ title: 'Custom' }} />
-        <Stack.Screen name="roleplay/index" options={{ title: 'Role-play' }} />
+        <Stack.Screen
+          name="day/[day]/page/[pageId]"
+          options={{ title: 'Lesson', headerShown: false }}
+        />
+        <Stack.Screen
+          name="day/[day]/find-image"
+          options={{ title: 'Lesson', headerShown: false }}
+        />
+        <Stack.Screen
+          name="day/[day]/questions"
+          options={{ title: 'Lesson', headerShown: false }}
+        />
+        <Stack.Screen
+          name="cards/deck/[id]"
+          options={{ title: 'Deck', headerShown: false }}
+        />
+        <Stack.Screen
+          name="cards/review"
+          options={{ title: 'Review', headerShown: false }}
+        />
+        <Stack.Screen
+          name="cards/create"
+          options={{ title: 'Create', headerShown: false }}
+        />
+        <Stack.Screen
+          name="practice"
+          options={{ title: 'Practice', headerShown: false }}
+        />
+        <Stack.Screen
+          name="talk/practice"
+          options={{ title: 'Practice', headerShown: false }}
+        />
+        <Stack.Screen
+          name="talk/chat"
+          options={{ title: 'Free chat', headerShown: false }}
+        />
+        <Stack.Screen
+          name="talk/custom/index"
+          options={{ title: 'Custom', headerShown: false }}
+        />
+        <Stack.Screen
+          name="talk/custom/chat"
+          options={{ title: 'Custom', headerShown: false }}
+        />
+        <Stack.Screen
+          name="talk/custom/[id]"
+          options={{ title: 'Custom', headerShown: false }}
+        />
+        <Stack.Screen
+          name="roleplay/index"
+          options={{ title: 'Role-play', headerShown: false }}
+        />
         <Stack.Screen
           name="roleplay/[id]"
           options={{ title: 'Role-play', headerShown: false }}
@@ -88,7 +182,7 @@ function RootLayout() {
           name="micro/[series]/[clip]"
           options={{ title: 'Clip' }}
         />
-        <Stack.Screen name="review" options={{ title: 'Week review' }} />
+        <Stack.Screen name="week-review" options={{ title: 'Week review' }} />
       </Stack>
     </I18nextProvider>
   );

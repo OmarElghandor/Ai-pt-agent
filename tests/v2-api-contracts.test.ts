@@ -7,6 +7,7 @@ import {
   LessonPlayResponseSchema,
   LibraryHomeResponseSchema,
   MeSummarySchema,
+  PathPayloadSchema,
   SttResponseSchema,
 } from '../packages/shared/src/index.ts';
 
@@ -148,6 +149,34 @@ describe('MB1 · API contracts', () => {
         resume: { step_id: 's1', turn_index: 0 },
         steps: null,
         learner_name: null,
+      }).success,
+      true,
+    );
+
+    assert.equal(
+      PathPayloadSchema.safeParse({
+        days: [
+          {
+            day: 1,
+            seq: 1,
+            week: 1,
+            title_tl: 'Olá',
+            title_ar: 'أهلاً',
+            situation_eg: 'تعارف',
+            is_story: false,
+            status: 'published',
+            href: '/day/1/chat',
+            learner_status: 'available',
+            bakra: false,
+            practised: false,
+            steps_done: null,
+            steps_total: null,
+          },
+        ],
+        target_lang: 'pt-PT',
+        dev: false,
+        current_day: 1,
+        cover_url: null,
       }).success,
       true,
     );

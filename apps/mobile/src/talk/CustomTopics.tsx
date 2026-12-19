@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -15,6 +14,9 @@ import {
   type ChatLessonTopicsResponse,
 } from '@a-z-talkie/shared';
 import { apiFetch } from '../lib/api';
+import { ScreenLoading } from '../ui/ScreenLoading';
+import { uiFont } from '../ui/type';
+import { TalkPageHeader } from './TalkHeader';
 
 export function CustomTopics() {
   const { t } = useTranslation();
@@ -22,6 +24,8 @@ export function CustomTopics() {
   const [data, setData] = useState<ChatLessonTopicsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -43,81 +47,129 @@ export function CustomTopics() {
     void load();
   }, [load]);
 
+  function openTyped() {
+    const text = typed.trim();
+    if (!text || busy) return;
+    setBusy(true);
+    const prefix = t('talk.teachPrefix');
+    const q = text.startsWith('علّم') || text.toLowerCase().startsWith('teach')
+      ? text
+      : `${prefix} ${text}`;
+    router.push({
+      pathname: '/talk/custom/chat',
+      params: { q },
+    });
+  }
+
   if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator color={tokens.primary} />
-        <Text style={styles.meta}>{t('talk.loading')}</Text>
-      </View>
-    );
-  }
-
-  if (error) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.error}>{error}</Text>
-        <Pressable onPress={() => void load()} style={styles.btn}>
-          <Text style={styles.btnText}>{t('talk.retry')}</Text>
-        </Pressable>
-      </View>
-    );
-  }
-
-  const topics = data?.topics ?? [];
-  if (!topics.length) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.meta}>{t('talk.emptyTopics')}</Text>
-      </View>
-    );
+    return <ScreenLoading label={t('talk.loading')} />;
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
-      <Text style={styles.title}>{t('talk.pickTopic')}</Text>
-      {topics.map((topic) => (
-        <Pressable
-          key={topic.id}
-          style={styles.row}
-          onPress={() =>
-            router.push({
-              pathname: '/talk/custom/[id]',
-              params: { id: topic.id },
-            })
-          }
+    <View style={{ flex: 1, backgroundColor: tokens.paper }}>
+      <TalkPageHeader
+        title={t('talk.customTitle')}
+        subtitle={t('talk.customSubtitle')}
+        onBack={() => router.replace('/(tabs)/talk')}
+        backLabel={t('talk.back')}
+      />
+      <ScrollView
+        contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 32 }}
+      >
+        {error ? (
+          <View style={{ gap: 8 }}>
+            <Text style={[{ color: tokens.attention }, uiFont()]}>{error}</Text>
+            <Pressable onPress={() => void load()}>
+              <Text style={[{ color: tokens.primary }, uiFont('semibold')]}>
+                {t('talk.retry')}
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: 12,
+          }}
         >
-          <Text style={styles.rowText}>{topic.topic_eg}</Text>
-        </Pressable>
-      ))}
-    </ScrollView>
+          {(data?.topics ?? []).map((topic) => (
+            <Pressable
+              key={topic.id}
+              disabled={busy}
+              onPress={() =>
+                router.push({
+                  pathname: '/talk/custom/chat',
+                  params: { topic: topic.id },
+                })
+              }
+              style={{
+                width: '48%',
+                minHeight: 96,
+                borderRadius: 20,
+                backgroundColor: tokens.card,
+                paddingHorizontal: 16,
+                paddingVertical: 16,
+                justifyContent: 'center',
+                shadowColor: tokens.ink,
+                shadowOpacity: 0.08,
+                shadowRadius: 8,
+                shadowOffset: { width: 0, height: 2 },
+                elevation: 2,
+              }}
+            >
+              <Text
+                style={[{ fontSize: 18, color: tokens.primary }, uiFont('bold')]}
+              >
+                {topic.topic_eg}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        {!(data?.topics ?? []).length && !error ? (
+          <Text style={[{ color: tokens.inkMuted }, uiFont()]}>
+            {t('talk.emptyTopics')}
+          </Text>
+        ) : null}
+        <View style={{ gap: 8 }}>
+          <Text style={[{ fontSize: 14, color: tokens.inkMuted }, uiFont()]}>
+            {t('talk.teachMe')}
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <TextInput
+              value={typed}
+              onChangeText={setTyped}
+              maxLength={100}
+              placeholder={t('talk.teachPlaceholder')}
+              placeholderTextColor={tokens.meta}
+              style={{
+                flex: 1,
+                borderRadius: 20,
+                backgroundColor: tokens.card,
+                paddingHorizontal: 16,
+                paddingVertical: 12,
+                fontSize: 16,
+                color: tokens.primary,
+              }}
+            />
+            <Pressable
+              disabled={busy || !typed.trim()}
+              onPress={openTyped}
+              style={{
+                borderRadius: 20,
+                backgroundColor: tokens.primary,
+                paddingHorizontal: 16,
+                justifyContent: 'center',
+                opacity: busy || !typed.trim() ? 0.5 : 1,
+              }}
+            >
+              <Text style={[{ color: tokens.paper, fontSize: 16 }, uiFont('semibold')]}>
+                {t('talk.go')}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </ScrollView>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  center: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 12,
-    padding: 24,
-    backgroundColor: tokens.paper,
-  },
-  content: { padding: 20, gap: 10, backgroundColor: tokens.paper },
-  title: { fontSize: 20, fontWeight: '800', color: tokens.ink, marginBottom: 8 },
-  row: {
-    backgroundColor: tokens.primaryTint,
-    borderRadius: 12,
-    paddingVertical: 14,
-    paddingHorizontal: 14,
-  },
-  rowText: { fontSize: 16, fontWeight: '600', color: tokens.ink },
-  meta: { fontSize: 14, color: tokens.inkMuted },
-  error: { color: tokens.attention },
-  btn: {
-    backgroundColor: tokens.primary,
-    borderRadius: 12,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-  },
-  btnText: { color: tokens.paper, fontWeight: '700' },
-});

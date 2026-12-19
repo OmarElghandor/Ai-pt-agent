@@ -1,35 +1,55 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import {
-  tokens,
+  buildFindImageRounds,
   completeTurn,
+  pageHrefForStep,
+  pickTemplate,
   remainingChips,
+  resumeRecapEg,
   resumeToTurnIndex,
+  shouldShowDayQuestionProgress,
+  shouldShowReactMiss,
+  shouldShowReactOk,
   startCursor,
+  tokens,
   turnToResume,
   visibleWindow,
   type LessonChatCursor,
+  type LessonChatTurn,
   type LessonChatTurnDto,
+  type LessonFormView,
   type LessonPlayResponse,
-  type PlayMode,
 } from '@a-z-talkie/shared';
-import { PlaybackQueue } from '../audio/player';
+import { nativeLearnerHref } from '../home/href';
+import { LessonChatHeader } from './LessonChatHeader';
+import {
+  LearnerChipBubble,
+  NourBubbleGroup,
+  ReplyChips,
+  TypingIndicator,
+} from './LessonChatBubbles';
+import {
+  CollapsedItemRow,
+  ResumeItemCard,
+} from './LessonChatCards';
+import { ChatDownArrow } from './ChatDownArrow';
 import { TurnContent } from './TurnContent';
-import { PagesMode } from './PagesMode';
+import { asPack, itemById, itemAr, itemTl, type LessonItem } from './pack';
 import {
   markChatResume,
   markLessonFinished,
   markStepDone,
 } from './progress';
-import { readNourMute, readPlayMode, writeNourMute, writePlayMode } from './prefs';
+import { readNourMute, writeNourMute, writePlayMode } from './prefs';
+import { playLessonLine, stopLessonAudio } from './audio';
+
+function typingDelayMs(text: string): number {
+  const words = text.trim().split(/\s+/).length;
+  return Math.min(1200, Math.max(400, 300 + words * 80));
+}
 
 function needsAnswerGate(kind: string): boolean {
   return kind === 'micro_check' || kind === 'day_question';
@@ -38,6 +58,8 @@ function needsAnswerGate(kind: string): boolean {
 function needsContentGate(kind: string): boolean {
   return kind === 'story' || kind === 'story_test' || kind === 'find_image';
 }
+
+const CORRECT_ADVANCE_MS = 1000;
 
 export function LessonChatSession({
   payload,
@@ -48,15 +70,16 @@ export function LessonChatSession({
   const router = useRouter();
   const day = payload.day;
   const targetLang = payload.target_lang;
+  const pack = asPack(payload.pack);
   const turns = (payload.turns ?? []) as LessonChatTurnDto[];
   const chatSteps = payload.chat_steps ?? [];
+  const forms = (payload.forms ?? {}) as Record<string, LessonFormView>;
 
   const startIndex = useMemo(
-    () => resumeToTurnIndex(turns as never, payload.resume),
+    () => resumeToTurnIndex(turns as LessonChatTurn[], payload.resume),
     [turns, payload.resume],
   );
 
-  const [mode, setMode] = useState<PlayMode>('chat');
   const [muted, setMuted] = useState(false);
   const [cursor, setCursor] = useState<LessonChatCursor>(() =>
     startCursor(startIndex),
@@ -68,110 +91,177 @@ export function LessonChatSession({
   const [answerUnlocked, setAnswerUnlocked] = useState(false);
   const [contentUnlocked, setContentUnlocked] = useState(false);
   const [whyOpen, setWhyOpen] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [patternExamplesOpen, setPatternExamplesOpen] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [revealReady, setRevealReady] = useState(true);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [usedChips, setUsedChips] = useState<Record<number, string[]>>({});
+  const [correctCount, setCorrectCount] = useState(0);
+  const [answeredQ, setAnsweredQ] = useState(0);
+  const [extraReactions, setExtraReactions] = useState<string[]>([]);
   const doneSteps = useRef(new Set<string>());
-  const queueRef = useRef<PlaybackQueue | null>(null);
-  const scrollRef = useRef<{ scrollToEnd: (opts?: { animated?: boolean }) => void } | null>(null);
+  const scrollRef = useRef<{
+    scrollTo: (opts: { y: number; animated?: boolean }) => void;
+    scrollToEnd: (opts?: { animated?: boolean }) => void;
+  } | null>(null);
+  const currentTurnY = useRef(0);
+  const viewportH = useRef(0);
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const findRounds = useMemo(() => {
+    try {
+      return buildFindImageRounds(pack.items) ?? [];
+    } catch {
+      return [];
+    }
+  }, [pack.items]);
 
   useEffect(() => {
-    void (async () => {
-      setMode(await readPlayMode());
-      setMuted(await readNourMute());
-    })();
+    void readNourMute().then(setMuted);
   }, []);
 
   const active = turns[cursor.activeIndex] ?? null;
-  const visible = visibleWindow(turns as never, historyFloor, cursor.activeIndex);
+  const visible = showResumeGate
+    ? []
+    : visibleWindow(turns as LessonChatTurn[], historyFloor, cursor.activeIndex);
 
-  const persist = useCallback(
-    (turn: LessonChatTurnDto, doneStep: boolean) => {
-      const resume = turnToResume(turn as never);
-      markChatResume(day, resume, targetLang);
-      if (doneStep && !doneSteps.current.has(turn.stepId)) {
-        doneSteps.current.add(turn.stepId);
-        markStepDone(
-          day,
-          turn.stepId,
-          { item_index: resume.item_index, turn_index: resume.turn_index },
-          targetLang,
-        );
-      }
+  const persistResume = useCallback(
+    (turn: LessonChatTurnDto) => {
+      markChatResume(day, turnToResume(turn as LessonChatTurn), targetLang);
     },
     [day, targetLang],
   );
 
-  const playTeacher = useCallback(
+  const finishStepIfNeeded = useCallback(
     (turn: LessonChatTurnDto) => {
-      queueRef.current?.stop();
-      if (muted) return;
-      const items = turn.teacher
-        .filter((b) => b.audio_url)
-        .map((b, i) => ({
-          id: `t-${turn.index}-${i}`,
-          url: b.audio_url!,
-          kind: 'helper' as const,
-        }));
-      if (!items.length) return;
-      const q = new PlaybackQueue(items);
-      queueRef.current = q;
-      void q.start();
+      const next = turns[turn.index + 1];
+      if (!next || next.stepId !== turn.stepId) {
+        if (!doneSteps.current.has(turn.stepId)) {
+          doneSteps.current.add(turn.stepId);
+          const resume = turnToResume(turn as LessonChatTurn);
+          markStepDone(
+            day,
+            turn.stepId,
+            { item_index: resume.item_index, turn_index: resume.turn_index },
+            targetLang,
+          );
+        }
+      } else {
+        persistResume(turn);
+      }
     },
-    [muted],
+    [day, persistResume, targetLang, turns],
   );
 
+  const clearAdvanceTimer = () => {
+    if (advanceTimer.current) {
+      clearTimeout(advanceTimer.current);
+      advanceTimer.current = null;
+    }
+  };
+
+  const advance = useCallback(() => {
+    if (!active) return;
+    clearAdvanceTimer();
+    setWhyOpen(false);
+    setExtraReactions([]);
+    finishStepIfNeeded(active);
+    const next = completeTurn(turns as LessonChatTurn[], cursor);
+    setCursor(next);
+    if (next.completed) markLessonFinished(day, targetLang);
+  }, [active, cursor, day, finishStepIfNeeded, targetLang, turns]);
+
+  const flushTyping = () => {
+    if (typingTimer.current) {
+      clearTimeout(typingTimer.current);
+      typingTimer.current = null;
+    }
+    setTyping(false);
+    setRevealReady(true);
+  };
+
   useEffect(() => {
-    if (showResumeGate || !active || mode !== 'chat') return;
+    if (!active || showResumeGate) return;
     setAnswerUnlocked(false);
     setContentUnlocked(!needsContentGate(active.content.kind));
     setWhyOpen(false);
-    setFeedback(null);
-    playTeacher(active);
-    persist(active, false);
-    // scroll to end
+    setPatternExamplesOpen(false);
+    setExtraReactions([]);
+    persistResume(active);
+    const lines = active.teacher.map((b) => b.text);
+    if (!lines.length) {
+      setTyping(false);
+      setRevealReady(true);
+      return;
+    }
+    setRevealReady(false);
+    setTyping(true);
+    if (typingTimer.current) clearTimeout(typingTimer.current);
+    typingTimer.current = setTimeout(() => {
+      setTyping(false);
+      setRevealReady(true);
+      if (!muted) {
+        const first = active.teacher[0];
+        if (first) {
+          void playLessonLine({
+            text: first.text,
+            lang: 'ar',
+            audioUrl: first.audio_url,
+          });
+        }
+      }
+    }, typingDelayMs(lines.join(' ')));
     requestAnimationFrame(() => {
-      scrollRef.current?.scrollToEnd({ animated: true });
+      const top = Math.max(0, currentTurnY.current - viewportH.current / 3);
+      scrollRef.current?.scrollTo({ y: top, animated: true });
     });
-  }, [active?.index, showResumeGate, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => {
+      if (typingTimer.current) clearTimeout(typingTimer.current);
+      stopLessonAudio();
+    };
+  }, [active?.index, muted, showResumeGate]);
+
+  useEffect(() => () => clearAdvanceTimer(), [cursor.activeIndex]);
+
+  useEffect(() => {
+    if (!revealReady || showResumeGate) return;
+    const id = requestAnimationFrame(() => {
+      const top = Math.max(0, currentTurnY.current - viewportH.current / 3);
+      scrollRef.current?.scrollTo({ y: top, animated: true });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [revealReady, cursor.activeIndex, showResumeGate]);
 
   const arrowDimmed = (() => {
-    if (!active) return true;
+    if (!active || showResumeGate) return true;
+    if (typing || !revealReady) return false;
     const kind = active.content.kind;
     if (needsAnswerGate(kind) && !answerUnlocked) return true;
     if (needsContentGate(kind) && !contentUnlocked) return true;
     return false;
   })();
 
-  function advance() {
-    if (!active || arrowDimmed) return;
-    persist(active, true);
-    const next = completeTurn(turns as never, cursor);
-    setCursor(next);
-    if (next.completed) {
-      markLessonFinished(day, targetLang);
+  function onArrow() {
+    if (!active) return;
+    if (typing || !revealReady) {
+      flushTyping();
+      return;
     }
+    if (arrowDimmed) return;
+    advance();
   }
 
-  function toggleMode() {
-    const next: PlayMode = mode === 'chat' ? 'pages' : 'chat';
-    setMode(next);
-    void writePlayMode(next);
-  }
-
-  function toggleMute() {
-    const next = !muted;
-    setMuted(next);
-    void writeNourMute(next);
-    if (next) queueRef.current?.stop();
-  }
-
-  if (!turns.length) {
-    return (
-      <View style={styles.centered}>
-        <Text style={styles.error}>{t('lesson.loadError')}</Text>
-      </View>
+  const lastItemTurn = [...turns.slice(0, cursor.activeIndex + 1)]
+    .reverse()
+    .find(
+      (turn) =>
+        turn.content.kind === 'item' || turn.content.kind === 'phrase_in_use',
     );
-  }
+  const lastItem =
+    lastItemTurn && typeof lastItemTurn.content.itemId === 'string'
+      ? itemById(pack.items, lastItemTurn.content.itemId)
+      : null;
 
   const stepIndex = Math.max(
     0,
@@ -179,274 +269,239 @@ export function LessonChatSession({
   );
 
   const header = (
-    <View style={styles.header}>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {active?.stepTitle ?? t('home.title')}
-        </Text>
-        <Text style={styles.headerMeta}>
-          {t('lesson.stepOf', {
-            current: stepIndex + 1,
-            total: Math.max(chatSteps.length, 1),
-          })}
-        </Text>
-      </View>
-      <Pressable onPress={toggleMute} style={styles.chip}>
-        <Text style={styles.chipText}>
-          {muted ? t('lesson.muteOn') : t('lesson.muteOff')}
-        </Text>
-      </Pressable>
-      <Pressable onPress={toggleMode} style={styles.chipPrimary}>
-        <Text style={styles.chipPrimaryText}>
-          {mode === 'chat' ? t('lesson.pages') : t('lesson.chat')}
-        </Text>
-      </Pressable>
-    </View>
+    <LessonChatHeader
+      day={day}
+      stepIndex={stepIndex}
+      stepCount={chatSteps.length}
+      muted={muted}
+      onBack={() =>
+        router.replace({ pathname: '/day/[day]', params: { day: String(day) } })
+      }
+      onMap={() =>
+        router.push({ pathname: '/day/[day]', params: { day: String(day) } })
+      }
+      onTogglePages={() => {
+        void writePlayMode('pages');
+        const href = pageHrefForStep(day, active?.stepId ?? chatSteps[0]?.id ?? 'story');
+        const native = nativeLearnerHref(href);
+        if (native) router.push(native);
+      }}
+      onToggleMute={() => {
+        const next = !muted;
+        setMuted(next);
+        void writeNourMute(next);
+        if (next) stopLessonAudio();
+      }}
+    />
   );
 
-  if (mode === 'pages') {
+  if (!turns.length) {
     return (
-      <View style={styles.root}>
-        {header}
-        <PagesMode
-          day={day}
-          steps={chatSteps}
-          activeStepId={active?.stepId ?? null}
-          onOpenStep={(stepId) => {
-            const idx = turns.findIndex((t) => t.stepId === stepId);
-            if (idx >= 0) {
-              setCursor(startCursor(idx));
-              setHistoryFloor(idx);
-              setMode('chat');
-              void writePlayMode('chat');
-            }
-          }}
-        />
+      <View
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: tokens.paper,
+          padding: 24,
+        }}
+      >
+        <Text style={{ fontSize: 16, color: tokens.ink }}>{t('lesson.loadError')}</Text>
       </View>
     );
   }
 
   if (showResumeGate && active) {
+    const resumeText = resumeRecapEg({
+      itemTl: lastItem ? itemTl(lastItem) : null,
+      itemAr: lastItem ? itemAr(lastItem) : null,
+      fallback: pickTemplate('resume', new Set(), day),
+    });
     return (
-      <View style={styles.root}>
+      <View style={{ flex: 1, backgroundColor: tokens.paper }}>
         {header}
-        <View style={styles.resumeBox}>
-          <Text style={styles.resumeTitle}>{t('lesson.resumeTitle')}</Text>
-          <Pressable
-            style={styles.btn}
-            onPress={() => setShowResumeGate(false)}
-          >
-            <Text style={styles.btnText}>{t('lesson.resumeContinue')}</Text>
-          </Pressable>
-          <Pressable
-            style={styles.btnGhost}
-            onPress={() => {
-              setCursor(startCursor(0));
-              setHistoryFloor(0);
-              setShowResumeGate(false);
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 32 }}>
+          <Text
+            style={{
+              alignSelf: 'center',
+              borderRadius: 999,
+              backgroundColor: tokens.card,
+              paddingHorizontal: 12,
+              paddingVertical: 4,
+              fontSize: 12,
+              color: tokens.inkMuted,
             }}
           >
-            <Text style={styles.btnGhostText}>{t('lesson.resumeRestart')}</Text>
-          </Pressable>
-        </View>
+            {t('lesson.resumeTitle')}
+          </Text>
+          <NourBubbleGroup lines={[resumeText]} />
+          {lastItem ? <ResumeItemCard item={lastItem} /> : null}
+          <ReplyChips
+            chips={[
+              { id: 'continue', label: t('lesson.resumeContinue') },
+              { id: 'ok', label: t('lesson.resumeRestart') },
+            ]}
+            onPick={(chip) => {
+              if (chip.id === 'ok') {
+                setCursor(startCursor(0));
+                setHistoryFloor(0);
+              }
+              setShowResumeGate(false);
+            }}
+          />
+        </ScrollView>
       </View>
     );
   }
 
   return (
-    <View style={styles.root}>
+    <View style={{ flex: 1, backgroundColor: tokens.paper }}>
       {header}
       <ScrollView
         ref={scrollRef as never}
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
+        style={{ flex: 1 }}
+        onLayout={(e) => {
+          viewportH.current = e.nativeEvent.layout.height;
+        }}
+        contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 240 }}
       >
-        {visible.map((turn) => {
+        {(visible as LessonChatTurnDto[]).map((turn) => {
           const isCurrent = turn.index === cursor.activeIndex;
+          const age = cursor.activeIndex - turn.index;
+          const itemId =
+            typeof turn.content.itemId === 'string' ? turn.content.itemId : null;
+          const item = itemId ? itemById(pack.items, itemId) : null;
+          const collapsed =
+            !isCurrent &&
+            age >= 2 &&
+            (turn.content.kind === 'item' ||
+              turn.content.kind === 'phrase_in_use') &&
+            item &&
+            !expandedIds.has(item.id);
           const chips = remainingChips(
-            turn.chips as never,
+            turn.chips,
             usedChips[turn.index] ?? [],
           );
           return (
-            <View key={turn.index} style={styles.turn}>
-              {turn.teacher.map((bubble, i) => (
-                <View key={`${turn.index}-t-${i}`} style={styles.nourBubble}>
-                  <Text style={styles.nourText}>{bubble.text}</Text>
-                </View>
-              ))}
-              <TurnContent
-                turn={turn}
-                pack={payload.pack}
-                story={payload.story}
-                isCurrent={isCurrent}
-                muted={muted}
-                onUnlock={() => setContentUnlocked(true)}
-                onAnswered={(ok) => {
-                  setAnswerUnlocked(true);
-                  setFeedback(ok ? t('lesson.correct') : t('lesson.tryAgain'));
-                  if (ok) {
-                    setTimeout(() => advance(), 700);
+            <View
+              key={turn.index}
+              style={{ gap: 12 }}
+              onLayout={(e) => {
+                if (!isCurrent) return;
+                currentTurnY.current = e.nativeEvent.layout.y;
+                const top = Math.max(
+                  0,
+                  currentTurnY.current - viewportH.current / 3,
+                );
+                scrollRef.current?.scrollTo({ y: top, animated: true });
+              }}
+            >
+              {isCurrent && typing ? <TypingIndicator /> : null}
+              {(!isCurrent || revealReady) && turn.teacher.length ? (
+                <NourBubbleGroup lines={turn.teacher.map((b) => b.text)} />
+              ) : null}
+              {collapsed && item ? (
+                <CollapsedItemRow
+                  item={item as LessonItem}
+                  targetLang={targetLang}
+                  onExpand={() =>
+                    setExpandedIds((s) => new Set(s).add(item.id))
                   }
-                }}
-              />
+                />
+              ) : (!isCurrent || revealReady) ? (
+                <TurnContent
+                  turn={turn}
+                  pack={payload.pack}
+                  story={payload.story}
+                  findRounds={findRounds}
+                  forms={forms}
+                  day={day}
+                  targetLang={targetLang}
+                  isCurrent={isCurrent && revealReady}
+                  muted={muted}
+                  learnerName={payload.learner_name}
+                  patternExamplesOpen={patternExamplesOpen}
+                  onStoryDone={() => setContentUnlocked(true)}
+                  onCheckAnswered={(ok) => {
+                    setAnswerUnlocked(true);
+                    if (ok) {
+                      const n = correctCount;
+                      setCorrectCount(n + 1);
+                      if (shouldShowReactOk(n)) {
+                        setExtraReactions([
+                          pickTemplate('react_ok', new Set(), n) ?? t('lesson.correct'),
+                        ]);
+                      }
+                    } else if (shouldShowReactMiss(0)) {
+                      setExtraReactions([
+                        pickTemplate('react_miss', new Set(), 0) ?? t('lesson.tryAgain'),
+                      ]);
+                    }
+                  }}
+                  onFindDone={() => setContentUnlocked(true)}
+                  onQuestionAnswered={(ok) => {
+                    setAnswerUnlocked(true);
+                    const next = answeredQ + 1;
+                    setAnsweredQ(next);
+                    if (shouldShowDayQuestionProgress(next)) {
+                      const left = (Number(turn.content.total) || 1) - next;
+                      setExtraReactions([
+                        t('lesson.questionProgress', { left }),
+                      ]);
+                    }
+                    if (ok) {
+                      clearAdvanceTimer();
+                      advanceTimer.current = setTimeout(() => {
+                        advanceTimer.current = null;
+                        advance();
+                      }, CORRECT_ADVANCE_MS);
+                    }
+                  }}
+                />
+              ) : null}
+              {(usedChips[turn.index] ?? []).map((id) => {
+                const chip = turn.chips.find((c) => c.id === id);
+                return chip ? (
+                  <LearnerChipBubble key={`${turn.index}-${id}`} text={chip.label} />
+                ) : null;
+              })}
               {isCurrent && whyOpen && turn.why ? (
-                <View style={styles.nourBubble}>
-                  <Text style={styles.nourText}>{turn.why}</Text>
-                </View>
+                <NourBubbleGroup lines={[turn.why]} />
               ) : null}
-              {isCurrent && feedback ? (
-                <Text
-                  style={[
-                    styles.feedback,
-                    feedback === t('lesson.correct')
-                      ? { color: tokens.success }
-                      : { color: tokens.attention },
-                  ]}
-                >
-                  {feedback}
-                </Text>
+              {isCurrent && extraReactions.length ? (
+                <NourBubbleGroup lines={extraReactions} />
               ) : null}
-              {isCurrent && chips.length > 0 && !needsAnswerGate(turn.content.kind)
-                ? chips.map((chip) => {
-                    const label =
-                      'label' in chip && typeof chip.label === 'string'
-                        ? chip.label
-                        : chip.id;
-                    return (
-                      <Pressable
-                        key={chip.id}
-                        style={styles.replyChip}
-                        onPress={() => {
-                          setUsedChips((prev) => ({
-                            ...prev,
-                            [turn.index]: [
-                              ...(prev[turn.index] ?? []),
-                              chip.id,
-                            ],
-                          }));
-                          if (chip.id === 'why') setWhyOpen(true);
-                        }}
-                      >
-                        <Text style={styles.replyChipText}>{label}</Text>
-                      </Pressable>
-                    );
-                  })
-                : null}
+              {isCurrent &&
+              revealReady &&
+              chips.length > 0 &&
+              turn.content.kind !== 'micro_check' &&
+              turn.content.kind !== 'find_image' &&
+              turn.content.kind !== 'day_question' &&
+              turn.content.kind !== 'story' &&
+              turn.content.kind !== 'story_test' ? (
+                <ReplyChips
+                  chips={chips.filter((c) => (whyOpen ? c.id !== 'why' : true))}
+                  onPick={(chip) => {
+                    setUsedChips((prev) => ({
+                      ...prev,
+                      [turn.index]: [...(prev[turn.index] ?? []), chip.id],
+                    }));
+                    if (chip.id === 'why') setWhyOpen(true);
+                    if (chip.id === 'another_example') setPatternExamplesOpen(true);
+                  }}
+                />
+              ) : null}
             </View>
           );
         })}
-        {cursor.completed ? (
-          <View style={styles.resumeBox}>
-            <Text style={styles.resumeTitle}>{t('lesson.endTitle')}</Text>
-            <Pressable
-              style={styles.btn}
-              onPress={() => router.replace('/(tabs)')}
-            >
-              <Text style={styles.btnText}>{t('lesson.endHome')}</Text>
-            </Pressable>
-          </View>
-        ) : null}
       </ScrollView>
-
-      {!cursor.completed ? (
-        <Pressable
-          style={[styles.fab, arrowDimmed && styles.fabDim]}
-          disabled={arrowDimmed}
-          onPress={advance}
-          accessibilityLabel={t('lesson.advance')}
-        >
-          <Text style={styles.fabText}>↓</Text>
-        </Pressable>
+      {active && !showResumeGate && !cursor.completed ? (
+        <ChatDownArrow
+          dimmed={arrowDimmed}
+          onPress={onArrow}
+          label={t('lesson.advance')}
+        />
       ) : null}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: tokens.paper },
-  centered: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  error: { fontSize: 16, color: tokens.ink },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: tokens.line,
-    backgroundColor: tokens.paper,
-  },
-  headerTitle: { fontSize: 16, fontWeight: '700', color: tokens.ink },
-  headerMeta: { fontSize: 12, color: tokens.inkMuted },
-  chip: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: tokens.panel,
-  },
-  chipText: { fontSize: 11, color: tokens.inkMuted, fontWeight: '600' },
-  chipPrimary: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: tokens.primaryTint,
-  },
-  chipPrimaryText: { fontSize: 12, color: tokens.primary, fontWeight: '700' },
-  scroll: { flex: 1 },
-  scrollContent: { padding: 16, gap: 16, paddingBottom: 100 },
-  turn: { gap: 10 },
-  nourBubble: {
-    alignSelf: 'flex-end',
-    maxWidth: '88%',
-    backgroundColor: tokens.primaryTint,
-    borderRadius: 16,
-    borderBottomEndRadius: 4,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  nourText: { fontSize: 15, color: tokens.ink, lineHeight: 22 },
-  feedback: { fontSize: 14, fontWeight: '700' },
-  replyChip: {
-    alignSelf: 'flex-start',
-    backgroundColor: tokens.panel,
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  replyChipText: { fontSize: 14, color: tokens.ink, fontWeight: '600' },
-  fab: {
-    position: 'absolute',
-    end: 20,
-    bottom: 28,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: tokens.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 4,
-  },
-  fabDim: { opacity: 0.35 },
-  fabText: { color: '#fff', fontSize: 28, fontWeight: '700', marginTop: -2 },
-  resumeBox: { padding: 24, gap: 12 },
-  resumeTitle: { fontSize: 18, fontWeight: '700', color: tokens.ink },
-  btn: {
-    backgroundColor: tokens.primary,
-    borderRadius: 14,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  btnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
-  btnGhost: {
-    backgroundColor: tokens.panel,
-    borderRadius: 14,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  btnGhostText: { color: tokens.ink, fontWeight: '600', fontSize: 15 },
-});

@@ -1,6 +1,38 @@
 import { z } from 'zod';
 import { WeeksSummaryBlockSchema } from './weeksSummary';
 
+const StepRefSchema = z
+  .object({
+    id: z.string(),
+    title: z.string(),
+    href: z.string().nullable(),
+  })
+  .passthrough();
+
+export const CurrentDayStepsSummarySchema = z
+  .object({
+    done: z.number(),
+    total: z.number(),
+    next_step: StepRefSchema.nullable(),
+    last_done_step: StepRefSchema.nullable(),
+    started: z.boolean(),
+    last_step_done_at: z.string().nullable().optional(),
+    practised: z.boolean().optional(),
+    total_minutes: z.number().optional(),
+    first_step_href: z.string().nullable().optional(),
+    practice_href: z.string().nullable().optional(),
+    day_map_href: z.string(),
+    completed: z.boolean(),
+  })
+  .passthrough();
+
+export const MeSuggestionSchema = z
+  .object({
+    kind: z.string(),
+    text: z.string(),
+  })
+  .passthrough();
+
 /**
  * Contract for GET /api/v2/me/summary (B12).
  * Additive-only while any supported app version reads it.
@@ -17,7 +49,7 @@ export const MeSummarySchema = z
     current_day_title_tl: z.string().nullable(),
     bakra: z.boolean(),
     completed_days: z.number().int(),
-    current_day_steps: z.unknown().nullable(),
+    current_day_steps: CurrentDayStepsSummarySchema.nullable(),
     streak: z.object({
       current: z.number(),
       best: z.number(),
@@ -64,12 +96,13 @@ export const MeSummarySchema = z
     }),
     weak_spots: z.array(z.unknown()),
     last_conversation: z.unknown().nullable(),
-    suggestion: z.unknown().nullable(),
+    suggestion: MeSuggestionSchema.nullable(),
     weeks: WeeksSummaryBlockSchema.or(z.unknown()),
   })
   .passthrough();
 
 export type MeSummary = z.infer<typeof MeSummarySchema>;
+export type CurrentDayStepsSummary = z.infer<typeof CurrentDayStepsSummarySchema>;
 
 export {
   WeeksSummaryBlockSchema,

@@ -1,11 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -16,6 +10,7 @@ import {
 import { apiFetch } from '../../../src/lib/api';
 import { LessonChatSession } from '../../../src/lesson/LessonChatSession';
 import { postProgressEvent } from '../../../src/lesson/progress';
+import { ScreenLoading } from '../../../src/ui/ScreenLoading';
 
 export default function DayChatScreen() {
   const { day: dayRaw } = useLocalSearchParams<{ day: string }>();
@@ -62,11 +57,7 @@ export default function DayChatScreen() {
   }, [load]);
 
   if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator color={tokens.primary} />
-      </View>
-    );
+    return <ScreenLoading />;
   }
 
   if (error || !payload) {

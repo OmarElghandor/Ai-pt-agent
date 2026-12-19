@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   ChatStartResponseSchema,
+  ConvoStartResponseSchema,
   SceneCatalogSchema,
   asChatStreamEvent,
   parseSseChunk,
@@ -64,5 +65,18 @@ describe('chat + roleplay schemas', () => {
     });
     assert.ok(parsed.success);
     assert.equal(parsed.data.next?.id, 'cena-cafe');
+  });
+
+  it('parses convo start scene mission', () => {
+    const parsed = ConvoStartResponseSchema.safeParse({
+      session_id: 'rp1',
+      opening: { character: { tl: 'Bom dia!' } },
+      scene_mission: {
+        intro_eg: 'اطلب قهوة',
+        goals: [{ id: 'order', label_eg: 'اطلب' }],
+        done_ids: [],
+      },
+    });
+    assert.ok(parsed.success);
   });
 });

@@ -5,6 +5,7 @@ export type ConvoBubble = {
   id: string;
   role: 'character' | 'learner' | 'coach';
   text: string;
+  meaning?: string;
   streaming?: boolean;
 };
 
@@ -77,13 +78,18 @@ export function reduceConvoEvent(
     const text =
       (typeof ev.pt === 'string' && ev.pt) ||
       (typeof ev.tl === 'string' && ev.tl) ||
-      (typeof ev.ar === 'string' && ev.ar) ||
       '';
+    const meaning = typeof ev.ar === 'string' ? ev.ar : undefined;
     if (streamId) {
       return {
         bubbles: bubbles.map((b) =>
           b.id === streamId && b.role === 'character'
-            ? { ...b, text: text || b.text, streaming: false }
+            ? {
+                ...b,
+                text: text || b.text,
+                meaning: meaning ?? b.meaning,
+                streaming: false,
+              }
             : b,
         ),
         streamId: null,
@@ -93,7 +99,13 @@ export function reduceConvoEvent(
       return {
         bubbles: [
           ...bubbles,
-          { id: nid('char'), role: 'character', text, streaming: false },
+          {
+            id: nid('char'),
+            role: 'character',
+            text,
+            meaning,
+            streaming: false,
+          },
         ],
         streamId: null,
       };

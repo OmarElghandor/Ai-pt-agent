@@ -113,6 +113,7 @@ export type ReviewTodayResponse = z.infer<typeof ReviewTodayResponseSchema>;
 export const ReviewTodayPeekSchema = z
   .object({
     has_open: z.boolean().optional(),
+    empty: z.boolean().optional(),
     status: z.string().optional(),
     current_day: z.number().optional(),
   })

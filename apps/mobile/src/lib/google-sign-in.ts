@@ -3,20 +3,23 @@ import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import * as SecureStore from 'expo-secure-store';
 import { getSetCookie } from '@better-auth/expo/client';
-import { API_BASE_URL, OAUTH_BROWSER_BASE_URL } from './config';
+import {
+  API_BASE_URL,
+  OAUTH_BROWSER_BASE_URL,
+  nativeAuthCallbackURL,
+} from './config';
 
 const COOKIE_KEY = 'aztalkie_cookie';
 
 /**
- * Android emulator Google OAuth:
- * - App fetch uses 10.0.2.2 (reaches the Mac without adb reverse).
- * - Chrome Custom Tab uses 127.0.0.1 via `adb reverse` so Google’s
- *   redirect_uri stays http://127.0.0.1:3000/... / localhost (allowed).
+ * Android emulator Google OAuth uses the same API host as the rest of the
+ * app (`localhost` + `adb reverse`) so the state cookie and Google callback
+ * match the Console redirect URI.
  */
 export async function signInWithGoogleAndroid(): Promise<
   { ok: true } | { ok: false; error: string }
 > {
-  const callbackURL = Linking.createURL('/');
+  const callbackURL = await nativeAuthCallbackURL('/');
   const expoOrigin = Linking.createURL('');
 
   let res: Response;
@@ -33,7 +36,7 @@ export async function signInWithGoogleAndroid(): Promise<
         provider: 'google',
         callbackURL,
         newUserCallbackURL: callbackURL,
-        errorCallbackURL: Linking.createURL('/sign-in'),
+        errorCallbackURL: await nativeAuthCallbackURL('/sign-in'),
       }),
     });
   } catch (e) {
@@ -72,7 +75,6 @@ export async function signInWithGoogleAndroid(): Promise<
     if (oauthState) params.set('oauthState', oauthState);
   }
 
-  // Browser must hit 127.0.0.1 so Google redirects back to a registered URI.
   const proxyURL = `${OAUTH_BROWSER_BASE_URL}/api/auth/expo-authorization-proxy?${params}`;
 
   const result = await WebBrowser.openAuthSessionAsync(proxyURL, callbackURL, {

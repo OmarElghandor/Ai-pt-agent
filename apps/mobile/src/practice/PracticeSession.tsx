@@ -20,6 +20,7 @@ import {
   type ReviewTodayResponse,
 } from '@a-z-talkie/shared';
 import { apiFetch } from '../lib/api';
+import { ScreenLoading } from '../ui/ScreenLoading';
 import { formatCount } from '../lib/formatLocale';
 import { postClosedAnswer, postOpenAnswer } from './answers';
 import { MicBar } from './MicBar';
@@ -202,12 +203,7 @@ export function PracticeSession() {
   }
 
   if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator color={tokens.primary} />
-        <Text style={styles.meta}>{t('practice.loading')}</Text>
-      </View>
-    );
+    return <ScreenLoading label={t('practice.loading')} />;
   }
 
   if (error || !session) {
@@ -225,7 +221,10 @@ export function PracticeSession() {
     return (
       <View style={styles.center}>
         <Text style={styles.title}>{t('practice.emptySteps')}</Text>
-        <Pressable onPress={() => router.back()} style={styles.primaryBtn}>
+        <Pressable
+          onPress={() => router.replace('/(tabs)')}
+          style={styles.primaryBtn}
+        >
           <Text style={styles.primaryBtnText}>{t('practice.backHome')}</Text>
         </Pressable>
       </View>

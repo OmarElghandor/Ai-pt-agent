@@ -37,6 +37,17 @@ export const LessonChatTurnSchema = z
   })
   .passthrough();
 
+/** Resolved conjugation form from the verified table (`verb.<lemma>:<tense>:<person>`). */
+export const LessonFormViewSchema = z
+  .object({
+    id: z.string(),
+    tl: z.string(),
+    stem: z.string(),
+    ending: z.string(),
+    irregular: z.boolean(),
+  })
+  .passthrough();
+
 export const LessonPlayResponseSchema = z
   .object({
     day: z.number().int().positive(),
@@ -54,8 +65,11 @@ export const LessonPlayResponseSchema = z
     chat_steps: z
       .array(z.object({ id: z.string(), title: z.string() }))
       .optional(),
+    /** Conjugation forms referenced by lesson pages. Never LLM-written. */
+    forms: z.record(z.string(), LessonFormViewSchema).optional(),
   })
   .passthrough();
 
 export type LessonPlayResponse = z.infer<typeof LessonPlayResponseSchema>;
 export type LessonChatTurnDto = z.infer<typeof LessonChatTurnSchema>;
+export type LessonFormView = z.infer<typeof LessonFormViewSchema>;

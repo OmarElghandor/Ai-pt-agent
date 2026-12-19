@@ -5,3 +5,4 @@ export * from './reactPolicy';
 export * from './modeMap';
 export * from './resumeCopy';
 export * from './session';
+export * from './itemImage';

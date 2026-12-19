@@ -49,6 +49,7 @@ export const LEARNER_SCREEN_ROUTES: readonly LearnerScreenRouteRow[] = [
     routes: [
       'GET /api/v2/cards/home',
       'GET /api/v2/cards/today',
+      'GET /api/v2/cards/[itemId]',
       'GET /api/v2/decks/[id]',
       'GET /api/v2/decks/[id]/session',
       'GET /api/v2/work-deck',
@@ -80,7 +81,7 @@ export const LEARNER_SCREEN_ROUTES: readonly LearnerScreenRouteRow[] = [
       'POST /api/v2/stt',
     ],
     status: 'ready',
-    notes: 'MB9 — mobile Talk → /practice; PWA may still use /api/stt',
+    notes: 'MB9 — Review tab uses review/today; Talk ممارسة uses convo-review. PWA may still use /api/stt',
   },
   {
     screen: 'Role-play call',
@@ -101,11 +102,15 @@ export const LEARNER_SCREEN_ROUTES: readonly LearnerScreenRouteRow[] = [
       'GET /api/v2/chat/lesson-topics',
       'POST /api/v2/chat/start',
       'POST /api/v2/chat/turn',
+      'POST /api/v2/chat/translate',
+      'POST /api/v2/chat/hint',
+      'POST /api/v2/chat/correct',
       'POST /api/v2/convo/start',
       'POST /api/v2/convo/turn',
       'GET /api/v2/convo/topics',
     ],
     status: 'ready',
+    notes: 'Mobile Talk matches web /talk/chat and /talk/custom',
   },
   {
     screen: 'Library',

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,6 +17,7 @@ import {
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { apiFetch } from '../lib/api';
 import { configureAudioSession } from '../audio/session';
+import { ScreenLoading } from '../ui/ScreenLoading';
 
 export function EpisodePlayer({ slug }: { slug: string }) {
   const { t } = useTranslation();
@@ -160,11 +160,7 @@ export function EpisodePlayer({ slug }: { slug: string }) {
   }
 
   if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator color={tokens.primary} />
-      </View>
-    );
+    return <ScreenLoading />;
   }
 
   if (error) {

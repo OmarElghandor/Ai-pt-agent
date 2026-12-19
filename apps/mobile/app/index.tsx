@@ -1,26 +1,14 @@
 import { Redirect } from 'expo-router';
-import { ActivityIndicator, View } from 'react-native';
-import { tokens } from '@a-z-talkie/shared';
 import { useSession } from '../src/lib/auth-client';
 import { useForceUpdateGate } from '../src/lib/useForceUpdateGate';
+import { ScreenLoading } from '../src/ui/ScreenLoading';
 
 export default function Index() {
   const { data: session, isPending } = useSession();
   const { checking, needsUpdate } = useForceUpdateGate();
 
   if (isPending || checking) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: tokens.paper,
-        }}
-      >
-        <ActivityIndicator color={tokens.primary} />
-      </View>
-    );
+    return <ScreenLoading />;
   }
 
   if (needsUpdate) {

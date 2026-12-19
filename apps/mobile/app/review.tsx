@@ -1,22 +1,20 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
-import { useTranslation } from 'react-i18next';
-import { tokens } from '@a-z-talkie/shared';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 
-/** Stub until MB7 week review. */
-export default function WeekReviewStub() {
-  const { week } = useLocalSearchParams<{ week?: string }>();
-  const { t } = useTranslation();
-  return (
-    <View style={styles.root}>
-      <Text style={styles.title}>
-        {t('home.weekReview', { week: week ?? '—' })}
-      </Text>
-    </View>
-  );
+/** Old /review week stub — week sessions live at /week-review; daily review is the tab. */
+export default function ReviewRedirect() {
+  const { week, repeat } = useLocalSearchParams<{
+    week?: string;
+    repeat?: string;
+  }>();
+  if (week) {
+    return (
+      <Redirect
+        href={{
+          pathname: '/week-review',
+          params: { week, ...(repeat === '1' ? { repeat: '1' } : {}) },
+        }}
+      />
+    );
+  }
+  return <Redirect href="/(tabs)/review" />;
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1, padding: 24, backgroundColor: tokens.paper, gap: 8 },
-  title: { fontSize: 22, fontWeight: '700', color: tokens.ink },
-});

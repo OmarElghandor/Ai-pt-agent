@@ -62,6 +62,10 @@ export default function SettingsScreen() {
           onPress={() => {
             setLocale(l);
             void setUiLocale(l);
+            void apiFetch('/api/v2/me', {
+              method: 'PATCH',
+              body: JSON.stringify({ ui_locale: l }),
+            });
           }}
         >
           <Text style={styles.chipText}>

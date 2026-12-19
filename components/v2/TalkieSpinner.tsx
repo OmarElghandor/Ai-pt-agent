@@ -1,3 +1,5 @@
+import { tokens } from '@a-z-talkie/shared';
+
 type TalkieSpinnerProps = {
   /** Width in px; height scales from the 120×100 viewBox (~5:4). Default 96. */
   size?: number;
@@ -26,22 +28,22 @@ export function TalkieSpinner({
       aria-label={decorative ? undefined : 'Loading'}
     >
       {/* back (mint) bubble */}
-      <g fill="#2FC79A">
+      <g fill={tokens.spinnerBack}>
         <rect x="26" y="22" width="78" height="56" rx="28" />
         <path
           d="M86 70 L99 86 L99 64 Z"
-          stroke="#2FC79A"
+          stroke={tokens.spinnerBack}
           strokeWidth="3"
           strokeLinejoin="round"
         />
       </g>
 
       {/* main (dark) bubble */}
-      <g className="azt-spinner-bubble-main" fill="#04524A">
+      <g className="azt-spinner-bubble-main" fill={tokens.spinnerMain}>
         <rect x="8" y="16" width="86" height="58" rx="29" />
         <path
           d="M22 66 L18 88 L46 72 Z"
-          stroke="#04524A"
+          stroke={tokens.spinnerMain}
           strokeWidth="3"
           strokeLinejoin="round"
         />
@@ -55,6 +57,7 @@ export function TalkieSpinner({
         width="5"
         height="10"
         rx="2.5"
+        fill={tokens.spinnerBar}
       />
       <rect
         className="azt-spinner-bar azt-spinner-bar-2"
@@ -63,6 +66,7 @@ export function TalkieSpinner({
         width="5"
         height="20"
         rx="2.5"
+        fill={tokens.spinnerBar}
       />
       <rect
         className="azt-spinner-bar azt-spinner-bar-3"
@@ -71,6 +75,7 @@ export function TalkieSpinner({
         width="5"
         height="32"
         rx="2.5"
+        fill={tokens.spinnerBar}
       />
       <rect
         className="azt-spinner-bar azt-spinner-bar-4"
@@ -79,6 +84,7 @@ export function TalkieSpinner({
         width="5"
         height="20"
         rx="2.5"
+        fill={tokens.spinnerBar}
       />
       <rect
         className="azt-spinner-bar azt-spinner-bar-5"
@@ -87,6 +93,7 @@ export function TalkieSpinner({
         width="5"
         height="10"
         rx="2.5"
+        fill={tokens.spinnerBar}
       />
 
       {/* sparkle lines */}

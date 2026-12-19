@@ -1,10 +1,8 @@
+import * as Crypto from 'expo-crypto';
 import { apiFetch } from '../lib/api';
 
 function eventId(): string {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
-    return crypto.randomUUID();
-  }
-  return `evt_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  return Crypto.randomUUID();
 }
 
 export async function postProgressEvent(
@@ -15,7 +13,6 @@ export async function postProgressEvent(
       method: 'POST',
       body: JSON.stringify({
         event_id: eventId(),
-        target_lang: 'pt-PT',
         ...body,
       }),
     });

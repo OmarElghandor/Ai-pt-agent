@@ -1,12 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -16,6 +9,10 @@ import {
   type SceneCatalogEntry,
 } from '@a-z-talkie/shared';
 import { apiFetch } from '../lib/api';
+import { ScreenLoading } from '../ui/ScreenLoading';
+import { Icon } from '../ui/Icon';
+import { latinFont, uiFont } from '../ui/type';
+import { TalkPageHeader } from './TalkHeader';
 
 export function RoleplayList() {
   const { t } = useTranslation();
@@ -34,7 +31,7 @@ export function RoleplayList() {
       if (!parsed.success) throw new Error('catalog_shape');
       setCatalog(parsed.data);
     } catch {
-      setError(t('talk.loadError'));
+      setError(t('talk.roleplayError'));
     } finally {
       setLoading(false);
     }
@@ -52,124 +49,179 @@ export function RoleplayList() {
   }
 
   if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator color={tokens.primary} />
-        <Text style={styles.meta}>{t('talk.loading')}</Text>
-      </View>
-    );
+    return <ScreenLoading label={t('talk.preparingRoleplay')} />;
   }
 
   if (error || !catalog) {
     return (
-      <View style={styles.center}>
-        <Text style={styles.error}>{error ?? t('talk.loadError')}</Text>
-        <Pressable onPress={() => void load()} style={styles.btn}>
-          <Text style={styles.btnText}>{t('talk.retry')}</Text>
+      <View
+        style={{
+          flex: 1,
+          justifyContent: 'center',
+          alignItems: 'center',
+          gap: 12,
+          padding: 24,
+          backgroundColor: tokens.paper,
+        }}
+      >
+        <Text style={[{ color: tokens.attention }, uiFont()]}>
+          {error ?? t('talk.roleplayError')}
+        </Text>
+        <Pressable
+          onPress={() => void load()}
+          style={{
+            backgroundColor: tokens.primary,
+            borderRadius: 12,
+            paddingHorizontal: 20,
+            paddingVertical: 12,
+          }}
+        >
+          <Text style={[{ color: tokens.paper }, uiFont('semibold')]}>
+            {t('talk.retry')}
+          </Text>
         </Pressable>
       </View>
     );
   }
 
   const next = catalog.next ?? null;
+  const rest = catalog.path.filter((s) => s.id !== next?.id);
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
-      {catalog.path_finished ? (
-        <Text style={styles.title}>{t('talk.pathDone')}</Text>
-      ) : null}
-
-      {next ? (
-        <Pressable onPress={() => openScene(next)} style={styles.nextCard}>
-          <Text style={styles.emoji}>{next.emoji}</Text>
-          <Text style={styles.titleTl}>{next.title_tl}</Text>
-          <Text style={styles.titleAr}>{next.title_ar}</Text>
-          {next.place_eg ? (
-            <Text style={styles.meta}>{next.place_eg}</Text>
-          ) : null}
-          <View style={styles.cta}>
-            <Text style={styles.ctaText}>{t('talk.startCall')}</Text>
-          </View>
-        </Pressable>
-      ) : null}
-
-      <View style={styles.path}>
-        {catalog.path.map((s) => (
+    <View style={{ flex: 1, backgroundColor: tokens.paper }}>
+      <TalkPageHeader
+        title={t('talk.roleplay')}
+        subtitle={t('talk.roleplaySubtitle')}
+        onBack={() => router.replace('/(tabs)/talk')}
+        backLabel={t('talk.back')}
+      />
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 32 }}>
+        {next ? (
           <Pressable
-            key={s.id}
-            onPress={() => openScene(s)}
-            style={[styles.row, s.finished && styles.rowDone]}
+            onPress={() => openScene(next)}
+            style={{
+              borderRadius: 20,
+              backgroundColor: tokens.card,
+              paddingHorizontal: 20,
+              paddingVertical: 24,
+              gap: 16,
+              shadowColor: tokens.ink,
+              shadowOpacity: 0.08,
+              shadowRadius: 10,
+              shadowOffset: { width: 0, height: 2 },
+              elevation: 2,
+            }}
           >
-            <Text style={styles.rowEmoji}>{s.emoji}</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.rowTl}>{s.title_tl}</Text>
-              <Text style={styles.rowAr}>{s.title_ar}</Text>
+            <Text style={{ fontSize: 36 }}>{next.emoji}</Text>
+            <View>
+              <Text style={[{ fontSize: 20, color: tokens.primary }, latinFont]}>
+                {next.title_tl}
+              </Text>
+              <Text style={[{ fontSize: 16, color: tokens.ink, marginTop: 4 }, uiFont()]}>
+                {next.title_ar}
+              </Text>
+              {next.place_eg ? (
+                <Text
+                  style={[
+                    { fontSize: 14, color: tokens.inkMuted, marginTop: 8 },
+                    uiFont(),
+                  ]}
+                >
+                  {next.place_eg}
+                </Text>
+              ) : null}
             </View>
-            {s.finished ? (
-              <Text style={styles.doneMark}>✓</Text>
-            ) : null}
+            <View
+              style={{
+                minHeight: 48,
+                borderRadius: 16,
+                backgroundColor: tokens.primary,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Text style={[{ color: tokens.paper, fontSize: 16 }, uiFont('semibold')]}>
+                {t('talk.startCall')}
+              </Text>
+            </View>
           </Pressable>
-        ))}
-      </View>
-    </ScrollView>
+        ) : (
+          <View
+            style={{
+              borderRadius: 20,
+              backgroundColor: tokens.card,
+              padding: 24,
+            }}
+          >
+            <Text
+              style={[
+                { textAlign: 'center', fontSize: 16, color: tokens.ink },
+                uiFont(),
+              ]}
+            >
+              {t('talk.pathDone')}
+            </Text>
+          </View>
+        )}
+
+        {rest.length ? (
+          <View style={{ gap: 12 }}>
+            <Text style={[{ fontSize: 14, color: tokens.inkMuted }, uiFont('semibold')]}>
+              {t('talk.allCalls')}
+            </Text>
+            {rest.map((s) => (
+              <Pressable
+                key={s.id}
+                onPress={() => openScene(s)}
+                style={{
+                  minHeight: 48,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 12,
+                  borderRadius: 16,
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
+                  backgroundColor: s.finished ? tokens.paper : tokens.card,
+                  borderWidth: 1,
+                  borderColor: tokens.line,
+                  opacity: s.finished ? 0.75 : 1,
+                }}
+              >
+                <Text style={{ fontSize: 20, opacity: s.finished ? 0.6 : 1 }}>
+                  {s.emoji}
+                </Text>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      {
+                        fontSize: 14,
+                        color: s.finished ? tokens.inkMuted : tokens.primary,
+                      },
+                      latinFont,
+                    ]}
+                  >
+                    {s.title_tl}
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    style={[{ fontSize: 12, color: tokens.inkMuted }, uiFont()]}
+                  >
+                    {s.title_ar}
+                  </Text>
+                </View>
+                {s.finished ? (
+                  <Text style={[{ color: tokens.action, fontSize: 12 }, uiFont('semibold')]}>
+                    ✓
+                  </Text>
+                ) : (
+                  <Icon name="arrow_back" size={20} color={tokens.action} />
+                )}
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+      </ScrollView>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  center: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 12,
-    padding: 24,
-    backgroundColor: tokens.paper,
-  },
-  content: { padding: 20, gap: 16, backgroundColor: tokens.paper },
-  nextCard: {
-    backgroundColor: tokens.card,
-    borderWidth: 1,
-    borderColor: tokens.line,
-    borderRadius: 16,
-    padding: 20,
-    gap: 8,
-  },
-  emoji: { fontSize: 36 },
-  title: { fontSize: 20, fontWeight: '800', color: tokens.ink },
-  titleTl: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: tokens.primary,
-  },
-  titleAr: { fontSize: 16, color: tokens.ink },
-  meta: { fontSize: 13, color: tokens.inkMuted },
-  cta: {
-    marginTop: 8,
-    backgroundColor: tokens.primary,
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  ctaText: { color: tokens.paper, fontWeight: '700', fontSize: 16 },
-  path: { gap: 8 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: tokens.panel,
-    borderRadius: 12,
-    padding: 12,
-  },
-  rowDone: { opacity: 0.65 },
-  rowEmoji: { fontSize: 22 },
-  rowTl: { fontSize: 15, fontWeight: '700', color: tokens.primary },
-  rowAr: { fontSize: 13, color: tokens.inkMuted },
-  doneMark: { color: tokens.success, fontWeight: '800', fontSize: 16 },
-  error: { color: tokens.attention, textAlign: 'center' },
-  btn: {
-    backgroundColor: tokens.primary,
-    borderRadius: 12,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-  },
-  btnText: { color: tokens.paper, fontWeight: '700' },
-});

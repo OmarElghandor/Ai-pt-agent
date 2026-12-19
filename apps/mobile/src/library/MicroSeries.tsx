@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,6 +10,7 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { tokens } from '@a-z-talkie/shared';
 import { apiFetch } from '../lib/api';
+import { ScreenLoading } from '../ui/ScreenLoading';
 
 type ClipRow = {
   id: string;
@@ -55,11 +55,7 @@ export function MicroSeriesScreen({ seriesSlug }: { seriesSlug: string }) {
   }, [load]);
 
   if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator color={tokens.primary} />
-      </View>
-    );
+    return <ScreenLoading />;
   }
 
   if (error) {
@@ -148,11 +144,7 @@ export function MicroClipScreen({
   }
 
   if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator color={tokens.primary} />
-      </View>
-    );
+    return <ScreenLoading />;
   }
 
   if (error || !clip) {

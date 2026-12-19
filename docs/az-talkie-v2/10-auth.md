@@ -50,7 +50,8 @@ This section replaces the identity line in §0.
 
 **Google Cloud (checklist for Omar):**
 1. OAuth client type **Web application**.
-2. Redirect URIs: `http://localhost:3000/api/auth/callback/google`, plus production and preview URLs (`https://<host>/api/auth/callback/google`).
+2. Redirect URIs: `http://localhost:3000/api/auth/callback/google` (required), plus production and preview URLs (`https://<host>/api/auth/callback/google`).
+   Android emulator Expo Go (verified): run `next dev` on `:3000` and Metro on `:8081`; `adb reverse tcp:3000 tcp:3000` and `adb reverse tcp:8081 tcp:8081`; set `EXPO_PUBLIC_API_URL=http://localhost:3000`. The Custom Tab, Better Auth state cookie, and Google callback all stay on `http://localhost:3000`. After Google returns, Better Auth redirects Expo Go to `exp://<metro-host>/--/` (for example `exp://192.168.1.125:8081/--/`). Native and dev-client builds return on `aztalkie://`.
 3. Consent screen: app name A-Z Talkie, logo, privacy link (`/privacy`), support email; **publish** before the pilot (not left in testing).
 4. Put `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` in the server env (never on the client).
 

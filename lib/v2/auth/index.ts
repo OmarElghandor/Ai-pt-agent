@@ -48,11 +48,15 @@ function createAuth() {
       clientSecret: env.googleClientSecret,
       scopes: ['openid', 'email', 'profile'],
       /**
-       * Pin redirect to BETTER_AUTH_URL (localhost in dev) so Android can
-       * fetch via 10.0.2.2 while Chrome Custom Tabs complete OAuth on
-       * localhost through `adb reverse`.
+       * Local Console lists `http://localhost:3000/api/auth/callback/google`.
+       * Pin only in development so preview hosts can still use the request
+       * origin. Android emulator must talk to this same localhost URL
+       * (`adb reverse`); a 127.0.0.1 start sets the state cookie on the
+       * wrong host and the localhost callback fails.
        */
-      redirectURI: `${env.betterAuthUrl}/api/auth/callback/google`,
+      ...(process.env.NODE_ENV !== 'production'
+        ? { redirectURI: `${env.betterAuthUrl}/api/auth/callback/google` }
+        : {}),
     },
   };
   if (env.apple) {

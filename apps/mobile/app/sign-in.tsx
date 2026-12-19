@@ -12,8 +12,7 @@ import { useTranslation } from 'react-i18next';
 import * as WebBrowser from 'expo-web-browser';
 import { tokens } from '@a-z-talkie/shared';
 import { authClient } from '../src/lib/auth-client';
-import { API_BASE_URL, OAUTH_BROWSER_BASE_URL } from '../src/lib/config';
-import { signInWithGoogleAndroid } from '../src/lib/google-sign-in';
+import { API_BASE_URL, OAUTH_BROWSER_BASE_URL, nativeAuthCallbackURL } from '../src/lib/config';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -26,23 +25,16 @@ export default function SignInScreen() {
     setBusy('google');
     setError(null);
     try {
-      if (Platform.OS === 'android' && __DEV__) {
-        const outcome = await signInWithGoogleAndroid();
-        if (!outcome.ok) {
-          setError(outcome.error);
-          return;
-        }
-      } else {
-        const result = await authClient.signIn.social({
-          provider: 'google',
-          callbackURL: '/',
-          newUserCallbackURL: '/',
-          errorCallbackURL: '/sign-in',
-        });
-        if (result?.error) {
-          setError(result.error.message || t('auth.signInFailed'));
-          return;
-        }
+      const callbackURL = await nativeAuthCallbackURL('/');
+      const result = await authClient.signIn.social({
+        provider: 'google',
+        callbackURL,
+        newUserCallbackURL: callbackURL,
+        errorCallbackURL: await nativeAuthCallbackURL('/sign-in'),
+      });
+      if (result?.error) {
+        setError(result.error.message || t('auth.signInFailed'));
+        return;
       }
 
       const session = await authClient.getSession();
@@ -64,7 +56,7 @@ export default function SignInScreen() {
     try {
       const result = await authClient.signIn.social({
         provider: 'apple',
-        callbackURL: '/',
+        callbackURL: await nativeAuthCallbackURL('/'),
       });
       if (result?.error) {
         setError(result.error.message || t('auth.signInFailed'));

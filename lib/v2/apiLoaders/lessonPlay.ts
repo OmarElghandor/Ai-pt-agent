@@ -15,6 +15,12 @@ import { buildLessonChatTurns } from '@/lib/v2/lessonChat/buildTurns';
 import type { LessonChatTurn } from '@/lib/v2/lessonChat/types';
 import type { LessonPack } from '@/lib/v2/content/lesson';
 import type { StoryDoc } from '@/lib/v2/content/story';
+import {
+  buildFormMap,
+  normalizePageForPlayer,
+  verbIdsForPages,
+  type FormView,
+} from '@/lib/v2/render/forms';
 
 export type LessonPlayResume = {
   step_id: string;
@@ -36,6 +42,8 @@ export type LessonPlayPayload = {
   /** Pre-built chat turns so mobile does not re-run vocab-flow builders. */
   turns: LessonChatTurn[];
   chat_steps: Array<{ id: string; title: string }>;
+  /** Resolved conjugation forms for verb refs on the lesson pages. */
+  forms: Record<string, FormView>;
 };
 
 /**
@@ -119,6 +127,9 @@ export async function loadLessonPlay(opts: {
     console.error('[loadLessonPlay] buildLessonChatTurns failed', err);
   }
 
+  const pages = ((pack as LessonPack).pages ?? []).map(normalizePageForPlayer);
+  const forms = buildFormMap(verbIdsForPages(pages));
+
   return {
     day: published.day,
     target_lang: published.target_lang,
@@ -132,5 +143,6 @@ export async function loadLessonPlay(opts: {
     learner_name: learnerName,
     turns,
     chat_steps: chatSteps,
+    forms,
   };
 }

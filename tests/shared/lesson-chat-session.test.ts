@@ -83,6 +83,15 @@ describe('MB6 · lesson play schema with turns', () => {
         },
       ],
       chat_steps: [{ id: 'story', title: 'القصة' }],
+      forms: {
+        'verb.falar:pres:eu': {
+          id: 'verb.falar:pres:eu',
+          tl: 'falo',
+          stem: 'fal',
+          ending: 'o',
+          irregular: false,
+        },
+      },
     });
     assert.equal(parsed.success, true);
   });

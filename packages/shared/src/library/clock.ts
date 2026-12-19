@@ -77,7 +77,7 @@ export function resolveClockState(
     highlightSpeaker =
       opts.lastHighlightSpeaker ?? (isShortLine ? null : activeSpeaker);
   } else if (isShortLine) {
-    highlightSpeaker = opts.lastHighlightSpeaker ?? null;
+    highlightSpeaker = opts?.lastHighlightSpeaker ?? null;
   } else {
     highlightSpeaker = activeSpeaker;
   }

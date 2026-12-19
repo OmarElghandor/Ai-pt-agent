@@ -31,6 +31,29 @@ export const SceneCatalogSchema = z
 
 export type SceneCatalog = z.infer<typeof SceneCatalogSchema>;
 
+export const SceneMissionGoalSchema = z.object({
+  id: z.string(),
+  label_eg: z.string(),
+});
+
+export const SceneMissionSchema = z
+  .object({
+    intro_eg: z.string().optional(),
+    goals: z.array(SceneMissionGoalSchema).default([]),
+    current_goal: z.string().nullable().optional(),
+    hint_words: z.string().optional(),
+    done_ids: z.array(z.string()).default([]),
+    skipped_ids: z.array(z.string()).optional(),
+  })
+  .passthrough();
+
+export type SceneMission = z.infer<typeof SceneMissionSchema>;
+
+export const ConvoOpeningChipSchema = z.union([
+  z.string(),
+  z.object({ tl: z.string(), eg: z.string().optional() }).passthrough(),
+]);
+
 /** Subset of convo start response used by role-play. */
 export const ConvoStartResponseSchema = z
   .object({
@@ -53,6 +76,8 @@ export const ConvoStartResponseSchema = z
       })
       .passthrough()
       .optional(),
+    opening_chips: z.array(ConvoOpeningChipSchema).optional(),
+    scene_mission: SceneMissionSchema.optional(),
     error: z.string().optional(),
   })
   .passthrough();

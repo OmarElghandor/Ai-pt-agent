@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,8 +17,10 @@ import {
   type MicroDailyResponse,
   type MicroSeriesList,
 } from '@a-z-talkie/shared';
+
 import { apiFetch } from '../lib/api';
 import { flushAnswerQueue } from '../offline/answerQueue';
+import { ScreenLoading } from '../ui/ScreenLoading';
 
 export function LibraryHome() {
   const { t } = useTranslation();
@@ -68,12 +69,7 @@ export function LibraryHome() {
   }, [load]);
 
   if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator color={tokens.primary} />
-        <Text style={styles.meta}>{t('library.loading')}</Text>
-      </View>
-    );
+    return <ScreenLoading label={t('library.loading')} />;
   }
 
   if (error) {

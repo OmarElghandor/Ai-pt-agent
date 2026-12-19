@@ -1,11 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
   EntitlementsResponseSchema,
@@ -14,6 +8,7 @@ import {
   type EntitlementsResponse,
 } from '@a-z-talkie/shared';
 import { apiFetch } from '../lib/api';
+import { ScreenLoading } from '../ui/ScreenLoading';
 import { useSession } from '../lib/auth-client';
 import {
   initPurchases,
@@ -95,12 +90,7 @@ export function PaywallScreen() {
   }
 
   if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator color={tokens.primary} />
-        <Text style={styles.meta}>{t('paywall.loading')}</Text>
-      </View>
-    );
+    return <ScreenLoading label={t('paywall.loading')} />;
   }
 
   if (error && !ent) {

@@ -50,7 +50,7 @@ export function WeekSection({
   function openWeekReview() {
     if (!review || review.status === 'locked' || !current) return;
     router.push({
-      pathname: '/review',
+      pathname: '/week-review',
       params: {
         week: String(current.number),
         ...(review.status === 'done' ? { repeat: '1' } : {}),

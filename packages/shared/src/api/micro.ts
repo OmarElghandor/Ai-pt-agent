@@ -19,6 +19,7 @@ export const MicroDailyResponseSchema = z
   })
   .passthrough();
 
+export type MicroDailyClip = z.infer<typeof MicroDailyClipSchema>;
 export type MicroDailyResponse = z.infer<typeof MicroDailyResponseSchema>;
 
 export const MicroSeriesRowSchema = z
