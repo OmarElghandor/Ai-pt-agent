@@ -26,7 +26,13 @@ export type SessionReportInput = {
   overheadUsd: number | null;
   gitCommit: string;
   startedAt: string;
-  learnerTurns: Array<{ turn: number; text: string; leak: boolean }>;
+  learnerTurns: Array<{
+    turn: number;
+    text: string;
+    leak: boolean;
+    scripted?: boolean;
+    simFallback?: boolean;
+  }>;
   warnings?: string[];
 };
 
@@ -92,6 +98,7 @@ export function memoryProbeScore(
 export function hardChecks(
   session: NourSession,
   review: SessionReviewResult | null = null,
+  scenario?: Scenario,
 ): HardCheck[] {
   const replies = session.messages.filter((message) => message.role === 'assistant');
   const empty = replies.some((message) => !message.text.trim());
@@ -110,8 +117,16 @@ export function hardChecks(
     (log) => typeof log.validation === 'string' && log.validation.trim().length > 0,
   );
   const inventedReview = (review?.issues ?? []).some(
-    (issue) => issue.category === 'invented_fact',
+    (issue) => issue.category === 'invented_fact' && issue.target !== 'nour',
   );
+  const notebookAtStart =
+    session.opening_diag?.notebook_found ??
+    Boolean(scenario?.followUp && session.notebook.learner_facts.length > 0);
+  const openingPath =
+    session.opening_diag?.path ??
+    (session.follow_up ? 'followup_model' : 'first_session');
+  const firstSessionOnNotebook =
+    notebookAtStart && openingPath === 'first_session';
   const invented = inventedFactsInNourText(session);
   const reviewDown = reviewerFailed(review);
   const replyTtft = replies
@@ -136,6 +151,10 @@ export function hardChecks(
     { name: 'one question', ok: !multiQ },
     { name: 'reply not delayed by director', ok: delayOk },
     { name: 'closed', ok: session.status === 'closed' },
+    {
+      name: 'follow-up opening is not first session',
+      ok: !firstSessionOnNotebook,
+    },
   ];
 }
 
@@ -347,6 +366,8 @@ export function renderSessionMarkdown(input: SessionReportInput): string {
     `Git: ${input.gitCommit}`,
     `Started: ${input.startedAt}`,
     `Status: ${session.status}`,
+    ...openingHeader(session, input.scenario),
+    ...priceHeaderWarnings(session),
     '',
     '## Transcript',
     '',
@@ -366,9 +387,15 @@ export function renderSessionMarkdown(input: SessionReportInput): string {
     if (message.role === 'user') {
       learnerTurn += 1;
       const scripted = scriptedFor(input.scenario, learnerTurn);
-      const leak = input.learnerTurns.find((row) => row.turn === learnerTurn)?.leak;
+      const turnMeta = input.learnerTurns.find((row) => row.turn === learnerTurn);
+      const leak = turnMeta?.leak;
+      const tags = [
+        scripted?.label,
+        turnMeta?.scripted || message.scripted === 'scripted' ? 'scripted' : '',
+        turnMeta?.simFallback ? 'sim_fallback' : '',
+      ].filter(Boolean);
       lines.push(
-        `**Learner T${learnerTurn}${scripted ? ` · ${scripted.label}` : ''}:** ${message.text}`,
+        `**Learner T${learnerTurn}${tags.length ? ` · ${tags.join(' · ')}` : ''}:** ${message.text}`,
       );
       if (leak) lines.push('sim_leak');
       if (message.correction) {
@@ -431,10 +458,19 @@ export function renderSessionMarkdown(input: SessionReportInput): string {
     lines.push(
       ...(input.review.issues.length
         ? input.review.issues.map(
-            (issue) => `- T${issue.turn} ${issue.category}: ${issue.quote} → ${issue.fix}`,
+            (issue) =>
+              `- T${issue.turn} ${issue.category}${issue.target ? ` (${issue.target})` : ''}: ${issue.quote} → ${issue.fix}`,
           )
         : ['- none']),
     );
+  }
+
+  lines.push('', '## Facts', '');
+  if (!session.notebook.learner_facts.length) lines.push('- none');
+  else {
+    for (const fact of session.notebook.learner_facts) {
+      lines.push(`- ${fact.text} · ${fact.source_index}`);
+    }
   }
 
   lines.push('', '## End', '');
@@ -449,7 +485,7 @@ export function renderSessionMarkdown(input: SessionReportInput): string {
   }
 
   lines.push('', '## Hard checks', '');
-  for (const check of hardChecks(session, input.review)) {
+  for (const check of hardChecks(session, input.review, input.scenario)) {
     if (check.ok == null) lines.push(`- ${check.note ?? REVIEWER_NA} ${check.name}`);
     else lines.push(`- ${check.ok ? '✓' : '✗ FAIL'} ${check.name}`);
   }
@@ -514,10 +550,48 @@ export function renderSessionMarkdown(input: SessionReportInput): string {
   return lines.join('\n');
 }
 
+function openingHeader(session: NourSession, scenario: Scenario): string[] {
+  if (!scenario.followUp && !session.opening_diag?.attempted) return [];
+  const diag = session.opening_diag;
+  const notebookFound =
+    diag?.notebook_found ?? session.notebook.learner_facts.length > 0;
+  const factsCount = diag?.facts_count ?? session.notebook.learner_facts.length;
+  const path =
+    diag?.path ?? (session.follow_up ? 'followup_model' : 'first_session');
+  const lines = [
+    `Notebook found: ${notebookFound ? 'yes' : 'no'} · facts ${factsCount}`,
+    `Follow-up attempted: ${diag?.attempted ? 'yes' : notebookFound ? 'yes' : 'no'}`,
+    `Opening path: ${path}`,
+    `Opening raw: ${diag?.raw?.trim() || 'raw output not stored in this run'}`,
+  ];
+  if (diag?.checks.length) {
+    for (const check of diag.checks) {
+      lines.push(`Opening check ${check.ok ? '✓' : '✗'} ${check.name}: ${check.reason}`);
+    }
+  } else {
+    lines.push('Opening checks: not stored in this run');
+  }
+  return lines;
+}
+
+function priceHeaderWarnings(session: NourSession): string[] {
+  const warnings: string[] = [];
+  if (session.metrics.some((metric) => metric.warnings?.includes('cached_price_missing'))) {
+    warnings.push('Warning: cached_price_missing');
+  }
+  if (sessionTtsEstimateUsd(1) == null) {
+    warnings.push('Warning: tts price missing');
+  }
+  return warnings;
+}
+
 export type SummaryRow = {
   config: string;
+  scenario?: string;
   runs: number;
   productCost: number | null;
+  perReplyCost?: number | null;
+  normalizedPer40?: number | null;
   failCount: number;
   ttftAvg?: number | null;
   ttftP95?: number | null;
@@ -535,6 +609,32 @@ export type SummaryRow = {
   worstTurns?: string[];
 };
 
+function numericMetric(raw: string | undefined): number | null {
+  if (!raw) return null;
+  const direct = Number(raw);
+  if (Number.isFinite(direct)) return direct;
+  const ratio = raw.match(/^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/);
+  if (!ratio) return null;
+  const eg = Number(ratio[2]);
+  if (!eg) return Number(ratio[1]);
+  return Number(ratio[1]) / eg;
+}
+
+function averageDrift(rows: SummaryRow[]): string | undefined {
+  const parts = rows
+    .map((row) => row.levelDrift?.split(' / ') ?? [])
+    .filter((pair) => pair.length === 2);
+  if (!parts.length) return rows[0]?.levelDrift;
+  const avgSide = (index: number) => {
+    const nums = parts
+      .map((pair) => Number(pair[index]))
+      .filter((value) => Number.isFinite(value));
+    if (!nums.length) return parts[0]?.[index] ?? '—';
+    return (nums.reduce((sum, value) => sum + value, 0) / nums.length).toFixed(2);
+  };
+  return `${avgSide(0)} / ${avgSide(1)}`;
+}
+
 export function averageSummary(rows: SummaryRow[]): SummaryRow {
   const costs = rows
     .map((row) => row.productCost)
@@ -544,13 +644,29 @@ export function averageSummary(rows: SummaryRow[]): SummaryRow {
     if (!nums.length) return null;
     return nums.reduce((sum, value) => sum + value, 0) / nums.length;
   };
+  const issues: Record<string, number> = {};
+  for (const row of rows) {
+    for (const [key, value] of Object.entries(row.reviewerIssues ?? {})) {
+      issues[key] = (issues[key] ?? 0) + value;
+    }
+  }
+  for (const key of Object.keys(issues)) {
+    issues[key] = issues[key]! / rows.length;
+  }
+  const ptEg = avg(rows.map((row) => numericMetric(row.ptEgRatio)));
+  const recall = avg(rows.map((row) => numericMetric(row.recallRate)));
+  const productCost =
+    costs.length === rows.length && rows.length > 0
+      ? costs.reduce((sum, value) => sum + value, 0) / costs.length
+      : null;
+  const perReply = avg(rows.map((row) => row.perReplyCost));
   return {
     config: rows[0]?.config ?? '',
+    scenario: rows[0]?.scenario,
     runs: rows.length,
-    productCost:
-      costs.length === rows.length && rows.length > 0
-        ? costs.reduce((sum, value) => sum + value, 0) / costs.length
-        : null,
+    productCost,
+    perReplyCost: perReply,
+    normalizedPer40: perReply == null ? null : perReply * 40,
     failCount: rows.length
       ? rows.reduce((sum, row) => sum + row.failCount, 0) / rows.length
       : 0,
@@ -563,10 +679,10 @@ export function averageSummary(rows: SummaryRow[]): SummaryRow {
     directorSkips: avg(rows.map((row) => row.directorSkips)) ?? 0,
     memoryPassed: avg(rows.map((row) => row.memoryPassed)) ?? 0,
     inventedFacts: avg(rows.map((row) => row.inventedFacts)) ?? 0,
-    levelDrift: rows[0]?.levelDrift,
-    ptEgRatio: rows[0]?.ptEgRatio,
-    recallRate: rows[0]?.recallRate,
-    reviewerIssues: rows[0]?.reviewerIssues,
+    levelDrift: averageDrift(rows),
+    ptEgRatio: ptEg == null ? rows[0]?.ptEgRatio : ptEg.toFixed(2),
+    recallRate: recall == null ? rows[0]?.recallRate : recall.toFixed(2),
+    reviewerIssues: issues,
     worstTurns: rows.flatMap((row) => row.worstTurns ?? []).slice(0, 3),
   };
 }
@@ -579,7 +695,7 @@ export function summaryFromSession(opts: {
   scenario?: Scenario;
 }): SummaryRow {
   const session = repricedSession(opts.session);
-  const checks = hardChecks(session, opts.review);
+  const checks = hardChecks(session, opts.review, opts.scenario);
   const ttfts = session.metrics
     .filter((metric) => metric.route === 'chat' || metric.route === 'teach')
     .map((metric) => metric.ttft_ms)
@@ -605,10 +721,18 @@ export function summaryFromSession(opts: {
           .map((issue) => issue.category)
           .join(', ')}`,
     );
+  const product = productCost(session);
+  const replies = session.messages.filter(
+    (message) => message.role === 'assistant' && message.metrics,
+  ).length;
+  const perReply = product == null || replies === 0 ? null : product / replies;
   return {
     config: opts.config,
+    scenario: opts.scenario?.id,
     runs: 1,
-    productCost: productCost(session),
+    productCost: product,
+    perReplyCost: perReply,
+    normalizedPer40: perReply == null ? null : perReply * 40,
     failCount: checks.filter((check) => check.ok !== true).length,
     ttftAvg: ttfts.length
       ? ttfts.reduce((sum, value) => sum + value, 0) / ttfts.length
@@ -624,7 +748,9 @@ export function summaryFromSession(opts: {
     memoryPassed: Number(scored.memory_probes_passed),
     inventedFacts:
       inventedFactsInNourText(session).length +
-      (opts.review?.issues.filter((issue) => issue.category === 'invented_fact').length ?? 0),
+      (opts.review?.issues.filter(
+        (issue) => issue.category === 'invented_fact' && issue.target !== 'nour',
+      ).length ?? 0),
     levelDrift: `${scored.level_drift_1_20} / ${scored.level_drift_21_40}`,
     ptEgRatio: String(scored.pt_eg_ratio),
     recallRate: String(scored.recall_rate),
@@ -637,16 +763,22 @@ export function renderSummary(rows: SummaryRow[]): string {
   const lines = [
     '# Summary',
     '',
-    '| config | runs | product cost | per 40 replies | TTFT avg | TTFT p95 | in@10 | in@40 | director | fails dir | skips | memory | invented | drift | pt/eg | recall | FAIL |',
-    '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|---:|',
+    '| config | scenario | runs | product cost | per reply | normalized per 40 | TTFT avg | TTFT p95 | in@10 | in@40 | director | fails dir | skips | memory | invented | drift | pt/eg | recall | FAIL |',
+    '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|---:|',
   ];
   for (const row of rows) {
+    const perReply =
+      row.perReplyCost == null ? 'cost unknown' : row.perReplyCost.toFixed(4);
     const per40 =
-      row.productCost == null ? 'cost unknown' : ((row.productCost / 40) * 40).toFixed(4);
+      row.normalizedPer40 == null
+        ? row.productCost == null
+          ? 'cost unknown'
+          : '—'
+        : row.normalizedPer40.toFixed(4);
     lines.push(
-      `| ${row.config} | ${row.runs} | ${
+      `| ${row.config} | ${row.scenario ?? '—'} | ${row.runs} | ${
         row.productCost == null ? 'cost unknown' : row.productCost.toFixed(4)
-      } | ${per40} | ${fmt(row.ttftAvg)} | ${fmt(row.ttftP95)} | ${fmt(row.inputTurn10)} | ${fmt(
+      } | ${perReply} | ${per40} | ${fmt(row.ttftAvg)} | ${fmt(row.ttftP95)} | ${fmt(row.inputTurn10)} | ${fmt(
         row.inputTurn40,
       )} | ${fmt(row.directorRuns)} | ${fmt(row.directorFailures)} | ${fmt(row.directorSkips)} | ${fmt(
         row.memoryPassed,
@@ -656,15 +788,15 @@ export function renderSummary(rows: SummaryRow[]): string {
     );
     if (row.reviewerIssues && Object.keys(row.reviewerIssues).length) {
       lines.push(
-        `|  |  | reviewer | ${Object.entries(row.reviewerIssues)
-          .map(([key, value]) => `${key}=${value}`)
-          .join(' · ')} |  |  |  |  |  |  |  |  |  |  |  |  |  |`,
+        `|  | ${row.scenario ?? ''} | reviewer | ${Object.entries(row.reviewerIssues)
+          .map(([key, value]) => `${key}=${value.toFixed(1)}`)
+          .join(' · ')} |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |`,
       );
     }
   }
   lines.push('', '## Worst turns', '');
   for (const row of rows) {
-    lines.push(`### ${row.config}`);
+    lines.push(`### ${row.config} · ${row.scenario ?? '—'}`);
     if (!row.worstTurns?.length) lines.push('- none');
     else for (const turn of row.worstTurns) lines.push(`- ${turn}`);
   }

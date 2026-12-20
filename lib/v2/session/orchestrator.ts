@@ -15,7 +15,10 @@ import type { V2User } from '@/lib/v2/auth/types';
 import { buildLearnerLine } from '@/lib/v2/chat/prompt';
 import { cardsForReply } from './cards';
 import { buildEndSummary, closeReply, formatOpening } from './close';
-import { buildFollowUpOpening, type OpeningCall } from './followup';
+import {
+  buildFollowUpOpeningDetailed,
+  type OpeningCall,
+} from './followup';
 import {
   followUpRecall,
   getNourNotebook,
@@ -64,6 +67,7 @@ import type {
   AddressForm,
   DirectorNotebook,
   NourSession,
+  OpeningDiag,
   PlanWord,
   SessionCorrection,
   SessionMetrics,
@@ -193,15 +197,31 @@ export async function startNourSession(opts: {
     (prior ? await buildLearnerLine(opts.user) : '');
   let openingText = formatOpening(map, address, name);
   let followUp = false;
+  let openingDiag: OpeningDiag = {
+    notebook_found: Boolean(prior),
+    facts_count: prior?.learner_facts.length ?? 0,
+    attempted: false,
+    raw: '',
+    checks: [],
+    path: 'first_session',
+  };
   if (prior) {
-    const generated = await buildFollowUpOpening({
+    const generated = await buildFollowUpOpeningDetailed({
       notebook: prior,
       learnerLine: learnerLine || 'Learner',
       call: opts.deps?.opening,
       modelId: opts.chatModel,
     });
-    if (generated) {
-      openingText = generated;
+    openingDiag = {
+      notebook_found: true,
+      facts_count: prior.learner_facts.length,
+      attempted: true,
+      raw: generated.raw,
+      checks: generated.checks,
+      path: generated.opening ? 'followup_model' : 'first_session',
+    };
+    if (generated.opening) {
+      openingText = generated.opening;
       followUp = true;
     }
   }
@@ -265,6 +285,7 @@ export async function startNourSession(opts: {
     weak_points_written: false,
     follow_up: followUp,
     blocks_in_layer: 0,
+    opening_diag: openingDiag,
   };
   await saveNourSession(session);
   return session;

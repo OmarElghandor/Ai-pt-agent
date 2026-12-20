@@ -1646,6 +1646,7 @@ const v2NourSessionSchema = new Schema(
     weak_points_written: { type: Boolean, required: true, default: false },
     follow_up: { type: Boolean, required: true, default: false },
     blocks_in_layer: { type: Number, required: false, default: 0 },
+    opening_diag: { type: Schema.Types.Mixed, required: false, default: null },
   },
   { timestamps: true, collection: 'v2_nour_sessions', _id: false },
 );

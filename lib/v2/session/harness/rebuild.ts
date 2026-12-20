@@ -56,6 +56,7 @@ function emptySession(): NourSession {
     recall_armed_at: null,
     weak_points_written: false,
     follow_up: false,
+    opening_diag: null,
   };
 }
 

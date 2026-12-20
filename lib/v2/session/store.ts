@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
 import { V2NourSessionModel } from '@/lib/v2/mongo/models';
 import { chatDayKey } from '@/lib/v2/chat/dailyCap';
+import { coerceLearnerFacts } from './factSource';
 import type { NourSession } from './types';
 
 const memory = new Map<string, NourSession>();
@@ -51,6 +52,7 @@ export async function saveNourSession(session: NourSession): Promise<void> {
         weak_points_written: session.weak_points_written,
         follow_up: session.follow_up,
         blocks_in_layer: session.blocks_in_layer,
+        opening_diag: session.opening_diag ?? null,
       },
     },
     { upsert: true },
@@ -144,7 +146,21 @@ function fromDoc(doc: Record<string, unknown>): NourSession {
     word_facts: (doc.word_facts as NourSession['word_facts']) ?? [],
     corrections: (doc.corrections as NourSession['corrections']) ?? [],
     events: (doc.events as NourSession['events']) ?? [],
-    notebook: doc.notebook as NourSession['notebook'],
+    notebook: (() => {
+      const notebook = (doc.notebook as NourSession['notebook']) ?? {
+        summary: '',
+        learner_facts: [],
+        block_plan: { focus: '', introduce: [], recall: [], revisit: null },
+        style_notes: [],
+      };
+      return {
+        ...notebook,
+        learner_facts: coerceLearnerFacts(
+          notebook.learner_facts,
+          String(doc._id ?? 'session'),
+        ),
+      };
+    })(),
     metrics: (doc.metrics as NourSession['metrics']) ?? [],
     director_logs: (doc.director_logs as NourSession['director_logs']) ?? [],
     drops: (doc.drops as NourSession['drops']) ?? [],
@@ -168,5 +184,6 @@ function fromDoc(doc: Record<string, unknown>): NourSession {
     weak_points_written: Boolean(doc.weak_points_written),
     follow_up: Boolean(doc.follow_up),
     blocks_in_layer: Number(doc.blocks_in_layer ?? 0),
+    opening_diag: (doc.opening_diag as NourSession['opening_diag']) ?? null,
   };
 }

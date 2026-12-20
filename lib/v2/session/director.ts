@@ -2,6 +2,7 @@ import { generateText } from 'ai';
 import { getV2ChatModel, parseV2ChatModelSpec, ANTHROPIC_NO_THINKING } from '@/lib/model';
 import { extractUsageTokenCounts } from '@/lib/v2/chat/usageTokens';
 import { sessionDirectorModelId } from './env';
+import { factSourceId, parseFactSource } from './factSource';
 import { textContainsWord } from './facts';
 import { sessionCostDetails } from './prices';
 import {
@@ -285,21 +286,28 @@ export function validateDirectorOutput(
     if (!item || typeof item !== 'object') continue;
     const row = item as Record<string, unknown>;
     const text = typeof row.text === 'string' ? row.text.trim() : '';
-    const source = Number(row.source_index);
-    if (!text || !Number.isInteger(source)) {
-      invented.push({ text: text || '(missing)', source_index: source });
+    const parsed = parseFactSource(row.source_index);
+    const namespaced = parsed
+      ? factSourceId(parsed.sessionId || session.id, parsed.index)
+      : `${session.id}:invalid`;
+    if (!text || !parsed) {
+      invented.push({ text: text || '(missing)', source_index: namespaced });
       continue;
     }
-    const message = session.messages[source];
+    if (parsed.sessionId && parsed.sessionId !== session.id) {
+      invented.push({ text, source_index: namespaced });
+      continue;
+    }
+    const message = session.messages[parsed.index];
     if (!message || message.role !== 'user') {
-      invented.push({ text, source_index: source });
+      invented.push({ text, source_index: namespaced });
       continue;
     }
     if (BAD_FACT.test(text) || quotesLearnerPortuguese(text, session)) {
-      invented.push({ text, source_index: source });
+      invented.push({ text, source_index: namespaced });
       continue;
     }
-    learner_facts.push({ text, source_index: source });
+    learner_facts.push({ text, source_index: namespaced });
   }
 
   const contradicted = Array.isArray(obj.contradicted_facts)

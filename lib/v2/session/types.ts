@@ -76,7 +76,25 @@ export type BlockPlan = {
 
 export type LearnerFact = {
   text: string;
-  source_index: number;
+  /** Namespaced as `session_id:index`. Older notebooks may still store a number. */
+  source_index: string;
+};
+
+export type OpeningPath = 'followup_model' | 'followup_template' | 'first_session';
+
+export type OpeningCheck = {
+  name: string;
+  ok: boolean;
+  reason: string;
+};
+
+export type OpeningDiag = {
+  notebook_found: boolean;
+  facts_count: number;
+  attempted: boolean;
+  raw: string;
+  checks: OpeningCheck[];
+  path: OpeningPath;
 };
 
 export type DirectorDecision = 'stay' | 'next_layer' | 'extend' | 'wrap';
@@ -137,4 +155,5 @@ export type NourSession = {
   weak_points_written: boolean;
   follow_up: boolean;
   blocks_in_layer: number;
+  opening_diag?: OpeningDiag | null;
 };

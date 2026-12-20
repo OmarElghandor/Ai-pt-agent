@@ -1,12 +1,14 @@
 import { generateText } from 'ai';
 import {
   ANTHROPIC_NO_THINKING,
-  getV2ChatReviewModel,
-  parseV2ChatReviewModelSpec,
+  getV2ChatModel,
+  parseV2ChatModelSpec,
 } from '@/lib/model';
 import { extractUsageTokenCounts } from '@/lib/v2/chat/usageTokens';
 import { sessionCostDetails } from '../prices';
 import type { NourSession, SessionMessage } from '../types';
+
+export const SESSION_REVIEW_MODEL = 'Qwen/Qwen3.8-Max';
 
 export const SESSION_REVIEW_FIELDS = [
   'pt_errors',
@@ -28,6 +30,7 @@ export type SessionReviewIssue = {
   category: SessionReviewCategory;
   quote: string;
   fix: string;
+  target?: 'learner' | 'nour';
 };
 
 export type SessionReviewTurn = {
@@ -85,11 +88,23 @@ function extractJsonObject(text: string): unknown | null {
 }
 
 export function reviewModelId(): string {
-  return (
-    process.env.V2_SESSION_REVIEW_MODEL?.trim() ||
-    process.env.V2_CHAT_REVIEW_MODEL?.trim() ||
-    parseV2ChatReviewModelSpec().modelId
-  );
+  return process.env.V2_SESSION_REVIEW_MODEL?.trim() || SESSION_REVIEW_MODEL;
+}
+
+export function templateFlags(session: NourSession): {
+  opening: string;
+  close: string;
+} {
+  const assistants = session.messages.filter((message) => message.role === 'assistant');
+  const last = assistants.at(-1)?.text ?? '';
+  const close =
+    session.status === 'closed' && /Até amanhã|النهارده اتعلمت/.test(last)
+      ? last
+      : '';
+  return {
+    opening: assistants[0]?.text ?? '',
+    close,
+  };
 }
 
 function pairTurns(session: NourSession): Array<{
@@ -98,6 +113,7 @@ function pairTurns(session: NourSession): Array<{
   nour: string;
   correction: SessionMessage['correction'];
   memory_probe: string | null;
+  template: boolean;
 }> {
   const rows: Array<{
     turn: number;
@@ -105,13 +121,28 @@ function pairTurns(session: NourSession): Array<{
     nour: string;
     correction: SessionMessage['correction'];
     memory_probe: string | null;
+    template: boolean;
   }> = [];
+  const templates = templateFlags(session);
   let learnerTurn = 0;
   let pendingLearner: SessionMessage | null = null;
+  let sawUser = false;
+  const opening = session.messages.find((message) => message.role === 'assistant');
+  if (opening) {
+    rows.push({
+      turn: 0,
+      learner: '',
+      nour: opening.text,
+      correction: null,
+      memory_probe: null,
+      template: true,
+    });
+  }
   for (const message of session.messages) {
     if (message.role === 'user') {
       learnerTurn += 1;
       pendingLearner = message;
+      sawUser = true;
       continue;
     }
     if (!pendingLearner) continue;
@@ -121,12 +152,16 @@ function pairTurns(session: NourSession): Array<{
         : /فاكرة أنا بعمل إيه الصبح/.test(pendingLearner.text)
           ? 'fact B: learner goes to the gym every morning'
           : null;
+    const template =
+      message.text === templates.opening ||
+      (Boolean(templates.close) && message.text === templates.close && sawUser && learnerTurn === session.messages.filter((row) => row.role === 'user').length);
     rows.push({
       turn: learnerTurn,
       learner: pendingLearner.text,
       nour: message.text,
       correction: pendingLearner.correction ?? null,
       memory_probe: probe,
+      template,
     });
     pendingLearner = null;
   }
@@ -146,7 +181,7 @@ Review each Nour-led session turn. Write every finding in English. Return ONLY J
       "card_wrong": [{"quote":"…","fix":"…"}],
       "ignored_learner": [{"quote":"…","fix":"…"}],
       "quiz_feel": [{"quote":"…","fix":"…"}],
-      "invented_fact": [{"quote":"…","fix":"…"}],
+      "invented_fact": [{"quote":"…","fix":"…","target":"learner"}],
       "nour_inconsistent": [{"quote":"…","fix":"…"}],
       "level": "A1",
       "memory_ok": null
@@ -155,17 +190,19 @@ Review each Nour-led session turn. Write every finding in English. Return ONLY J
 }
 Rules:
 - pt_errors: wrong or unnatural Portuguese in Nour's reply.
-- brazilian: Brazilian forms (você to learner, legal, entendi, ônibus, trem).
+- brazilian: Brazilian forms (você to learner, legal, entendi, ônibus, trem). Do not flag pt-PT: há, estou a + infinitive, percebi, autocarro, pequeno-almoço.
 - wrong_explanation: incorrect rule or meaning explanations.
 - egyptian_issues: non-Egyptian dialect, MSA in Egyptian fields, gender slips, or an Arabic translation under a PT line.
-- card_wrong: correction card wrong or missing when the learner's own Portuguese needed a fix.
+- card_wrong: only when the card's corrected sentence is wrong or the meaning changed. "Card shown" or "card on a later turn" is not a finding.
 - ignored_learner: the learner said something and Nour did not react to it.
 - quiz_feel: the reply reads like a test question with one right answer.
-- invented_fact: Nour makes a claim about the learner — his life, his habits, or what he said — that he never said. Nour talking about her own life is allowed. Using the learner's name from the learner line is allowed.
+- invented_fact: a claim that was never said. target is learner when the claim is about the learner's life, habits, or words. target is nour when the claim is about Nour herself.
 - nour_inconsistent: Nour contradicts something she herself said earlier. This is not an invented_fact.
+- Template lines (opening, close, filler) are marked template:true. Do not review them. Return empty arrays.
+- Quotes must be copied exactly from Nour's reply, in the original language. Never transliterate.
 - level: A1, A2, or above A2 for Nour's Portuguese.
 - memory_ok: true/false only on memory-probe turns; otherwise null.
-- quote and fix are English. Use empty arrays when fine. Keep quote short.`;
+- fix is English. Use empty arrays when fine.`;
 
 function emptyReview(model: string, error: string | null): SessionReviewResult {
   return {
@@ -197,22 +234,19 @@ export async function reviewSession({
   }
 
   try {
-    const spec = parseV2ChatReviewModelSpec(
-      process.env.V2_SESSION_REVIEW_MODEL?.trim() || null,
-    );
+    const spec = parseV2ChatModelSpec(model, null);
     const facts = session.notebook.learner_facts
       .map((fact) => `- ${fact.text}`)
       .join('\n');
     const result = await generateText({
-      model: getV2ChatReviewModel(
-        process.env.V2_SESSION_REVIEW_MODEL?.trim() || null,
-      ),
+      model: getV2ChatModel(model),
       system: REVIEW_SYSTEM,
       prompt: [
         `Scenario ${scenario}.`,
         'Learner facts:',
         facts || '(none)',
-        'Turns:',
+        'pt-PT note: há, estou a + infinitive, percebi, autocarro and pequeno-almoço are pt-PT. Do not flag them.',
+        'Turns (template true means do not review):',
         JSON.stringify(payload, null, 2),
       ].join('\n'),
       temperature: 0,
@@ -241,44 +275,9 @@ export async function reviewSession({
         raw: (result.text ?? '').slice(0, 4000),
       };
     }
-    const turns: SessionReviewTurn[] = [];
-    const issues: SessionReviewIssue[] = [];
-    for (const row of parsed.turns) {
-      const turn = typeof row.turn === 'number' ? row.turn : 0;
-      const turnIssues: SessionReviewIssue[] = [];
-      const pushCat = (
-        category: SessionReviewIssue['category'],
-        items: unknown,
-      ) => {
-        if (!Array.isArray(items)) return;
-        for (const item of items) {
-          const rec = item as { quote?: string; fix?: string };
-          const issue = {
-            turn,
-            category,
-            quote: (rec.quote ?? '').slice(0, 80),
-            fix: (rec.fix ?? '').slice(0, 120),
-          };
-          turnIssues.push(issue);
-          issues.push(issue);
-        }
-      };
-      for (const field of SESSION_REVIEW_FIELDS) {
-        pushCat(field, row[field]);
-      }
-      pushCat('invented_fact', row.invented_fact);
-      const levelRaw = typeof row.level === 'string' ? row.level : '';
-      const level =
-        levelRaw === 'A1' || levelRaw === 'A2' || levelRaw === 'above A2'
-          ? levelRaw
-          : null;
-      turns.push({
-        turn,
-        issues: turnIssues,
-        level,
-        memory_ok: typeof row.memory_ok === 'boolean' ? row.memory_ok : null,
-      });
-    }
+    const sanitized = sanitizeReviewTurns(session, parsed.turns);
+    const turns = sanitized.turns;
+    const issues = sanitized.issues;
     if (turns.length === 0) {
       return {
         ...emptyReview(model, 'reviewer returned no turns'),
@@ -298,7 +297,7 @@ export async function reviewSession({
       output_tokens: counts.outputTokens,
       cached_input_tokens: counts.cachedInputTokens,
       cost_usd: cost.usd,
-      warnings: cost.warnings,
+      warnings: [...cost.warnings, ...sanitized.warnings],
       raw: (result.text ?? '').slice(0, 4000),
       failed: false,
       error: null,
@@ -308,6 +307,116 @@ export async function reviewSession({
     console.error('nour session reviewer failed', message);
     return emptyReview(model, message);
   }
+}
+
+function quoteInNour(quote: string, nour: string): boolean {
+  const needle = quote.trim();
+  if (!needle) return false;
+  return nour.includes(needle);
+}
+
+function cardFindingAllowed(
+  correction: SessionMessage['correction'],
+  quote: string,
+  fix: string,
+): boolean {
+  if (!correction?.corrected_tl) return false;
+  const hay = `${quote} ${fix}`.toLowerCase();
+  if (/card shown|later turn|missing card|no card/.test(hay)) return false;
+  return (
+    correction.corrected_tl.includes(quote.trim()) ||
+    (correction.original ?? '').includes(quote.trim()) ||
+    /meaning|wrong|incorrect/.test(hay)
+  );
+}
+
+export function sanitizeReviewTurns(
+  session: NourSession,
+  rawTurns: Array<Record<string, unknown>>,
+): { turns: SessionReviewTurn[]; issues: SessionReviewIssue[]; warnings: string[] } {
+  const payload = pairTurns(session);
+  const byTurn = new Map(payload.map((row) => [row.turn, row]));
+  const earlierNour = payload
+    .filter((row) => !row.template)
+    .map((row) => row.nour)
+    .join('\n');
+  const warnings: string[] = [];
+  const turns: SessionReviewTurn[] = [];
+  const issues: SessionReviewIssue[] = [];
+
+  for (const row of rawTurns) {
+    const turn = typeof row.turn === 'number' ? row.turn : 0;
+    const paired = byTurn.get(turn);
+    const nour = paired?.nour ?? '';
+    const turnIssues: SessionReviewIssue[] = [];
+
+    const consider = (
+      category: SessionReviewIssue['category'],
+      items: unknown,
+    ) => {
+      if (!Array.isArray(items) || paired?.template) return;
+      for (const item of items) {
+        const rec = item as { quote?: string; fix?: string; target?: string };
+        const quote = (rec.quote ?? '').trim();
+        const fix = (rec.fix ?? '').trim();
+        if (!quoteInNour(quote, nour)) {
+          warnings.push('reviewer_bad_quote');
+          continue;
+        }
+        if (category === 'card_wrong' && !cardFindingAllowed(paired?.correction, quote, fix)) {
+          continue;
+        }
+        if (category === 'invented_fact') {
+          const target = rec.target === 'nour' ? 'nour' : 'learner';
+          if (target === 'nour') {
+            if (earlierNour && earlierNour !== nour) {
+              const moved: SessionReviewIssue = {
+                turn,
+                category: 'nour_inconsistent',
+                quote,
+                fix,
+                target: 'nour',
+              };
+              turnIssues.push(moved);
+              issues.push(moved);
+            }
+            continue;
+          }
+          const issue: SessionReviewIssue = {
+            turn,
+            category,
+            quote,
+            fix,
+            target: 'learner',
+          };
+          turnIssues.push(issue);
+          issues.push(issue);
+          continue;
+        }
+        const issue: SessionReviewIssue = { turn, category, quote, fix };
+        turnIssues.push(issue);
+        issues.push(issue);
+      }
+    };
+
+    for (const field of SESSION_REVIEW_FIELDS) {
+      consider(field, row[field]);
+    }
+    consider('invented_fact', row.invented_fact);
+    const levelRaw = typeof row.level === 'string' ? row.level : '';
+    const level =
+      levelRaw === 'A1' || levelRaw === 'A2' || levelRaw === 'above A2'
+        ? levelRaw
+        : null;
+    turns.push({
+      turn,
+      issues: turnIssues,
+      level: paired?.template ? null : level,
+      memory_ok: typeof row.memory_ok === 'boolean' ? row.memory_ok : null,
+    });
+  }
+
+  return { turns, issues, warnings: [...new Set(warnings)] };
 }
 
 export function reviewerFailed(result: SessionReviewResult | null): boolean {

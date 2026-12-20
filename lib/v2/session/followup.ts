@@ -3,7 +3,7 @@ import { getV2ChatModel } from '@/lib/model';
 import { filterSessionReply } from './filters';
 import { sessionChatModelId } from './env';
 import type { NourNotebook } from './notebook';
-import type { LearnerFact } from './types';
+import type { LearnerFact, OpeningCheck } from './types';
 
 export type OpeningCall = (opts: {
   prompt: string;
@@ -67,34 +67,80 @@ export function parseFollowUpOpening(raw: string): {
   }
 }
 
+export function followUpOpeningChecks(
+  opening: string,
+  factsUsed: string[],
+  notebookFacts: LearnerFact[],
+  learnerSentences: string[] = [],
+): OpeningCheck[] {
+  const lines = opening.split(/\n+/).map((line) => line.trim()).filter(Boolean);
+  const pt = lines.filter((line) => /<pt>/i.test(line));
+  const eg = lines.filter((line) => !/<pt>/i.test(line));
+  const quoted = quotesLearnerSentence(opening, learnerSentences);
+  const factsOk = !factsUsed.some((fact) => !factMatches(fact, notebookFacts));
+  let mentioned = true;
+  if (notebookFacts.length > 0 && factsUsed.length === 0) {
+    mentioned = notebookFacts.some((fact) =>
+      fact.text
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter((token) => token.length >= 4)
+        .some((token) => opening.toLowerCase().includes(token.toLowerCase())),
+    );
+  }
+  const filtered = filterSessionReply(opening, true);
+  const brazilian = filtered.drops.some((drop) => drop.reason.startsWith('brazilian:'));
+  return [
+    {
+      name: 'at most one fact',
+      ok: factsUsed.length <= 1,
+      reason: factsUsed.length <= 1 ? 'ok' : `facts_used has ${factsUsed.length}`,
+    },
+    {
+      name: '2 pt + 1 eg',
+      ok: pt.length === 2 && eg.length === 1,
+      reason:
+        pt.length === 2 && eg.length === 1
+          ? 'ok'
+          : `pt ${pt.length}, eg ${eg.length}`,
+    },
+    {
+      name: 'no learner quote',
+      ok: !quoted,
+      reason: quoted ? 'opening quotes a learner sentence' : 'ok',
+    },
+    {
+      name: 'facts match notebook',
+      ok: factsOk && mentioned,
+      reason: !factsOk
+        ? 'facts_used is not in the notebook'
+        : mentioned
+          ? 'ok'
+          : 'opening does not mention a notebook fact',
+    },
+    {
+      name: 'filtered opening',
+      ok: Boolean(filtered.text.trim()) && !brazilian,
+      reason: !filtered.text.trim()
+        ? 'filter emptied the opening'
+        : brazilian
+          ? 'brazilian form'
+          : 'ok',
+    },
+  ];
+}
+
 export function followUpOpeningAllowed(
   opening: string,
   factsUsed: string[],
   notebookFacts: LearnerFact[],
   learnerSentences: string[] = [],
 ): boolean {
-  if (factsUsed.length > 1) return false;
-  const lines = opening.split(/\n+/).map((line) => line.trim()).filter(Boolean);
-  const pt = lines.filter((line) => /<pt>/i.test(line));
-  const eg = lines.filter((line) => !/<pt>/i.test(line));
-  if (pt.length !== 2 || eg.length !== 1) return false;
-  if (quotesLearnerSentence(opening, learnerSentences)) return false;
-  if (factsUsed.some((fact) => !factMatches(fact, notebookFacts))) return false;
-  if (notebookFacts.length > 0 && factsUsed.length === 0) {
-    const mentioned = notebookFacts.some((fact) =>
-      fact.text
-        .split(/[^\p{L}\p{N}]+/u)
-        .filter((token) => token.length >= 4)
-        .some((token) => opening.toLowerCase().includes(token.toLowerCase())),
-    );
-    if (!mentioned) return false;
-  }
-  const filtered = filterSessionReply(opening, true);
-  if (!filtered.text.trim()) return false;
-  if (filtered.drops.some((drop) => drop.reason.startsWith('brazilian:'))) {
-    return false;
-  }
-  return true;
+  return followUpOpeningChecks(
+    opening,
+    factsUsed,
+    notebookFacts,
+    learnerSentences,
+  ).every((check) => check.ok);
 }
 
 async function defaultOpeningCall(opts: {
@@ -110,34 +156,53 @@ async function defaultOpeningCall(opts: {
   return result.text ?? '';
 }
 
-export async function buildFollowUpOpening(opts: {
+export type FollowUpBuild = {
+  opening: string | null;
+  raw: string;
+  checks: OpeningCheck[];
+};
+
+export async function buildFollowUpOpeningDetailed(opts: {
   notebook: NourNotebook;
   learnerLine: string;
   call?: OpeningCall;
   modelId?: string | null;
-}): Promise<string | null> {
+}): Promise<FollowUpBuild> {
   const call = opts.call ?? defaultOpeningCall;
   const modelId = sessionChatModelId(opts.modelId);
   const prompt = buildFollowUpPrompt({
     notebook: opts.notebook,
     learnerLine: opts.learnerLine,
   });
+  let lastRaw = '';
+  let lastChecks: OpeningCheck[] = [];
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const raw = await call({ prompt, modelId });
+    lastRaw = raw;
     const parsed = parseFollowUpOpening(raw);
-    if (!parsed) continue;
-    if (
-      !followUpOpeningAllowed(
-        parsed.opening,
-        parsed.facts_used,
-        opts.notebook.learner_facts,
-        opts.notebook.learner_sentences ?? [],
-      )
-    ) {
+    if (!parsed) {
+      lastChecks = [{ name: 'parse', ok: false, reason: 'opening JSON could not be parsed' }];
       continue;
     }
+    lastChecks = followUpOpeningChecks(
+      parsed.opening,
+      parsed.facts_used,
+      opts.notebook.learner_facts,
+      opts.notebook.learner_sentences ?? [],
+    );
+    if (lastChecks.some((check) => !check.ok)) continue;
     const filtered = filterSessionReply(parsed.opening, true);
-    return filtered.text;
+    return { opening: filtered.text, raw, checks: lastChecks };
   }
-  return null;
+  return { opening: null, raw: lastRaw, checks: lastChecks };
+}
+
+export async function buildFollowUpOpening(opts: {
+  notebook: NourNotebook;
+  learnerLine: string;
+  call?: OpeningCall;
+  modelId?: string | null;
+}): Promise<string | null> {
+  const built = await buildFollowUpOpeningDetailed(opts);
+  return built.opening;
 }

@@ -27,7 +27,12 @@ import {
   type ReviewerCall,
   type SessionReviewResult,
 } from './reviewer';
-import { parseScenarioList, scriptedFor, type Scenario } from './scenarios';
+import {
+  exactLearnerText,
+  parseScenarioList,
+  scriptedFor,
+  type Scenario,
+} from './scenarios';
 import {
   loadA1Surfaces,
   nextSimMessage,
@@ -86,10 +91,15 @@ const liveSimUsage: {
   input: ReturnType<typeof extractUsageTokenCounts> | null;
 } = { model: '', input: null };
 
+const SIM_DEFAULT = 'Qwen/Qwen3-235B-A22B-Instruct-2507';
+const SIM_MAX = 'Qwen/Qwen3.8-Max';
+let liveSimModel = SIM_DEFAULT;
+
 async function liveSimCall(prompt: string): Promise<string> {
   const modelId =
+    liveSimModel ||
     process.env.V2_SESSION_LEARNER_SIM_MODEL?.trim() ||
-    'Qwen/Qwen3-235B-A22B-Instruct-2507';
+    SIM_DEFAULT;
   const result = await generateText({
     model: getV2ChatModel(modelId),
     prompt,
@@ -117,9 +127,9 @@ export async function runHarness(opts: HarnessOptions): Promise<{
     modelIds.add(config.director || sessionDirectorModelId());
     modelIds.add(sessionCorrectModelId());
     modelIds.add(
-      process.env.V2_SESSION_LEARNER_SIM_MODEL?.trim() ||
-        'Qwen/Qwen3-235B-A22B-Instruct-2507',
+      process.env.V2_SESSION_LEARNER_SIM_MODEL?.trim() || SIM_DEFAULT,
     );
+    modelIds.add(SIM_MAX);
     if (opts.review !== false) modelIds.add(reviewModelId());
   }
   assertPriceModels([...modelIds]);
@@ -129,7 +139,9 @@ export async function runHarness(opts: HarnessOptions): Promise<{
   let stoppedForBudget = false;
   const reports: string[] = [];
   const raw: unknown[] = [];
-  const byConfig = new Map<string, SummaryRow[]>();
+  const byConfigScenario = new Map<string, SummaryRow[]>();
+  liveSimModel =
+    process.env.V2_SESSION_LEARNER_SIM_MODEL?.trim() || SIM_DEFAULT;
   const gitCommit = opts.gitCommit ?? 'unknown';
 
   outer: for (const config of configs) {
@@ -146,41 +158,68 @@ export async function runHarness(opts: HarnessOptions): Promise<{
         let simLeaks = 0;
         let overhead = 0;
         let overheadUnknown = false;
-        const learnerTurns: Array<{ turn: number; text: string; leak: boolean }> =
-          [];
+        const learnerTurns: Array<{
+          turn: number;
+          text: string;
+          leak: boolean;
+          scripted?: boolean;
+          simFallback?: boolean;
+        }> = [];
         const previousLearner: string[] = [];
+        let loops = 0;
+        let simSwitchedToMax = false;
 
         for (let turnNo = 1; turnNo <= scenario.turns; turnNo += 1) {
           if (session.status === 'closed') break;
           const scripted = scriptedFor(scenario, turnNo);
+          const exact = exactLearnerText(scripted);
           const nourLast =
             [...session.messages]
               .reverse()
               .find((message) => message.role === 'assistant')?.text ?? '';
-          const sim = await nextSimMessage({
-            allowed,
-            visible: learnerVisible(session),
-            instruction: scripted?.instruction ?? null,
-            call: opts.simCall ?? liveSimCall,
-            nourLast,
-            previousLearner,
-            turn: turnNo,
-          });
-          if (sim.leak || sim.echo || sim.repeat) simLeaks += 1;
-          if (!opts.simCall && liveSimUsage.input) {
-            const simCost = sessionCostDetails(liveSimUsage.model, {
-              input_tokens: liveSimUsage.input.inputTokens,
-              output_tokens: liveSimUsage.input.outputTokens,
-              cached_input_tokens: liveSimUsage.input.cachedInputTokens,
+          let text = '';
+          let leak = false;
+          let scriptedTurn = false;
+          let simFallback = false;
+          if (exact) {
+            text = exact;
+            scriptedTurn = true;
+          } else {
+            const sim = await nextSimMessage({
+              allowed,
+              visible: learnerVisible(session),
+              instruction: scripted?.instruction ?? null,
+              call: opts.simCall ?? liveSimCall,
+              nourLast,
+              previousLearner,
+              turn: turnNo,
+              fallback: scripted?.fallback ?? null,
             });
-            if (simCost.usd == null) overheadUnknown = true;
-            else overhead += simCost.usd * (sim.regenerated ? 2 : 1);
+            leak = sim.leak || sim.echo || sim.repeat || sim.greeting || sim.franco;
+            if (leak) simLeaks += 1;
+            if (sim.repeat || sim.echo || sim.greeting) loops += 1;
+            if (!opts.simCall && liveSimUsage.input) {
+              const simCost = sessionCostDetails(liveSimUsage.model, {
+                input_tokens: liveSimUsage.input.inputTokens,
+                output_tokens: liveSimUsage.input.outputTokens,
+                cached_input_tokens: liveSimUsage.input.cachedInputTokens,
+              });
+              if (simCost.usd == null) overheadUnknown = true;
+              else overhead += simCost.usd * (sim.regenerated ? 2 : 1);
+            }
+            text = sim.text || scripted?.fallback || scripted?.instruction || 'Olá';
+            simFallback = sim.simFallback;
+            if (loops > 3 && liveSimModel !== SIM_MAX) {
+              liveSimModel = SIM_MAX;
+              simSwitchedToMax = true;
+            }
           }
-          const text = sim.text || scripted?.instruction || 'Olá';
           learnerTurns.push({
             turn: turnNo,
             text,
-            leak: sim.leak || sim.echo || sim.repeat,
+            leak,
+            scripted: scriptedTurn,
+            simFallback,
           });
           previousLearner.push(text);
           session = await opts.turn({
@@ -203,7 +242,7 @@ export async function runHarness(opts: HarnessOptions): Promise<{
             run,
             turn: turnNo,
             learner: text,
-            sim_leak: sim.leak,
+            sim_leak: leak,
             session_id: session.id,
             metrics: session.metrics.at(-1) ?? null,
           });
@@ -243,10 +282,14 @@ export async function runHarness(opts: HarnessOptions): Promise<{
             gitCommit,
             startedAt,
             learnerTurns,
+            warnings: simSwitchedToMax
+              ? ['simulator switched to Max after more than 3 loops']
+              : [],
           }),
         );
         reports.push(file);
-        const rows = byConfig.get(config.id) ?? [];
+        const key = `${config.id}:${scenario.id}`;
+        const rows = byConfigScenario.get(key) ?? [];
         rows.push(
           summaryFromSession({
             config: config.id,
@@ -256,7 +299,7 @@ export async function runHarness(opts: HarnessOptions): Promise<{
             scenario,
           }),
         );
-        byConfig.set(config.id, rows);
+        byConfigScenario.set(key, rows);
         raw.push({
           config: config.id,
           scenario: scenario.id,
@@ -269,7 +312,7 @@ export async function runHarness(opts: HarnessOptions): Promise<{
     }
   }
 
-  const summary = [...byConfig.values()].map((rows) => averageSummary(rows));
+  const summary = [...byConfigScenario.values()].map((rows) => averageSummary(rows));
   writeFileSync(path.join(opts.outDir, 'summary.md'), renderSummary(summary));
   writeFileSync(path.join(opts.outDir, 'raw.json'), JSON.stringify(raw, null, 2));
   return { stoppedForBudget, reports, summary };

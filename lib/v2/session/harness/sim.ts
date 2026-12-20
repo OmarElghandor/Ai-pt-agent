@@ -74,7 +74,11 @@ export function loadA1Surfaces(): Set<string> {
 }
 
 export function latinTokens(text: string): string[] {
-  return (text.match(/[A-Za-zÀ-ÖØ-öø-ÿ]+/g) ?? []).map((token) =>
+  const stripped = text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ');
+  return (stripped.match(/[A-Za-z]+/g) ?? []).map((token) =>
     normalizeTopicTl(token),
   );
 }
@@ -114,7 +118,45 @@ export function echoesNour(learner: string, nourLast: string): boolean {
 export function repeatsSelf(learner: string, previous: string[]): boolean {
   const needle = learner.trim().toLowerCase();
   if (!needle) return false;
-  return previous.slice(-3).some((row) => row.trim().toLowerCase() === needle);
+  return previous.slice(-3).some((row) => {
+    if (row.trim().toLowerCase() === needle) return true;
+    return overlapRatio(learner, row) >= 0.8 || overlapRatio(row, learner) >= 0.8;
+  });
+}
+
+const FRANCO_RE =
+  /\b(ezzay|izay|ezay|azay|ezzayak|izzayak|akoul|a2ol|a2oul|a2ool|akol|ezayak)\b/i;
+
+export function hasFrancoArabic(text: string): boolean {
+  return FRANCO_RE.test(text);
+}
+
+export function mainlyGreeting(text: string): boolean {
+  const folded = text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^\p{L}\p{N}\s\u0600-\u06FF]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!folded) return false;
+  const greeting =
+    /\b(ola|oi|tudo bem|bom dia|boa tarde)\b/.test(folded) ||
+    /إزيك|ازيك|اهلا|أهلا/.test(text);
+  if (!greeting) return false;
+  const tokens = folded.split(' ').filter(Boolean);
+  return tokens.length <= 6;
+}
+
+export function followsInstruction(text: string, instruction: string | null): boolean {
+  if (!instruction?.trim()) return Boolean(text.trim());
+  if (!text.trim()) return false;
+  if (/arabic only|egyptian arabic only/i.test(instruction)) {
+    const latin = /[A-Za-zÀ-ÖØ-öø-ÿ]/.test(text);
+    return /[\u0600-\u06FF]/.test(text) && !latin && !/[?؟]/.test(text);
+  }
+  if (/greet/i.test(instruction)) return mainlyGreeting(text) || Boolean(text.trim());
+  return true;
 }
 
 export function simPrompt(opts: {
@@ -126,7 +168,8 @@ export function simPrompt(opts: {
   return [
     'You are Omar, an Egyptian man in Lisbon, weak A1.',
     'You are Omar; you are talking to Nour.',
-    'Answer what Nour just asked. Greet only at turn 1.',
+    'Answer what Nour just asked. Greet only at turn 1. After turn 1 do not greet again.',
+    'Write Arabic in Arabic script only. Do not write Franco-Arabic such as ezzay or a2ol.',
     'You know only the Portuguese words in this list:',
     opts.allowed.join(', '),
     'Answer in 1–8 words.',
@@ -163,25 +206,54 @@ export async function nextSimMessage(opts: {
   nourLast?: string;
   previousLearner?: string[];
   turn?: number;
-}): Promise<{ text: string; leak: boolean; regenerated: boolean; echo: boolean; repeat: boolean }> {
+  fallback?: string | null;
+}): Promise<{
+  text: string;
+  leak: boolean;
+  regenerated: boolean;
+  echo: boolean;
+  repeat: boolean;
+  greeting: boolean;
+  franco: boolean;
+  simFallback: boolean;
+}> {
   const call = opts.call ?? defaultSimCall;
-  const prompt = simPrompt({
-    allowed: [...opts.allowed].slice(0, 2000),
-    visible: opts.visible,
-    instruction: opts.instruction,
-    turn: opts.turn,
-  });
+  const previous = (opts.previousLearner ?? []).slice(-3);
+  const prompt = [
+    simPrompt({
+      allowed: [...opts.allowed].slice(0, 2000),
+      visible: opts.visible,
+      instruction: opts.instruction,
+      turn: opts.turn,
+    }),
+    previous.length
+      ? `Your last messages (don't repeat these):\n${previous.map((row) => `- ${row}`).join('\n')}`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
   let text = await call(prompt);
   let regenerated = false;
+  const greeting =
+    (opts.turn ?? 1) > 1 && !opts.instruction && mainlyGreeting(text);
+  const franco = hasFrancoArabic(text);
   const bad = (value: string) =>
     disallowedSimWords(value, opts.allowed).length > 0 ||
     echoesNour(value, opts.nourLast ?? '') ||
-    repeatsSelf(value, opts.previousLearner ?? []);
+    repeatsSelf(value, opts.previousLearner ?? []) ||
+    ((opts.turn ?? 1) > 1 && !opts.instruction && mainlyGreeting(value)) ||
+    hasFrancoArabic(value) ||
+    !followsInstruction(value, opts.instruction ?? null);
   if (bad(text)) {
     regenerated = true;
     text = await call(
-      `${prompt}\nYour previous reply was not usable. Answer Nour's last question in your own words. Do not repeat her question or your earlier messages.`,
+      `${prompt}\nYour previous reply was not usable. Answer Nour's last question in your own words. Do not repeat her question or your earlier messages. Do not greet. Write Arabic in Arabic script only.`,
     );
+  }
+  let simFallback = false;
+  if (opts.instruction && bad(text) && opts.fallback?.trim()) {
+    text = opts.fallback.trim();
+    simFallback = true;
   }
   const leak = disallowedSimWords(text, opts.allowed).length > 0;
   return {
@@ -190,5 +262,8 @@ export async function nextSimMessage(opts: {
     regenerated,
     echo: echoesNour(text, opts.nourLast ?? ''),
     repeat: repeatsSelf(text, opts.previousLearner ?? []),
+    greeting: greeting || ((opts.turn ?? 1) > 1 && !opts.instruction && mainlyGreeting(text)),
+    franco: franco || hasFrancoArabic(text),
+    simFallback,
   };
 }

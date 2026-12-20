@@ -1,6 +1,7 @@
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
 import { V2NourNotebookModel } from '@/lib/v2/mongo/models';
 import { useMemorySessionStore } from './store';
+import { coerceLearnerFacts } from './factSource';
 import type { LearnerFact, NourSession, WordFact } from './types';
 
 export type NourNotebook = {
@@ -31,7 +32,7 @@ export function notebookFromSession(session: NourSession): NourNotebook {
   return {
     user_id: session.user_id,
     topic: session.topic,
-    learner_facts: session.notebook.learner_facts,
+    learner_facts: coerceLearnerFacts(session.notebook.learner_facts, session.id),
     word_facts: session.word_facts,
     weak_points: weak,
     where_we_stopped: stopped,
@@ -72,7 +73,10 @@ export async function getNourNotebook(
   return {
     user_id: String(doc.user_id),
     topic: String(doc.topic),
-    learner_facts: (doc.learner_facts as LearnerFact[]) ?? [],
+    learner_facts: coerceLearnerFacts(
+      (doc.learner_facts as LearnerFact[]) ?? [],
+      String(doc.last_session_id ?? 'prior'),
+    ),
     word_facts: (doc.word_facts as WordFact[]) ?? [],
     weak_points: (doc.weak_points as string[]) ?? [],
     where_we_stopped: String(doc.where_we_stopped ?? ''),

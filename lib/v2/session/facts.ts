@@ -119,7 +119,9 @@ function spanChanged(learnerText: string, correctedTl: string, tl: string): bool
   const before = wordSpans(learnerText, tl);
   const after = wordSpans(correctedTl, tl);
   if (before.length === 0 && after.length === 0) return false;
-  if (before.length !== after.length) return true;
+  // The word is struggled only when its own tokens or the article/contraction
+  // attached to it changed. A preposition elsewhere in the sentence does not count.
+  if (before.length !== after.length) return before.length > 0 || after.length > 0;
   const left = [...before].sort();
   const right = [...after].sort();
   return left.some((span, index) => span !== right[index]);

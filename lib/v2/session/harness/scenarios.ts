@@ -4,7 +4,21 @@ export type ScriptedTurn = {
   turn: number;
   instruction: string;
   label: string;
+  /** Injected verbatim. No simulator call. */
+  exact?: string;
+  /** Used when an instruction turn fails twice. */
+  fallback?: string;
 };
+
+const EXACT_PREFIX =
+  /^(?:Say|Ask)(?: in (?:Arabic|Egyptian))?:\s*(.+)$/i;
+
+export function exactLearnerText(row: ScriptedTurn | null | undefined): string | null {
+  if (!row) return null;
+  if (row.exact?.trim()) return row.exact.trim();
+  const match = row.instruction.trim().match(EXACT_PREFIX);
+  return match?.[1]?.trim() || null;
+}
 
 export type Scenario = {
   id: ScenarioId;
