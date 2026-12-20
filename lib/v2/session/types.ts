@@ -86,6 +86,7 @@ export type DirectorNotebook = {
   learner_facts: LearnerFact[];
   block_plan: BlockPlan;
   style_notes: string[];
+  progress_notes?: string;
 };
 
 export type DirectorLog = {
@@ -135,4 +136,5 @@ export type NourSession = {
   recall_armed_at: number | null;
   weak_points_written: boolean;
   follow_up: boolean;
+  blocks_in_layer: number;
 };

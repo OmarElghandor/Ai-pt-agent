@@ -307,7 +307,20 @@ export function scoredMetrics(
     level_drift_21_40: reviewDown ? REVIEWER_NA : above(late).toFixed(2),
     top_opener: repeats.opener,
     top_closer: repeats.closer,
+    avg_pt_words: avgPortugueseWords(session),
   };
+}
+
+function avgPortugueseWords(session: NourSession): string {
+  const replies = session.messages.filter(
+    (message) => message.role === 'assistant' && message.metrics,
+  );
+  if (!replies.length) return '0.0';
+  const total = replies.reduce((sum, message) => {
+    const words = extractPtOnly(message.text).split(/\s+/).filter(Boolean);
+    return sum + words.length;
+  }, 0);
+  return (total / replies.length).toFixed(1);
 }
 
 function directorUsageLine(session: NourSession, logIndex: number): string {

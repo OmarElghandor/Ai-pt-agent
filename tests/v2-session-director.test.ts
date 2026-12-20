@@ -86,7 +86,7 @@ describe('nour session director N3', () => {
     const director: DirectorCall = async () => ({
       raw: planJson('Ask about winter', [
         { text: 'lives in Lisbon', source_index: 0 },
-        { text: 'said hello', source_index: 1 },
+        { text: 'from Alexandria', source_index: 1 },
       ]),
       input_tokens: 10,
       output_tokens: 10,
@@ -110,7 +110,7 @@ describe('nour session director N3', () => {
     const saved = await getNourSession(session.id, learner.id);
     assert.ok(saved);
     assert.equal(saved.notebook.learner_facts.length, 1);
-    assert.equal(saved.notebook.learner_facts[0]?.text, 'said hello');
+    assert.equal(saved.notebook.learner_facts[0]?.text, 'from Alexandria');
     assert.ok(
       saved.director_logs.some((log) =>
         log.invented_fact_drops.some((fact) => fact.text === 'lives in Lisbon'),

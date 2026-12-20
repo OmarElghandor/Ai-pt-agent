@@ -2,6 +2,7 @@ import { generateText } from 'ai';
 import { getV2ChatModel, parseV2ChatModelSpec, ANTHROPIC_NO_THINKING } from '@/lib/model';
 import { extractUsageTokenCounts } from '@/lib/v2/chat/usageTokens';
 import { sessionDirectorModelId } from './env';
+import { textContainsWord } from './facts';
 import { sessionCostDetails } from './prices';
 import {
   allTopicWords,
@@ -69,17 +70,48 @@ function mapWord(map: TopicMap, tl: string): PlanWord | null {
   return null;
 }
 
-function earlierWord(map: TopicMap, layerIndex: number, tl: string): boolean {
+function heardCount(session: NourSession, tl: string): number {
   const key = normalizeTopicTl(tl);
-  for (let i = 0; i < layerIndex; i += 1) {
-    for (const word of map.layers[i]?.words ?? []) {
-      if (normalizeTopicTl(word.tl) === key) return true;
-      if (word.tl.split('/').some((part) => normalizeTopicTl(part) === key)) {
-        return true;
-      }
-    }
+  const fact = session.word_facts.find((row) => normalizeTopicTl(row.tl) === key);
+  return fact?.heard ?? 0;
+}
+
+function usedInLastTurns(session: NourSession, tl: string, turns: number): boolean {
+  const users = session.messages.filter((message) => message.role === 'user').slice(-turns);
+  return users.some((message) => textContainsWord(message.text, tl));
+}
+
+const BAD_STYLE =
+  /yes\/no|sim ou n[aã]o|binary|only one word/i;
+
+const BAD_FACT = /\b(said|asked|repeated|showing)\b/i;
+
+function quotesLearnerPortuguese(text: string, session: NourSession): boolean {
+  const hay = text.toLowerCase();
+  for (const message of session.messages) {
+    if (message.role !== 'user') continue;
+    const sentence = message.text.trim();
+    if (sentence.length < 8) continue;
+    if (!/[A-Za-zÀ-ÖØ-öø-ÿ]/.test(sentence)) continue;
+    if (hay.includes(sentence.toLowerCase())) return true;
   }
   return false;
+}
+
+export function mergeLearnerFacts(
+  existing: LearnerFact[],
+  incoming: LearnerFact[],
+  contradicted: string[] = [],
+): LearnerFact[] {
+  const drop = new Set(contradicted.map((text) => text.trim().toLowerCase()));
+  const kept = existing.filter((fact) => !drop.has(fact.text.trim().toLowerCase()));
+  for (const fact of incoming) {
+    const key = fact.text.trim().toLowerCase();
+    const index = kept.findIndex((row) => row.text.trim().toLowerCase() === key);
+    if (index >= 0) kept[index] = fact;
+    else kept.push(fact);
+  }
+  return kept;
 }
 
 export function buildDirectorPrompt(session: NourSession, map: TopicMap): string {
@@ -104,10 +136,16 @@ export function buildDirectorPrompt(session: NourSession, map: TopicMap): string
     .join('\n');
   return [
     'You are the session director. Return one JSON object only.',
-    'Fields: summary (<=120 words), learner_facts[{text, source_index}], decision (stay|next_layer|extend|wrap), block_plan{focus, introduce[{tl, meaning_ar, concept_en}], recall[], revisit}, style_notes[].',
-    'learner_facts source_index must be the index of a learner message below. Do not invent facts.',
+    'Fields: summary (<=120 words), new_facts[{text, source_index}], updated_facts[{text, source_index}], contradicted_facts[], progress_notes (<=60 words), decision (stay|next_layer|extend|wrap), block_plan{focus, introduce[{tl, meaning_ar, concept_en}], recall[], revisit}, style_notes[].',
+    'decision is required.',
+    'Facts are only about the learner life: where he is from, family, work, routine, likes, plans.',
+    'Good facts: lives in Alexandria; goes to the gym every morning; likes summer because of the sun.',
+    'Bad facts: Omar said hello; asked how to say summer; repeated the same sentence; showing consolidation.',
+    'new_facts and updated_facts source_index must be the index of a learner message below. Do not invent facts.',
+    'progress_notes are session notes, not life facts.',
     'introduce: 0-3 words from the map, or up to 2 new pt-PT words with meaning_ar and concept_en.',
-    'recall: 0-2 earlier words. style_notes: 0-2 short lines.',
+    'recall: 0-2 words heard at least twice, and not used by the learner in the last 4 turns.',
+    'style_notes: 0-2 short lines. Never ask for yes/no questions or word limits. To simplify, use shorter Portuguese and one Egyptian hint.',
     'Topic map:',
     layers,
     'Current notebook:',
@@ -204,11 +242,16 @@ export function validateDirectorOutput(
     if (typeof item !== 'string' || !item.trim()) {
       return { ok: false, reason: 'recall words must be strings' };
     }
-    if (!earlierWord(map, session.layer_index, item)) {
-      dropped_words.push(`recall:${item.trim()}`);
+    const word = item.trim();
+    if (heardCount(session, word) < 2) {
+      dropped_words.push(`recall:${word}:heard<2`);
       continue;
     }
-    recall.push(item.trim());
+    if (usedInLastTurns(session, word, 4)) {
+      dropped_words.push(`recall:${word}:used recently`);
+      continue;
+    }
+    recall.push(word);
   }
 
   let revisit: string | null = null;
@@ -221,12 +264,21 @@ export function validateDirectorOutput(
 
   const styleIn = Array.isArray(obj.style_notes) ? obj.style_notes : [];
   if (styleIn.length > 2) return { ok: false, reason: 'style_notes has more than 2 lines' };
-  const style_notes = styleIn
-    .filter((note): note is string => typeof note === 'string' && note.trim().length > 0)
-    .map((note) => note.trim())
-    .slice(0, 2);
+  const style_notes: string[] = [];
+  for (const note of styleIn) {
+    if (typeof note !== 'string' || !note.trim()) continue;
+    if (BAD_STYLE.test(note)) {
+      dropped_words.push(`style:${note.trim()}`);
+      continue;
+    }
+    if (style_notes.length < 2) style_notes.push(note.trim());
+  }
 
-  const factsIn = Array.isArray(obj.learner_facts) ? obj.learner_facts : [];
+  const factsIn = [
+    ...(Array.isArray(obj.new_facts) ? obj.new_facts : []),
+    ...(Array.isArray(obj.updated_facts) ? obj.updated_facts : []),
+    ...(Array.isArray(obj.learner_facts) ? obj.learner_facts : []),
+  ];
   const learner_facts: LearnerFact[] = [];
   const invented: LearnerFact[] = [];
   for (const item of factsIn) {
@@ -243,7 +295,20 @@ export function validateDirectorOutput(
       invented.push({ text, source_index: source });
       continue;
     }
+    if (BAD_FACT.test(text) || quotesLearnerPortuguese(text, session)) {
+      invented.push({ text, source_index: source });
+      continue;
+    }
     learner_facts.push({ text, source_index: source });
+  }
+
+  const contradicted = Array.isArray(obj.contradicted_facts)
+    ? obj.contradicted_facts.filter((item): item is string => typeof item === 'string')
+    : [];
+  const progress =
+    typeof obj.progress_notes === 'string' ? obj.progress_notes.trim() : '';
+  if (progress && wordCount(progress) > 60) {
+    return { ok: false, reason: 'progress_notes over 60 words' };
   }
 
   return {
@@ -254,8 +319,13 @@ export function validateDirectorOutput(
       dropped_words,
       notebook: {
         summary,
-        learner_facts,
+        learner_facts: mergeLearnerFacts(
+          session.notebook.learner_facts,
+          learner_facts,
+          contradicted,
+        ),
         style_notes,
+        progress_notes: progress || session.notebook.progress_notes || '',
         block_plan: { focus, introduce, recall, revisit },
       },
     },
@@ -334,6 +404,7 @@ export async function runDirectorOnce(opts: {
         invented_fact_drops: checked.value.invented,
         decision: checked.value.decision,
       };
+      log.decision = checked.value.decision;
       return {
         log,
         notebook: checked.value.notebook,

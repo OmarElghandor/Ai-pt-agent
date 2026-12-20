@@ -97,13 +97,13 @@ describe('nour session follow-up N4', () => {
         opening: async () =>
           JSON.stringify({
             opening:
-              '<pt>Olá outra vez.</pt>\nقلت إنك أنا من إسكندرية. نكمل؟',
+              '<pt>Olá outra vez.</pt>\n<pt>Vamos continuar.</pt>\nقلت إنك من إسكندرية.',
             facts_used: ['أنا من إسكندرية'],
           }),
       },
     });
     assert.equal(second.follow_up, true);
-    assert.match(second.messages[0]?.text ?? '', /أنا من إسكندرية/);
+    assert.match(second.messages[0]?.text ?? '', /إسكندرية/);
   });
 
   it('never puts a fact that is not in the notebook into the opening', async () => {

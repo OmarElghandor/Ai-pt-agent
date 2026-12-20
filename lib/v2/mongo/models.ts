@@ -1645,6 +1645,7 @@ const v2NourSessionSchema = new Schema(
     recall_armed_at: { type: Number, required: false, default: null },
     weak_points_written: { type: Boolean, required: true, default: false },
     follow_up: { type: Boolean, required: true, default: false },
+    blocks_in_layer: { type: Number, required: false, default: 0 },
   },
   { timestamps: true, collection: 'v2_nour_sessions', _id: false },
 );
@@ -1670,6 +1671,7 @@ const v2NourNotebookSchema = new Schema(
     weak_points: { type: [String], required: true, default: [] },
     where_we_stopped: { type: String, required: true, default: '' },
     last_session_id: { type: String, required: true },
+    learner_sentences: { type: [String], required: false, default: [] },
   },
   { timestamps: true, collection: 'v2_nour_notebooks' },
 );

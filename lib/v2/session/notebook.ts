@@ -11,6 +11,7 @@ export type NourNotebook = {
   weak_points: string[];
   where_we_stopped: string;
   last_session_id: string;
+  learner_sentences?: string[];
 };
 
 const memory = new Map<string, NourNotebook>();
@@ -35,6 +36,10 @@ export function notebookFromSession(session: NourSession): NourNotebook {
     weak_points: weak,
     where_we_stopped: stopped,
     last_session_id: session.id,
+    learner_sentences: session.messages
+      .filter((message) => message.role === 'user')
+      .map((message) => message.text.trim())
+      .filter((text) => /[A-Za-zÀ-ÖØ-öø-ÿ]/.test(text)),
   };
 }
 
@@ -72,6 +77,9 @@ export async function getNourNotebook(
     weak_points: (doc.weak_points as string[]) ?? [],
     where_we_stopped: String(doc.where_we_stopped ?? ''),
     last_session_id: String(doc.last_session_id ?? ''),
+    learner_sentences: Array.isArray(doc.learner_sentences)
+      ? (doc.learner_sentences as string[])
+      : [],
   };
 }
 

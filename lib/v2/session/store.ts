@@ -50,6 +50,7 @@ export async function saveNourSession(session: NourSession): Promise<void> {
         recall_armed_at: session.recall_armed_at,
         weak_points_written: session.weak_points_written,
         follow_up: session.follow_up,
+        blocks_in_layer: session.blocks_in_layer,
       },
     },
     { upsert: true },
@@ -166,5 +167,6 @@ function fromDoc(doc: Record<string, unknown>): NourSession {
       doc.recall_armed_at == null ? null : Number(doc.recall_armed_at),
     weak_points_written: Boolean(doc.weak_points_written),
     follow_up: Boolean(doc.follow_up),
+    blocks_in_layer: Number(doc.blocks_in_layer ?? 0),
   };
 }

@@ -6,6 +6,7 @@ import type { ChatMessage } from '@/lib/v2/chat/types';
 import { sessionRecentMessages } from './env';
 import { wordsStillToIntroduce } from './facts';
 import type { TopicLayer, TopicMap } from './topicMap';
+import { routeInstruction, type SessionTurnRoute } from './route';
 import type { DirectorNotebook, NourSession, WordFact } from './types';
 
 const SESSION_PATH = path.join(
@@ -56,6 +57,8 @@ export function formatNotebookBlock(notebook: DirectorNotebook): string {
     `Summary: ${notebook.summary || '(none)'}`,
     'Learner facts:',
     facts,
+    'Progress notes:',
+    notebook.progress_notes?.trim() || '(none)',
     'Style notes:',
     style,
   ].join('\n');
@@ -92,6 +95,7 @@ export function buildSessionModelInput(opts: {
   map: TopicMap;
   learnerLine: string;
   teach: boolean;
+  route?: string;
 }): SessionModelInput {
   const layer = opts.map.layers[opts.session.layer_index] ?? opts.map.layers[0]!;
   const historySource: ChatMessage[] = opts.session.messages.map((message) => ({
@@ -115,7 +119,16 @@ export function buildSessionModelInput(opts: {
       content: `(App block, not the learner)\n${formatTrailer(opts.session.notebook, opts.session.word_facts)}`,
     },
   ];
-  if (opts.teach) {
+  if (opts.route) {
+    const instruction = routeInstruction(opts.route as SessionTurnRoute);
+    if (instruction) {
+      blocks.push({
+        role: 'user',
+        content: `(App block, not the learner)\n${instruction}`,
+      });
+    }
+  }
+  if (opts.teach && opts.route !== 'teach:why') {
     blocks.push({
       role: 'user',
       content: [

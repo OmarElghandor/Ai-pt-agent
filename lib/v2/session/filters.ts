@@ -20,6 +20,7 @@ export type FilterResult = {
 
 export type FilterSessionOpts = {
   planQuestion?: string | null;
+  allowOneEgyptian?: boolean;
 };
 
 function splitLines(text: string): string[] {
@@ -174,7 +175,21 @@ export function filterSessionReply(
   }
 
   const beforeNonTeach = text;
-  const filtered = filterNonTeachReply(text, teach);
+  let filtered = filterNonTeachReply(text, teach);
+  if (!teach && opts?.allowOneEgyptian) {
+    const lines = parsePtReply(beforeNonTeach);
+    let keptEg = false;
+    const kept = lines.filter((line) => {
+      // Recast lines like «بنقولها: <pt>…</pt>» are mix; keep the Portuguese.
+      if (line.kind === 'pt' || line.kind === 'mix') return true;
+      if (!keptEg) {
+        keptEg = true;
+        return true;
+      }
+      return false;
+    });
+    filtered = kept.length ? serializeChatReply(kept) : '';
+  }
   if (!teach && filtered !== beforeNonTeach) {
     const kept = new Set(parsePtReply(filtered || '').map((line) => line.text));
     for (const line of parsePtReply(beforeNonTeach)) {

@@ -32,6 +32,20 @@ export function buildEndSummary(
   };
 }
 
+export function closeReply(
+  map: TopicMap,
+  address: AddressForm,
+  name: string,
+  summary: SessionEndSummary,
+): string {
+  const learned = summary.used.slice(0, 2);
+  const words = learned.length ? learned.join(' و ') : summary.next_topic;
+  const eg = `النهارده اتعلمت تقول ${words} وبكرة نتكلم عن ${summary.next_topic}.`;
+  return [`<pt>${closeLine(map, address, name)}</pt>`, eg, '<pt>Até amanhã!</pt>'].join(
+    '\n',
+  );
+}
+
 export function formatOpening(
   map: TopicMap,
   address: AddressForm,

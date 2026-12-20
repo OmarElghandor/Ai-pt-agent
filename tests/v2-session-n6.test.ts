@@ -85,6 +85,7 @@ function sessionStub(): NourSession {
     recall_armed_at: null,
     weak_points_written: false,
     follow_up: false,
+    blocks_in_layer: 0,
   };
 }
 

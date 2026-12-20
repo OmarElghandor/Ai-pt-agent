@@ -3,13 +3,18 @@ import { getV2ChatModel } from '@/lib/model';
 import { extractUsageTokenCounts } from '@/lib/v2/chat/usageTokens';
 import { sessionCostDetails } from './prices';
 import { shouldFireFreeTextCorrection } from '@/lib/v2/convo/correction/shouldFire';
-import { isExplanationTurn } from '@/lib/v2/chat/teachRequest';
+import { parsePtReply } from '@/lib/v2/chat/parsePtSpans';
+import {
+  routeAllowsOneEgyptian,
+  routeUsesTeachModel,
+  sessionRoute,
+} from './route';
 import { chatDayKey } from '@/lib/v2/chat/dailyCap';
 import { learnerGenderFromUser } from '@/lib/v2/auth/session';
 import type { V2User } from '@/lib/v2/auth/types';
 import { buildLearnerLine } from '@/lib/v2/chat/prompt';
 import { cardsForReply } from './cards';
-import { buildEndSummary, closeLine, formatOpening } from './close';
+import { buildEndSummary, closeReply, formatOpening } from './close';
 import { buildFollowUpOpening, type OpeningCall } from './followup';
 import {
   followUpRecall,
@@ -200,6 +205,22 @@ export async function startNourSession(opts: {
       followUp = true;
     }
   }
+  const wordFacts = initialWordFacts(map);
+  if (prior) {
+    for (const row of prior.word_facts) {
+      const key = normalizeTopicTl(row.tl);
+      const hit = wordFacts.find((fact) => normalizeTopicTl(fact.tl) === key);
+      if (hit) {
+        hit.heard = Math.max(hit.heard, row.heard);
+        hit.used = Math.max(hit.used, row.used);
+        hit.struggled = hit.struggled || row.struggled;
+        hit.recalled = hit.recalled || row.recalled;
+        hit.shown = hit.shown || row.shown;
+      } else {
+        wordFacts.push({ ...row });
+      }
+    }
+  }
   const session: NourSession = {
     id: newSessionId(),
     user_id: opts.user.id,
@@ -213,7 +234,7 @@ export async function startNourSession(opts: {
       },
     ],
     status: 'active',
-    word_facts: initialWordFacts(map),
+    word_facts: wordFacts,
     corrections: [],
     events: [],
     notebook: (() => {
@@ -243,6 +264,7 @@ export async function startNourSession(opts: {
     recall_armed_at: null,
     weak_points_written: false,
     follow_up: followUp,
+    blocks_in_layer: 0,
   };
   await saveNourSession(session);
   return session;
@@ -289,6 +311,63 @@ function blockWentFine(session: NourSession): boolean {
   return true;
 }
 
+function lastBlockStruggle(session: NourSession): boolean {
+  const since = session.last_director_message_index;
+  const recent = session.messages.slice(since);
+  if (
+    recent.some(
+      (message) => message.role === 'user' && /مش\s*فاهم/.test(message.text),
+    )
+  ) {
+    return true;
+  }
+  for (const fact of session.word_facts) {
+    if (!fact.struggled) continue;
+    const hits = recent.filter(
+      (message) =>
+        message.role === 'user' && textContainsWord(message.text, fact.tl),
+    ).length;
+    if (hits > 1) return true;
+  }
+  return false;
+}
+
+function nourQuestion(text: string): string {
+  const lines = parsePtReply(text);
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
+    const line = lines[i]?.text.trim() ?? '';
+    if (/[?؟]\s*$/.test(line)) return line.toLowerCase();
+  }
+  return '';
+}
+
+function questionSimilarity(a: string, b: string): number {
+  const left = new Set(a.split(/\s+/).filter(Boolean));
+  const right = new Set(b.split(/\s+/).filter(Boolean));
+  if (!left.size || !right.size) return 0;
+  let hit = 0;
+  for (const token of left) if (right.has(token)) hit += 1;
+  return hit / Math.max(left.size, right.size);
+}
+
+function repeatedQuestion(session: NourSession, reply: string): boolean {
+  const question = nourQuestion(reply);
+  if (!question) return false;
+  const previous = session.messages
+    .filter((message) => message.role === 'assistant')
+    .slice(-3)
+    .map((message) => nourQuestion(message.text))
+    .filter(Boolean);
+  return previous.some((prior) => questionSimilarity(question, prior) >= 0.8);
+}
+
+function portugueseSentenceCount(text: string): number {
+  return parsePtReply(text)
+    .filter((line) => line.kind === 'pt')
+    .flatMap((line) => line.text.split(/(?<=[.!?])\s+/))
+    .filter((part) => part.trim()).length;
+}
+
 function applyDirectorNotebook(
   session: NourSession,
   map: TopicMap,
@@ -299,8 +378,25 @@ function applyDirectorNotebook(
   for (const word of notebook.block_plan.introduce) {
     session.word_facts = ensureWordFact(session.word_facts, word.tl);
   }
-  if (decision === 'next_layer' && session.layer_index < map.layers.length - 1) {
+  const struggle = lastBlockStruggle(session);
+  let applied = decision;
+  if (
+    (session.blocks_in_layer ?? 0) >= 3 &&
+    applied !== 'next_layer' &&
+    applied !== 'wrap' &&
+    !struggle
+  ) {
+    applied = 'next_layer';
+    const logForce = [...session.director_logs]
+      .reverse()
+      .find((row) => row.validation.startsWith('ok'));
+    if (logForce) logForce.validation = `${logForce.validation}; forced_next_layer`;
+  }
+  if (applied === 'next_layer' && session.layer_index < map.layers.length - 1) {
     session.layer_index += 1;
+    session.blocks_in_layer = 0;
+  } else {
+    session.blocks_in_layer = (session.blocks_in_layer ?? 0) + 1;
   }
   const log = [...session.director_logs]
     .reverse()
@@ -364,14 +460,13 @@ async function finishClose(
   user: V2User,
   deps?: SessionDeps,
 ): Promise<NourSession> {
-  const line = closeLine(map, addressOf(user), firstName(user));
+  session.end_summary = buildEndSummary(session, map);
   session.messages.push({
     role: 'assistant',
-    text: `<pt>${line}</pt>`,
+    text: closeReply(map, addressOf(user), firstName(user), session.end_summary),
     at: nowIso(deps),
   });
   session.status = 'closed';
-  session.end_summary = buildEndSummary(session, map);
   await saveNourSession(session);
   return session;
 }
@@ -527,7 +622,8 @@ export async function runNourTurn(opts: {
       : defaultCorrect({ learnerText, characterTl: lastNour })
   ).catch(() => ({ correction: null, metrics: null }));
 
-  const teach = isExplanationTurn(learnerText);
+  const turnRoute = sessionRoute(learnerText);
+  const teach = routeUsesTeachModel(turnRoute);
   const learnerLine =
     opts.deps?.learnerLine ?? (await buildLearnerLine(opts.user));
   const input = buildSessionModelInput({
@@ -535,11 +631,16 @@ export async function runNourTurn(opts: {
     map,
     learnerLine,
     teach,
+    route: turnRoute,
   });
   const modelId = teach
     ? sessionTeachModelId(opts.teachModel)
     : sessionChatModelId(opts.chatModel);
   const streamFn = opts.deps?.stream ?? streamSessionTurn;
+  const filterOpts = {
+    planQuestion: map.layers[session.layer_index]?.questions[0] ?? null,
+    allowOneEgyptian: routeAllowsOneEgyptian(turnRoute),
+  };
 
   let streamed: SessionStreamResult = await streamFn({
     system: input.system,
@@ -549,8 +650,37 @@ export async function runNourTurn(opts: {
     sessionId: session.id,
     onDelta: opts.onDelta,
   });
+  streamed.metrics.reason = turnRoute;
 
-  let filtered = filterSessionReply(streamed.text, teach);
+  let filtered = filterSessionReply(streamed.text, teach, filterOpts);
+  if (repeatedQuestion(session, filtered.text)) {
+    streamed = await streamFn({
+      system: input.system,
+      messages: [
+        ...input.messages,
+        {
+          role: 'user',
+          content:
+            '(App block, not the learner)\nyou already asked this; react to what he said and move the talk forward',
+        },
+      ],
+      modelId,
+      route: teach ? 'teach' : 'chat',
+      sessionId: session.id,
+      onDelta: opts.onDelta,
+    });
+    streamed.metrics.reason = turnRoute;
+    filtered = filterSessionReply(streamed.text, teach, filterOpts);
+    if (repeatedQuestion(session, filtered.text)) {
+      filtered.drops.push({ reason: 'repeat_question', line: nourQuestion(filtered.text) });
+    }
+  }
+  if (
+    (turnRoute === 'chat' || turnRoute === 'react_arabic') &&
+    portugueseSentenceCount(filtered.text) < 2
+  ) {
+    filtered.drops.push({ reason: 'thin_reply', line: filtered.text });
+  }
   if (!filtered.text.trim() && streamed.text.trim()) {
     streamed = await streamFn({
       system: input.system,
@@ -560,7 +690,8 @@ export async function runNourTurn(opts: {
       sessionId: session.id,
       onDelta: opts.onDelta,
     });
-    filtered = filterSessionReply(streamed.text, true);
+    streamed.metrics.reason = turnRoute;
+    filtered = filterSessionReply(streamed.text, true, filterOpts);
   }
   if (!filtered.text.trim()) {
     throw new Error('empty_reply');
@@ -634,6 +765,7 @@ export async function runNourTurn(opts: {
     session.layer_index < map.layers.length - 1;
   if (trigger && canSkip) {
     session.layer_index += 1;
+    session.blocks_in_layer = 0;
     session.notebook = layerPlan(map, session.layer_index);
     session.director_skip_streak = 1;
     session.not_understood_in_block = 0;

@@ -14,18 +14,27 @@ export function buildFollowUpPrompt(opts: {
   notebook: NourNotebook;
   learnerLine: string;
 }): string {
-  const facts = opts.notebook.learner_facts.slice(0, 2);
+  const facts = opts.notebook.learner_facts.slice(0, 1);
   return [
     'Write the opening of a follow-up Portuguese lesson conversation.',
     'Return JSON only: {"opening":"...","facts_used":["..."]}.',
-    'opening: 2 short pt-PT lines wrapped in <pt> tags, tu form, plus at most one Egyptian line.',
-    'Use where_we_stopped and at most 2 facts. facts_used must be copied exactly from the fact list.',
+    'opening: exactly 2 pt-PT lines wrapped in <pt> tags, tu form, plus exactly one Egyptian line.',
+    'Use where_we_stopped and exactly 1 life fact when a fact exists. facts_used must be copied exactly from the fact list.',
+    'Never quote a sentence the learner said.',
     'Do not mention any fact that is not in the list.',
     opts.learnerLine,
     `where_we_stopped: ${opts.notebook.where_we_stopped}`,
     'facts:',
     facts.length ? facts.map((fact) => `- ${fact.text}`).join('\n') : '- (none)',
   ].join('\n');
+}
+
+function quotesLearnerSentence(opening: string, sentences: string[]): boolean {
+  const hay = opening.toLowerCase();
+  return sentences.some((sentence) => {
+    const needle = sentence.trim().toLowerCase();
+    return needle.length >= 8 && hay.includes(needle);
+  });
 }
 
 function factMatches(used: string, notebookFacts: LearnerFact[]): boolean {
@@ -62,8 +71,14 @@ export function followUpOpeningAllowed(
   opening: string,
   factsUsed: string[],
   notebookFacts: LearnerFact[],
+  learnerSentences: string[] = [],
 ): boolean {
-  if (factsUsed.length > 2) return false;
+  if (factsUsed.length > 1) return false;
+  const lines = opening.split(/\n+/).map((line) => line.trim()).filter(Boolean);
+  const pt = lines.filter((line) => /<pt>/i.test(line));
+  const eg = lines.filter((line) => !/<pt>/i.test(line));
+  if (pt.length !== 2 || eg.length !== 1) return false;
+  if (quotesLearnerSentence(opening, learnerSentences)) return false;
   if (factsUsed.some((fact) => !factMatches(fact, notebookFacts))) return false;
   if (notebookFacts.length > 0 && factsUsed.length === 0) {
     const mentioned = notebookFacts.some((fact) =>
@@ -116,6 +131,7 @@ export async function buildFollowUpOpening(opts: {
         parsed.opening,
         parsed.facts_used,
         opts.notebook.learner_facts,
+        opts.notebook.learner_sentences ?? [],
       )
     ) {
       continue;
