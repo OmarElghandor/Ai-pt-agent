@@ -8,7 +8,7 @@ The sample session doc named in the original brief (`az-talkie-nour-led-session-
 
 No code in this document by design.
 
-After run 1, `26b-nour-session-fixes.md` wins where it disagrees with this file.
+After run 1, `26b-nour-session-fixes.md` wins where it disagrees with this file. After run 2, `26c-nour-session-fixes.md` wins where it disagrees with this file or with `26b`.
 
 ---
 

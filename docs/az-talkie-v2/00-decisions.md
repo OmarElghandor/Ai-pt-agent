@@ -144,7 +144,7 @@ Full spec: `23-lesson-chat.md`. Design refs: `design/reference/lesson-chat/`.
 
 ### 3e. حصة مع نور (Nour-led session) (new 2026-12-19)
 
-Full spec: `26-nour-led-session.md`. After run 1, `26b-nour-session-fixes.md` wins where the two disagree.
+Full spec: `26-nour-led-session.md`. After run 1, `26b-nour-session-fixes.md` wins where the two disagree. After run 2, `26c-nour-session-fixes.md` wins where it disagrees with either file.
 
 - **Third conversation mode**, next to «كلام حر» and «دروس مخصصة». Nour leads: she picks the topic, asks the learner about his own life, and gives him missing words at the moment he needs them. He can ask «إزاي أقول…» at any point. It is not a lesson: no fixed order, no accepted answers, no verdicts, no tasks.
 - **What this mode adds:** a real conversation about the learner; testing inside the talk (he is asked to produce words he learned, without being told them); follow-up (what he used, missed and said about himself carries to the next session). The curriculum day and recent words are a hint, not a limit.

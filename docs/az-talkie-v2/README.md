@@ -54,6 +54,7 @@ This pack holds everything decided in design sessions for **A-Z Talkie** (produc
 | `docs/az-talkie-v2/23-weekly-home.md` | Weeks: seq + light day; home PathRoadmap + «مهام الأسبوع»; المستويات browse chunks of 6; «مراجعة الأسبوع» | English |
 | `docs/az-talkie-v2/26-nour-led-session.md` | Nour-led session «حصة مع نور»: third talk mode, topic map, director, follow-up notebook, test harness (N0–N5). No UI in this phase | English |
 | `docs/az-talkie-v2/26b-nour-session-fixes.md` | Fixes after config A run 1 (H1–H8 harness, E1–E8 engine). Wins over `26-nour-led-session.md` where they disagree | English |
+| `docs/az-talkie-v2/26c-nour-session-fixes.md` | Fixes after config A run 2 (H9–H16 harness, E9–E20 engine). Wins over `26` and `26b` where they disagree | English |
 | `design/reference/lesson-chat/` | Stitch export 31 — fixed 390 shell, slim header, FAB; story/vocab/checks/end/resume screens | HTML / PNG |
 | `design/reference/library/` | Stitch screens for library home, story/podcast players, word sheet, end (see 14c) | HTML / PNG |
 | `examples/day06-example.json` | Gold ESTAR lesson (filename kept; `lesson.day` is **11** in the grammar-first order) | JSON |
