@@ -53,6 +53,9 @@ export async function saveNourSession(session: NourSession): Promise<void> {
         follow_up: session.follow_up,
         blocks_in_layer: session.blocks_in_layer,
         opening_diag: session.opening_diag ?? null,
+        last_build_tl: session.last_build_tl ?? null,
+        last_early_director_turn: session.last_early_director_turn ?? null,
+        truncated_count: session.truncated_count ?? 0,
       },
     },
     { upsert: true },
@@ -185,5 +188,12 @@ function fromDoc(doc: Record<string, unknown>): NourSession {
     follow_up: Boolean(doc.follow_up),
     blocks_in_layer: Number(doc.blocks_in_layer ?? 0),
     opening_diag: (doc.opening_diag as NourSession['opening_diag']) ?? null,
+    last_build_tl:
+      typeof doc.last_build_tl === 'string' ? doc.last_build_tl : null,
+    last_early_director_turn:
+      doc.last_early_director_turn == null
+        ? null
+        : Number(doc.last_early_director_turn),
+    truncated_count: Number(doc.truncated_count ?? 0),
   };
 }

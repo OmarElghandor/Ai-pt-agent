@@ -21,6 +21,8 @@ export type FilterResult = {
 export type FilterSessionOpts = {
   planQuestion?: string | null;
   allowOneEgyptian?: boolean;
+  dropPureEg?: boolean;
+  preferPortugueseQuestion?: boolean;
 };
 
 function splitLines(text: string): string[] {
@@ -71,9 +73,15 @@ function matchesPlan(clause: string, planQuestion?: string | null): boolean {
  * Keep one question. Statements stay. The kept question moves to the end.
  * Works on parsed lines, never on raw `</pt>` text.
  */
+function isPortugueseQuestion(piece: { clause: string; source: ChatLine }): boolean {
+  if (piece.source.kind === 'eg') return false;
+  return /[A-Za-zÀ-ÖØ-öø-ÿ]/.test(piece.clause) && !/[\u0600-\u06FF]/.test(piece.clause);
+}
+
 export function keepFirstQuestion(
   text: string,
   planQuestion?: string | null,
+  preferPortugueseQuestion = false,
 ): FilterResult {
   if (!text.trim()) return { text, drops: [] };
   const parsed = parsePtReply(text);
@@ -90,9 +98,13 @@ export function keepFirstQuestion(
   }
 
   const questions = pieces.filter((piece) => piece.question);
+  const portugueseQuestions = questions.filter((piece) => isPortugueseQuestion(piece));
   let keepIndex = questions.length
     ? pieces.findIndex((piece) => piece === questions[0])
     : -1;
+  if (preferPortugueseQuestion && portugueseQuestions.length) {
+    keepIndex = pieces.findIndex((piece) => piece === portugueseQuestions[0]);
+  }
   if (planQuestion) {
     const planned = pieces.findIndex(
       (piece) => piece.question && matchesPlan(piece.clause, planQuestion),
@@ -175,7 +187,9 @@ export function filterSessionReply(
   }
 
   const beforeNonTeach = text;
-  let filtered = filterNonTeachReply(text, teach);
+  let filtered = filterNonTeachReply(text, teach, {
+    dropPureEg: Boolean(opts?.dropPureEg) && !opts?.allowOneEgyptian,
+  });
   if (!teach && opts?.allowOneEgyptian) {
     const lines = parsePtReply(beforeNonTeach);
     let keptEg = false;
@@ -186,6 +200,7 @@ export function filterSessionReply(
         keptEg = true;
         return true;
       }
+      drops.push({ reason: 'extra_eg_dropped', line: line.text });
       return false;
     });
     filtered = kept.length ? serializeChatReply(kept) : '';
@@ -204,7 +219,11 @@ export function filterSessionReply(
   drops.push(...brazilian.drops);
   text = brazilian.text;
 
-  const questions = keepFirstQuestion(text, opts?.planQuestion);
+  const questions = keepFirstQuestion(
+    text,
+    opts?.planQuestion,
+    Boolean(opts?.preferPortugueseQuestion),
+  );
   drops.push(...questions.drops);
   text = questions.text;
 

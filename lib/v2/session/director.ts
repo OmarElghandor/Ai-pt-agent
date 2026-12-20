@@ -116,12 +116,15 @@ export function mergeLearnerFacts(
 }
 
 export function buildDirectorPrompt(session: NourSession, map: TopicMap): string {
-  const since = Math.max(0, session.last_director_message_index - 12);
+  const since = Math.max(0, session.last_director_message_index);
   const slice = session.messages.slice(since).map((message, offset) => {
     const index = since + offset;
     return `${index} ${message.role}: ${message.text}`;
   });
-  const layers = map.layers
+  const current = map.layers[session.layer_index] ?? map.layers[0]!;
+  const next = map.layers[session.layer_index + 1];
+  const layers = [current, next]
+    .filter((layer): layer is NonNullable<typeof layer> => Boolean(layer))
     .map((layer) => {
       const words = layer.words
         .map((word) => `${word.tl} = ${word.meaning_ar} (${word.concept_en})`)

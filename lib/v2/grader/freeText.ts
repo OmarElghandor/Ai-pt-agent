@@ -47,6 +47,7 @@ export type FreeTextCorrection = {
   main_error: FreeTextMainError | null;
   note_eg: string;
   ar: string;
+  meaning_changed?: boolean;
 };
 
 export type FreeTextRequest = {
@@ -70,6 +71,8 @@ export type FreeTextRequest = {
   task_eg?: string;
   /** Session harness only. Free talk leaves this unset. */
   onUsage?: (usage: unknown) => void;
+  /** Session only. Last Build sentence, used as a correction target. */
+  last_build?: string;
 };
 
 export type FreeTextGradeResult = {
@@ -100,6 +103,7 @@ const FreeTextResponseSchema = z.object({
   main_error: FreeTextMainErrorSchema.nullable().default(null),
   note_eg: z.string().default(''),
   ar: z.string().default(''),
+  meaning_changed: z.boolean().optional().default(false),
 });
 
 export const FREE_TEXT_TIMEOUT_MS = 10_000;
@@ -246,6 +250,12 @@ function buildFreeTextUserMessage(req: FreeTextRequest): string {
       : null,
     targets.length
       ? `LESSON_ACCEPTED_ANSWERS (prefer correcting toward one of these): ${JSON.stringify(targets)}`
+      : null,
+    req.last_build?.trim()
+      ? `LAST_BUILD_SENTENCE (if the learner is trying to say this, correct toward it and do not change the meaning): ${req.last_build.trim()}`
+      : null,
+    req.last_build?.trim()
+      ? 'Return meaning_changed true when the correction would change what the learner meant.'
       : null,
     `LEARNER_MESSAGE (correct ONLY this): ${req.answer.trim()}`,
   ]
@@ -628,6 +638,7 @@ export function validateFreeTextCorrection(
       main_error: mainError,
       note_eg: noteEg,
       ar,
+      ...(data.meaning_changed ? { meaning_changed: true } : {}),
     },
   };
 }

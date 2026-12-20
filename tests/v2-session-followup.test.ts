@@ -141,7 +141,9 @@ describe('nour session follow-up N4', () => {
       },
     });
     assert.doesNotMatch(second.messages[0]?.text ?? '', /bank/);
-    assert.equal(second.follow_up, false);
+    assert.equal(second.follow_up, true);
+    assert.equal(second.opening_diag?.path, 'followup_template');
+    assert.match(second.messages[0]?.text ?? '', /Olá de novo/);
   });
 
   it('writes weak points once per close', async () => {

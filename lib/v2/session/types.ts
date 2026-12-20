@@ -156,4 +156,7 @@ export type NourSession = {
   follow_up: boolean;
   blocks_in_layer: number;
   opening_diag?: OpeningDiag | null;
+  last_build_tl?: string | null;
+  last_early_director_turn?: number | null;
+  truncated_count?: number;
 };

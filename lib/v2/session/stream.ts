@@ -18,6 +18,7 @@ export type SessionStreamInput = {
   route: SessionRoute;
   sessionId: string;
   onDelta?: (chunk: string) => void;
+  maxOutputTokens?: number;
 };
 
 export type SessionStreamResult = {
@@ -31,6 +32,7 @@ async function streamOnce(opts: SessionStreamInput): Promise<{
   totalMs: number;
   counts: ReturnType<typeof extractUsageTokenCounts>;
   abortedBeforeToken: boolean;
+  finishReason: string | null;
 }> {
   const spec = parseV2ChatModelSpec(opts.modelId, null);
   const model = getV2ChatModel(opts.modelId);
@@ -51,7 +53,8 @@ async function streamOnce(opts: SessionStreamInput): Promise<{
       model,
       system: opts.system,
       messages: opts.messages,
-      maxOutputTokens: opts.route === 'teach' ? 400 : 220,
+      maxOutputTokens:
+        opts.maxOutputTokens ?? (opts.route === 'teach' ? 400 : 220),
       abortSignal: abort.signal,
       ...(spec.provider === 'anthropic'
         ? { providerOptions: ANTHROPIC_NO_THINKING }
@@ -74,12 +77,17 @@ async function streamOnce(opts: SessionStreamInput): Promise<{
       (u) => u,
       () => undefined,
     );
+    const finishReason = await Promise.resolve(result.finishReason).then(
+      (reason) => (typeof reason === 'string' ? reason : null),
+      () => null,
+    );
     return {
       text,
       ttftMs: ttftMs < 0 ? Date.now() - started : ttftMs,
       totalMs: Date.now() - started,
       counts: extractUsageTokenCounts(usage),
       abortedBeforeToken: abortedBeforeToken && !text.trim(),
+      finishReason,
     };
   } catch {
     return {
@@ -88,6 +96,7 @@ async function streamOnce(opts: SessionStreamInput): Promise<{
       totalMs: Date.now() - started,
       counts: extractUsageTokenCounts(undefined),
       abortedBeforeToken: true,
+      finishReason: null,
     };
   } finally {
     clearTimeout(ttftTimer);
@@ -102,7 +111,9 @@ export async function streamSessionTurn(
     await new Promise((resolve) => setTimeout(resolve, 250));
     attempt = await streamOnce(input);
   }
-  const text = applyChatOutputFixes(stripPtTransliteration(attempt.text));
+  let text = applyChatOutputFixes(stripPtTransliteration(attempt.text));
+  const truncated = dropTruncatedLine(text, attempt.finishReason);
+  text = truncated.text;
   const cost = sessionCostDetails(input.modelId, {
     input_tokens: attempt.counts.inputTokens,
     output_tokens: attempt.counts.outputTokens,
@@ -120,7 +131,24 @@ export async function streamSessionTurn(
       ttft_ms: attempt.ttftMs,
       total_ms: attempt.totalMs,
       cost_usd: cost.usd,
-      warnings: cost.warnings,
+      warnings: [
+        ...cost.warnings,
+        ...(truncated.dropped ? ['truncated_line'] : []),
+      ],
     },
   };
+}
+
+export function dropTruncatedLine(
+  text: string,
+  finishReason: string | null,
+): { text: string; dropped: boolean } {
+  if (!finishReason || finishReason === 'stop' || finishReason === 'end') {
+    return { text, dropped: false };
+  }
+  const lines = text.split(/\n/);
+  const last = (lines.at(-1) ?? '').replace(/<\/?pt>/g, '').trim();
+  if (!last || /[.!?؟…]$/.test(last)) return { text, dropped: false };
+  lines.pop();
+  return { text: lines.join('\n').trim(), dropped: true };
 }

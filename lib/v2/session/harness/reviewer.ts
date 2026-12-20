@@ -19,6 +19,7 @@ export const SESSION_REVIEW_FIELDS = [
   'ignored_learner',
   'quiz_feel',
   'nour_inconsistent',
+  'grammar_quiz',
 ] as const;
 
 export type SessionReviewCategory =
@@ -181,6 +182,7 @@ Review each Nour-led session turn. Write every finding in English. Return ONLY J
       "card_wrong": [{"quote":"…","fix":"…"}],
       "ignored_learner": [{"quote":"…","fix":"…"}],
       "quiz_feel": [{"quote":"…","fix":"…"}],
+      "grammar_quiz": [{"quote":"…","fix":"…"}],
       "invented_fact": [{"quote":"…","fix":"…","target":"learner"}],
       "nour_inconsistent": [{"quote":"…","fix":"…"}],
       "level": "A1",
@@ -196,6 +198,7 @@ Rules:
 - card_wrong: only when the card's corrected sentence is wrong or the meaning changed. "Card shown" or "card on a later turn" is not a finding.
 - ignored_learner: the learner said something and Nour did not react to it.
 - quiz_feel: the reply reads like a test question with one right answer.
+- grammar_quiz: Nour asks which Portuguese word is right (a quoted word plus ou / ولا). Explain grammar only when the learner asks.
 - invented_fact: a claim that was never said. target is learner when the claim is about the learner's life, habits, or words. target is nour when the claim is about Nour herself.
 - nour_inconsistent: Nour contradicts something she herself said earlier. This is not an invented_fact.
 - Template lines (opening, close, filler) are marked template:true. Do not review them. Return empty arrays.

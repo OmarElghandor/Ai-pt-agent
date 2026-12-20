@@ -1,8 +1,10 @@
 import { generateText } from 'ai';
 import { getV2ChatModel } from '@/lib/model';
+import { parsePtReply } from '@/lib/v2/chat/parsePtSpans';
 import { filterSessionReply } from './filters';
 import { sessionChatModelId } from './env';
 import type { NourNotebook } from './notebook';
+import { normalizeTopicTl } from './topicMap';
 import type { LearnerFact, OpeningCheck } from './types';
 
 export type OpeningCall = (opts: {
@@ -37,13 +39,58 @@ function quotesLearnerSentence(opening: string, sentences: string[]): boolean {
   });
 }
 
+const FACT_ALIASES: Record<string, string[]> = {
+  alexandria: ['alexandria', 'اسكندريه', 'إسكندرية', 'اسكندرية'],
+  gym: ['gym', 'ginasio', 'ginásio', 'جيم', 'الجيم'],
+  rain: ['rain', 'chuva', 'مطر', 'المطر'],
+  lisbon: ['lisbon', 'lisboa'],
+  summer: ['summer', 'verao', 'verão', 'صيف'],
+};
+
+function factKeyTerms(text: string): string[] {
+  const folded = normalizeTopicTl(text);
+  const tokens = `${text} ${folded}`
+    .split(/[^\p{L}\p{N}]+/u)
+    .map((token) => token.trim())
+    .filter((token) => token.length >= 3);
+  const extra: string[] = [];
+  for (const aliases of Object.values(FACT_ALIASES)) {
+    if (aliases.some((alias) => text.toLowerCase().includes(alias) || folded.includes(normalizeTopicTl(alias)))) {
+      extra.push(...aliases);
+    }
+  }
+  return [...new Set([...tokens, ...extra].map((token) => token.toLowerCase()))];
+}
+
 function factMatches(used: string, notebookFacts: LearnerFact[]): boolean {
   const needle = used.trim().toLowerCase();
   if (!needle) return false;
   return notebookFacts.some((fact) => {
     const hay = fact.text.trim().toLowerCase();
-    return hay === needle || hay.includes(needle) || needle.includes(hay);
+    if (hay === needle || hay.includes(needle) || needle.includes(hay)) return true;
+    const keys = factKeyTerms(fact.text);
+    return keys.some((key) => key.length >= 3 && needle.includes(key));
   });
+}
+
+function openingMentionsFact(opening: string, notebookFacts: LearnerFact[]): boolean {
+  const hay = `${opening} ${normalizeTopicTl(opening)}`.toLowerCase();
+  return notebookFacts.some((fact) =>
+    factKeyTerms(fact.text).some((key) => key.length >= 3 && hay.includes(key)),
+  );
+}
+
+export function followUpTemplate(opts: {
+  name: string;
+  topicTl: string;
+  whereWeStopped: string;
+}): string {
+  const eg = opts.whereWeStopped.trim() || opts.topicTl;
+  return [
+    `<pt>Olá de novo, ${opts.name}!</pt>`,
+    `<pt>Ontem falámos de ${opts.topicTl}.</pt>`,
+    eg,
+  ].join('\n');
 }
 
 export function parseFollowUpOpening(raw: string): {
@@ -73,19 +120,14 @@ export function followUpOpeningChecks(
   notebookFacts: LearnerFact[],
   learnerSentences: string[] = [],
 ): OpeningCheck[] {
-  const lines = opening.split(/\n+/).map((line) => line.trim()).filter(Boolean);
-  const pt = lines.filter((line) => /<pt>/i.test(line));
-  const eg = lines.filter((line) => !/<pt>/i.test(line));
+  const parsed = parsePtReply(opening);
+  const pt = parsed.filter((line) => line.kind === 'pt');
+  const eg = parsed.filter((line) => line.kind === 'eg' || line.kind === 'mix');
   const quoted = quotesLearnerSentence(opening, learnerSentences);
   const factsOk = !factsUsed.some((fact) => !factMatches(fact, notebookFacts));
   let mentioned = true;
   if (notebookFacts.length > 0 && factsUsed.length === 0) {
-    mentioned = notebookFacts.some((fact) =>
-      fact.text
-        .split(/[^\p{L}\p{N}]+/u)
-        .filter((token) => token.length >= 4)
-        .some((token) => opening.toLowerCase().includes(token.toLowerCase())),
-    );
+    mentioned = openingMentionsFact(opening, notebookFacts);
   }
   const filtered = filterSessionReply(opening, true);
   const brazilian = filtered.drops.some((drop) => drop.reason.startsWith('brazilian:'));
@@ -167,7 +209,9 @@ export async function buildFollowUpOpeningDetailed(opts: {
   learnerLine: string;
   call?: OpeningCall;
   modelId?: string | null;
-}): Promise<FollowUpBuild> {
+  name?: string;
+  topicTl?: string;
+}): Promise<FollowUpBuild & { path: 'followup_model' | 'followup_template' }> {
   const call = opts.call ?? defaultOpeningCall;
   const modelId = sessionChatModelId(opts.modelId);
   const prompt = buildFollowUpPrompt({
@@ -192,9 +236,19 @@ export async function buildFollowUpOpeningDetailed(opts: {
     );
     if (lastChecks.some((check) => !check.ok)) continue;
     const filtered = filterSessionReply(parsed.opening, true);
-    return { opening: filtered.text, raw, checks: lastChecks };
+    return { opening: filtered.text, raw, checks: lastChecks, path: 'followup_model' };
   }
-  return { opening: null, raw: lastRaw, checks: lastChecks };
+  const template = followUpTemplate({
+    name: opts.name?.trim() || 'Omar',
+    topicTl: opts.topicTl?.trim() || 'as estações do ano',
+    whereWeStopped: opts.notebook.where_we_stopped,
+  });
+  return {
+    opening: template,
+    raw: lastRaw,
+    checks: lastChecks,
+    path: 'followup_template',
+  };
 }
 
 export async function buildFollowUpOpening(opts: {

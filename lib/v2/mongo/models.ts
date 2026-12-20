@@ -1647,6 +1647,9 @@ const v2NourSessionSchema = new Schema(
     follow_up: { type: Boolean, required: true, default: false },
     blocks_in_layer: { type: Number, required: false, default: 0 },
     opening_diag: { type: Schema.Types.Mixed, required: false, default: null },
+    last_build_tl: { type: String, required: false, default: null },
+    last_early_director_turn: { type: Number, required: false, default: null },
+    truncated_count: { type: Number, required: false, default: 0 },
   },
   { timestamps: true, collection: 'v2_nour_sessions', _id: false },
 );

@@ -78,6 +78,7 @@ export type SessionDeps = {
   correct?: (opts: {
     learnerText: string;
     characterTl: string;
+    lastBuild?: string | null;
   }) => Promise<SessionCorrection | null>;
   learnerLine?: string;
   imageLookup?: Parameters<typeof cardsForReply>[0]['lookup'];
@@ -128,10 +129,30 @@ function layerPlan(map: TopicMap, layerIndex: number): DirectorNotebook {
   };
 }
 
+function tokenOverlap(a: string, b: string): number {
+  const left = a
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((token) => token.length > 1);
+  const right = new Set(
+    b
+      .toLowerCase()
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter((token) => token.length > 1),
+  );
+  if (!left.length || !right.size) return 0;
+  return left.filter((token) => right.has(token)).length / left.length;
+}
+
 async function defaultCorrect(opts: {
   learnerText: string;
   characterTl: string;
-}): Promise<{ correction: SessionCorrection | null; metrics: SessionMetrics | null }> {
+  lastBuild?: string | null;
+}): Promise<{
+  correction: SessionCorrection | null;
+  metrics: SessionMetrics | null;
+  meaningChanged?: boolean;
+}> {
   if (!shouldFireFreeTextCorrection({ learnerText: opts.learnerText })) {
     return { correction: null, metrics: null };
   }
@@ -142,6 +163,11 @@ async function defaultCorrect(opts: {
     level: 'A1',
     model: getV2ChatModel(modelId),
     chatLenient: true,
+    last_build: opts.lastBuild ?? undefined,
+    target_answers:
+      opts.lastBuild && tokenOverlap(opts.learnerText, opts.lastBuild) >= 0.6
+        ? [opts.lastBuild]
+        : undefined,
   });
   const counts = extractUsageTokenCounts(graded.usage);
   const cost = sessionCostDetails(modelId, {
@@ -177,6 +203,7 @@ async function defaultCorrect(opts: {
       ar: correction.ar,
     },
     metrics,
+    meaningChanged: Boolean(correction.meaning_changed),
   };
 }
 
@@ -211,6 +238,8 @@ export async function startNourSession(opts: {
       learnerLine: learnerLine || 'Learner',
       call: opts.deps?.opening,
       modelId: opts.chatModel,
+      name,
+      topicTl: map.title_tl,
     });
     openingDiag = {
       notebook_found: true,
@@ -218,7 +247,7 @@ export async function startNourSession(opts: {
       attempted: true,
       raw: generated.raw,
       checks: generated.checks,
-      path: generated.opening ? 'followup_model' : 'first_session',
+      path: generated.path,
     };
     if (generated.opening) {
       openingText = generated.opening;
@@ -295,9 +324,15 @@ function directorTrigger(
   session: NourSession,
   events: ReturnType<typeof detectEvents>,
 ): string | null {
-  if (session.not_understood_in_block >= 2) return 'not_understood';
-  if (events.some((event) => event.kind === 'topic_change')) return 'topic_change';
-  if (session.arabic_only_streak >= 3) return 'arabic_only';
+  const turn = learnerTurnCount(session.messages);
+  const earlyBlocked =
+    session.last_early_director_turn != null &&
+    turn - session.last_early_director_turn < 3;
+  if (!earlyBlocked && session.not_understood_in_block >= 2) return 'not_understood';
+  if (!earlyBlocked && events.some((event) => event.kind === 'topic_change')) {
+    return 'topic_change';
+  }
+  if (!earlyBlocked && session.arabic_only_streak >= 3) return 'arabic_only';
   if (
     session.nour_reply_count > 0 &&
     session.nour_reply_count % sessionDirectorEvery() === 0
@@ -362,6 +397,14 @@ function nourQuestion(text: string): string {
   return '';
 }
 
+function normalizeQuestionText(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function questionSimilarity(a: string, b: string): number {
   const left = new Set(a.split(/\s+/).filter(Boolean));
   const right = new Set(b.split(/\s+/).filter(Boolean));
@@ -380,6 +423,66 @@ function repeatedQuestion(session: NourSession, reply: string): boolean {
     .map((message) => nourQuestion(message.text))
     .filter(Boolean);
   return previous.some((prior) => questionSimilarity(question, prior) >= 0.8);
+}
+
+function firstPortugueseLine(text: string): string {
+  const line = parsePtReply(text).find((row) => row.kind === 'pt');
+  return (line?.text ?? '').trim().toLowerCase();
+}
+
+function repeatedFirstLine(session: NourSession, reply: string): boolean {
+  const first = firstPortugueseLine(reply);
+  if (!first) return false;
+  const previous = session.messages
+    .filter((message) => message.role === 'assistant')
+    .slice(-3)
+    .map((message) => firstPortugueseLine(message.text))
+    .filter(Boolean);
+  return previous.some((prior) => questionSimilarity(first, prior) >= 0.8);
+}
+
+function lastPortugueseQuestion(session: NourSession): string {
+  for (let i = session.messages.length - 1; i >= 0; i -= 1) {
+    const message = session.messages[i];
+    if (message?.role !== 'assistant') continue;
+    for (const line of parsePtReply(message.text)) {
+      if (line.kind === 'pt' && /\?\s*$/.test(line.text.trim())) {
+        return line.text.trim();
+      }
+    }
+  }
+  return '';
+}
+
+function hasPortugueseQuestion(text: string): boolean {
+  return parsePtReply(text).some(
+    (line) => line.kind === 'pt' && /\?\s*$/.test(line.text.trim()),
+  );
+}
+
+function grammarQuiz(text: string): boolean {
+  return parsePtReply(text).some((line) => {
+    const question = line.text.trim();
+    if (!/[?؟]\s*$/.test(question)) return false;
+    return (
+      /[«"'`][^»"'`]+[»"'`]/.test(question) ||
+      /\b[A-Za-zÀ-ÿ]{1,16}\s+(ou|ولا)\s+[A-Za-zÀ-ÿ]{1,16}\b/.test(question)
+    ) && /\b(ou|ولا)\b/.test(question);
+  });
+}
+
+function extractBuildSentence(text: string): string | null {
+  const lines = parsePtReply(text).filter(
+    (line) => line.kind === 'pt' || line.kind === 'mix',
+  );
+  const full = [...lines]
+    .reverse()
+    .find(
+      (line) =>
+        !line.text.includes('=') &&
+        line.text.trim().split(/\s+/).filter(Boolean).length >= 3,
+    );
+  return full?.text.trim() || lines.at(-1)?.text.trim() || null;
 }
 
 function portugueseSentenceCount(text: string): number {
@@ -636,11 +739,19 @@ export async function runNourTurn(opts: {
   // Starts with the reply. The first token is never held for this call.
   const correctionPromise = (
     correctFn
-      ? correctFn({ learnerText, characterTl: lastNour }).then((correction) => ({
+      ? correctFn({
+          learnerText,
+          characterTl: lastNour,
+          lastBuild: session.last_build_tl,
+        }).then((correction) => ({
           correction,
           metrics: null as SessionMetrics | null,
         }))
-      : defaultCorrect({ learnerText, characterTl: lastNour })
+      : defaultCorrect({
+          learnerText,
+          characterTl: lastNour,
+          lastBuild: session.last_build_tl,
+        })
   ).catch(() => ({ correction: null, metrics: null }));
 
   const turnRoute = sessionRoute(learnerText);
@@ -661,7 +772,11 @@ export async function runNourTurn(opts: {
   const filterOpts = {
     planQuestion: map.layers[session.layer_index]?.questions[0] ?? null,
     allowOneEgyptian: routeAllowsOneEgyptian(turnRoute),
+    dropPureEg: turnRoute === 'chat',
+    preferPortugueseQuestion: routeAllowsOneEgyptian(turnRoute),
   };
+  const chatMax =
+    (session.truncated_count ?? 0) > 1 && !teach ? 320 : undefined;
 
   let streamed: SessionStreamResult = await streamFn({
     system: input.system,
@@ -670,28 +785,37 @@ export async function runNourTurn(opts: {
     route: teach ? 'teach' : 'chat',
     sessionId: session.id,
     onDelta: opts.onDelta,
+    maxOutputTokens: chatMax,
   });
   streamed.metrics.reason = turnRoute;
+  if (streamed.metrics.warnings?.includes('truncated_line')) {
+    session.truncated_count = (session.truncated_count ?? 0) + 1;
+    session.drops.push({ reason: 'truncated_line', line: streamed.text });
+  }
 
   let filtered = filterSessionReply(streamed.text, teach, filterOpts);
-  if (repeatedQuestion(session, filtered.text)) {
+  const regenerate = async (note: string) => {
     streamed = await streamFn({
       system: input.system,
       messages: [
         ...input.messages,
-        {
-          role: 'user',
-          content:
-            '(App block, not the learner)\nyou already asked this; react to what he said and move the talk forward',
-        },
+        { role: 'user', content: `(App block, not the learner)\n${note}` },
       ],
       modelId,
       route: teach ? 'teach' : 'chat',
       sessionId: session.id,
       onDelta: opts.onDelta,
+      maxOutputTokens: chatMax,
     });
     streamed.metrics.reason = turnRoute;
     filtered = filterSessionReply(streamed.text, teach, filterOpts);
+  };
+  if (repeatedQuestion(session, filtered.text) || repeatedFirstLine(session, filtered.text)) {
+    await regenerate(
+      repeatedFirstLine(session, filtered.text)
+        ? 'you already said this; react to his new message'
+        : 'you already asked this; react to what he said and move the talk forward',
+    );
     if (repeatedQuestion(session, filtered.text)) {
       filtered.drops.push({ reason: 'repeat_question', line: nourQuestion(filtered.text) });
     }
@@ -700,7 +824,36 @@ export async function runNourTurn(opts: {
     (turnRoute === 'chat' || turnRoute === 'react_arabic') &&
     portugueseSentenceCount(filtered.text) < 2
   ) {
-    filtered.drops.push({ reason: 'thin_reply', line: filtered.text });
+    await regenerate('Write at least 2 Portuguese sentences.');
+    if (portugueseSentenceCount(filtered.text) < 2) {
+      filtered.drops.push({ reason: 'thin_reply', line: filtered.text });
+    }
+  }
+  if (
+    (turnRoute === 'not_understood' || turnRoute === 'react_arabic') &&
+    !hasPortugueseQuestion(filtered.text)
+  ) {
+    await regenerate('Keep one Portuguese question.');
+    if (!hasPortugueseQuestion(filtered.text)) {
+      const last = lastPortugueseQuestion(session);
+      const mapQuestion = map.layers[session.layer_index]?.questions[0] ?? '';
+      const append =
+        mapQuestion && last && normalizeQuestionText(last) === normalizeQuestionText(mapQuestion)
+          ? mapQuestion
+          : last || mapQuestion;
+      if (append) {
+        filtered = {
+          text: `${filtered.text}\n<pt>${append}</pt>`.trim(),
+          drops: [
+            ...filtered.drops,
+            { reason: 'nu_no_pt_question', line: append },
+          ],
+        };
+      }
+    }
+  }
+  if (grammarQuiz(filtered.text)) {
+    filtered.drops.push({ reason: 'grammar_quiz', line: filtered.text });
   }
   if (!filtered.text.trim() && streamed.text.trim()) {
     streamed = await streamFn({
@@ -719,8 +872,38 @@ export async function runNourTurn(opts: {
   }
 
   const graded = await correctionPromise;
-  const correction = graded.correction;
+  let correction = graded.correction;
   if (graded.metrics) session.metrics.push(graded.metrics);
+  const lastBuild = session.last_build_tl ?? '';
+  if (lastBuild && tokenOverlap(learnerText, lastBuild) >= 0.6) {
+    const already = tokenOverlap(learnerText, lastBuild) >= 0.95 &&
+      tokenOverlap(lastBuild, learnerText) >= 0.8;
+    if (already) {
+      correction = null;
+    } else {
+      correction = {
+        severity: correction?.severity ?? 'error',
+        corrected_tl: lastBuild,
+        original: learnerText,
+        note_eg: correction?.note_eg,
+        ar: correction?.ar,
+      };
+    }
+  } else if (correction) {
+    const meaningChanged = Boolean(
+      'meaningChanged' in graded && graded.meaningChanged,
+    );
+    if (
+      meaningChanged ||
+      tokenOverlap(learnerText, correction.corrected_tl) < 0.4
+    ) {
+      session.drops.push({
+        reason: 'card_suppressed',
+        line: correction.corrected_tl,
+      });
+      correction = null;
+    }
+  }
   if (correction) {
     session.corrections.push(correction);
     const lastUser = session.messages.at(-1);
@@ -761,6 +944,9 @@ export async function runNourTurn(opts: {
     metrics: streamed.metrics,
     drops: filtered.drops,
   });
+  if (turnRoute === 'teach:howto') {
+    session.last_build_tl = extractBuildSentence(filtered.text);
+  }
 
   const latest = await getNourSession(session.id, session.user_id);
   if (latest?.pending_director && !session.pending_director) {
@@ -777,6 +963,13 @@ export async function runNourTurn(opts: {
   }
 
   const trigger = directorTrigger(session, events);
+  if (
+    trigger === 'not_understood' ||
+    trigger === 'topic_change' ||
+    trigger === 'arabic_only'
+  ) {
+    session.last_early_director_turn = learnerTurnCount(session.messages);
+  }
   const skipOn =
     opts.directorSkip == null ? sessionDirectorSkipOn() : opts.directorSkip;
   const canSkip =
