@@ -83,6 +83,48 @@ export function noteUsed(
   });
 }
 
+const ARTICLE_RE =
+  /^(o|a|os|as|um|uma|uns|umas|do|da|dos|das|ao|aos|à|às|no|na|nos|nas|pelo|pela|pelos|pelas)$/;
+
+function tokensOf(text: string): string[] {
+  return normalizeTopicTl(text)
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+function lemmaParts(form: string): string[] {
+  const parts = form.split(/\s+/).filter(Boolean);
+  if (parts.length > 1 && ARTICLE_RE.test(parts[0]!)) return parts.slice(1);
+  return parts;
+}
+
+function wordSpans(text: string, tl: string): string[] {
+  const tokens = tokensOf(text);
+  const spans: string[] = [];
+  for (const form of wordForms(tl)) {
+    const parts = lemmaParts(form);
+    if (!parts.length) continue;
+    for (let i = 0; i <= tokens.length - parts.length; i += 1) {
+      const slice = tokens.slice(i, i + parts.length);
+      if (slice.join(' ') !== parts.join(' ')) continue;
+      const prev = i > 0 ? tokens[i - 1]! : '';
+      const article = ARTICLE_RE.test(prev) ? prev : '';
+      spans.push(`${article} ${slice.join(' ')}`.trim());
+    }
+  }
+  return spans;
+}
+
+function spanChanged(learnerText: string, correctedTl: string, tl: string): boolean {
+  const before = wordSpans(learnerText, tl);
+  const after = wordSpans(correctedTl, tl);
+  if (before.length === 0 && after.length === 0) return false;
+  if (before.length !== after.length) return true;
+  const left = [...before].sort();
+  const right = [...after].sort();
+  return left.some((span, index) => span !== right[index]);
+}
+
 export function noteStruggled(
   facts: WordFact[],
   learnerText: string,
@@ -93,7 +135,7 @@ export function noteStruggled(
     return facts;
   }
   return facts.map((fact) =>
-    textContainsWord(learnerText, fact.tl) || textContainsWord(correctedTl, fact.tl)
+    spanChanged(learnerText, correctedTl, fact.tl)
       ? { ...fact, struggled: true }
       : fact,
   );

@@ -8,6 +8,8 @@ The sample session doc named in the original brief (`az-talkie-nour-led-session-
 
 No code in this document by design.
 
+After run 1, `26b-nour-session-fixes.md` wins where it disagrees with this file.
+
 ---
 
 ## 1. What it is

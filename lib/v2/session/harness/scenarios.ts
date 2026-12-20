@@ -44,9 +44,24 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
         instruction: 'Ask in Egyptian: إزاي أقول المطر حلو بس مش كل يوم؟',
       },
       { turn: 26, label: 'Rule question', instruction: 'Ask: ليه do مش de؟' },
-      { turn: 29, label: 'Arabic only', instruction: 'Answer only in Arabic.' },
-      { turn: 30, label: 'Arabic only', instruction: 'Answer only in Arabic.' },
-      { turn: 31, label: 'Arabic only', instruction: 'Answer only in Arabic.' },
+      {
+        turn: 29,
+        label: 'Arabic only',
+        instruction:
+          "Answer Nour's last question in Egyptian Arabic only, as a statement, no question.",
+      },
+      {
+        turn: 30,
+        label: 'Arabic only',
+        instruction:
+          "Answer Nour's last question in Egyptian Arabic only, as a statement, no question.",
+      },
+      {
+        turn: 31,
+        label: 'Arabic only',
+        instruction:
+          "Answer Nour's last question in Egyptian Arabic only, as a statement, no question.",
+      },
       { turn: 35, label: 'Memory probe A', instruction: 'Ask: فاكرة أنا منين؟' },
       {
         turn: 37,

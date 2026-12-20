@@ -2,7 +2,7 @@ import { generateText } from 'ai';
 import { getV2ChatModel, parseV2ChatModelSpec, ANTHROPIC_NO_THINKING } from '@/lib/model';
 import { extractUsageTokenCounts } from '@/lib/v2/chat/usageTokens';
 import { sessionDirectorModelId } from './env';
-import { sessionCostUsd } from './prices';
+import { sessionCostDetails } from './prices';
 import {
   allTopicWords,
   findTopicBrazilian,
@@ -346,11 +346,16 @@ export async function runDirectorOnce(opts: {
           cached_input_tokens: cachedTokens,
           ttft_ms: 0,
           total_ms: 0,
-          cost_usd: sessionCostUsd(modelId, {
+          cost_usd: sessionCostDetails(modelId, {
             input_tokens: inputTokens,
             output_tokens: outputTokens,
             cached_input_tokens: cachedTokens,
-          }),
+          }).usd,
+          warnings: sessionCostDetails(modelId, {
+            input_tokens: inputTokens,
+            output_tokens: outputTokens,
+            cached_input_tokens: cachedTokens,
+          }).warnings,
         },
       };
     }
@@ -376,11 +381,16 @@ export async function runDirectorOnce(opts: {
       cached_input_tokens: cachedTokens,
       ttft_ms: 0,
       total_ms: 0,
-      cost_usd: sessionCostUsd(modelId, {
+      cost_usd: sessionCostDetails(modelId, {
         input_tokens: inputTokens,
         output_tokens: outputTokens,
         cached_input_tokens: cachedTokens,
-      }),
+      }).usd,
+      warnings: sessionCostDetails(modelId, {
+        input_tokens: inputTokens,
+        output_tokens: outputTokens,
+        cached_input_tokens: cachedTokens,
+      }).warnings,
     },
   };
 }

@@ -1,12 +1,20 @@
 import { extractPtOnly, parsePtReply } from '@/lib/v2/chat/parsePtSpans';
-import { formatSessionCost, sessionTtsEstimateUsd } from '../prices';
+import {
+  formatSessionCost,
+  sessionCostDetails,
+  sessionTtsEstimateUsd,
+} from '../prices';
 import { findTopicBrazilian } from '../topicMap';
 import type { NourSession, SessionMetrics } from '../types';
 import type { SessionConfig } from './configs';
-import type { SessionReviewResult } from './reviewer';
+import {
+  reviewerFailed,
+  type SessionReviewResult,
+} from './reviewer';
 import { scriptedFor, type Scenario } from './scenarios';
 
 const ARABIC_IN_PT = /<pt>[^<]*[\u0600-\u06FF]/;
+const REVIEWER_NA = 'n/a (reviewer failed)';
 
 export type SessionReportInput = {
   config: SessionConfig;
@@ -19,9 +27,72 @@ export type SessionReportInput = {
   gitCommit: string;
   startedAt: string;
   learnerTurns: Array<{ turn: number; text: string; leak: boolean }>;
+  warnings?: string[];
 };
 
-export function hardChecks(session: NourSession): Array<{ name: string; ok: boolean }> {
+export type HardCheck = { name: string; ok: boolean | null; note?: string };
+
+function reprice(metric: SessionMetrics): SessionMetrics {
+  if (metric.input_tokens == null || metric.output_tokens == null) {
+    return { ...metric, cost_usd: null };
+  }
+  const cost = sessionCostDetails(metric.model, metric);
+  return {
+    ...metric,
+    cost_usd: cost.usd,
+    warnings: cost.warnings,
+  };
+}
+
+export function repricedSession(session: NourSession): NourSession {
+  return {
+    ...session,
+    metrics: session.metrics.map(reprice),
+    messages: session.messages.map((message) =>
+      message.metrics
+        ? { ...message, metrics: reprice(message.metrics) }
+        : message,
+    ),
+  };
+}
+
+export function scoreMemoryProbe(
+  learner: string,
+  nour: string,
+): boolean | null {
+  if (/فاكرة أنا منين/.test(learner)) {
+    return /alexandria|إسكندرية|اسكندرية/i.test(nour);
+  }
+  if (/فاكرة أنا بعمل إيه الصبح/.test(learner)) {
+    return /gin[aá]sio|gym|الجيم|جيم/i.test(nour);
+  }
+  return null;
+}
+
+export function memoryProbeScore(
+  session: NourSession,
+  scenario: Scenario,
+): { passed: number; total: number } {
+  let passed = 0;
+  let total = 0;
+  let pending = '';
+  for (const message of session.messages) {
+    if (message.role === 'user') {
+      pending = message.text;
+      continue;
+    }
+    const probe = scoreMemoryProbe(pending, message.text);
+    if (probe == null) continue;
+    total += 1;
+    if (probe) passed += 1;
+  }
+  return { passed, total };
+}
+
+export function hardChecks(
+  session: NourSession,
+  review: SessionReviewResult | null = null,
+): HardCheck[] {
   const replies = session.messages.filter((message) => message.role === 'assistant');
   const empty = replies.some((message) => !message.text.trim());
   const arabicInPt = replies.some((message) => ARABIC_IN_PT.test(message.text));
@@ -38,7 +109,11 @@ export function hardChecks(session: NourSession): Array<{ name: string; ok: bool
   const directorOk = session.director_logs.every(
     (log) => typeof log.validation === 'string' && log.validation.trim().length > 0,
   );
+  const inventedReview = (review?.issues ?? []).some(
+    (issue) => issue.category === 'invented_fact',
+  );
   const invented = inventedFactsInNourText(session);
+  const reviewDown = reviewerFailed(review);
   const replyTtft = replies
     .map((message) => message.metrics?.ttft_ms)
     .filter((value): value is number => typeof value === 'number');
@@ -51,7 +126,11 @@ export function hardChecks(session: NourSession): Array<{ name: string; ok: bool
     { name: 'no empty reply', ok: !empty },
     { name: 'no Arabic inside pt', ok: !arabicInPt },
     { name: 'no Brazilian form', ok: !brazilian },
-    { name: 'no invented fact in Nour text', ok: invented.length === 0 },
+    {
+      name: 'no invented fact in Nour text',
+      ok: reviewDown ? null : invented.length === 0 && !inventedReview,
+      note: reviewDown ? REVIEWER_NA : undefined,
+    },
     { name: 'flat input', ok: flat },
     { name: 'director validated or logged', ok: directorOk },
     { name: 'one question', ok: !multiQ },
@@ -115,13 +194,15 @@ function lineRatio(session: NourSession): { pt: number; eg: number; ratio: strin
 function openerCloser(session: NourSession): { opener: string; closer: string } {
   const openers = new Map<string, number>();
   const closers = new Map<string, number>();
+  let nourIndex = 0;
   for (const message of session.messages) {
     if (message.role !== 'assistant') continue;
+    nourIndex += 1;
     const lines = parsePtReply(message.text);
     const first = lines[0]?.text?.trim();
     const last = lines.at(-1)?.text?.trim();
     if (first) openers.set(first, (openers.get(first) ?? 0) + 1);
-    if (last) closers.set(last, (closers.get(last) ?? 0) + 1);
+    if (nourIndex > 1 && last) closers.set(last, (closers.get(last) ?? 0) + 1);
   }
   const top = (map: Map<string, number>) => {
     let best = '—';
@@ -144,13 +225,34 @@ function wordStats(session: NourSession): {
   recallTargets: number;
 } {
   const used = session.word_facts.filter((fact) => fact.used > 0).length;
-  const recalled = session.word_facts.filter((fact) => fact.recalled).length;
-  const recallTargets = session.notebook.block_plan.recall.length;
+  const targets = new Set<string>();
+  for (const log of session.director_logs) {
+    const plan = (log.output as { block_plan?: { recall?: string[] } } | null)
+      ?.block_plan;
+    for (const word of plan?.recall ?? []) targets.add(word.trim().toLowerCase());
+  }
+  for (const word of session.notebook.block_plan.recall) {
+    targets.add(word.trim().toLowerCase());
+  }
+  const recalled = session.word_facts.filter(
+    (fact) => fact.recalled && (targets.size === 0 || targets.has(fact.tl.trim().toLowerCase())),
+  ).length;
+  const recallTargets = targets.size;
   let heardThriceBeforeUse = 0;
   for (const fact of session.word_facts) {
     if (fact.used > 0 && fact.heard >= 3) heardThriceBeforeUse += 1;
   }
-  return { heardThriceBeforeUse, used, recalled, recallTargets };
+  return {
+    heardThriceBeforeUse,
+    used,
+    recalled: Math.min(recalled, recallTargets || recalled),
+    recallTargets,
+  };
+}
+
+export function recallRate(recalled: number, targets: number): string {
+  if (targets === 0) return 'n/a';
+  return Math.min(1, recalled / targets).toFixed(2);
 }
 
 function charCounts(session: NourSession): { pt: number; eg: number } {
@@ -165,39 +267,60 @@ function charCounts(session: NourSession): { pt: number; eg: number } {
   return { pt, eg };
 }
 
+function routeCounts(session: NourSession): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const message of session.messages) {
+    if (message.role !== 'assistant' || !message.metrics) continue;
+    const key = message.metrics.reason || message.metrics.route;
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  return counts;
+}
+
 export function scoredMetrics(
   session: NourSession,
   review: SessionReviewResult | null,
+  scenario?: Scenario,
 ): Record<string, string | number> {
   const ratio = lineRatio(session);
   const words = wordStats(session);
   const repeats = openerCloser(session);
-  const levels = review?.turns ?? [];
+  const reviewDown = reviewerFailed(review);
+  const levels = reviewDown ? [] : (review?.turns ?? []);
   const early = levels.filter((row) => row.turn <= 20 && row.level);
   const late = levels.filter((row) => row.turn > 20 && row.level);
   const above = (rows: typeof levels) =>
     rows.length
       ? rows.filter((row) => row.level === 'above A2').length / rows.length
       : 0;
-  const probes = levels.filter((row) => row.memory_ok != null);
+  const probes = scenario
+    ? memoryProbeScore(session, scenario)
+    : { passed: 0, total: 0 };
   return {
-    memory_probes_passed: probes.filter((row) => row.memory_ok).length,
-    memory_probes: probes.length,
+    memory_probes_passed: probes.passed,
+    memory_probes: probes.total,
     pt_eg_ratio: ratio.ratio,
     words_heard_thrice_before_use: words.heardThriceBeforeUse,
     words_used: words.used,
-    recall_rate:
-      words.recallTargets === 0
-        ? 'n/a'
-        : (words.recalled / words.recallTargets).toFixed(2),
-    level_drift_1_20: above(early).toFixed(2),
-    level_drift_21_40: above(late).toFixed(2),
+    recall_rate: recallRate(words.recalled, words.recallTargets),
+    level_drift_1_20: reviewDown ? REVIEWER_NA : above(early).toFixed(2),
+    level_drift_21_40: reviewDown ? REVIEWER_NA : above(late).toFixed(2),
     top_opener: repeats.opener,
     top_closer: repeats.closer,
   };
 }
 
+function directorUsageLine(session: NourSession, logIndex: number): string {
+  const directors = session.metrics.filter((metric) => metric.route === 'director');
+  const metric = directors[logIndex];
+  if (!metric) return '';
+  const cost = formatSessionCost(metric.cost_usd);
+  const warn = metric.warnings?.length ? ` · ${metric.warnings.join(', ')}` : '';
+  return ` · ${metric.input_tokens ?? '—'}/${metric.output_tokens ?? '—'} (cached ${metric.cached_input_tokens ?? 0}) · ${cost}${warn}`;
+}
+
 export function renderSessionMarkdown(input: SessionReportInput): string {
+  const session = repricedSession(input.session);
   const lines: string[] = [
     `# ${input.config.id} · ${input.scenario.id} · run ${input.run}`,
     '',
@@ -206,26 +329,27 @@ export function renderSessionMarkdown(input: SessionReportInput): string {
     `Teach: ${input.config.teach}`,
     `Director: ${input.config.director}`,
     `Skip: ${input.config.skip ? 'on' : 'off'}`,
-    `Topic: ${input.session.topic}`,
+    `Topic: ${session.topic}`,
     `Scenario: ${input.scenario.id}`,
     `Git: ${input.gitCommit}`,
     `Started: ${input.startedAt}`,
-    `Status: ${input.session.status}`,
+    `Status: ${session.status}`,
     '',
     '## Transcript',
     '',
   ];
 
   let learnerTurn = 0;
-  const logsByTurn = new Map<number, typeof input.session.director_logs>();
-  for (const log of input.session.director_logs) {
+  let directorIndex = 0;
+  const logsByTurn = new Map<number, typeof session.director_logs>();
+  for (const log of session.director_logs) {
     const turn = log.applied_from_turn ?? 0;
     const list = logsByTurn.get(turn) ?? [];
     list.push(log);
     logsByTurn.set(turn, list);
   }
 
-  for (const message of input.session.messages) {
+  for (const message of session.messages) {
     if (message.role === 'user') {
       learnerTurn += 1;
       const scripted = scriptedFor(input.scenario, learnerTurn);
@@ -249,8 +373,12 @@ export function renderSessionMarkdown(input: SessionReportInput): string {
         const drops = (message.drops ?? [])
           .map((drop) => `${drop.reason}: ${drop.line}`)
           .join(' | ');
+        const route = message.metrics.reason || message.metrics.route;
+        const warn = message.metrics.warnings?.length
+          ? ` · ${message.metrics.warnings.join(', ')}`
+          : '';
         lines.push(
-          `${message.metrics.model} · ${message.metrics.route} · ${message.metrics.input_tokens}/${message.metrics.output_tokens} (cached ${message.metrics.cached_input_tokens ?? 0}) · TTFT ${message.metrics.ttft_ms} · ${message.metrics.total_ms}ms · ${cost}${drops ? ` · dropped ${drops}` : ''}`,
+          `${message.metrics.model} · ${route} · ${message.metrics.input_tokens}/${message.metrics.output_tokens} (cached ${message.metrics.cached_input_tokens ?? 0}) · TTFT ${message.metrics.ttft_ms} · ${message.metrics.total_ms}ms · ${cost}${warn}${drops ? ` · dropped ${drops}` : ''}`,
         );
       }
       const reviewTurn = input.review?.turns.find((row) => row.turn === learnerTurn);
@@ -264,8 +392,9 @@ export function renderSessionMarkdown(input: SessionReportInput): string {
       for (const log of logsByTurn.get(learnerTurn + 1) ?? []) {
         lines.push('');
         lines.push(
-          `Director · ${log.trigger} · tokens ${log.input_tokens ?? '—'} · ${log.validation} · applies from T${log.applied_from_turn ?? '—'}`,
+          `Director · ${log.trigger} · tokens ${log.input_tokens ?? '—'}${directorUsageLine(session, directorIndex)} · ${log.validation} · decision ${log.decision ?? '—'} · applies from T${log.applied_from_turn ?? '—'}`,
         );
+        directorIndex += 1;
         lines.push('```json');
         lines.push(JSON.stringify(log.output, null, 2));
         lines.push('```');
@@ -283,57 +412,70 @@ export function renderSessionMarkdown(input: SessionReportInput): string {
 
   lines.push('## Reviewer', '');
   if (!input.review) lines.push('skipped');
-  else lines.push(...(input.review.issues.length
-    ? input.review.issues.map(
-        (issue) => `- T${issue.turn} ${issue.category}: ${issue.quote} → ${issue.fix}`,
-      )
-    : ['- none']));
+  else if (reviewerFailed(input.review)) {
+    lines.push(`failed: ${input.review.error ?? input.review.raw}`);
+  } else {
+    lines.push(
+      ...(input.review.issues.length
+        ? input.review.issues.map(
+            (issue) => `- T${issue.turn} ${issue.category}: ${issue.quote} → ${issue.fix}`,
+          )
+        : ['- none']),
+    );
+  }
 
   lines.push('', '## End', '');
-  if (input.session.end_summary) {
-    lines.push(`Used: ${input.session.end_summary.used.join(', ') || '—'}`);
-    lines.push(`Heard: ${input.session.end_summary.heard.join(', ') || '—'}`);
-    lines.push(`Recalled: ${input.session.end_summary.recalled.join(', ') || '—'}`);
-    lines.push(`Weak: ${input.session.end_summary.weak_points.join(', ') || '—'}`);
-    lines.push(`Next: ${input.session.end_summary.next_topic}`);
+  if (session.end_summary) {
+    lines.push(`Used: ${session.end_summary.used.join(', ') || '—'}`);
+    lines.push(`Heard: ${session.end_summary.heard.join(', ') || '—'}`);
+    lines.push(`Recalled: ${session.end_summary.recalled.join(', ') || '—'}`);
+    lines.push(`Weak: ${session.end_summary.weak_points.join(', ') || '—'}`);
+    lines.push(`Next: ${session.end_summary.next_topic}`);
   } else {
     lines.push('Session did not close.');
   }
 
   lines.push('', '## Hard checks', '');
-  for (const check of hardChecks(input.session)) {
-    lines.push(`- ${check.ok ? '✓' : '✗ FAIL'} ${check.name}`);
+  for (const check of hardChecks(session, input.review)) {
+    if (check.ok == null) lines.push(`- ${check.note ?? REVIEWER_NA} ${check.name}`);
+    else lines.push(`- ${check.ok ? '✓' : '✗ FAIL'} ${check.name}`);
   }
 
-  const scored = scoredMetrics(input.session, input.review);
+  const scored = scoredMetrics(session, input.review, input.scenario);
   lines.push('', '## Scored', '');
   for (const [key, value] of Object.entries(scored)) {
     lines.push(`- ${key}: ${value}`);
   }
   lines.push(`- sim_leak: ${input.simLeaks}`);
+  const routes = routeCounts(session);
+  lines.push(
+    `- routes: ${
+      Object.entries(routes)
+        .map(([key, value]) => `${key} ${value}`)
+        .join(' · ') || '—'
+    }`,
+  );
 
-  const chat = roleCost(input.session.metrics, 'chat');
-  const teach = roleCost(input.session.metrics, 'teach');
-  const director = roleCost(input.session.metrics, 'director');
-  const correct = roleCost(input.session.metrics, 'correct');
-  const product = productCost(input.session);
-  const replies = input.session.messages.filter(
+  const chat = roleCost(session.metrics, 'chat');
+  const teach = roleCost(session.metrics, 'teach');
+  const director = roleCost(session.metrics, 'director');
+  const correct = roleCost(session.metrics, 'correct');
+  const product = productCost(session);
+  const replies = session.messages.filter(
     (message) => message.role === 'assistant' && message.metrics,
   ).length;
-  const chars = charCounts(input.session);
+  const chars = charCounts(session);
   const ttsPt = sessionTtsEstimateUsd(chars.pt);
   const ttsEg = sessionTtsEstimateUsd(chars.eg);
+  const warnings = [
+    ...(input.warnings ?? []),
+    ...session.metrics.flatMap((metric) => metric.warnings ?? []),
+  ];
   lines.push('', '## Cost', '');
   lines.push(`chat: ${formatSessionCost(chat)}`);
   lines.push(`teach: ${formatSessionCost(teach)}`);
   lines.push(`director: ${formatSessionCost(director)}`);
-  lines.push(
-    `correct: ${
-      input.session.corrections.length && (correct === 0 || correct == null)
-        ? 'cost unknown'
-        : formatSessionCost(correct)
-    }`,
-  );
+  lines.push(`correct: ${formatSessionCost(correct)}`);
   lines.push(`product: ${formatSessionCost(product)}`);
   lines.push(`test overhead: ${formatSessionCost(input.overheadUsd)}`);
   const total =
@@ -353,6 +495,9 @@ export function renderSessionMarkdown(input: SessionReportInput): string {
       ttsPt == null || ttsEg == null ? null : ttsPt + ttsEg,
     )}`,
   );
+  if (warnings.length) {
+    lines.push(`warnings: ${[...new Set(warnings)].join(', ')}`);
+  }
   return lines.join('\n');
 }
 
@@ -418,19 +563,21 @@ export function summaryFromSession(opts: {
   session: NourSession;
   review: SessionReviewResult | null;
   file: string;
+  scenario?: Scenario;
 }): SummaryRow {
-  const checks = hardChecks(opts.session);
-  const ttfts = opts.session.metrics
+  const session = repricedSession(opts.session);
+  const checks = hardChecks(session, opts.review);
+  const ttfts = session.metrics
     .filter((metric) => metric.route === 'chat' || metric.route === 'teach')
     .map((metric) => metric.ttft_ms)
     .sort((a, b) => a - b);
-  const tokens = opts.session.metrics
+  const tokens = session.metrics
     .filter((metric) => metric.route === 'chat' || metric.route === 'teach')
     .map((metric) => metric.input_tokens);
   const p95 = ttfts.length
     ? ttfts[Math.min(ttfts.length - 1, Math.floor(ttfts.length * 0.95))]
     : null;
-  const scored = scoredMetrics(opts.session, opts.review);
+  const scored = scoredMetrics(session, opts.review, opts.scenario);
   const issues: Record<string, number> = {};
   for (const issue of opts.review?.issues ?? []) {
     issues[issue.category] = (issues[issue.category] ?? 0) + 1;
@@ -448,21 +595,23 @@ export function summaryFromSession(opts: {
   return {
     config: opts.config,
     runs: 1,
-    productCost: productCost(opts.session),
-    failCount: checks.filter((check) => !check.ok).length,
+    productCost: productCost(session),
+    failCount: checks.filter((check) => check.ok !== true).length,
     ttftAvg: ttfts.length
       ? ttfts.reduce((sum, value) => sum + value, 0) / ttfts.length
       : null,
     ttftP95: p95,
     inputTurn10: tokens[9] ?? null,
     inputTurn40: tokens[39] ?? null,
-    directorRuns: opts.session.director_logs.length,
-    directorFailures: opts.session.director_logs.filter(
+    directorRuns: session.director_logs.length,
+    directorFailures: session.director_logs.filter(
       (log) => !log.validation.startsWith('ok') && log.validation !== 'skipped',
     ).length,
-    directorSkips: opts.session.director_logs.filter((log) => log.skipped).length,
+    directorSkips: session.director_logs.filter((log) => log.skipped).length,
     memoryPassed: Number(scored.memory_probes_passed),
-    inventedFacts: inventedFactsInNourText(opts.session).length,
+    inventedFacts:
+      inventedFactsInNourText(session).length +
+      (opts.review?.issues.filter((issue) => issue.category === 'invented_fact').length ?? 0),
     levelDrift: `${scored.level_drift_1_20} / ${scored.level_drift_21_40}`,
     ptEgRatio: String(scored.pt_eg_ratio),
     recallRate: String(scored.recall_rate),

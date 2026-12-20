@@ -25,12 +25,14 @@ export type SessionDrop = {
 export type SessionMetrics = {
   model: string;
   route: SessionRoute;
+  reason?: string;
   input_tokens: number | null;
   output_tokens: number | null;
   cached_input_tokens: number | null;
   ttft_ms: number;
   total_ms: number;
   cost_usd: number | null;
+  warnings?: string[];
 };
 
 export type SessionMessage = {

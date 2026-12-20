@@ -68,6 +68,8 @@ export type FreeTextRequest = {
    */
   target_answers?: string[];
   task_eg?: string;
+  /** Session harness only. Free talk leaves this unset. */
+  onUsage?: (usage: unknown) => void;
 };
 
 export type FreeTextGradeResult = {
@@ -75,6 +77,7 @@ export type FreeTextGradeResult = {
   raw: string;
   /** How many model calls hit FREE_TEXT_TIMEOUT_MS in this grade. */
   timeouts: number;
+  usage?: unknown;
 };
 
 const FreeTextChangeSchema = z.object({
@@ -720,6 +723,7 @@ async function callFreeTextModelOnce(
       ),
     ),
   ]);
+  req.onUsage?.(result.usage);
   return (result.text ?? '').trim();
 }
 
@@ -727,18 +731,26 @@ async function callFreeTextModelOnce(
 async function callFreeTextModel(
   req: FreeTextRequest,
   retryReason?: string,
-): Promise<{ text: string; timeouts: number }> {
+): Promise<{ text: string; timeouts: number; usage: unknown }> {
+  let usage: unknown;
+  const wrapped: FreeTextRequest = {
+    ...req,
+    onUsage: (next) => {
+      usage = next;
+      req.onUsage?.(next);
+    },
+  };
   try {
-    const text = await callFreeTextModelOnce(req, retryReason);
-    return { text, timeouts: 0 };
+    const text = await callFreeTextModelOnce(wrapped, retryReason);
+    return { text, timeouts: 0, usage };
   } catch (err) {
     if (!isTimeoutError(err)) throw err;
     try {
-      const text = await callFreeTextModelOnce(req, retryReason ?? 'timeout');
-      return { text, timeouts: 1 };
+      const text = await callFreeTextModelOnce(wrapped, retryReason ?? 'timeout');
+      return { text, timeouts: 1, usage };
     } catch (err2) {
       if (isTimeoutError(err2)) {
-        return { text: '', timeouts: 2 };
+        return { text: '', timeouts: 2, usage };
       }
       throw err2;
     }
@@ -797,14 +809,17 @@ export async function gradeFreeTextDetailed(
     : null;
 
   let timeouts = 0;
+  let usage: unknown;
   try {
     let call = await callFreeTextModel(req);
     timeouts += call.timeouts;
+    usage = call.usage;
     if (!call.text && call.timeouts > 0) {
       return {
         correction: always ?? noFreeTextCorrection(),
         raw: '',
         timeouts,
+        usage,
       };
     }
     let raw = call.text;
@@ -812,25 +827,28 @@ export async function gradeFreeTextDetailed(
     if (!check.ok) {
       call = await callFreeTextModel(req, check.reason);
       timeouts += call.timeouts;
+      usage = call.usage ?? usage;
       raw = call.text;
       check = parseFreeTextCorrection(raw, answer, opts);
     }
     if (check.ok && check.value.has_error) {
-      return { correction: check.value, raw, timeouts };
+      return { correction: check.value, raw, timeouts, usage };
     }
     if (check.ok && !check.value.has_error) {
-      return { correction: always ?? check.value, raw, timeouts };
+      return { correction: always ?? check.value, raw, timeouts, usage };
     }
     return {
       correction: always ?? noFreeTextCorrection(),
       raw,
       timeouts,
+      usage,
     };
   } catch {
     return {
       correction: always ?? noFreeTextCorrection(),
       raw: '',
       timeouts,
+      usage,
     };
   }
 }

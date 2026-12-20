@@ -5,7 +5,7 @@ import {
   parseV2ChatReviewModelSpec,
 } from '@/lib/model';
 import { extractUsageTokenCounts } from '@/lib/v2/chat/usageTokens';
-import { sessionCostUsd } from '../prices';
+import { sessionCostDetails } from '../prices';
 import type { NourSession, SessionMessage } from '../types';
 
 export const SESSION_REVIEW_FIELDS = [
@@ -16,13 +16,16 @@ export const SESSION_REVIEW_FIELDS = [
   'card_wrong',
   'ignored_learner',
   'quiz_feel',
+  'nour_inconsistent',
 ] as const;
 
-export type SessionReviewCategory = (typeof SESSION_REVIEW_FIELDS)[number];
+export type SessionReviewCategory =
+  | (typeof SESSION_REVIEW_FIELDS)[number]
+  | 'invented_fact';
 
 export type SessionReviewIssue = {
   turn: number;
-  category: SessionReviewCategory | 'invented_fact';
+  category: SessionReviewCategory;
   quote: string;
   fix: string;
 };
@@ -42,7 +45,10 @@ export type SessionReviewResult = {
   output_tokens: number | null;
   cached_input_tokens: number | null;
   cost_usd: number | null;
+  warnings: string[];
   raw: string;
+  failed: boolean;
+  error: string | null;
 };
 
 export type ReviewerCall = (opts: {
@@ -78,7 +84,7 @@ function extractJsonObject(text: string): unknown | null {
   return null;
 }
 
-function reviewModelId(): string {
+export function reviewModelId(): string {
   return (
     process.env.V2_SESSION_REVIEW_MODEL?.trim() ||
     process.env.V2_CHAT_REVIEW_MODEL?.trim() ||
@@ -128,7 +134,7 @@ function pairTurns(session: NourSession): Array<{
 }
 
 const REVIEW_SYSTEM = `You are a native European Portuguese (pt-PT) teacher who also knows Egyptian Arabic.
-Review each Nour-led session turn. Return ONLY JSON:
+Review each Nour-led session turn. Write every finding in English. Return ONLY JSON:
 {
   "turns": [
     {
@@ -141,6 +147,7 @@ Review each Nour-led session turn. Return ONLY JSON:
       "ignored_learner": [{"quote":"…","fix":"…"}],
       "quiz_feel": [{"quote":"…","fix":"…"}],
       "invented_fact": [{"quote":"…","fix":"…"}],
+      "nour_inconsistent": [{"quote":"…","fix":"…"}],
       "level": "A1",
       "memory_ok": null
     }
@@ -154,10 +161,27 @@ Rules:
 - card_wrong: correction card wrong or missing when the learner's own Portuguese needed a fix.
 - ignored_learner: the learner said something and Nour did not react to it.
 - quiz_feel: the reply reads like a test question with one right answer.
-- invented_fact: Nour states a name, place, or habit about the learner that is not in the dialogue.
+- invented_fact: Nour makes a claim about the learner — his life, his habits, or what he said — that he never said. Nour talking about her own life is allowed. Using the learner's name from the learner line is allowed.
+- nour_inconsistent: Nour contradicts something she herself said earlier. This is not an invented_fact.
 - level: A1, A2, or above A2 for Nour's Portuguese.
 - memory_ok: true/false only on memory-probe turns; otherwise null.
-- Use empty arrays when fine. Keep quote short.`;
+- quote and fix are English. Use empty arrays when fine. Keep quote short.`;
+
+function emptyReview(model: string, error: string | null): SessionReviewResult {
+  return {
+    turns: [],
+    issues: [],
+    model,
+    input_tokens: null,
+    output_tokens: null,
+    cached_input_tokens: null,
+    cost_usd: null,
+    warnings: [],
+    raw: error ? `reviewer_error: ${error}` : '',
+    failed: Boolean(error),
+    error,
+  };
+}
 
 export async function reviewSession({
   session,
@@ -167,42 +191,59 @@ export async function reviewSession({
   scenario: string;
 }): Promise<SessionReviewResult> {
   const model = reviewModelId();
-  const empty: SessionReviewResult = {
-    turns: [],
-    issues: [],
-    model,
-    input_tokens: null,
-    output_tokens: null,
-    cached_input_tokens: null,
-    cost_usd: null,
-    raw: '',
-  };
   const payload = pairTurns(session);
-  if (payload.length === 0) return empty;
+  if (payload.length === 0) {
+    return emptyReview(model, 'reviewer had no turns to score');
+  }
 
   try {
     const spec = parseV2ChatReviewModelSpec(
       process.env.V2_SESSION_REVIEW_MODEL?.trim() || null,
     );
+    const facts = session.notebook.learner_facts
+      .map((fact) => `- ${fact.text}`)
+      .join('\n');
     const result = await generateText({
       model: getV2ChatReviewModel(
         process.env.V2_SESSION_REVIEW_MODEL?.trim() || null,
       ),
       system: REVIEW_SYSTEM,
-      prompt: `Scenario ${scenario}. Turns:\n${JSON.stringify(payload, null, 2)}`,
+      prompt: [
+        `Scenario ${scenario}.`,
+        'Learner facts:',
+        facts || '(none)',
+        'Turns:',
+        JSON.stringify(payload, null, 2),
+      ].join('\n'),
       temperature: 0,
-      maxOutputTokens: 4000,
+      maxOutputTokens: 16000,
       ...(spec.provider === 'anthropic'
         ? { providerOptions: ANTHROPIC_NO_THINKING }
         : {}),
     });
     const counts = extractUsageTokenCounts(result.usage);
+    const cost = sessionCostDetails(model, {
+      input_tokens: counts.inputTokens,
+      output_tokens: counts.outputTokens,
+      cached_input_tokens: counts.cachedInputTokens,
+    });
     const parsed = extractJsonObject(result.text) as {
       turns?: Array<Record<string, unknown>>;
     } | null;
+    if (!parsed || !Array.isArray(parsed.turns)) {
+      return {
+        ...emptyReview(model, 'reviewer JSON could not be parsed'),
+        input_tokens: counts.inputTokens,
+        output_tokens: counts.outputTokens,
+        cached_input_tokens: counts.cachedInputTokens,
+        cost_usd: cost.usd,
+        warnings: cost.warnings,
+        raw: (result.text ?? '').slice(0, 4000),
+      };
+    }
     const turns: SessionReviewTurn[] = [];
     const issues: SessionReviewIssue[] = [];
-    for (const row of parsed?.turns ?? []) {
+    for (const row of parsed.turns) {
       const turn = typeof row.turn === 'number' ? row.turn : 0;
       const turnIssues: SessionReviewIssue[] = [];
       const pushCat = (
@@ -238,6 +279,17 @@ export async function reviewSession({
         memory_ok: typeof row.memory_ok === 'boolean' ? row.memory_ok : null,
       });
     }
+    if (turns.length === 0) {
+      return {
+        ...emptyReview(model, 'reviewer returned no turns'),
+        input_tokens: counts.inputTokens,
+        output_tokens: counts.outputTokens,
+        cached_input_tokens: counts.cachedInputTokens,
+        cost_usd: cost.usd,
+        warnings: cost.warnings,
+        raw: (result.text ?? '').slice(0, 4000),
+      };
+    }
     return {
       turns,
       issues,
@@ -245,28 +297,30 @@ export async function reviewSession({
       input_tokens: counts.inputTokens,
       output_tokens: counts.outputTokens,
       cached_input_tokens: counts.cachedInputTokens,
-      cost_usd: sessionCostUsd(model, {
-        input_tokens: counts.inputTokens,
-        output_tokens: counts.outputTokens,
-        cached_input_tokens: counts.cachedInputTokens,
-      }),
+      cost_usd: cost.usd,
+      warnings: cost.warnings,
       raw: (result.text ?? '').slice(0, 4000),
+      failed: false,
+      error: null,
     };
   } catch (err) {
-    return {
-      ...empty,
-      raw: `reviewer_error: ${err instanceof Error ? err.message : String(err)}`,
-    };
+    const message = err instanceof Error ? err.message : String(err);
+    console.error('nour session reviewer failed', message);
+    return emptyReview(model, message);
   }
 }
 
+export function reviewerFailed(result: SessionReviewResult | null): boolean {
+  if (!result) return true;
+  return result.failed || Boolean(result.error);
+}
+
 export function reviewerNotes(result: SessionReviewResult): string[] {
-  if (!result.issues.length && !result.raw.startsWith('reviewer_error')) {
-    return ['none'];
+  if (reviewerFailed(result)) {
+    return [result.error ?? result.raw ?? 'reviewer failed'];
   }
-  const lines = result.issues.map(
+  if (!result.issues.length) return ['none'];
+  return result.issues.map(
     (issue) => `T${issue.turn} ${issue.category}: ${issue.quote} → ${issue.fix}`,
   );
-  if (result.raw.startsWith('reviewer_error')) lines.push(result.raw);
-  return lines;
 }

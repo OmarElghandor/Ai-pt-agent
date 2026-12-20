@@ -1,5 +1,7 @@
 import { gradeFreeTextDetailed } from '@/lib/v2/grader';
 import { getV2ChatModel } from '@/lib/model';
+import { extractUsageTokenCounts } from '@/lib/v2/chat/usageTokens';
+import { sessionCostDetails } from './prices';
 import { shouldFireFreeTextCorrection } from '@/lib/v2/convo/correction/shouldFire';
 import { isExplanationTurn } from '@/lib/v2/chat/teachRequest';
 import { chatDayKey } from '@/lib/v2/chat/dailyCap';
@@ -120,30 +122,52 @@ function layerPlan(map: TopicMap, layerIndex: number): DirectorNotebook {
 async function defaultCorrect(opts: {
   learnerText: string;
   characterTl: string;
-}): Promise<SessionCorrection | null> {
+}): Promise<{ correction: SessionCorrection | null; metrics: SessionMetrics | null }> {
   if (!shouldFireFreeTextCorrection({ learnerText: opts.learnerText })) {
-    return null;
+    return { correction: null, metrics: null };
   }
   const modelId = sessionCorrectModelId();
-  const { correction } = await gradeFreeTextDetailed({
+  const graded = await gradeFreeTextDetailed({
     answer: opts.learnerText,
     character_tl: opts.characterTl,
     level: 'A1',
     model: getV2ChatModel(modelId),
     chatLenient: true,
   });
+  const counts = extractUsageTokenCounts(graded.usage);
+  const cost = sessionCostDetails(modelId, {
+    input_tokens: counts.inputTokens,
+    output_tokens: counts.outputTokens,
+    cached_input_tokens: counts.cachedInputTokens,
+  });
+  const metrics: SessionMetrics = {
+    model: modelId,
+    route: 'correct',
+    reason: 'correct',
+    input_tokens: counts.inputTokens,
+    output_tokens: counts.outputTokens,
+    cached_input_tokens: counts.cachedInputTokens,
+    ttft_ms: 0,
+    total_ms: 0,
+    cost_usd: cost.usd,
+    warnings: cost.warnings,
+  };
+  const correction = graded.correction;
   if (
     !correction.has_error ||
     (correction.severity !== 'accent' && correction.severity !== 'error')
   ) {
-    return null;
+    return { correction: null, metrics };
   }
   return {
-    severity: correction.severity,
-    corrected_tl: correction.corrected_tl,
-    original: opts.learnerText,
-    note_eg: correction.note_eg,
-    ar: correction.ar,
+    correction: {
+      severity: correction.severity,
+      corrected_tl: correction.corrected_tl,
+      original: opts.learnerText,
+      note_eg: correction.note_eg,
+      ar: correction.ar,
+    },
+    metrics,
   };
 }
 
@@ -492,12 +516,16 @@ export async function runNourTurn(opts: {
     [...session.messages]
       .reverse()
       .find((message) => message.role === 'assistant')?.text ?? '';
-  const correctFn = opts.deps?.correct ?? defaultCorrect;
+  const correctFn = opts.deps?.correct;
   // Starts with the reply. The first token is never held for this call.
-  const correctionPromise = correctFn({
-    learnerText,
-    characterTl: lastNour,
-  }).catch(() => null);
+  const correctionPromise = (
+    correctFn
+      ? correctFn({ learnerText, characterTl: lastNour }).then((correction) => ({
+          correction,
+          metrics: null as SessionMetrics | null,
+        }))
+      : defaultCorrect({ learnerText, characterTl: lastNour })
+  ).catch(() => ({ correction: null, metrics: null }));
 
   const teach = isExplanationTurn(learnerText);
   const learnerLine =
@@ -538,7 +566,9 @@ export async function runNourTurn(opts: {
     throw new Error('empty_reply');
   }
 
-  const correction = await correctionPromise;
+  const graded = await correctionPromise;
+  const correction = graded.correction;
+  if (graded.metrics) session.metrics.push(graded.metrics);
   if (correction) {
     session.corrections.push(correction);
     const lastUser = session.messages.at(-1);

@@ -8,7 +8,7 @@ import { applyChatOutputFixes } from '@/lib/v2/chat/outputFixes';
 import { stripPtTransliteration } from '@/lib/v2/chat/parsePtSpans';
 import { STREAM_TTFT_TIMEOUT_MS } from '@/lib/v2/chat/stream';
 import { extractUsageTokenCounts } from '@/lib/v2/chat/usageTokens';
-import { sessionCostUsd } from './prices';
+import { sessionCostDetails } from './prices';
 import type { SessionMetrics, SessionRoute } from './types';
 
 export type SessionStreamInput = {
@@ -103,7 +103,7 @@ export async function streamSessionTurn(
     attempt = await streamOnce(input);
   }
   const text = applyChatOutputFixes(stripPtTransliteration(attempt.text));
-  const cost = sessionCostUsd(input.modelId, {
+  const cost = sessionCostDetails(input.modelId, {
     input_tokens: attempt.counts.inputTokens,
     output_tokens: attempt.counts.outputTokens,
     cached_input_tokens: attempt.counts.cachedInputTokens,
@@ -113,12 +113,14 @@ export async function streamSessionTurn(
     metrics: {
       model: input.modelId,
       route: input.route,
+      reason: input.route,
       input_tokens: attempt.counts.inputTokens,
       output_tokens: attempt.counts.outputTokens,
       cached_input_tokens: attempt.counts.cachedInputTokens,
       ttft_ms: attempt.ttftMs,
       total_ms: attempt.totalMs,
-      cost_usd: cost,
+      cost_usd: cost.usd,
+      warnings: cost.warnings,
     },
   };
 }

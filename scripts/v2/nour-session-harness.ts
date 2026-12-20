@@ -10,8 +10,6 @@
 import { execSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { deleteV2UserData } from '../../lib/v2/auth/deleteAccount';
-import { runHarness } from '../../lib/v2/session/harness/run';
 import type { NourSession } from '../../lib/v2/session/types';
 
 const BASE = process.env.V2_SESSION_HARNESS_BASE?.trim() || 'http://localhost:3000';
@@ -20,13 +18,17 @@ const USERS_FILE = path.join(process.cwd(), 'reports/nour-session/.harness-users
 function loadEnvFile(name: string) {
   const file = path.join(process.cwd(), name);
   if (!existsSync(file)) return;
-  for (const line of readFileSync(file, 'utf8').split('\n')) {
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
     const match = line.match(/^([A-Z0-9_]+)=(.*)$/);
     if (!match) continue;
     if (process.env[match[1]!] != null) continue;
     process.env[match[1]!] = match[2]!.replace(/^['"]|['"]$/g, '');
   }
 }
+
+// Load before importing model clients. They read API keys at module init.
+loadEnvFile('.env.local');
+loadEnvFile('.env');
 
 function arg(name: string): string | undefined {
   const hit = process.argv.find((item) => item.startsWith(`--${name}=`));
@@ -67,8 +69,8 @@ function readPreviousUsers(): string[] {
 }
 
 async function main() {
-  loadEnvFile('.env.local');
-  loadEnvFile('.env');
+  const { deleteV2UserData } = await import('../../lib/v2/auth/deleteAccount');
+  const { runHarness } = await import('../../lib/v2/session/harness/run');
 
   const stamp = new Date().toISOString().slice(0, 10);
   const runId = `${stamp}-${Date.now()}`;
@@ -109,6 +111,7 @@ async function main() {
     outDir,
     gitCommit,
     onBeforeRun: async ({ config, run }) => {
+      console.log(`run ${config.id} #${run}`);
       const email = `nour-harness-${config.id}-${run}-${Date.now()}@az-talkie.local`;
       const sign = await fetch(`${BASE}/api/auth/dev-signin`, {
         method: 'POST',
@@ -126,7 +129,8 @@ async function main() {
       if (json.user?.id) userIds.push(json.user.id);
       writeFileSync(USERS_FILE, JSON.stringify({ user_ids: userIds }, null, 2));
     },
-    start: async ({ config }) => {
+    start: async ({ config, scenario, run }) => {
+      console.log(`start ${config.id} ${scenario.id} run ${run}`);
       const res = await fetch(`${BASE}/api/v2/session/start`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', cookie },
@@ -145,6 +149,7 @@ async function main() {
       return json.session;
     },
     turn: async ({ text, config }) => {
+      process.stdout.write('.');
       const res = await fetch(`${BASE}/api/v2/session/turn`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', cookie },

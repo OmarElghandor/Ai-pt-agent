@@ -3,7 +3,14 @@ import path from 'node:path';
 import { generateText } from 'ai';
 import { getV2ChatModel } from '@/lib/model';
 import { extractUsageTokenCounts } from '@/lib/v2/chat/usageTokens';
-import { sessionCostUsd } from '../prices';
+import {
+  sessionChatModelId,
+  sessionCorrectModelId,
+  sessionDirectorModelId,
+  sessionTeachModelId,
+} from '../env';
+import { assertPriceModels, sessionCostDetails } from '../prices';
+import { reviewModelId } from './reviewer';
 import type { NourSession } from '../types';
 import { budgetUsd, overBudget } from './budget';
 import { parseConfigList, type SessionConfig } from './configs';
@@ -103,6 +110,19 @@ export async function runHarness(opts: HarnessOptions): Promise<{
   const scenarios = parseScenarioList(opts.scenario);
   const runs = opts.runs && opts.runs > 0 ? opts.runs : 2;
   const budget = opts.budget ?? budgetUsd();
+  const modelIds = new Set<string>();
+  for (const config of configs) {
+    modelIds.add(config.chat || sessionChatModelId());
+    modelIds.add(config.teach || sessionTeachModelId());
+    modelIds.add(config.director || sessionDirectorModelId());
+    modelIds.add(sessionCorrectModelId());
+    modelIds.add(
+      process.env.V2_SESSION_LEARNER_SIM_MODEL?.trim() ||
+        'Qwen/Qwen3-235B-A22B-Instruct-2507',
+    );
+    if (opts.review !== false) modelIds.add(reviewModelId());
+  }
+  assertPriceModels([...modelIds]);
   mkdirSync(opts.outDir, { recursive: true });
 
   let spent = 0;
@@ -128,28 +148,41 @@ export async function runHarness(opts: HarnessOptions): Promise<{
         let overheadUnknown = false;
         const learnerTurns: Array<{ turn: number; text: string; leak: boolean }> =
           [];
+        const previousLearner: string[] = [];
 
         for (let turnNo = 1; turnNo <= scenario.turns; turnNo += 1) {
           if (session.status === 'closed') break;
           const scripted = scriptedFor(scenario, turnNo);
+          const nourLast =
+            [...session.messages]
+              .reverse()
+              .find((message) => message.role === 'assistant')?.text ?? '';
           const sim = await nextSimMessage({
             allowed,
             visible: learnerVisible(session),
             instruction: scripted?.instruction ?? null,
             call: opts.simCall ?? liveSimCall,
+            nourLast,
+            previousLearner,
+            turn: turnNo,
           });
-          if (sim.leak) simLeaks += 1;
+          if (sim.leak || sim.echo || sim.repeat) simLeaks += 1;
           if (!opts.simCall && liveSimUsage.input) {
-            const simCost = sessionCostUsd(liveSimUsage.model, {
+            const simCost = sessionCostDetails(liveSimUsage.model, {
               input_tokens: liveSimUsage.input.inputTokens,
               output_tokens: liveSimUsage.input.outputTokens,
               cached_input_tokens: liveSimUsage.input.cachedInputTokens,
             });
-            if (simCost == null) overheadUnknown = true;
-            else overhead += simCost * (sim.regenerated ? 2 : 1);
+            if (simCost.usd == null) overheadUnknown = true;
+            else overhead += simCost.usd * (sim.regenerated ? 2 : 1);
           }
           const text = sim.text || scripted?.instruction || 'Olá';
-          learnerTurns.push({ turn: turnNo, text, leak: sim.leak });
+          learnerTurns.push({
+            turn: turnNo,
+            text,
+            leak: sim.leak || sim.echo || sim.repeat,
+          });
+          previousLearner.push(text);
           session = await opts.turn({
             sessionId: session.id,
             text,
@@ -184,6 +217,11 @@ export async function runHarness(opts: HarnessOptions): Promise<{
         if (opts.review !== false) {
           const reviewer = opts.review ?? reviewSession;
           review = await reviewer({ session, scenario: scenario.id });
+          if (review.failed) {
+            console.error(
+              `reviewer failed ${config.id} ${scenario.id} run ${run}: ${review.error}`,
+            );
+          }
           if (review.cost_usd == null) overheadUnknown = true;
           else overhead += review.cost_usd;
         }
@@ -215,6 +253,7 @@ export async function runHarness(opts: HarnessOptions): Promise<{
             session,
             review,
             file,
+            scenario,
           }),
         );
         byConfig.set(config.id, rows);
