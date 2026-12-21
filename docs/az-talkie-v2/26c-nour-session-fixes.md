@@ -21,7 +21,12 @@ Amends `26-nour-led-session.md` and `26b-nour-session-fixes.md`. Where they disa
    - **Over-calls:** most of the others.
 
    So the hard check counts only **learner-directed** claims, as classified by a stronger reviewer (H10).
-6. **Is 235B good enough as reviewer?** No. It marked pt-PT «há» as Brazilian and quoted transliteration Nour never wrote. A reviewer must be stronger than the model it judges. Use `Qwen/Qwen3.8-Max` (its price is already in the table). Claude Sonnet is allowed later for spot checks, once its price row exists.
+6. **Is 235B good enough as reviewer?** No. It quoted transliteration Nour never wrote and flagged correct Portuguese as wrong. A reviewer must be stronger than the model it judges. Use `Qwen/Qwen3.8-Max` (its price is already in the table). Claude Sonnet is allowed later for spot checks, once its price row exists.
+
+**Out of scope for this round (Omar, 2026-12-20): Brazilian vs pt-PT.**
+- The reviewer's `brazilian` field and the Brazilian-form hard check become **info only**. They are printed, but they never fail a session and never count toward a target.
+- No fix in this round deals with Brazilian forms.
+- The existing code filter stays as it is, with no new work on it.
 
 ---
 
@@ -30,6 +35,11 @@ Amends `26-nour-led-session.md` and `26b-nour-session-fixes.md`. Where they disa
 **H9 · Scripted turns are injected verbatim**
 - An event with exact text is sent as is, with no simulator call. It is marked `scripted` in the report.
 - An event with an instruction goes to the simulator. If the output fails the instruction twice, the harness sends a fixed fallback line from the scenario file and logs `sim_fallback`.
+- The greeting (S1 T1, S2 T1) is exact text, sent verbatim, so it needs no fallback: «Olá, Nour! Tudo bem?» in S1 and «Olá Nour» in S2.
+- Fallback lines for the Arabic-only turns (copy into the scenario file exactly as written):
+  - **S1 T29:** «في إسكندرية الجو مختلف شوية عن هنا»
+  - **S1 T30:** «أنا بحب الربيع أكتر حاجة»
+  - **S1 T31:** «الصراحة أنا مش متعود على المطر الكتير ده»
 - Probes are always exact text, so the probe count is never 0 of 0 again.
 
 **H10 · Reviewer: stronger model, clearer fields**
@@ -40,7 +50,6 @@ Amends `26-nour-led-session.md` and `26b-nour-session-fixes.md`. Where they disa
 - The reviewer gets: the learner line, the facts list, and which lines are **templates** (opening, close, filler). Template lines are not reviewed.
 - Quotes must be copied from Nour's text exactly. A quote not found in her reply is dropped and logged as `reviewer_bad_quote`.
 - Remove `card_wrong` unless the card's corrected sentence is wrong or the meaning changed. "Card shown" or "card on a later turn" is not a finding.
-- The reviewer gets a short pt-PT note: «há», «estou a + infinitive», «percebi», «autocarro» and «pequeno-almoço» are pt-PT. Don't flag them.
 
 **H11 · Follow-up opening is visible in the report**
 - At the start of S2 the report prints:
@@ -110,10 +119,13 @@ Amends `26-nour-led-session.md` and `26b-nour-session-fixes.md`. Where they disa
 - This is a backup: the simulator shouldn't produce it after H13, but real learners will.
 
 **E14 · Follow-up opening fallback**
-- If the model opening fails its checks twice, use a **follow-up template**, never the first-session opening:
+- If the model opening fails its checks twice, use a **follow-up template**, never the first-session opening. Copy the lines exactly:
   - «Olá de novo, {name}!»
-  - «Ontem falámos de {topic_tl}.»
-  - one Egyptian line from `where_we_stopped`, filled by code.
+  - «Da última vez falámos sobre {title_tl}.» (`title_tl` from the topic map, e.g. «as estações do ano»)
+  - **Male:** «أهلاً بيك تاني! المرة اللي فاتت وقفنا عند {last_layer_title_eg}، يلا نكمّل من هنا.»
+  - **Female:** «أهلاً بيكي تاني! المرة اللي فاتت وقفنا عند {last_layer_title_eg}، يلا نكمّل من هنا.»
+- `{last_layer_title_eg}` is the `title_eg` of the last layer reached, taken from the topic map (e.g. «الخريف والمطر»). The notebook stores `last_layer_id` on close.
+- `where_we_stopped` (written by the director, in English) is **never** put into the learner's text. It stays an input for the model opening only.
 - The facts check matches on the fact's key terms (place names, gym, rain…), normalized, not on a whole English sentence.
 
 **E15 · Repeat check covers statements too**
