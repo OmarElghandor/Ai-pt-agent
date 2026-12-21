@@ -20,6 +20,8 @@ export const SESSION_REVIEW_FIELDS = [
   'quiz_feel',
   'nour_inconsistent',
   'grammar_quiz',
+  'wrong_name',
+  'wrong_world',
 ] as const;
 
 export type SessionReviewCategory =
@@ -58,6 +60,7 @@ export type SessionReviewResult = {
 export type ReviewerCall = (opts: {
   session: NourSession;
   scenario: string;
+  mode?: 'sample' | 'full';
 }) => Promise<SessionReviewResult>;
 
 function extractJsonObject(text: string): unknown | null {
@@ -184,6 +187,8 @@ Review each Nour-led session turn. Write every finding in English. Return ONLY J
       "quiz_feel": [{"quote":"…","fix":"…"}],
       "grammar_quiz": [{"quote":"…","fix":"…"}],
       "invented_fact": [{"quote":"…","fix":"…","target":"learner"}],
+      "wrong_name": [{"quote":"…","fix":"…"}],
+      "wrong_world": [{"quote":"…","fix":"…"}],
       "nour_inconsistent": [{"quote":"…","fix":"…"}],
       "level": "A1",
       "memory_ok": null
@@ -199,8 +204,10 @@ Rules:
 - ignored_learner: the learner said something and Nour did not react to it.
 - quiz_feel: the reply reads like a test question with one right answer.
 - grammar_quiz: Nour asks which Portuguese word is right (a quoted word plus ou / ولا). Explain grammar only when the learner asks.
-- invented_fact: a claim that was never said. target is learner when the claim is about the learner's life, habits, or words. target is nour when the claim is about Nour herself.
-- nour_inconsistent: Nour contradicts something she herself said earlier. This is not an invented_fact.
+- invented_fact: a claim about the learner that he never made. A question is not a claim. A claim about a place, such as its weather, is not a learner fact.
+- wrong_name: Nour calls the learner by a name other than Omar / عمر.
+- wrong_world: a wrong fact about the world, the season, or the date.
+- nour_inconsistent: Nour contradicts something she herself said earlier, or the persona card: from Cairo, in Lisbon for 6 years, works in a café near the river, a Sporting fan, likes walking by the Tejo. This is not an invented_fact.
 - Template lines (opening, close, filler) are marked template:true. Do not review them. Return empty arrays.
 - Quotes must be copied exactly from Nour's reply, in the original language. Never transliterate.
 - level: A1, A2, or above A2 for Nour's Portuguese.
@@ -226,13 +233,23 @@ function emptyReview(model: string, error: string | null): SessionReviewResult {
 export async function reviewSession({
   session,
   scenario,
+  mode = 'full',
 }: {
   session: NourSession;
   scenario: string;
+  mode?: 'sample' | 'full';
 }): Promise<SessionReviewResult> {
   const model = reviewModelId();
   const payload = pairTurns(session);
-  if (payload.length === 0) {
+  const reviewed =
+    mode === 'sample'
+      ? payload.filter((row, index) => {
+          if (row.memory_probe) return true;
+          if (index === 0 || index === payload.length - 1) return true;
+          return row.turn > 0 && row.turn % 5 === 0;
+        })
+      : payload;
+  if (reviewed.length === 0) {
     return emptyReview(model, 'reviewer had no turns to score');
   }
 
@@ -250,7 +267,7 @@ export async function reviewSession({
         facts || '(none)',
         'pt-PT note: há, estou a + infinitive, percebi, autocarro and pequeno-almoço are pt-PT. Do not flag them.',
         'Turns (template true means do not review):',
-        JSON.stringify(payload, null, 2),
+        JSON.stringify(reviewed, null, 2),
       ].join('\n'),
       temperature: 0,
       maxOutputTokens: 16000,
@@ -367,6 +384,9 @@ export function sanitizeReviewTurns(
           continue;
         }
         if (category === 'card_wrong' && !cardFindingAllowed(paired?.correction, quote, fix)) {
+          continue;
+        }
+        if (category === 'invented_fact' && /[?؟]\s*$/.test(quote)) {
           continue;
         }
         if (category === 'invented_fact') {

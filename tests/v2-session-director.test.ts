@@ -68,7 +68,7 @@ function baseDeps(director: DirectorCall) {
     learnerLine: 'Learner: Omar, gender m, level A1.',
     imageLookup: noImage,
     correct: async () => null,
-    stream: stubStream('<pt>Hoje está frio.</pt>\n<pt>Gostas do inverno?</pt>'),
+    stream: stubStream('<pt>Olá.</pt>\n<pt>Tudo bem?</pt>'),
     director,
     awaitDirector: true,
   };
@@ -182,7 +182,7 @@ describe('nour session director N3', () => {
       await runNourTurn({
         user: learner,
         sessionId: session.id,
-        text: 'Olá',
+        text: `Olá ${i}`,
         deps: baseDeps(director),
       });
     }
@@ -240,13 +240,13 @@ describe('nour session director N3', () => {
     };
     const deps = {
       ...baseDeps(director),
-      stream: stubStream('<pt>O inverno está frio.</pt>\n<pt>Gostas do inverno?</pt>'),
+      stream: stubStream('<pt>Olá.</pt>\n<pt>Tudo bem?</pt>'),
     };
     for (let i = 0; i < 6; i += 1) {
       await runNourTurn({
         user: learner,
         sessionId: session.id,
-        text: 'Gosto o inverno e está frio',
+        text: `Gosto o inverno e está frio ${i}`,
         deps,
       });
     }
@@ -259,7 +259,7 @@ describe('nour session director N3', () => {
       await runNourTurn({
         user: learner,
         sessionId: session.id,
-        text: 'está calor e há sol',
+        text: `está calor e há sol ${i}`,
         deps,
       });
     }

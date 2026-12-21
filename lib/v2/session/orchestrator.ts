@@ -54,6 +54,24 @@ import {
 } from './facts';
 import { filterSessionReply } from './filters';
 import { buildSessionModelInput } from './prompt';
+import {
+  arabicNameOf,
+  buildSessionLearnerLine,
+  cutPortugueseLine,
+  dropInventedMemoryLine,
+  enforceOneEgyptianLine,
+  hasQuestion,
+  isMemoryTurn,
+  isStuck,
+  knownSessionWords,
+  memoryInvention,
+  nextLayerQuestion,
+  nourQuestionText,
+  repeatsRecentQuestion,
+  replaceWrongName,
+  trimEgyptianOpeners,
+  wrongNameHits,
+} from './quality';
 import { streamSessionTurn, type SessionStreamResult } from './stream';
 import {
   getNourSession,
@@ -335,6 +353,7 @@ function directorTrigger(
     return 'topic_change';
   }
   if (!earlyBlocked && session.arabic_only_streak >= 3) return 'arabic_only';
+  if (!earlyBlocked && isStuck(session, loadTopicMap(session.topic))) return 'stuck';
   if (
     session.nour_reply_count > 0 &&
     session.nour_reply_count % sessionDirectorEvery() === 0
@@ -507,7 +526,7 @@ function applyDirectorNotebook(
   const struggle = lastBlockStruggle(session);
   let applied = decision;
   if (
-    (session.blocks_in_layer ?? 0) >= 3 &&
+    (session.blocks_in_layer ?? 0) >= 2 &&
     applied !== 'next_layer' &&
     applied !== 'wrap' &&
     !struggle
@@ -758,14 +777,16 @@ export async function runNourTurn(opts: {
 
   const turnRoute = sessionRoute(learnerText);
   const teach = routeUsesTeachModel(turnRoute);
-  const learnerLine =
+  const baseLearnerLine =
     opts.deps?.learnerLine ?? (await buildLearnerLine(opts.user));
+  const learnerLine = buildSessionLearnerLine(opts.user, baseLearnerLine);
   const input = buildSessionModelInput({
     session,
     map,
     learnerLine,
     teach,
     route: turnRoute,
+    memoryFacts: isMemoryTurn(learnerText),
   });
   const modelId = teach
     ? sessionTeachModelId(opts.teachModel)
@@ -795,6 +816,35 @@ export async function runNourTurn(opts: {
     session.drops.push({ reason: 'truncated_line', line: streamed.text });
   }
 
+  const known = knownSessionWords(session, map);
+  const cut = cutPortugueseLine(streamed.text, known);
+  if (cut.dropped) {
+    session.truncated_count = (session.truncated_count ?? 0) + 1;
+    session.drops.push({ reason: 'truncated_line', line: cut.dropped });
+    streamed = await streamFn({
+      system: input.system,
+      messages: [
+        ...input.messages,
+        {
+          role: 'user',
+          content:
+            '(App block, not the learner)\nFinish every Portuguese word. Do not cut a word short.',
+        },
+      ],
+      modelId,
+      route: teach ? 'teach' : 'chat',
+      sessionId: session.id,
+      onDelta: opts.onDelta,
+      maxOutputTokens: chatMax,
+    });
+    streamed.metrics.reason = turnRoute;
+    const cutAgain = cutPortugueseLine(streamed.text, known);
+    if (cutAgain.dropped) {
+      streamed = { ...streamed, text: cutAgain.text };
+      session.drops.push({ reason: 'truncated_line', line: cutAgain.dropped });
+    }
+  }
+
   let filtered = filterSessionReply(streamed.text, teach, filterOpts);
   const regenerate = async (note: string) => {
     streamed = await streamFn({
@@ -812,14 +862,60 @@ export async function runNourTurn(opts: {
     streamed.metrics.reason = turnRoute;
     filtered = filterSessionReply(streamed.text, teach, filterOpts);
   };
-  if (repeatedQuestion(session, filtered.text) || repeatedFirstLine(session, filtered.text)) {
+  if (
+    repeatsRecentQuestion(session, filtered.text) ||
+    repeatedQuestion(session, filtered.text) ||
+    repeatedFirstLine(session, filtered.text)
+  ) {
     await regenerate(
-      repeatedFirstLine(session, filtered.text)
+      repeatedFirstLine(session, filtered.text) &&
+        !repeatsRecentQuestion(session, filtered.text)
         ? 'you already said this; react to his new message'
-        : 'you already asked this; react to what he said and move the talk forward',
+        : 'you already asked this; ask about something new from the plan',
     );
-    if (repeatedQuestion(session, filtered.text)) {
-      filtered.drops.push({ reason: 'repeat_question', line: nourQuestion(filtered.text) });
+    if (
+      repeatsRecentQuestion(session, filtered.text) ||
+      repeatedQuestion(session, filtered.text)
+    ) {
+      filtered.drops.push({
+        reason: 'repeat_question',
+        line: nourQuestionText(filtered.text) || nourQuestion(filtered.text),
+      });
+    }
+  }
+  const arabicName = arabicNameOf(opts.user);
+  if (wrongNameHits(filtered.text, arabicName).length) {
+    await regenerate('Call him only by this name, or by nothing.');
+    if (wrongNameHits(filtered.text, arabicName).length) {
+      filtered = {
+        text: replaceWrongName(filtered.text, arabicName),
+        drops: [
+          ...filtered.drops,
+          { reason: 'wrong_name', line: filtered.text },
+        ],
+      };
+    }
+  }
+  if (isMemoryTurn(learnerText)) {
+    const invented = memoryInvention(
+      filtered.text,
+      session.notebook.learner_facts,
+    );
+    if (invented) {
+      await regenerate('answer only from these facts; add nothing');
+      const still = memoryInvention(
+        filtered.text,
+        session.notebook.learner_facts,
+      );
+      if (still) {
+        filtered = {
+          text: dropInventedMemoryLine(filtered.text, still),
+          drops: [
+            ...filtered.drops,
+            { reason: 'invented_fact', line: still },
+          ],
+        };
+      }
     }
   }
   if (
@@ -856,6 +952,51 @@ export async function runNourTurn(opts: {
   }
   if (grammarQuiz(filtered.text)) {
     filtered.drops.push({ reason: 'grammar_quiz', line: filtered.text });
+  }
+  if (!teach && routeAllowsOneEgyptian(turnRoute)) {
+    const oneEg = enforceOneEgyptianLine(filtered.text);
+    if (oneEg.dropped.length) {
+      filtered = {
+        text: oneEg.text,
+        drops: [
+          ...filtered.drops,
+          ...oneEg.dropped.map((line) => ({
+            reason: 'extra_eg_dropped',
+            line,
+          })),
+        ],
+      };
+    }
+  }
+  if (!teach) {
+    const trimmed = trimEgyptianOpeners(session, filtered.text);
+    if (trimmed.trimmed.length) {
+      filtered = {
+        text: trimmed.text,
+        drops: [
+          ...filtered.drops,
+          ...trimmed.trimmed.map((line) => ({
+            reason: 'eg_opener_trimmed',
+            line,
+          })),
+        ],
+      };
+    }
+  }
+  if (
+    (turnRoute === 'chat' || turnRoute === 'react_arabic') &&
+    !hasQuestion(filtered.text)
+  ) {
+    const question = nextLayerQuestion(session, map);
+    if (question) {
+      filtered = {
+        text: `${filtered.text}\n<pt>${question}</pt>`.trim(),
+        drops: [
+          ...filtered.drops,
+          { reason: 'added_question', line: question },
+        ],
+      };
+    }
   }
   if (!filtered.text.trim() && streamed.text.trim()) {
     streamed = await streamFn({
@@ -968,7 +1109,8 @@ export async function runNourTurn(opts: {
   if (
     trigger === 'not_understood' ||
     trigger === 'topic_change' ||
-    trigger === 'arabic_only'
+    trigger === 'arabic_only' ||
+    trigger === 'stuck'
   ) {
     session.last_early_director_turn = learnerTurnCount(session.messages);
   }

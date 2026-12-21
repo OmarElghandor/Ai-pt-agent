@@ -62,6 +62,7 @@ export type HarnessOptions = {
   turn: HarnessTurn;
   simCall?: SimCall;
   review?: ReviewerCall | false;
+  reviewMode?: 'sample' | 'full';
   gitCommit?: string;
   onBeforeRun?: (opts: {
     config: SessionConfig;
@@ -164,10 +165,12 @@ export async function runHarness(opts: HarnessOptions): Promise<{
           leak: boolean;
           scripted?: boolean;
           simFallback?: boolean;
+          simArabicOnly?: boolean;
         }> = [];
         const previousLearner: string[] = [];
         let loops = 0;
         let simSwitchedToMax = false;
+        const freePlayArabic: boolean[] = [];
 
         for (let turnNo = 1; turnNo <= scenario.turns; turnNo += 1) {
           if (session.status === 'closed') break;
@@ -181,6 +184,7 @@ export async function runHarness(opts: HarnessOptions): Promise<{
           let leak = false;
           let scriptedTurn = false;
           let simFallback = false;
+          let simArabicOnly = false;
           if (exact) {
             text = exact;
             scriptedTurn = true;
@@ -194,8 +198,13 @@ export async function runHarness(opts: HarnessOptions): Promise<{
               previousLearner,
               turn: turnNo,
               fallback: scripted?.fallback ?? null,
+              arabicOnlyUsed: freePlayArabic.slice(-6).filter(Boolean).length,
             });
             leak = sim.leak || sim.echo || sim.repeat || sim.greeting || sim.franco;
+            simArabicOnly = sim.simArabicOnly;
+            if (!scripted?.instruction) {
+              freePlayArabic.push(/[\u0600-\u06FF]/.test(sim.text) && !/[A-Za-zÀ-ÖØ-öø-ÿ]/.test(sim.text));
+            }
             if (leak) simLeaks += 1;
             if (sim.repeat || sim.echo || sim.greeting) loops += 1;
             if (!opts.simCall && liveSimUsage.input) {
@@ -220,6 +229,7 @@ export async function runHarness(opts: HarnessOptions): Promise<{
             leak,
             scripted: scriptedTurn,
             simFallback,
+            simArabicOnly,
           });
           previousLearner.push(text);
           session = await opts.turn({
@@ -255,7 +265,11 @@ export async function runHarness(opts: HarnessOptions): Promise<{
         let review: SessionReviewResult | null = null;
         if (opts.review !== false) {
           const reviewer = opts.review ?? reviewSession;
-          review = await reviewer({ session, scenario: scenario.id });
+          review = await reviewer({
+            session,
+            scenario: scenario.id,
+            mode: opts.reviewMode ?? 'full',
+          });
           if (review.failed) {
             console.error(
               `reviewer failed ${config.id} ${scenario.id} run ${run}: ${review.error}`,

@@ -131,6 +131,27 @@ export function hasFrancoArabic(text: string): boolean {
   return FRANCO_RE.test(text);
 }
 
+export function hasPortugueseToken(text: string): boolean {
+  return /[A-Za-zÀ-ÖØ-öø-ÿ]/.test(text);
+}
+
+export function arabicOnlyMessage(text: string): boolean {
+  return /[\u0600-\u06FF]/.test(text) && !hasPortugueseToken(text);
+}
+
+const FUSHA_RE = /بذهب|أذهب|هذا|الذي|إلى|لماذا|كيف حالك/;
+
+export function hasFusha(text: string): boolean {
+  return FUSHA_RE.test(text);
+}
+
+export function scriptedArabicTurn(instruction: string | null | undefined): boolean {
+  if (!instruction?.trim()) return false;
+  return /arabic|egyptian|ليه |مش فاهم|فاكرة|إزاي|خلاص|أنا من|بروح|امبارح/i.test(
+    instruction,
+  );
+}
+
 export function mainlyGreeting(text: string): boolean {
   const folded = text
     .toLowerCase()
@@ -174,7 +195,10 @@ export function simPrompt(opts: {
     opts.allowed.join(', '),
     'Answer in 1–8 words.',
     'Make typical Egyptian-learner mistakes in about 40% of your Portuguese answers: missing do/da/à, gender agreement, a missing verb.',
-    'When you lack a word, ask in Egyptian «إزاي أقول…» or answer in Arabic.',
+    'On a free turn, write Portuguese. Broken Portuguese is fine. A Portuguese and Egyptian mix is fine.',
+    'Arabic-only is allowed only when the instruction asks for Arabic, or at most once in 6 free turns when you lack a word.',
+    'Arabic is Egyptian, never Fusha. Do not write بذهب or similar Fusha forms.',
+    'When you lack a word, ask in Egyptian «إزاي أقول…».',
     'What you can see:',
     opts.visible,
     opts.turn != null ? `This is turn ${opts.turn}.` : '',
@@ -207,6 +231,7 @@ export async function nextSimMessage(opts: {
   previousLearner?: string[];
   turn?: number;
   fallback?: string | null;
+  arabicOnlyUsed?: number;
 }): Promise<{
   text: string;
   leak: boolean;
@@ -216,6 +241,7 @@ export async function nextSimMessage(opts: {
   greeting: boolean;
   franco: boolean;
   simFallback: boolean;
+  simArabicOnly: boolean;
 }> {
   const call = opts.call ?? defaultSimCall;
   const previous = (opts.previousLearner ?? []).slice(-3);
@@ -244,12 +270,19 @@ export async function nextSimMessage(opts: {
     ((opts.turn ?? 1) > 1 && !opts.instruction && mainlyGreeting(value)) ||
     hasFrancoArabic(value) ||
     !followsInstruction(value, opts.instruction ?? null);
-  if (bad(text)) {
+  const freePlay = !opts.instruction;
+  const arabicBlocked =
+    freePlay &&
+    arabicOnlyMessage(text) &&
+    (opts.arabicOnlyUsed ?? 0) >= 1;
+  if (bad(text) || arabicBlocked || (freePlay && hasFusha(text))) {
     regenerated = true;
     text = await call(
-      `${prompt}\nYour previous reply was not usable. Answer Nour's last question in your own words. Do not repeat her question or your earlier messages. Do not greet. Write Arabic in Arabic script only.`,
+      `${prompt}\nYour previous reply was not usable. Answer Nour's last question in Portuguese, in your own words. Broken Portuguese is fine. Do not answer in Arabic only. Do not repeat her question or your earlier messages. Do not greet. Write Arabic in Arabic script only.`,
     );
   }
+  const simArabicOnly =
+    freePlay && arabicOnlyMessage(text) && (opts.arabicOnlyUsed ?? 0) >= 1;
   let simFallback = false;
   if (opts.instruction && bad(text) && opts.fallback?.trim()) {
     text = opts.fallback.trim();
@@ -265,5 +298,6 @@ export async function nextSimMessage(opts: {
     greeting: greeting || ((opts.turn ?? 1) > 1 && !opts.instruction && mainlyGreeting(text)),
     franco: franco || hasFrancoArabic(text),
     simFallback,
+    simArabicOnly,
   };
 }

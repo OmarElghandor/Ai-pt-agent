@@ -96,6 +96,7 @@ export function buildSessionModelInput(opts: {
   learnerLine: string;
   teach: boolean;
   route?: string;
+  memoryFacts?: boolean;
 }): SessionModelInput {
   const layer = opts.map.layers[opts.session.layer_index] ?? opts.map.layers[0]!;
   const historySource: ChatMessage[] = opts.session.messages.map((message) => ({
@@ -119,6 +120,18 @@ export function buildSessionModelInput(opts: {
       content: `(App block, not the learner)\n${formatTrailer(opts.session.notebook, opts.session.word_facts)}`,
     },
   ];
+  if (opts.memoryFacts) {
+    const facts =
+      opts.session.notebook.learner_facts.length > 0
+        ? opts.session.notebook.learner_facts
+            .map((fact) => `- ${fact.text}`)
+            .join('\n')
+        : '(none)';
+    blocks.push({
+      role: 'user',
+      content: `(App block, not the learner)\nFacts:\n${facts}\nanswer only from these facts; add nothing`,
+    });
+  }
   if (opts.route) {
     const instruction = routeInstruction(opts.route as SessionTurnRoute);
     if (instruction) {

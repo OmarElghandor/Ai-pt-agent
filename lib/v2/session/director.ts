@@ -381,7 +381,14 @@ export async function runDirectorOnce(opts: {
 }> {
   const modelId = sessionDirectorModelId(opts.modelId);
   const call = opts.call ?? callDirectorModel;
-  const prompt = buildDirectorPrompt(opts.session, opts.map);
+  const prompt = [
+    buildDirectorPrompt(opts.session, opts.map),
+    opts.trigger === 'stuck'
+      ? 'The talk is stuck. Return a new focus or next_layer.'
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
   const system = 'Return only valid JSON for the nour-led session director.';
 
   let lastReason = 'director failed';
@@ -403,6 +410,16 @@ export async function runDirectorOnce(opts: {
     outputTokens = result.output_tokens;
     cachedTokens = result.cached_input_tokens;
     const checked = validateDirectorOutput(result.raw, opts.session, opts.map);
+    if (
+      checked.ok &&
+      opts.trigger === 'stuck' &&
+      checked.value.decision !== 'next_layer' &&
+      checked.value.decision !== 'wrap' &&
+      checked.value.notebook.block_plan.focus === opts.session.notebook.block_plan.focus
+    ) {
+      lastReason = 'stuck needs a new focus or next_layer';
+      continue;
+    }
     if (checked.ok) {
       const log: DirectorLog = {
         trigger: opts.trigger,

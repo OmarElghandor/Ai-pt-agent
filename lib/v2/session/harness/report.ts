@@ -12,6 +12,7 @@ import {
   type SessionReviewResult,
 } from './reviewer';
 import { scriptedFor, type Scenario } from './scenarios';
+import { learnerPtShare } from '../quality';
 
 const ARABIC_IN_PT = /<pt>[^<]*[\u0600-\u06FF]/;
 const REVIEWER_NA = 'n/a (reviewer failed)';
@@ -32,6 +33,7 @@ export type SessionReportInput = {
     leak: boolean;
     scripted?: boolean;
     simFallback?: boolean;
+    simArabicOnly?: boolean;
   }>;
   warnings?: string[];
 };
@@ -122,7 +124,9 @@ export function hardChecks(
     (log) => typeof log.validation === 'string' && log.validation.trim().length > 0,
   );
   const inventedReview = (review?.issues ?? []).some(
-    (issue) => issue.category === 'invented_fact' && issue.target !== 'nour',
+    (issue) =>
+      (issue.category === 'invented_fact' && issue.target !== 'nour') ||
+      issue.category === 'wrong_name',
   );
   const notebookAtStart =
     session.opening_diag?.notebook_found ??
@@ -220,18 +224,34 @@ function lineRatio(session: NourSession): { pt: number; eg: number; ratio: strin
   return { pt, eg, ratio: eg === 0 ? `${pt}:0` : `${(pt / eg).toFixed(2)}` };
 }
 
+function isTemplateReply(session: NourSession, text: string, index: number): boolean {
+  const assistants = session.messages.filter((message) => message.role === 'assistant');
+  if (index === 0) return true;
+  const last = assistants.at(-1)?.text ?? '';
+  return (
+    index === assistants.length - 1 &&
+    session.status === 'closed' &&
+    /Até amanhã|النهارده اتعلمت/.test(last) &&
+    text === last
+  );
+}
+
 function openerCloser(session: NourSession): { opener: string; closer: string } {
   const openers = new Map<string, number>();
   const closers = new Map<string, number>();
   let nourIndex = 0;
   for (const message of session.messages) {
     if (message.role !== 'assistant') continue;
-    nourIndex += 1;
     const lines = parsePtReply(message.text);
-    const first = lines[0]?.text?.trim();
+    const build = message.metrics?.reason === 'teach:howto';
+    const firstLine = lines.find((line) => !(build && /هنبني الجملة كده/.test(line.text)));
+    const first = firstLine?.text?.trim();
     const last = lines.at(-1)?.text?.trim();
-    if (first) openers.set(first, (openers.get(first) ?? 0) + 1);
-    if (nourIndex > 1 && last) closers.set(last, (closers.get(last) ?? 0) + 1);
+    if (!isTemplateReply(session, message.text, nourIndex)) {
+      if (first) openers.set(first, (openers.get(first) ?? 0) + 1);
+      if (nourIndex > 0 && last) closers.set(last, (closers.get(last) ?? 0) + 1);
+    }
+    nourIndex += 1;
   }
   const top = (map: Map<string, number>) => {
     let best = '—';
@@ -337,7 +357,49 @@ export function scoredMetrics(
     top_opener: repeats.opener,
     top_closer: repeats.closer,
     avg_pt_words: avgPortugueseWords(session),
+    learner_pt_share: learnerPtShare(
+      session.messages
+        .filter((message) => message.role === 'user')
+        .map((message) => message.text),
+    ).toFixed(2),
+    top_eg_opener: egyptianOpener(session),
+    director_share: directorShare(session),
+    wrong_world: reviewDown
+      ? REVIEWER_NA
+      : (review?.issues ?? []).filter((issue) => issue.category === 'wrong_world')
+          .length,
   };
+}
+
+function egyptianOpener(session: NourSession): string {
+  const counts = new Map<string, number>();
+  for (const message of session.messages) {
+    if (message.role !== 'assistant') continue;
+    if (message.metrics?.route === 'teach') continue;
+    for (const line of parsePtReply(message.text)) {
+      if (line.kind !== 'eg') continue;
+      const words = line.text.replace(/[،,]/g, ' ').split(/\s+/).filter(Boolean);
+      const key = words.slice(0, 2).join(' ');
+      if (!key) continue;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+  }
+  let best = '—';
+  let count = 0;
+  for (const [text, n] of counts) {
+    if (n > count) {
+      best = text;
+      count = n;
+    }
+  }
+  return count ? `${best} ×${count}` : '—';
+}
+
+function directorShare(session: NourSession): string {
+  const product = productCost(session);
+  const director = roleCost(session.metrics, 'director');
+  if (product == null || director == null || product === 0) return 'n/a';
+  return (director / product).toFixed(2);
 }
 
 function avgPortugueseWords(session: NourSession): string {
@@ -376,6 +438,13 @@ export function renderSessionMarkdown(input: SessionReportInput): string {
     `Git: ${input.gitCommit}`,
     `Started: ${input.startedAt}`,
     `Status: ${session.status}`,
+    learnerPtShare(
+      session.messages
+        .filter((message) => message.role === 'user')
+        .map((message) => message.text),
+    ) < 0.6
+      ? 'INVALID'
+      : '',
     ...openingHeader(session, input.scenario),
     ...priceHeaderWarnings(session),
     '',
@@ -403,6 +472,7 @@ export function renderSessionMarkdown(input: SessionReportInput): string {
         scripted?.label,
         turnMeta?.scripted || message.scripted === 'scripted' ? 'scripted' : '',
         turnMeta?.simFallback ? 'sim_fallback' : '',
+        turnMeta?.simArabicOnly ? 'sim_arabic_only' : '',
       ].filter(Boolean);
       lines.push(
         `**Learner T${learnerTurn}${tags.length ? ` · ${tags.join(' · ')}` : ''}:** ${message.text}`,
@@ -505,10 +575,20 @@ export function renderSessionMarkdown(input: SessionReportInput): string {
     }
   }
 
+  const share = learnerPtShare(
+    session.messages
+      .filter((message) => message.role === 'user')
+      .map((message) => message.text),
+  );
   const scored = scoredMetrics(session, input.review, input.scenario);
   lines.push('', '## Scored', '');
-  for (const [key, value] of Object.entries(scored)) {
-    lines.push(`- ${key}: ${value}`);
+  if (share < 0.6) {
+    lines.push('- INVALID: learner_pt_share under 0.6; quality metrics not scored');
+    lines.push(`- learner_pt_share: ${share.toFixed(2)}`);
+  } else {
+    for (const [key, value] of Object.entries(scored)) {
+      lines.push(`- ${key}: ${value}`);
+    }
   }
   lines.push(`- sim_leak: ${input.simLeaks}`);
   const routes = routeCounts(session);
@@ -764,7 +844,9 @@ export function summaryFromSession(opts: {
     inventedFacts:
       inventedFactsInNourText(session).length +
       (opts.review?.issues.filter(
-        (issue) => issue.category === 'invented_fact' && issue.target !== 'nour',
+          (issue) =>
+          (issue.category === 'invented_fact' && issue.target !== 'nour') ||
+          issue.category === 'wrong_name',
       ).length ?? 0),
     levelDrift: `${scored.level_drift_1_20} / ${scored.level_drift_21_40}`,
     ptEgRatio: String(scored.pt_eg_ratio),

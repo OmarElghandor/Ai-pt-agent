@@ -108,6 +108,7 @@ async function main() {
     scenario: arg('scenario'),
     runs: Number(arg('runs') ?? '2'),
     budget: arg('budget') ? Number(arg('budget')) : undefined,
+    reviewMode: arg('review') === 'sample' ? 'sample' : 'full',
     outDir,
     gitCommit,
     onBeforeRun: async ({ config, run }) => {

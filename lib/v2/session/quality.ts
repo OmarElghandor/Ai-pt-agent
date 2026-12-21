@@ -1,0 +1,421 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { parsePtReply, serializeChatReply } from '@/lib/v2/chat/parsePtSpans';
+import { formatLearnerLine } from '@/lib/v2/chat/prompt';
+import type { V2User } from '@/lib/v2/auth/types';
+import { loadTopicMap, normalizeTopicTl, type TopicMap } from './topicMap';
+import type { LearnerFact, NourSession } from './types';
+
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+const PT_STOP = new Set(
+  [
+    'a', 'o', 'as', 'os', 'um', 'uma', 'de', 'do', 'da', 'dos', 'das', 'em', 'no',
+    'na', 'e', 'é', 'eu', 'tu', 'ele', 'ela', 'que', 'por', 'para', 'com', 'se',
+    'me', 'te', 'lhe', 'já', 'ja', 'não', 'nao', 'sim', 'muito', 'mais', 'bem',
+    'hoje', 'também', 'tambem', 'porque', 'quando', 'como', 'vais', 'vai', 'é',
+  ].map((word) => normalizeTopicTl(word)),
+);
+
+const SHORT_OK = new Set(
+  [
+    'a', 'o', 'as', 'os', 'um', 'e', 'é', 'de', 'do', 'da', 'em', 'no', 'na',
+    'eu', 'tu', 'se', 'me', 'te', 'há', 'ha', 'já', 'ja', 'ou', 'ao', 'à', 'às',
+    'aos', 'dos', 'das', 'lhe', 'por', 'com', 'que', 'não', 'nao', 'sim',
+  ].map((word) => normalizeTopicTl(word)),
+);
+
+const PLACE_HABIT: Array<{ keys: string[]; markers: RegExp }> = [
+  {
+    keys: ['praia', 'beach', 'شاطئ', 'الشاطئ', 'بحر', 'البحر'],
+    markers: /praia|beach|شاطئ|بحر/i,
+  },
+  {
+    keys: ['ginasio', 'gym', 'جيم', 'الجيم'],
+    markers: /gin[aá]sio|gym|جيم/i,
+  },
+  {
+    keys: ['alexandria', 'إسكندرية', 'اسكندرية', 'الإسكندرية'],
+    markers: /alexandria|[إا]سكندرية/i,
+  },
+  {
+    keys: ['lisboa', 'lisbon', 'لشبونة'],
+    markers: /lisboa|lisbon|لشبونة/i,
+  },
+];
+
+export function seasonForMonth(monthIndex: number): string {
+  if (monthIndex === 11 || monthIndex <= 1) return 'winter';
+  if (monthIndex <= 4) return 'spring';
+  if (monthIndex <= 7) return 'summer';
+  return 'autumn';
+}
+
+export function sessionNowLine(date = new Date()): string {
+  const month = MONTHS[date.getMonth()] ?? 'December';
+  return `Now: ${month}, ${seasonForMonth(date.getMonth())}`;
+}
+
+export function arabicNameOf(user: V2User): string {
+  const raw =
+    user.name?.trim().split(/\s+/)[0] || user.username?.trim() || 'Omar';
+  if (/[\u0600-\u06FF]/.test(raw)) return raw;
+  const line = formatLearnerLine({ user, day: 1, recentWords: [] });
+  const match = line.match(/\/\s*([\u0600-\u06FF]+)/);
+  return match?.[1] ?? 'عمر';
+}
+
+export function buildSessionLearnerLine(
+  user: V2User,
+  baseLine: string,
+  date = new Date(),
+): string {
+  const nameLine = formatLearnerLine({
+    user,
+    day: 1,
+    recentWords: [],
+  });
+  const name =
+    nameLine.replace(/^Learner:\s*/, '').split(',')[0]?.trim() || 'Omar / عمر';
+  const source = baseLine.trim() || nameLine;
+  const rest = source.replace(/^Learner:\s*[^,]+,\s*/, '').replace(/\.$/, '');
+  const body = rest && rest !== source ? rest : source.replace(/^Learner:\s*/, '');
+  return `Learner: ${name}, ${body}. lives in Lisbon. ${sessionNowLine(date)}.`;
+}
+
+function editDistance(a: string, b: string): number {
+  const rows = a.length + 1;
+  const cols = b.length + 1;
+  const grid = Array.from({ length: rows }, () => Array<number>(cols).fill(0));
+  for (let i = 0; i < rows; i += 1) grid[i]![0] = i;
+  for (let j = 0; j < cols; j += 1) grid[0]![j] = j;
+  for (let i = 1; i < rows; i += 1) {
+    for (let j = 1; j < cols; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      grid[i]![j] = Math.min(
+        (grid[i - 1]![j] ?? 0) + 1,
+        (grid[i]![j - 1] ?? 0) + 1,
+        (grid[i - 1]![j - 1] ?? 0) + cost,
+      );
+    }
+  }
+  return grid[a.length]![b.length] ?? 99;
+}
+
+export function wrongNameHits(text: string, arabicName: string): string[] {
+  const words = text.match(/[\u0600-\u06FF]+/g) ?? [];
+  return words.filter((word) => {
+    if (word === arabicName) return false;
+    const distance = editDistance(word, arabicName);
+    return distance >= 1 && distance <= 2;
+  });
+}
+
+export function replaceWrongName(text: string, arabicName: string): string {
+  let out = text;
+  for (const hit of wrongNameHits(text, arabicName)) {
+    out = out.replaceAll(hit, arabicName);
+  }
+  return out;
+}
+
+function contentWords(question: string): string[] {
+  const latin = question
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .split(/\s+/)
+    .map((word) => normalizeTopicTl(word))
+    .filter((word) => word && !PT_STOP.has(word));
+  const arabic = question.match(/[\u0600-\u06FF]+/g) ?? [];
+  return [...latin, ...arabic];
+}
+
+export function questionOverlap(a: string, b: string): number {
+  const left = contentWords(a);
+  const right = new Set(contentWords(b));
+  if (!left.length || !right.size) return 0;
+  const hit = left.filter((word) => right.has(word)).length;
+  return hit / Math.max(left.length, right.size);
+}
+
+export function nourQuestionText(text: string): string {
+  const lines = parsePtReply(text);
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
+    const line = lines[i]?.text.trim() ?? '';
+    if (/[?؟]\s*$/.test(line)) return line;
+  }
+  return '';
+}
+
+export function repeatsRecentQuestion(session: NourSession, reply: string): boolean {
+  const question = nourQuestionText(reply);
+  if (!question) return false;
+  const previous = session.messages
+    .filter((message) => message.role === 'assistant')
+    .map((message) => nourQuestionText(message.text))
+    .filter(Boolean)
+    .slice(-6);
+  return previous.some((prior) => questionOverlap(question, prior) >= 0.6);
+}
+
+function planWords(session: NourSession, map: TopicMap): string[] {
+  const layer = map.layers[session.layer_index] ?? map.layers[0];
+  const fromPlan = session.notebook.block_plan.introduce.map((word) => word.tl);
+  const fromLayer = layer?.words.map((word) => word.tl) ?? [];
+  return [...new Set([...fromPlan, ...fromLayer])];
+}
+
+export function stuckOnPlanWord(session: NourSession, map: TopicMap): boolean {
+  const questions = session.messages
+    .filter((message) => message.role === 'assistant')
+    .map((message) => nourQuestionText(message.text))
+    .filter(Boolean)
+    .slice(-3);
+  if (questions.length < 3) return false;
+  return planWords(session, map).some((word) =>
+    questions.every((question) =>
+      normalizeTopicTl(question).includes(normalizeTopicTl(word)),
+    ),
+  );
+}
+
+export function learnerRepeatedAnswer(session: NourSession): boolean {
+  const users = session.messages
+    .filter((message) => message.role === 'user')
+    .map((message) => message.text.trim().toLowerCase());
+  if (users.length < 2) return false;
+  return users.at(-1) === users.at(-2);
+}
+
+export function isStuck(session: NourSession, map: TopicMap): boolean {
+  return stuckOnPlanWord(session, map) || learnerRepeatedAnswer(session);
+}
+
+function egyptianLines(text: string): string[] {
+  return parsePtReply(text)
+    .filter((line) => line.kind === 'eg')
+    .map((line) => line.text.trim())
+    .filter(Boolean);
+}
+
+function openerOf(line: string): { one: string; two: string } {
+  const words = line.replace(/[،,]/g, ' ').split(/\s+/).filter(Boolean);
+  return { one: words[0] ?? '', two: words.slice(0, 2).join(' ') };
+}
+
+export function trimEgyptianOpeners(
+  session: NourSession,
+  text: string,
+): { text: string; trimmed: string[] } {
+  const recent = session.messages
+    .filter((message) => message.role === 'assistant')
+    .flatMap((message) => egyptianLines(message.text))
+    .slice(-3);
+  const used = new Set<string>();
+  for (const line of recent) {
+    const opener = openerOf(line);
+    if (opener.one) used.add(opener.one);
+    if (opener.two) used.add(opener.two);
+  }
+  const trimmed: string[] = [];
+  const lines = parsePtReply(text).map((line) => {
+    if (line.kind !== 'eg') return line;
+    const opener = openerOf(line.text);
+    const dropTwo = opener.two && used.has(opener.two);
+    const dropOne = opener.one && used.has(opener.one);
+    if (!dropTwo && !dropOne) return line;
+    const words = line.text.replace(/[،,]/g, ' ').split(/\s+/).filter(Boolean);
+    const cut = dropTwo ? 2 : 1;
+    const rest = words.slice(cut).join(' ').replace(/^[،,\s]+/, '').trim();
+    trimmed.push(line.text);
+    return { ...line, text: rest, spans: [{ kind: 'eg' as const, text: rest }] };
+  });
+  const kept = lines.filter((line) => line.text.trim());
+  return {
+    text: kept.length ? serializeChatReply(kept) : text,
+    trimmed,
+  };
+}
+
+export function enforceOneEgyptianLine(text: string): {
+  text: string;
+  dropped: string[];
+} {
+  const lines = parsePtReply(text);
+  let keptEg = false;
+  const dropped: string[] = [];
+  const kept = lines.filter((line) => {
+    if (line.kind === 'pt' || line.kind === 'mix') return true;
+    if (!keptEg) {
+      keptEg = true;
+      return true;
+    }
+    dropped.push(line.text);
+    return false;
+  });
+  return {
+    text: kept.length ? serializeChatReply(kept) : text,
+    dropped,
+  };
+}
+
+let cachedA1: Set<string> | null = null;
+
+function loadA1Core(): Set<string> {
+  if (cachedA1) return cachedA1;
+  const file = path.join(
+    process.cwd(),
+    'content/v2/vocab/pt-PT.vocab-groups.A1.json',
+  );
+  const found = new Set(SHORT_OK);
+  try {
+    const raw = JSON.parse(readFileSync(file, 'utf8')) as unknown;
+    const walk = (value: unknown) => {
+      if (!value || typeof value !== 'object') return;
+      if (Array.isArray(value)) {
+        value.forEach(walk);
+        return;
+      }
+      const row = value as Record<string, unknown>;
+      if (typeof row.tl === 'string') {
+        for (const part of row.tl.split(/[^\p{L}\p{N}]+/u)) {
+          const key = normalizeTopicTl(part);
+          if (key) found.add(key);
+        }
+      }
+      Object.values(row).forEach(walk);
+    };
+    walk(raw);
+  } catch {
+    /* A1 file missing: keep short function words */
+  }
+  cachedA1 = found;
+  return found;
+}
+
+export function knownSessionWords(session: NourSession, map: TopicMap): Set<string> {
+  const known = new Set(loadA1Core());
+  for (const layer of map.layers) {
+    for (const word of layer.words) {
+      for (const part of word.tl.split(/[^\p{L}\p{N}]+/u)) {
+        const key = normalizeTopicTl(part);
+        if (key) known.add(key);
+      }
+    }
+    for (const question of layer.questions) {
+      for (const part of question.split(/[^\p{L}\p{N}]+/u)) {
+        const key = normalizeTopicTl(part);
+        if (key) known.add(key);
+      }
+    }
+  }
+  for (const fact of session.word_facts) {
+    for (const part of fact.tl.split(/[^\p{L}\p{N}]+/u)) {
+      const key = normalizeTopicTl(part);
+      if (key) known.add(key);
+    }
+  }
+  for (const message of session.messages) {
+    for (const part of message.text.split(/[^\p{L}\p{N}]+/u)) {
+      const key = normalizeTopicTl(part);
+      if (key) known.add(key);
+    }
+  }
+  return known;
+}
+
+export function cutPortugueseLine(
+  text: string,
+  known: Set<string>,
+): { text: string; dropped: string | null } {
+  const lines = text.split(/\n/);
+  for (let i = 0; i < lines.length; i += 1) {
+    const raw = lines[i] ?? '';
+    if (!/<pt>/i.test(raw) && !/[A-Za-zÀ-ÖØ-öø-ÿ]/.test(raw)) continue;
+    const plain = raw.replace(/<\/?pt>/g, '').trim();
+    const tokens = plain.split(/\s+/).filter(Boolean);
+    const last = (tokens.at(-1) ?? '').replace(/[^\p{L}]/gu, '');
+    const key = normalizeTopicTl(last);
+    if (last.length >= 1 && last.length <= 3 && key && !known.has(key)) {
+      lines.splice(i, 1);
+      return { text: lines.join('\n').trim(), dropped: raw };
+    }
+  }
+  return { text, dropped: null };
+}
+
+function factBlob(facts: LearnerFact[]): string {
+  return facts.map((fact) => fact.text).join(' \n ').toLowerCase();
+}
+
+export function memoryInvention(
+  reply: string,
+  facts: LearnerFact[],
+): string | null {
+  const blob = factBlob(facts);
+  for (const row of PLACE_HABIT) {
+    if (!row.markers.test(reply)) continue;
+    const allowed = row.keys.some((key) => blob.includes(key.toLowerCase()));
+    if (!allowed) {
+      const hit = reply.match(row.markers);
+      return hit?.[0] ?? row.keys[0] ?? 'invented';
+    }
+  }
+  return null;
+}
+
+export function dropInventedMemoryLine(reply: string, marker: string): string {
+  const lines = parsePtReply(reply).filter(
+    (line) => !line.text.toLowerCase().includes(marker.toLowerCase()),
+  );
+  return lines.length ? serializeChatReply(lines) : reply;
+}
+
+export function isMemoryTurn(text: string): boolean {
+  return /^(فاكر|فاكرة|تفتكر)/.test(text.trim());
+}
+
+export function hasQuestion(text: string): boolean {
+  return /[?؟]/.test(text);
+}
+
+export function nextLayerQuestion(
+  session: NourSession,
+  map: TopicMap,
+): string | null {
+  const layer = map.layers[session.layer_index] ?? map.layers[0];
+  const asked = session.messages
+    .filter((message) => message.role === 'assistant')
+    .map((message) => nourQuestionText(message.text).toLowerCase());
+  for (const question of layer?.questions ?? []) {
+    const key = question.trim().toLowerCase();
+    if (!asked.some((prior) => prior.includes(key) || key.includes(prior))) {
+      return question;
+    }
+  }
+  return layer?.questions[0] ?? null;
+}
+
+export function learnerPtShare(turns: string[]): number {
+  if (!turns.length) return 0;
+  const withPt = turns.filter((text) => /[A-Za-zÀ-ÖØ-öø-ÿ]/.test(text)).length;
+  return withPt / turns.length;
+}
+
+export function loadSessionMap(topic: string): TopicMap {
+  return loadTopicMap(topic);
+}

@@ -227,5 +227,20 @@ export function filterSessionReply(
   drops.push(...questions.drops);
   text = questions.text;
 
+  if (!teach && opts?.allowOneEgyptian) {
+    const lines = parsePtReply(text);
+    let keptEg = false;
+    const kept = lines.filter((line) => {
+      if (line.kind === 'pt' || line.kind === 'mix') return true;
+      if (!keptEg) {
+        keptEg = true;
+        return true;
+      }
+      drops.push({ reason: 'extra_eg_dropped', line: line.text });
+      return false;
+    });
+    text = kept.length ? serializeChatReply(kept) : text;
+  }
+
   return { text: text.trim(), drops };
 }

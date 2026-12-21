@@ -241,12 +241,12 @@ describe('nour session N7', () => {
     assert.ok(checked.value.dropped_words.some((word) => word.startsWith('style:')));
   });
 
-  it('forces next_layer after 3 blocks with no struggle', async () => {
+  it('forces next_layer after 2 blocks with no struggle', async () => {
     const learner = user('pace');
     const session = await startNourSession({ user: learner });
     const saved = await getNourSession(session.id, learner.id);
     assert.ok(saved);
-    saved.blocks_in_layer = 3;
+    saved.blocks_in_layer = 2;
     const { saveNourSession } = await import('../lib/v2/session/store');
     await saveNourSession(saved);
     const director = async () => ({
