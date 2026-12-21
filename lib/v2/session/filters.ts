@@ -23,6 +23,7 @@ export type FilterSessionOpts = {
   allowOneEgyptian?: boolean;
   dropPureEg?: boolean;
   preferPortugueseQuestion?: boolean;
+  keepMemoryAnswer?: boolean;
 };
 
 function splitLines(text: string): string[] {
@@ -78,10 +79,25 @@ function isPortugueseQuestion(piece: { clause: string; source: ChatLine }): bool
   return /[A-Za-zÀ-ÖØ-öø-ÿ]/.test(piece.clause) && !/[\u0600-\u06FF]/.test(piece.clause);
 }
 
+function isEgyptianPiece(piece: { clause: string; source: ChatLine }): boolean {
+  return piece.source.kind === 'eg' || /[\u0600-\u06FF]/.test(piece.clause);
+}
+
+export function keepMemoryEgyptianLine(lines: ChatLine[]): ChatLine | null {
+  const egyptian = lines.filter((line) => line.kind === 'eg');
+  if (!egyptian.length) return null;
+  return (
+    egyptian.find((line) => QUESTION_END_RE.test(line.text.trim())) ??
+    egyptian.at(-1) ??
+    null
+  );
+}
+
 export function keepFirstQuestion(
   text: string,
   planQuestion?: string | null,
   preferPortugueseQuestion = false,
+  keepMemoryAnswer = false,
 ): FilterResult {
   if (!text.trim()) return { text, drops: [] };
   const parsed = parsePtReply(text);
@@ -105,7 +121,13 @@ export function keepFirstQuestion(
   if (preferPortugueseQuestion && portugueseQuestions.length) {
     keepIndex = pieces.findIndex((piece) => piece === portugueseQuestions[0]);
   }
-  if (planQuestion) {
+  if (keepMemoryAnswer) {
+    const egyptianQuestions = questions.filter((piece) => isEgyptianPiece(piece));
+    if (egyptianQuestions.length) {
+      keepIndex = pieces.findIndex((piece) => piece === egyptianQuestions[0]);
+    }
+  }
+  if (planQuestion && !keepMemoryAnswer) {
     const planned = pieces.findIndex(
       (piece) => piece.question && matchesPlan(piece.clause, planQuestion),
     );
@@ -192,10 +214,18 @@ export function filterSessionReply(
   });
   if (!teach && opts?.allowOneEgyptian) {
     const lines = parsePtReply(beforeNonTeach);
+    const memoryKeep = opts.keepMemoryAnswer
+      ? keepMemoryEgyptianLine(lines)
+      : null;
     let keptEg = false;
     const kept = lines.filter((line) => {
       // Recast lines like «بنقولها: <pt>…</pt>» are mix; keep the Portuguese.
       if (line.kind === 'pt' || line.kind === 'mix') return true;
+      if (memoryKeep) {
+        if (line.text === memoryKeep.text) return true;
+        drops.push({ reason: 'extra_eg_dropped', line: line.text });
+        return false;
+      }
       if (!keptEg) {
         keptEg = true;
         return true;
@@ -223,15 +253,24 @@ export function filterSessionReply(
     text,
     opts?.planQuestion,
     Boolean(opts?.preferPortugueseQuestion),
+    Boolean(opts?.keepMemoryAnswer),
   );
   drops.push(...questions.drops);
   text = questions.text;
 
   if (!teach && opts?.allowOneEgyptian) {
     const lines = parsePtReply(text);
+    const memoryKeep = opts.keepMemoryAnswer
+      ? keepMemoryEgyptianLine(lines)
+      : null;
     let keptEg = false;
     const kept = lines.filter((line) => {
       if (line.kind === 'pt' || line.kind === 'mix') return true;
+      if (memoryKeep) {
+        if (line.text === memoryKeep.text) return true;
+        drops.push({ reason: 'extra_eg_dropped', line: line.text });
+        return false;
+      }
       if (!keptEg) {
         keptEg = true;
         return true;

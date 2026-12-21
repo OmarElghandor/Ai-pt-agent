@@ -369,25 +369,63 @@ export function knownSessionWords(session: NourSession, map: TopicMap): Set<stri
   return known;
 }
 
+function portugueseTokens(plain: string): string[] {
+  return plain
+    .split(/\s+/)
+    .map((token) => token.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}-]+$/gu, ''))
+    .filter(Boolean);
+}
+
+function tokenKnown(token: string, known: Set<string>): boolean {
+  const key = normalizeTopicTl(token);
+  if (!key) return true;
+  return known.has(key);
+}
+
+function brokenPortugueseLine(plain: string, known: Set<string>): boolean {
+  const tokens = portugueseTokens(plain);
+  if (!tokens.length) return false;
+  const latin = tokens.filter((token) => /[A-Za-zÀ-ÖØ-öø-ÿ]/.test(token));
+  if (!latin.length) return false;
+  const last = latin.at(-1) ?? '';
+  const lastIsName = /^[A-ZÀ-Ö]/.test(last);
+  if (last && !lastIsName && !tokenKnown(last, known)) return true;
+  if (
+    latin.some((token) => {
+      const letters = token.replace(/[^\p{L}]/gu, '');
+      return letters.length >= 1 && letters.length <= 3 && !tokenKnown(token, known);
+    })
+  ) {
+    return true;
+  }
+  if (latin.some((token) => token.includes('-') && !tokenKnown(token, known))) {
+    return true;
+  }
+  const words = plain.split(/\s+/).filter(Boolean);
+  return words.length <= 3 && /é\.\s*$/i.test(plain);
+}
+
 export function cutPortugueseLine(
   text: string,
   known: Set<string>,
 ): { text: string; dropped: string | null } {
   const lines = text.split(/\n/);
-  for (let i = 0; i < lines.length; i += 1) {
-    const raw = lines[i] ?? '';
-    if (!/<pt>/i.test(raw) && !/[A-Za-zÀ-ÖØ-öø-ÿ]/.test(raw)) continue;
-    const plain = raw.replace(/<\/?pt>/g, '').trim();
-    const tokens = plain.split(/\s+/).filter(Boolean);
-    const last = (tokens.at(-1) ?? '').replace(/[^\p{L}]/gu, '');
-    if (!/[A-Za-zÀ-ÖØ-öø-ÿ]/.test(last)) continue;
-    const key = normalizeTopicTl(last);
-    if (last.length >= 1 && last.length <= 3 && key && !known.has(key)) {
-      lines.splice(i, 1);
-      return { text: lines.join('\n').trim(), dropped: raw };
+  const kept: string[] = [];
+  const dropped: string[] = [];
+  for (const raw of lines) {
+    if (!/<pt>/i.test(raw) && !/[A-Za-zÀ-ÖØ-öø-ÿ]/.test(raw)) {
+      kept.push(raw);
+      continue;
     }
+    const plain = raw.replace(/<\/?pt>/g, '').trim();
+    if (brokenPortugueseLine(plain, known)) {
+      dropped.push(raw);
+      continue;
+    }
+    kept.push(raw);
   }
-  return { text, dropped: null };
+  if (!dropped.length) return { text, dropped: null };
+  return { text: kept.join('\n').trim(), dropped: dropped.join('\n') };
 }
 
 function factBlob(facts: LearnerFact[]): string {

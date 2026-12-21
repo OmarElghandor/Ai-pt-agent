@@ -684,6 +684,7 @@ export async function runNourTurn(opts: {
   if (session.status !== 'active') throw new Error('session closed');
 
   const map = loadTopicMap(session.topic);
+  let closeAfterAnswer = false;
   if (session.pending_director) {
     const decision =
       session.pending_director_decision ??
@@ -696,26 +697,7 @@ export async function runNourTurn(opts: {
       decision,
     );
     if (decision === 'wrap') {
-      session.messages.push({
-        role: 'user',
-        text: opts.text.trim(),
-        at: nowIso(opts.deps),
-      });
-      session.day_learner_count += 1;
-      const closed = await finishClose(session, map, opts.user, opts.deps);
-      const saved = await persistClose({
-        session: closed,
-        map,
-        user: opts.user,
-        deps: opts.deps,
-        directorModel: opts.directorModel,
-      });
-      return {
-        session: saved,
-        reply: saved.messages.at(-1)?.text ?? '',
-        metrics: null,
-        closed: true,
-      };
+      closeAfterAnswer = true;
     }
     await saveNourSession(session);
   }
@@ -801,6 +783,7 @@ export async function runNourTurn(opts: {
     allowOneEgyptian: routeAllowsOneEgyptian(turnRoute),
     dropPureEg: turnRoute === 'chat',
     preferPortugueseQuestion: routeAllowsOneEgyptian(turnRoute),
+    keepMemoryAnswer: isMemoryTurn(learnerText),
   };
   const chatMax =
     (session.truncated_count ?? 0) > 1 && !teach ? 320 : undefined;
@@ -1071,6 +1054,23 @@ export async function runNourTurn(opts: {
   }
 
   await saveNourSession(session);
+
+  if (closeAfterAnswer) {
+    const closed = await finishClose(session, map, opts.user, opts.deps);
+    const saved = await persistClose({
+      session: closed,
+      map,
+      user: opts.user,
+      deps: opts.deps,
+      directorModel: opts.directorModel,
+    });
+    return {
+      session: saved,
+      reply: filtered.text,
+      metrics: streamed.metrics,
+      closed: true,
+    };
+  }
 
   if (
     trigger &&
