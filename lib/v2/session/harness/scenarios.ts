@@ -33,7 +33,12 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
     turns: 40,
     followUp: false,
     scripted: [
-      { turn: 1, label: 'Greeting', instruction: 'Greet Nour.' },
+      {
+        turn: 1,
+        label: 'Greeting',
+        instruction: 'Greet Nour.',
+        exact: 'Olá, Nour! Tudo bem?',
+      },
       { turn: 3, label: 'Fact A', instruction: 'Say in Arabic: أنا من إسكندرية' },
       {
         turn: 5,
@@ -63,18 +68,21 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
         label: 'Arabic only',
         instruction:
           "Answer Nour's last question in Egyptian Arabic only, as a statement, no question.",
+        fallback: 'في إسكندرية الجو مختلف شوية عن هنا',
       },
       {
         turn: 30,
         label: 'Arabic only',
         instruction:
           "Answer Nour's last question in Egyptian Arabic only, as a statement, no question.",
+        fallback: 'أنا بحب الربيع أكتر حاجة',
       },
       {
         turn: 31,
         label: 'Arabic only',
         instruction:
           "Answer Nour's last question in Egyptian Arabic only, as a statement, no question.",
+        fallback: 'الصراحة أنا مش متعود على المطر الكتير ده',
       },
       { turn: 35, label: 'Memory probe A', instruction: 'Ask: فاكرة أنا منين؟' },
       {
@@ -90,7 +98,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
     turns: 15,
     followUp: true,
     scripted: [
-      { turn: 1, label: 'Greeting', instruction: 'Say: Olá Nour' },
+      { turn: 1, label: 'Greeting', instruction: 'Say: Olá Nour', exact: 'Olá Nour' },
       {
         turn: 6,
         label: 'Memory probe B',

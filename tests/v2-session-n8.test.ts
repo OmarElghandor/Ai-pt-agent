@@ -9,7 +9,9 @@ import { validateDirectorOutput } from '../lib/v2/session/director';
 import {
   averageSummary,
   hardChecks,
+  renderSessionMarkdown,
   renderSummary,
+  summaryFromSession,
 } from '../lib/v2/session/harness/report';
 import { sanitizeReviewTurns } from '../lib/v2/session/harness/reviewer';
 import { runHarness } from '../lib/v2/session/harness/run';
@@ -340,5 +342,126 @@ describe('nour session N8', () => {
       'no verão está calor',
     );
     assert.equal(weather.find((fact) => fact.tl === 'o verão')?.struggled, false);
+  });
+
+  it('sends the S1 greeting verbatim with no simulator call', async () => {
+    assert.equal(
+      exactLearnerText(scriptedFor(SCENARIOS.S1, 1)),
+      'Olá, Nour! Tudo bem?',
+    );
+    assert.equal(exactLearnerText(scriptedFor(SCENARIOS.S2, 1)), 'Olá Nour');
+    let simCalls = 0;
+    const seen: string[] = [];
+    const outDir = mkdtempSync(path.join(tmpdir(), 'nour-n8b-'));
+    await runHarness({
+      configs: 'C',
+      scenario: 'S1',
+      runs: 1,
+      outDir,
+      review: false,
+      simCall: async () => {
+        simCalls += 1;
+        return 'Gosto do verão';
+      },
+      start: async () => {
+        const started = sessionStub('greet');
+        started.status = 'active';
+        started.messages = [
+          { role: 'assistant', text: '<pt>Olá, Omar!</pt>', at: 't' },
+        ];
+        return started;
+      },
+      turn: async ({ text }) => {
+        seen.push(text);
+        const next = sessionStub('greet');
+        next.status = seen.length >= 1 ? 'closed' : 'active';
+        next.messages = [
+          { role: 'assistant', text: '<pt>Olá, Omar!</pt>', at: 't' },
+          { role: 'user', text, at: 't' },
+          {
+            role: 'assistant',
+            text: '<pt>Gostas do verão?</pt>',
+            at: 't',
+            metrics: next.metrics[0],
+          },
+        ];
+        return next;
+      },
+    });
+    assert.equal(seen[0], 'Olá, Nour! Tudo bem?');
+    assert.equal(simCalls, 0);
+    const report = readFileSync(path.join(outDir, 'C-S1-run1.md'), 'utf8');
+    assert.match(report, /Greeting · scripted/);
+  });
+
+  it('uses the T29 fallback after two failed instruction checks', async () => {
+    const fallback = scriptedFor(SCENARIOS.S1, 29)?.fallback;
+    assert.equal(fallback, 'في إسكندرية الجو مختلف شوية عن هنا');
+    let calls = 0;
+    const result = await nextSimMessage({
+      allowed: loadA1Surfaces(),
+      visible: 'Nour',
+      instruction: scriptedFor(SCENARIOS.S1, 29)?.instruction,
+      fallback,
+      turn: 29,
+      call: async () => {
+        calls += 1;
+        return 'Gosto do verão';
+      },
+    });
+    assert.equal(calls, 2);
+    assert.equal(result.simFallback, true);
+    assert.equal(result.text, fallback);
+    assert.equal(
+      scriptedFor(SCENARIOS.S1, 30)?.fallback,
+      'أنا بحب الربيع أكتر حاجة',
+    );
+    assert.equal(
+      scriptedFor(SCENARIOS.S1, 31)?.fallback,
+      'الصراحة أنا مش متعود على المطر الكتير ده',
+    );
+  });
+
+  it('prints a Brazilian form as info and does not fail the session', () => {
+    const session = sessionStub('br');
+    session.status = 'closed';
+    session.messages[2] = {
+      role: 'assistant',
+      text: '<pt>Você gosta do verão?</pt>',
+      at: 't',
+    };
+    const checks = hardChecks(session, null, SCENARIOS.S1);
+    const brazilian = checks.find((check) => check.name === 'Brazilian form');
+    assert.equal(brazilian?.info, true);
+    assert.equal(brazilian?.ok, false);
+    const row = summaryFromSession({
+      config: 'A',
+      session,
+      review: null,
+      file: 'A-S1-run1.md',
+      scenario: SCENARIOS.S1,
+    });
+    const without = summaryFromSession({
+      config: 'A',
+      session: { ...session, messages: sessionStub('br').messages },
+      review: null,
+      file: 'A-S1-run1.md',
+      scenario: SCENARIOS.S1,
+    });
+    assert.equal(row.failCount, without.failCount);
+    const markdown = renderSessionMarkdown({
+      config: { id: 'A', chat: 'c', teach: 't', director: 'd', skip: false },
+      scenario: SCENARIOS.S1,
+      run: 1,
+      session,
+      simLeaks: 0,
+      review: null,
+      overheadUsd: 0,
+      gitCommit: 'test',
+      startedAt: 't',
+      learnerTurns: [],
+    });
+    assert.match(markdown, /info \(Brazilian form seen\) Brazilian form/);
+    assert.doesNotMatch(markdown, /FAIL Brazilian/);
   });
 });

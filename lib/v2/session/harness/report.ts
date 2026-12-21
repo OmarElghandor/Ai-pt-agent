@@ -36,7 +36,12 @@ export type SessionReportInput = {
   warnings?: string[];
 };
 
-export type HardCheck = { name: string; ok: boolean | null; note?: string };
+export type HardCheck = {
+  name: string;
+  ok: boolean | null;
+  note?: string;
+  info?: boolean;
+};
 
 function reprice(metric: SessionMetrics): SessionMetrics {
   if (metric.input_tokens == null || metric.output_tokens == null) {
@@ -140,7 +145,12 @@ export function hardChecks(
   return [
     { name: 'no empty reply', ok: !empty },
     { name: 'no Arabic inside pt', ok: !arabicInPt },
-    { name: 'no Brazilian form', ok: !brazilian },
+    {
+      name: 'Brazilian form',
+      ok: !brazilian,
+      info: true,
+      note: brazilian ? 'info (Brazilian form seen)' : 'info (no Brazilian form)',
+    },
     {
       name: 'no invented fact in Nour text',
       ok: reviewDown ? null : invented.length === 0 && !inventedReview,
@@ -486,8 +496,13 @@ export function renderSessionMarkdown(input: SessionReportInput): string {
 
   lines.push('', '## Hard checks', '');
   for (const check of hardChecks(session, input.review, input.scenario)) {
-    if (check.ok == null) lines.push(`- ${check.note ?? REVIEWER_NA} ${check.name}`);
-    else lines.push(`- ${check.ok ? '✓' : '✗ FAIL'} ${check.name}`);
+    if (check.info) {
+      lines.push(`- ${check.note ?? 'info'} ${check.name}`);
+    } else if (check.ok == null) {
+      lines.push(`- ${check.note ?? REVIEWER_NA} ${check.name}`);
+    } else {
+      lines.push(`- ${check.ok ? '✓' : '✗ FAIL'} ${check.name}`);
+    }
   }
 
   const scored = scoredMetrics(session, input.review, input.scenario);
@@ -733,7 +748,7 @@ export function summaryFromSession(opts: {
     productCost: product,
     perReplyCost: perReply,
     normalizedPer40: perReply == null ? null : perReply * 40,
-    failCount: checks.filter((check) => check.ok !== true).length,
+    failCount: checks.filter((check) => !check.info && check.ok !== true).length,
     ttftAvg: ttfts.length
       ? ttfts.reduce((sum, value) => sum + value, 0) / ttfts.length
       : null,

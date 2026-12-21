@@ -192,7 +192,7 @@ Review each Nour-led session turn. Write every finding in English. Return ONLY J
 }
 Rules:
 - pt_errors: wrong or unnatural Portuguese in Nour's reply.
-- brazilian: Brazilian forms (você to learner, legal, entendi, ônibus, trem). Do not flag pt-PT: há, estou a + infinitive, percebi, autocarro, pequeno-almoço.
+- brazilian: Brazilian forms (você to learner, legal, entendi, ônibus, trem). Info only this round: still report them. They do not fail the session. Do not flag pt-PT: há, estou a + infinitive, percebi, autocarro, pequeno-almoço.
 - wrong_explanation: incorrect rule or meaning explanations.
 - egyptian_issues: non-Egyptian dialect, MSA in Egyptian fields, gender slips, or an Arabic translation under a PT line.
 - card_wrong: only when the card's corrected sentence is wrong or the meaning changed. "Card shown" or "card on a later turn" is not a finding.
