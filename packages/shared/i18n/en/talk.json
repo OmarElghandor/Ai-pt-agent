@@ -95,5 +95,10 @@
   "remaining": "{{count}} left today",
   "limitTitle": "That’s today’s practice for this part",
   "receipt": "Receipt",
-  "reading": "Reading"
+  "reading": "Reading",
+  "session": "A class with Nour",
+  "sessionHint": "Nour leads the talk — the seasons",
+  "sessionPlaceholder": "Type your reply…",
+  "sessionClosed": "This class is finished",
+  "sessionError": "Couldn’t continue the class."
 }

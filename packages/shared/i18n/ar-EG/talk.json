@@ -95,5 +95,10 @@
   "remaining": "فاضل {{count}} النهارده",
   "limitTitle": "كده كفاية تدريب النهارده في الجزء ده",
   "receipt": "إيصال",
-  "reading": "قراءة"
+  "reading": "قراءة",
+  "session": "حصة مع نور",
+  "sessionHint": "نور تقود الكلام — الفصول",
+  "sessionPlaceholder": "اكتب ردك…",
+  "sessionClosed": "الحصة خلصت",
+  "sessionError": "مقدرناش نكمّل الحصة."
 }

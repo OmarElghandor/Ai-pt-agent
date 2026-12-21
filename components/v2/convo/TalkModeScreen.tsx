@@ -2,11 +2,13 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { TRANSLATIONS } from '@a-z-talkie/shared';
 import { Icon } from '@/components/v2/Icon';
 
 const STORAGE_KEY = 'v2.talk.lastMode';
+const TALK = TRANSLATIONS['ar-EG'].talk;
 
-export type TalkMode = 'practice' | 'free' | 'custom' | 'roleplay';
+export type TalkMode = 'practice' | 'free' | 'session' | 'custom' | 'roleplay';
 
 function readLastMode(): TalkMode | null {
   try {
@@ -14,6 +16,7 @@ function readLastMode(): TalkMode | null {
     if (
       v === 'practice' ||
       v === 'free' ||
+      v === 'session' ||
       v === 'custom' ||
       v === 'roleplay'
     ) {
@@ -52,6 +55,12 @@ const MODES: Array<{
     href: '/talk/chat',
     title: 'كلام حر',
     subtitle: 'دردشة مع نور — اسأل واشرح، من غير درس',
+  },
+  {
+    id: 'session',
+    href: '/talk/session',
+    title: TALK.session,
+    subtitle: TALK.sessionHint,
   },
   {
     id: 'custom',
