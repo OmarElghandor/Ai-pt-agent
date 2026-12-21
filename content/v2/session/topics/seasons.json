@@ -116,12 +116,12 @@
         }
       ],
       "questions": [
-        "No Egito, está muito calor no verão?",
+        "Na tua cidade, está muito calor no verão?",
         "O que fazes no verão?",
         "Vais à praia?",
         "Gostas de nadar?"
       ],
-      "default_plan": "Talk about summer heat in Lisbon and Egypt and what he does in summer. Get one \"porque\" sentence from him.",
+      "default_plan": "Talk about summer heat where he lives and what he does in summer. Get one \"porque\" sentence from him.",
       "recall": ["o inverno"]
     },
     {
@@ -154,12 +154,12 @@
         }
       ],
       "questions": [
-        "Chove muito no Egito?",
+        "Chove muito na tua cidade?",
         "Gostas da chuva?",
         "Tens um guarda-chuva?",
         "Usas casaco no inverno?"
       ],
-      "default_plan": "Autumn months and rain in Lisbon vs almost none in Egypt; umbrella and coat.",
+      "default_plan": "Autumn months and rain where he lives; umbrella and coat.",
       "recall": ["está frio", "o verão"]
     },
     {
@@ -187,7 +187,7 @@
       ],
       "questions": [
         "Gostas da primavera?",
-        "Como é a primavera no Egito?"
+        "Como é a primavera na tua cidade?"
       ],
       "default_plan": "Spring months, \"not cold, not hot\", flowers in Lisbon. Watch gender agreement (a primavera é boa).",
       "recall": ["chove", "está calor"]
@@ -222,11 +222,11 @@
         }
       ],
       "questions": [
-        "No Egito, como é o tempo no inverno?",
-        "Onde está mais calor, em Lisboa ou no Cairo?",
-        "Qual é a melhor estação para visitar Lisboa?"
+        "Na tua cidade, como é o tempo no inverno?",
+        "Qual é a estação mais quente na tua cidade?",
+        "Qual é a melhor estação para passear?"
       ],
-      "default_plan": "He compares Egypt and Portugal in longer sentences; few new words; prepare to close.",
+      "default_plan": "He compares the seasons where he lives in longer sentences; few new words; prepare to close.",
       "recall": ["o outono", "a praia", "as flores"]
     }
   ],

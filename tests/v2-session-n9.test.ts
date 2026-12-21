@@ -236,7 +236,7 @@ describe('nour session N9', () => {
     assert.doesNotMatch(second.messages[0]?.text ?? '', /Ontem falámos/);
   });
 
-  it('regenerates a repeated first line once', async () => {
+  it('logs a repeated first line without a second model call', async () => {
     const learner = user('repeat-line');
     const session = await startNourSession({ user: learner });
     let calls = 0;
@@ -260,12 +260,13 @@ describe('nour session N9', () => {
       text: 'Sim',
       deps: deps(stream),
     });
-    assert.equal(calls, before + 2);
+    assert.equal(calls, before + 1);
     const saved = await getNourSession(session.id, learner.id);
-    assert.match(saved?.messages.at(-1)?.text ?? '', /guarda-chuva/);
+    assert.match(saved?.messages.at(-1)?.text ?? '', /Gosto da chuva/);
+    assert.ok(saved?.drops.some((drop) => drop.reason === 'repeat_question'));
   });
 
-  it('regenerates a thin reply once', async () => {
+  it('logs a thin reply without a second model call', async () => {
     const learner = user('thin');
     const session = await startNourSession({ user: learner });
     let calls = 0;
@@ -280,12 +281,9 @@ describe('nour session N9', () => {
         }),
       ),
     });
-    assert.equal(calls, 2);
-    assert.match(result.reply, /Gostas do inverno/);
-    assert.equal(
-      result.session.drops.filter((drop) => drop.reason === 'thin_reply').length,
-      0,
-    );
+    assert.equal(calls, 1);
+    assert.match(result.reply, /Boa/);
+    assert.ok(result.session.drops.some((drop) => drop.reason === 'thin_reply'));
   });
 
   it('logs grammar_quiz when Nour asks há ou tem', async () => {

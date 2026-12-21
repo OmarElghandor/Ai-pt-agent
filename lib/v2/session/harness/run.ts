@@ -214,7 +214,7 @@ export async function runHarness(opts: HarnessOptions): Promise<{
                 cached_input_tokens: liveSimUsage.input.cachedInputTokens,
               });
               if (simCost.usd == null) overheadUnknown = true;
-              else overhead += simCost.usd * (sim.regenerated ? 2 : 1);
+              else overhead += simCost.usd;
             }
             text = sim.text || scripted?.fallback || scripted?.instruction || 'Olá';
             simFallback = sim.simFallback;

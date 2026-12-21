@@ -80,7 +80,7 @@ function sessionStub(
 }
 
 describe('nour session harness N5', () => {
-  it('regenerates a disallowed sim word once, then logs sim_leak', async () => {
+  it('logs a disallowed sim word without a second call', async () => {
     let calls = 0;
     const result = await nextSimMessage({
       allowed: new Set(['ola', 'inverno']),
@@ -90,8 +90,8 @@ describe('nour session harness N5', () => {
         return 'xyzzyword';
       },
     });
-    assert.equal(calls, 2);
-    assert.equal(result.regenerated, true);
+    assert.equal(calls, 1);
+    assert.equal(result.regenerated, false);
     assert.equal(result.leak, true);
   });
 

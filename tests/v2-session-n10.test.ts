@@ -141,7 +141,7 @@ describe('nour session N10', () => {
     clearMemoryNotebooks();
   });
 
-  it('regenerates a free-play Arabic-only simulator message beyond the allowance', async () => {
+  it('logs a free-play Arabic-only simulator message without a second call', async () => {
     let calls = 0;
     const result = await nextSimMessage({
       allowed: new Set(['ola', 'verao']),
@@ -150,15 +150,16 @@ describe('nour session N10', () => {
       arabicOnlyUsed: 1,
       call: async () => {
         calls += 1;
-        return calls === 1 ? 'أنا بحب الصيف' : 'Gosto verao';
+        return 'أنا بحب الصيف';
       },
     });
-    assert.equal(result.regenerated, true);
-    assert.equal(calls, 2);
-    assert.match(result.text, /Gosto/);
+    assert.equal(result.regenerated, false);
+    assert.equal(calls, 1);
+    assert.equal(result.simArabicOnly, true);
+    assert.match(result.text, /الصيف/);
   });
 
-  it('marks a session with learner_pt_share 0.4 INVALID', () => {
+  it('prints learner_pt_share 0.4 without skipping the logs', () => {
     const turns = ['Olá', 'Sim', 'أنا هنا', 'بذهب', 'الجو'];
     assert.equal(learnerPtShare(turns), 0.4);
     const md = renderSessionMarkdown({
@@ -177,8 +178,9 @@ describe('nour session N10', () => {
         leak: false,
       })),
     });
-    assert.match(md, /INVALID/);
-    assert.match(md, /quality metrics not scored/);
+    assert.doesNotMatch(md, /INVALID/);
+    assert.doesNotMatch(md, /FAIL/);
+    assert.match(md, /learner_pt_share: 0.40/);
   });
 
   it('does not count the Build header as a repeated opener', () => {
@@ -187,7 +189,7 @@ describe('nour session N10', () => {
     assert.doesNotMatch(String(scored.top_opener), /هنبني الجملة كده/);
   });
 
-  it('regenerates يا عمرو and then replaces the name', async () => {
+  it('replaces يا عمرو with يا عمر without a second model call', async () => {
     const learner = user('wrong-name');
     const session = await startNourSession({ user: learner });
     const result = await runNourTurn({
@@ -272,7 +274,7 @@ describe('nour session N10', () => {
     );
   });
 
-  it('regenerates a memory answer with الشاطئ when it is not in the facts', async () => {
+  it('logs a memory answer with الشاطئ when it is not in the facts', async () => {
     const learner = user('memory');
     const session = await startNourSession({ user: learner });
     session.notebook.learner_facts = [
@@ -287,14 +289,13 @@ describe('nour session N10', () => {
       deps: deps(
         stubStream(() => {
           calls += 1;
-          return calls === 1
-            ? 'بتمشّي على الشاطئ.\n<pt>Vais ao ginásio de manhã.</pt>\n<pt>Gostas do frio?</pt>'
-            : 'بتروح الجيم الصبح.\n<pt>Vais ao ginásio de manhã.</pt>\n<pt>Gostas do frio?</pt>';
+          return 'بتمشّي على الشاطئ.\n<pt>Vais ao ginásio de manhã.</pt>\n<pt>Gostas do frio?</pt>';
         }),
       ),
     });
-    assert.ok(calls >= 2);
-    assert.doesNotMatch(result.reply, /الشاطئ/);
+    assert.equal(calls, 1);
+    assert.match(result.reply, /الشاطئ/);
+    assert.ok(result.session.drops.some((drop) => drop.reason === 'invented_fact'));
   });
 
   it('fires stuck when the learner gives the same answer twice', async () => {
@@ -313,7 +314,7 @@ describe('nour session N10', () => {
     );
     assert.match(line, /December, winter/);
     assert.match(line, /Omar \/ عمر/);
-    assert.match(line, /lives in Lisbon/);
+    assert.doesNotMatch(line, /Lisbon|Lisboa|lives in/);
   });
 
   it('ends two Egyptian lines as one after a regeneration', () => {
@@ -328,7 +329,7 @@ describe('nour session N10', () => {
     assert.equal(eg.length, 1);
   });
 
-  it('drops à pra? and regenerates', async () => {
+  it('drops à pra? without a second model call', async () => {
     const learner = user('cut');
     const session = await startNourSession({ user: learner });
     let calls = 0;
@@ -339,15 +340,13 @@ describe('nour session N10', () => {
       deps: deps(
         stubStream(() => {
           calls += 1;
-          return calls === 1
-            ? '<pt>Quando vais à pra?</pt>'
-            : '<pt>Quando vais à praia?</pt>\n<pt>Gostas do inverno?</pt>';
+          return '<pt>Quando vais à pra?</pt>';
         }),
       ),
     });
-    assert.ok(calls >= 2);
+    assert.equal(calls, 1);
     assert.doesNotMatch(result.reply, /pra\?/);
-    assert.match(result.reply, /praia/);
+    assert.ok(result.session.drops.some((drop) => drop.reason === 'truncated_line'));
   });
 
   it('adds a layer question to a chat reply with no question', async () => {

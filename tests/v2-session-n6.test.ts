@@ -168,7 +168,7 @@ describe('nour session N6', () => {
     assert.equal(scored.level_drift_21_40, 'n/a (reviewer failed)');
   });
 
-  it('regenerates an echo and a self-repeat once', async () => {
+  it('logs an echo and a self-repeat without a second call', async () => {
     let calls = 0;
     const echo = await nextSimMessage({
       allowed: new Set(['em', 'alexandria', 'esta', 'calor', 'no', 'verao']),
@@ -176,13 +176,12 @@ describe('nour session N6', () => {
       nourLast: 'Em Alexandria, está calor no verão?',
       call: async () => {
         calls += 1;
-        return calls === 1
-          ? 'Em Alexandria, está calor no verão?'
-          : 'Sim';
+        return 'Em Alexandria, está calor no verão?';
       },
     });
-    assert.equal(calls, 2);
-    assert.equal(echo.regenerated, true);
+    assert.equal(calls, 1);
+    assert.equal(echo.regenerated, false);
+    assert.equal(echo.echo, true);
 
     calls = 0;
     const repeat = await nextSimMessage({
@@ -191,11 +190,12 @@ describe('nour session N6', () => {
       previousLearner: ['Olá', 'Tudo bem', 'Gosto verão'],
       call: async () => {
         calls += 1;
-        return calls === 1 ? 'Gosto verão' : 'Sim';
+        return 'Gosto verão';
       },
     });
-    assert.equal(calls, 2);
-    assert.equal(repeat.regenerated, true);
+    assert.equal(calls, 1);
+    assert.equal(repeat.regenerated, false);
+    assert.equal(repeat.repeat, true);
   });
 
   it('does not treat Ola Nour tudo bem as a leak', () => {

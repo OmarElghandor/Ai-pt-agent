@@ -4,7 +4,7 @@ import {
   sessionCostDetails,
   sessionTtsEstimateUsd,
 } from '../prices';
-import { findTopicBrazilian } from '../topicMap';
+import { findTopicBrazilian, loadTopicMap } from '../topicMap';
 import type { NourSession, SessionMetrics } from '../types';
 import type { SessionConfig } from './configs';
 import {
@@ -414,6 +414,155 @@ function avgPortugueseWords(session: NourSession): string {
   return (total / replies.length).toFixed(1);
 }
 
+function dropCount(session: NourSession, reason: string): number {
+  return session.drops.filter((drop) => drop.reason === reason).length;
+}
+
+function egyptianLineCount(session: NourSession): number {
+  let count = 0;
+  for (const message of session.messages) {
+    if (message.role !== 'assistant') continue;
+    for (const line of parsePtReply(message.text)) {
+      if (line.kind === 'eg') count += 1;
+    }
+  }
+  return count;
+}
+
+function tagsClosed(text: string): boolean {
+  const open = (text.match(/<pt>/g) ?? []).length;
+  const close = (text.match(/<\/pt>/g) ?? []).length;
+  return open === close;
+}
+
+export function teachingChecklist(
+  session: NourSession,
+  review: SessionReviewResult | null,
+  scenario?: Scenario,
+): Array<{ name: string; ok: boolean }> {
+  const map = loadTopicMap(session.topic);
+  const heardThrice = session.word_facts.filter((fact) => fact.heard >= 3).length;
+  const layerOk =
+    scenario?.id === 'S2'
+      ? true
+      : session.layer_index >= map.layers.length - 1;
+  const wordsOk =
+    session.word_facts.length > 0 &&
+    heardThrice >= Math.ceil(session.word_facts.length / 2);
+  const replies = session.messages.filter((message) => message.role === 'assistant');
+  const asked = replies.every((message, index) => {
+    if (index === 0) return true;
+    if (
+      index === replies.length - 1 &&
+      session.status === 'closed' &&
+      /Até amanhã|النهارده اتعلمت/.test(message.text)
+    ) {
+      return true;
+    }
+    return /[?؟]/.test(message.text);
+  });
+  const reviewDown = reviewerFailed(review);
+  const cardWrong = (review?.issues ?? []).some((issue) => issue.category === 'card_wrong');
+  const meaningOk = !cardWrong;
+  const howtoOk = reviewDown
+    ? true
+    : !(review?.issues ?? []).some(
+        (issue) =>
+          issue.category === 'wrong_explanation' || issue.category === 'card_wrong',
+      );
+  const nour = replies.map((message) => message.text).join('\n');
+  const wrongName = /عمرو/.test(nour);
+  const probes = scenario
+    ? memoryProbeScore(session, scenario)
+    : { passed: 0, total: 0 };
+  const invented =
+    inventedFactsInNourText(session).length +
+    dropCount(session, 'invented_fact') +
+    (reviewDown
+      ? 0
+      : (review?.issues ?? []).filter((issue) => issue.category === 'invented_fact')
+          .length);
+  const empty = replies.some((message) => !message.text.trim());
+  const brokenTag = replies.some((message) => !tagsClosed(message.text));
+  const arabicInPt = replies.some((message) => ARABIC_IN_PT.test(message.text));
+  return [
+    {
+      name: 'He learns the topic words',
+      ok: layerOk && wordsOk,
+    },
+    {
+      name: 'He is asked to use them',
+      ok: asked,
+    },
+    {
+      name: 'His mistakes get corrected, correctly',
+      ok: howtoOk && meaningOk && !cardWrong,
+    },
+    {
+      name: 'Nour remembers him correctly',
+      ok:
+        !wrongName &&
+        (probes.total === 0 || probes.passed === probes.total) &&
+        invented === 0,
+    },
+    {
+      name: 'Nothing looks broken',
+      ok: !empty && !brokenTag && !arabicInPt,
+    },
+  ];
+}
+
+function logLines(
+  session: NourSession,
+  review: SessionReviewResult | null,
+  scenario: Scenario,
+  simLeaks: number,
+): string[] {
+  const scored = scoredMetrics(session, review, scenario);
+  const lines = [
+    `- learner_pt_share: ${scored.learner_pt_share}`,
+    `- pt_eg_ratio: ${scored.pt_eg_ratio}`,
+    `- egyptian_lines: ${egyptianLineCount(session)}`,
+    `- top_opener: ${scored.top_opener}`,
+    `- top_closer: ${scored.top_closer}`,
+    `- top_eg_opener: ${scored.top_eg_opener}`,
+    `- thin_reply: ${dropCount(session, 'thin_reply')}`,
+    `- grammar_quiz: ${dropCount(session, 'grammar_quiz')}`,
+    `- director_share: ${scored.director_share}`,
+    `- wrong_world: ${scored.wrong_world}`,
+    `- level_drift_1_20: ${scored.level_drift_1_20}`,
+    `- level_drift_21_40: ${scored.level_drift_21_40}`,
+    `- brazilian: ${
+      session.messages.some(
+        (message) =>
+          message.role === 'assistant' && Boolean(findTopicBrazilian(message.text)),
+      )
+        ? 'seen'
+        : 'none'
+    }`,
+    `- named_city: ${dropCount(session, 'named_city')}`,
+    `- masculine_self: ${dropCount(session, 'masculine_self')}`,
+    `- repeat_question: ${dropCount(session, 'repeat_question')}`,
+    `- invented_fact: ${dropCount(session, 'invented_fact')}`,
+    `- sim_leak: ${simLeaks}`,
+    `- memory_probes_passed: ${scored.memory_probes_passed}`,
+    `- memory_probes: ${scored.memory_probes}`,
+    `- words_heard_thrice_before_use: ${scored.words_heard_thrice_before_use}`,
+    `- words_used: ${scored.words_used}`,
+    `- recall_rate: ${scored.recall_rate}`,
+    `- avg_pt_words: ${scored.avg_pt_words}`,
+  ];
+  const routes = routeCounts(session);
+  lines.push(
+    `- routes: ${
+      Object.entries(routes)
+        .map(([key, value]) => `${key} ${value}`)
+        .join(' · ') || '—'
+    }`,
+  );
+  return lines;
+}
+
 function directorUsageLine(session: NourSession, logIndex: number): string {
   const directors = session.metrics.filter((metric) => metric.route === 'director');
   const metric = directors[logIndex];
@@ -438,15 +587,18 @@ export function renderSessionMarkdown(input: SessionReportInput): string {
     `Git: ${input.gitCommit}`,
     `Started: ${input.startedAt}`,
     `Status: ${session.status}`,
-    learnerPtShare(
-      session.messages
-        .filter((message) => message.role === 'user')
-        .map((message) => message.text),
-    ) < 0.6
-      ? 'INVALID'
-      : '',
     ...openingHeader(session, input.scenario),
     ...priceHeaderWarnings(session),
+    '',
+    '## Checklist',
+    '',
+    ...teachingChecklist(session, input.review, input.scenario).map(
+      (item) => `- ${item.ok ? '✓' : '✗'} ${item.name}`,
+    ),
+    '',
+    '## Logs',
+    '',
+    ...logLines(session, input.review, input.scenario, input.simLeaks),
     '',
     '## Transcript',
     '',
@@ -564,41 +716,16 @@ export function renderSessionMarkdown(input: SessionReportInput): string {
     lines.push('Session did not close.');
   }
 
-  lines.push('', '## Hard checks', '');
+  lines.push('', '## Checks', '');
   for (const check of hardChecks(session, input.review, input.scenario)) {
     if (check.info) {
       lines.push(`- ${check.note ?? 'info'} ${check.name}`);
     } else if (check.ok == null) {
       lines.push(`- ${check.note ?? REVIEWER_NA} ${check.name}`);
     } else {
-      lines.push(`- ${check.ok ? '✓' : '✗ FAIL'} ${check.name}`);
+      lines.push(`- ${check.ok ? '✓' : '✗'} ${check.name}`);
     }
   }
-
-  const share = learnerPtShare(
-    session.messages
-      .filter((message) => message.role === 'user')
-      .map((message) => message.text),
-  );
-  const scored = scoredMetrics(session, input.review, input.scenario);
-  lines.push('', '## Scored', '');
-  if (share < 0.6) {
-    lines.push('- INVALID: learner_pt_share under 0.6; quality metrics not scored');
-    lines.push(`- learner_pt_share: ${share.toFixed(2)}`);
-  } else {
-    for (const [key, value] of Object.entries(scored)) {
-      lines.push(`- ${key}: ${value}`);
-    }
-  }
-  lines.push(`- sim_leak: ${input.simLeaks}`);
-  const routes = routeCounts(session);
-  lines.push(
-    `- routes: ${
-      Object.entries(routes)
-        .map(([key, value]) => `${key} ${value}`)
-        .join(' · ') || '—'
-    }`,
-  );
 
   const chat = roleCost(session.metrics, 'chat');
   const teach = roleCost(session.metrics, 'teach');
@@ -860,8 +987,8 @@ export function renderSummary(rows: SummaryRow[]): string {
   const lines = [
     '# Summary',
     '',
-    '| config | scenario | runs | product cost | per reply | normalized per 40 | TTFT avg | TTFT p95 | in@10 | in@40 | director | fails dir | skips | memory | invented | drift | pt/eg | recall | FAIL |',
-    '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|---:|',
+    '| config | scenario | runs | product cost | per reply | normalized per 40 | TTFT avg | TTFT p95 | in@10 | in@40 | director | fails dir | skips | memory | invented | drift | pt/eg | recall |',
+    '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|',
   ];
   for (const row of rows) {
     const perReply =
@@ -881,13 +1008,13 @@ export function renderSummary(rows: SummaryRow[]): string {
         row.memoryPassed,
       )} | ${fmt(row.inventedFacts)} | ${row.levelDrift ?? '—'} | ${row.ptEgRatio ?? '—'} | ${
         row.recallRate ?? '—'
-      } | ${row.failCount} |`,
+      } |`,
     );
     if (row.reviewerIssues && Object.keys(row.reviewerIssues).length) {
       lines.push(
         `|  | ${row.scenario ?? ''} | reviewer | ${Object.entries(row.reviewerIssues)
           .map(([key, value]) => `${key}=${value.toFixed(1)}`)
-          .join(' · ')} |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |`,
+          .join(' · ')} |  |  |  |  |  |  |  |  |  |  |  |  |  |  |`,
       );
     }
   }

@@ -274,7 +274,7 @@ describe('nour session N8', () => {
     assert.deepEqual(disallowedSimWords('Olá, Nour! Tudo bem?', allowed), []);
   });
 
-  it('regenerates a Franco-Arabic simulator message', async () => {
+  it('logs a Franco-Arabic simulator message without a second call', async () => {
     let calls = 0;
     const result = await nextSimMessage({
       allowed: loadA1Surfaces(),
@@ -282,11 +282,12 @@ describe('nour session N8', () => {
       turn: 4,
       call: async () => {
         calls += 1;
-        return calls === 1 ? 'ezzay a2ol verao' : 'Gosto verão';
+        return 'ezzay a2ol verao';
       },
     });
-    assert.equal(calls, 2);
-    assert.equal(result.regenerated, true);
+    assert.equal(calls, 1);
+    assert.equal(result.regenerated, false);
+    assert.equal(result.franco, true);
   });
 
   it('resolves namespaced source ids per session', () => {
@@ -409,7 +410,7 @@ describe('nour session N8', () => {
         return 'Gosto do verão';
       },
     });
-    assert.equal(calls, 2);
+    assert.equal(calls, 1);
     assert.equal(result.simFallback, true);
     assert.equal(result.text, fallback);
     assert.equal(

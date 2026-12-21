@@ -291,7 +291,7 @@ describe('nour session N7', () => {
     );
   });
 
-  it('regenerates a repeated question once', async () => {
+  it('logs a repeated question without a second model call', async () => {
     const learner = user('repeat');
     const session = await startNourSession({ user: learner });
     let calls = 0;
@@ -326,7 +326,9 @@ describe('nour session N7', () => {
         stream,
       },
     });
-    assert.equal(calls, before + 2);
+    assert.equal(calls, before + 1);
+    const saved = await getNourSession(session.id, learner.id);
+    assert.ok(saved?.drops.some((drop) => drop.reason === 'repeat_question'));
   });
 
   it('still filters a closed question the same way', () => {

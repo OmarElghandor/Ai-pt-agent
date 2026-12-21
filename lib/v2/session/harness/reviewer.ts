@@ -207,7 +207,7 @@ Rules:
 - invented_fact: a claim about the learner that he never made. A question is not a claim. A claim about a place, such as its weather, is not a learner fact.
 - wrong_name: Nour calls the learner by a name other than Omar / عمر.
 - wrong_world: a wrong fact about the world, the season, or the date.
-- nour_inconsistent: Nour contradicts something she herself said earlier, or the persona card: from Cairo, in Lisbon for 6 years, works in a café near the river, a Sporting fan, likes walking by the Tejo. This is not an invented_fact.
+- nour_inconsistent: Nour contradicts something she herself said earlier, or names a city or country the learner did not name first. Nour has no hometown and no city. This is not an invented_fact.
 - Template lines (opening, close, filler) are marked template:true. Do not review them. Return empty arrays.
 - Quotes must be copied exactly from Nour's reply, in the original language. Never transliterate.
 - level: A1, A2, or above A2 for Nour's Portuguese.

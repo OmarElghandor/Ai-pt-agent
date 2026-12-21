@@ -91,45 +91,76 @@ export function buildSessionLearnerLine(
   const name =
     nameLine.replace(/^Learner:\s*/, '').split(',')[0]?.trim() || 'Omar / عمر';
   const source = baseLine.trim() || nameLine;
-  const rest = source.replace(/^Learner:\s*[^,]+,\s*/, '').replace(/\.$/, '');
-  const body = rest && rest !== source ? rest : source.replace(/^Learner:\s*/, '');
-  return `Learner: ${name}, ${body}. lives in Lisbon. ${sessionNowLine(date)}.`;
+  const gender =
+    source.match(/gender\s+(male|female)/i)?.[0] ??
+    nameLine.match(/gender\s+(male|female)/i)?.[0] ??
+    'gender male';
+  const level =
+    source.match(/level\s+[^.,]+(?:, studied up to day \d+)?/i)?.[0] ??
+    nameLine.match(/level\s+[^.,]+(?:, studied up to day \d+)?/i)?.[0] ??
+    'level A1';
+  return `Learner: ${name}, ${gender}, ${level}. ${sessionNowLine(date)}.`;
 }
 
-function editDistance(a: string, b: string): number {
-  const rows = a.length + 1;
-  const cols = b.length + 1;
-  const grid = Array.from({ length: rows }, () => Array<number>(cols).fill(0));
-  for (let i = 0; i < rows; i += 1) grid[i]![0] = i;
-  for (let j = 0; j < cols; j += 1) grid[0]![j] = j;
-  for (let i = 1; i < rows; i += 1) {
-    for (let j = 1; j < cols; j += 1) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      grid[i]![j] = Math.min(
-        (grid[i - 1]![j] ?? 0) + 1,
-        (grid[i]![j - 1] ?? 0) + 1,
-        (grid[i - 1]![j - 1] ?? 0) + cost,
-      );
-    }
-  }
-  return grid[a.length]![b.length] ?? 99;
+export function nameVariants(arabicName: string): string[] {
+  if (!arabicName || arabicName.endsWith('و')) return [];
+  return [`${arabicName}و`];
 }
+
+const ARABIC_WORD = /[\u0621-\u064A\u0671]+/g;
 
 export function wrongNameHits(text: string, arabicName: string): string[] {
-  const words = text.match(/[\u0600-\u06FF]+/g) ?? [];
-  return words.filter((word) => {
-    if (word === arabicName) return false;
-    const distance = editDistance(word, arabicName);
-    return distance >= 1 && distance <= 2;
-  });
+  const variants = new Set(nameVariants(arabicName));
+  const words = text.match(ARABIC_WORD) ?? [];
+  return words.filter((word) => variants.has(word));
 }
 
 export function replaceWrongName(text: string, arabicName: string): string {
-  let out = text;
-  for (const hit of wrongNameHits(text, arabicName)) {
-    out = out.replaceAll(hit, arabicName);
+  const variants = new Set(nameVariants(arabicName));
+  return text.replace(ARABIC_WORD, (word) =>
+    variants.has(word) ? arabicName : word,
+  );
+}
+
+const CITY_MARKERS: Array<{ keys: string[]; markers: RegExp }> = [
+  { keys: ['lisboa', 'lisbon', 'لشبونة'], markers: /lisboa|lisbon|لشبونة/i },
+  { keys: ['cairo', 'cairo', 'القاهرة'], markers: /cairo|القاهرة/i },
+  { keys: ['egito', 'egypt', 'مصر'], markers: /\begito\b|\begypt\b|مصر/i },
+  {
+    keys: ['alexandria', 'إسكندرية', 'اسكندرية', 'الإسكندرية'],
+    markers: /alexandria|[إا]سكندرية/i,
+  },
+  { keys: ['portugal', 'البرتغال'], markers: /portugal|البرتغال/i },
+];
+
+export function namedCityWithoutLearner(
+  reply: string,
+  session: NourSession,
+): string | null {
+  const learnerBlob = [
+    ...session.messages
+      .filter((message) => message.role === 'user')
+      .map((message) => message.text),
+    ...session.notebook.learner_facts.map((fact) => fact.text),
+  ]
+    .join('\n')
+    .toLowerCase();
+  for (const row of CITY_MARKERS) {
+    if (!row.markers.test(reply)) continue;
+    const namedByLearner = row.keys.some((key) =>
+      learnerBlob.includes(key.toLowerCase()),
+    );
+    if (!namedByLearner) {
+      const hit = reply.match(row.markers);
+      return hit?.[0] ?? row.keys[0] ?? 'city';
+    }
   }
-  return out;
+  return null;
+}
+
+export function masculineSelfForm(reply: string): string | null {
+  const hit = reply.match(/عايز(?!ة)|متحمس(?!ة)|فاكر(?!ة)/);
+  return hit?.[0] ?? null;
 }
 
 function contentWords(question: string): string[] {
@@ -349,6 +380,7 @@ export function cutPortugueseLine(
     const plain = raw.replace(/<\/?pt>/g, '').trim();
     const tokens = plain.split(/\s+/).filter(Boolean);
     const last = (tokens.at(-1) ?? '').replace(/[^\p{L}]/gu, '');
+    if (!/[A-Za-zÀ-ÖØ-öø-ÿ]/.test(last)) continue;
     const key = normalizeTopicTl(last);
     if (last.length >= 1 && last.length <= 3 && key && !known.has(key)) {
       lines.splice(i, 1);

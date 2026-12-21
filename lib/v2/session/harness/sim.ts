@@ -259,7 +259,7 @@ export async function nextSimMessage(opts: {
     .filter(Boolean)
     .join('\n');
   let text = await call(prompt);
-  let regenerated = false;
+  const regenerated = false;
   const greeting =
     (opts.turn ?? 1) > 1 && !opts.instruction && mainlyGreeting(text);
   const franco = hasFrancoArabic(text);
@@ -271,18 +271,7 @@ export async function nextSimMessage(opts: {
     hasFrancoArabic(value) ||
     !followsInstruction(value, opts.instruction ?? null);
   const freePlay = !opts.instruction;
-  const arabicBlocked =
-    freePlay &&
-    arabicOnlyMessage(text) &&
-    (opts.arabicOnlyUsed ?? 0) >= 1;
-  if (bad(text) || arabicBlocked || (freePlay && hasFusha(text))) {
-    regenerated = true;
-    text = await call(
-      `${prompt}\nYour previous reply was not usable. Answer Nour's last question in Portuguese, in your own words. Broken Portuguese is fine. Do not answer in Arabic only. Do not repeat her question or your earlier messages. Do not greet. Write Arabic in Arabic script only.`,
-    );
-  }
-  const simArabicOnly =
-    freePlay && arabicOnlyMessage(text) && (opts.arabicOnlyUsed ?? 0) >= 1;
+  const simArabicOnly = freePlay && arabicOnlyMessage(text);
   let simFallback = false;
   if (opts.instruction && bad(text) && opts.fallback?.trim()) {
     text = opts.fallback.trim();

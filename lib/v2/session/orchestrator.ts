@@ -58,13 +58,14 @@ import {
   arabicNameOf,
   buildSessionLearnerLine,
   cutPortugueseLine,
-  dropInventedMemoryLine,
   enforceOneEgyptianLine,
   hasQuestion,
   isMemoryTurn,
   isStuck,
   knownSessionWords,
+  masculineSelfForm,
   memoryInvention,
+  namedCityWithoutLearner,
   nextLayerQuestion,
   nourQuestionText,
   repeatsRecentQuestion,
@@ -237,9 +238,12 @@ export async function startNourSession(opts: {
   const name = firstName(opts.user);
   const at = nowIso(opts.deps);
   const prior = await getNourNotebook(opts.user.id, topic);
-  const learnerLine =
-    opts.deps?.learnerLine ??
-    (prior ? await buildLearnerLine(opts.user) : '');
+  const learnerLine = prior
+    ? buildSessionLearnerLine(
+        opts.user,
+        opts.deps?.learnerLine ?? (await buildLearnerLine(opts.user)),
+      )
+    : '';
   let openingText = formatOpening(map, address, name);
   let followUp = false;
   let openingDiag: OpeningDiag = {
@@ -821,80 +825,29 @@ export async function runNourTurn(opts: {
   if (cut.dropped) {
     session.truncated_count = (session.truncated_count ?? 0) + 1;
     session.drops.push({ reason: 'truncated_line', line: cut.dropped });
-    streamed = await streamFn({
-      system: input.system,
-      messages: [
-        ...input.messages,
-        {
-          role: 'user',
-          content:
-            '(App block, not the learner)\nFinish every Portuguese word. Do not cut a word short.',
-        },
-      ],
-      modelId,
-      route: teach ? 'teach' : 'chat',
-      sessionId: session.id,
-      onDelta: opts.onDelta,
-      maxOutputTokens: chatMax,
-    });
-    streamed.metrics.reason = turnRoute;
-    const cutAgain = cutPortugueseLine(streamed.text, known);
-    if (cutAgain.dropped) {
-      streamed = { ...streamed, text: cutAgain.text };
-      session.drops.push({ reason: 'truncated_line', line: cutAgain.dropped });
-    }
+    streamed = { ...streamed, text: cut.text };
   }
 
   let filtered = filterSessionReply(streamed.text, teach, filterOpts);
-  const regenerate = async (note: string) => {
-    streamed = await streamFn({
-      system: input.system,
-      messages: [
-        ...input.messages,
-        { role: 'user', content: `(App block, not the learner)\n${note}` },
-      ],
-      modelId,
-      route: teach ? 'teach' : 'chat',
-      sessionId: session.id,
-      onDelta: opts.onDelta,
-      maxOutputTokens: chatMax,
-    });
-    streamed.metrics.reason = turnRoute;
-    filtered = filterSessionReply(streamed.text, teach, filterOpts);
-  };
   if (
     repeatsRecentQuestion(session, filtered.text) ||
     repeatedQuestion(session, filtered.text) ||
     repeatedFirstLine(session, filtered.text)
   ) {
-    await regenerate(
-      repeatedFirstLine(session, filtered.text) &&
-        !repeatsRecentQuestion(session, filtered.text)
-        ? 'you already said this; react to his new message'
-        : 'you already asked this; ask about something new from the plan',
-    );
-    if (
-      repeatsRecentQuestion(session, filtered.text) ||
-      repeatedQuestion(session, filtered.text)
-    ) {
-      filtered.drops.push({
-        reason: 'repeat_question',
-        line: nourQuestionText(filtered.text) || nourQuestion(filtered.text),
-      });
-    }
+    filtered.drops.push({
+      reason: 'repeat_question',
+      line: nourQuestionText(filtered.text) || nourQuestion(filtered.text),
+    });
   }
   const arabicName = arabicNameOf(opts.user);
   if (wrongNameHits(filtered.text, arabicName).length) {
-    await regenerate('Call him only by this name, or by nothing.');
-    if (wrongNameHits(filtered.text, arabicName).length) {
-      filtered = {
-        text: replaceWrongName(filtered.text, arabicName),
-        drops: [
-          ...filtered.drops,
-          { reason: 'wrong_name', line: filtered.text },
-        ],
-      };
-    }
+    filtered = {
+      text: replaceWrongName(filtered.text, arabicName),
+      drops: [
+        ...filtered.drops,
+        { reason: 'wrong_name', line: filtered.text },
+      ],
+    };
   }
   if (isMemoryTurn(learnerText)) {
     const invented = memoryInvention(
@@ -902,56 +855,45 @@ export async function runNourTurn(opts: {
       session.notebook.learner_facts,
     );
     if (invented) {
-      await regenerate('answer only from these facts; add nothing');
-      const still = memoryInvention(
-        filtered.text,
-        session.notebook.learner_facts,
-      );
-      if (still) {
-        filtered = {
-          text: dropInventedMemoryLine(filtered.text, still),
-          drops: [
-            ...filtered.drops,
-            { reason: 'invented_fact', line: still },
-          ],
-        };
-      }
+      filtered.drops.push({ reason: 'invented_fact', line: invented });
     }
   }
   if (
     (turnRoute === 'chat' || turnRoute === 'react_arabic') &&
     portugueseSentenceCount(filtered.text) < 2
   ) {
-    await regenerate('Write at least 2 Portuguese sentences.');
-    if (portugueseSentenceCount(filtered.text) < 2) {
-      filtered.drops.push({ reason: 'thin_reply', line: filtered.text });
-    }
+    filtered.drops.push({ reason: 'thin_reply', line: filtered.text });
   }
   if (
     (turnRoute === 'not_understood' || turnRoute === 'react_arabic') &&
     !hasPortugueseQuestion(filtered.text)
   ) {
-    await regenerate('Keep one Portuguese question.');
-    if (!hasPortugueseQuestion(filtered.text)) {
-      const last = lastPortugueseQuestion(session);
-      const mapQuestion = map.layers[session.layer_index]?.questions[0] ?? '';
-      const append =
-        mapQuestion && last && normalizeQuestionText(last) === normalizeQuestionText(mapQuestion)
-          ? mapQuestion
-          : last || mapQuestion;
-      if (append) {
-        filtered = {
-          text: `${filtered.text}\n<pt>${append}</pt>`.trim(),
-          drops: [
-            ...filtered.drops,
-            { reason: 'nu_no_pt_question', line: append },
-          ],
-        };
-      }
+    const last = lastPortugueseQuestion(session);
+    const mapQuestion = map.layers[session.layer_index]?.questions[0] ?? '';
+    const append =
+      mapQuestion && last && normalizeQuestionText(last) === normalizeQuestionText(mapQuestion)
+        ? mapQuestion
+        : last || mapQuestion;
+    if (append) {
+      filtered = {
+        text: `${filtered.text}\n<pt>${append}</pt>`.trim(),
+        drops: [
+          ...filtered.drops,
+          { reason: 'nu_no_pt_question', line: append },
+        ],
+      };
     }
   }
   if (grammarQuiz(filtered.text)) {
     filtered.drops.push({ reason: 'grammar_quiz', line: filtered.text });
+  }
+  const namedCity = namedCityWithoutLearner(filtered.text, session);
+  if (namedCity) {
+    filtered.drops.push({ reason: 'named_city', line: namedCity });
+  }
+  const masculine = masculineSelfForm(filtered.text);
+  if (masculine) {
+    filtered.drops.push({ reason: 'masculine_self', line: masculine });
   }
   if (!teach && routeAllowsOneEgyptian(turnRoute)) {
     const oneEg = enforceOneEgyptianLine(filtered.text);
@@ -997,18 +939,6 @@ export async function runNourTurn(opts: {
         ],
       };
     }
-  }
-  if (!filtered.text.trim() && streamed.text.trim()) {
-    streamed = await streamFn({
-      system: input.system,
-      messages: input.messages,
-      modelId: sessionTeachModelId(opts.teachModel),
-      route: 'teach',
-      sessionId: session.id,
-      onDelta: opts.onDelta,
-    });
-    streamed.metrics.reason = turnRoute;
-    filtered = filterSessionReply(streamed.text, true, filterOpts);
   }
   if (!filtered.text.trim()) {
     throw new Error('empty_reply');
