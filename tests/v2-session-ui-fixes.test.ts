@@ -4,6 +4,7 @@ import type { V2User } from '../lib/v2/auth/types';
 import { filterSessionReply } from '../lib/v2/session/filters';
 import {
   cutPortugueseLine,
+  isMemoryTurn,
   knownSessionWords,
 } from '../lib/v2/session/quality';
 import { clearMemoryNotebooks } from '../lib/v2/session/notebook';
@@ -159,5 +160,49 @@ describe('nour session leftover UI fixes', () => {
     );
     const cut = cutPortugueseLine('<pt>Sou de Alexandria.</pt>', known);
     assert.equal(cut.dropped, null);
+  });
+
+  it('detects mid-sentence memory probes and keeps the Egyptian answer', async () => {
+    assert.equal(isMemoryTurn('طيب فاكرة أنا منين؟'), true);
+    assert.equal(isMemoryTurn('ممكن تقولي أنا بعمل إيه الصبح؟'), true);
+    assert.equal(isMemoryTurn('منين أنا؟'), true);
+    assert.equal(isMemoryTurn('Gosto do verão'), false);
+
+    const learner = user('memory-mid');
+    const session = await startNourSession({ user: learner });
+    session.notebook.learner_facts = [
+      { text: 'Lives in Alexandria', source_index: `${session.id}:1` },
+    ];
+    await saveNourSession(session);
+    const result = await runNourTurn({
+      user: learner,
+      sessionId: session.id,
+      text: 'طيب فاكرة أنا منين؟',
+      deps: {
+        learnerLine: 'Learner: Omar',
+        imageLookup: noImage,
+        correct: async () => null,
+        stream: stubStream(
+          'طبعاً فاكرك.\nأنت في إسكندرية، وعايز تقولي إنك فاكر إن أنا نسيتك؟\n<pt>O verão é a melhor estação para ir à praia.</pt>\n<pt>O verão é mais longo que o inverno?</pt>',
+        ),
+      },
+    });
+    assert.match(result.reply, /أنت في إسكندرية/);
+    assert.doesNotMatch(result.reply, /mais longo que o inverno\?/);
+  });
+
+  it('keeps short valid known Portuguese lines', () => {
+    const known = knownSessionWords(
+      {
+        messages: [],
+        word_facts: [],
+      } as never,
+      loadTopicMap('seasons'),
+    );
+    assert.equal(cutPortugueseLine('<pt>Sim.</pt>', known).dropped, null);
+    assert.equal(
+      cutPortugueseLine('<pt>Gostas do inverno?</pt>', known).dropped,
+      null,
+    );
   });
 });

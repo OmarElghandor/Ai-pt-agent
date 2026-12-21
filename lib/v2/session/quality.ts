@@ -456,7 +456,12 @@ export function dropInventedMemoryLine(reply: string, marker: string): string {
 }
 
 export function isMemoryTurn(text: string): boolean {
-  return /^(فاكر|فاكرة|تفتكر)/.test(text.trim());
+  const trimmed = text.trim();
+  return (
+    /(فاكر|فاكرة|تفتكر)/.test(trimmed) ||
+    /منين/.test(trimmed) ||
+    /بعمل\s*إيه/.test(trimmed)
+  );
 }
 
 export function hasQuestion(text: string): boolean {
