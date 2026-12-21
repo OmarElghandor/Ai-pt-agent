@@ -148,7 +148,7 @@ Full spec: `26-nour-led-session.md`. After run 1, `26b-nour-session-fixes.md` wi
 
 - **Third conversation mode**, next to «كلام حر» and «دروس مخصصة». Nour leads: she picks the topic, asks the learner about his own life, and gives him missing words at the moment he needs them. He can ask «إزاي أقول…» at any point. It is not a lesson: no fixed order, no accepted answers, no verdicts, no tasks.
 - **What this mode adds:** a real conversation about the learner; testing inside the talk (he is asked to produce words he learned, without being told them); follow-up (what he used, missed and said about himself carries to the next session). The curriculum day and recent words are a hint, not a limit.
-- **First build:** one topic (the seasons) and a code test harness with full reports. No UI in this phase.
+- **First build:** one topic (the seasons) and a code test harness with full reports. After N11, `26d` starts the UI: a text chat screen first, then cards with images, then voice.
 - **Fixed rules:**
   1. Code never judges every reply. The director plans every few turns; Nour's reply is free.
   2. Words, meanings, cards and images come from the topic map or from code, never from the live model.

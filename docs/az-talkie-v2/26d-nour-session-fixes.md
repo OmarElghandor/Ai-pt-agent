@@ -110,6 +110,25 @@ Under §4 the run is **done**: smoke and A (S1 + S2) both ran to the end and wro
 
 **Done when:** the N11 tests pass and a **smoke × 1** runs to the end. Then the UI starts.
 
+## 4c. N11 result (1126490): done, move to the UI
+
+N11 works:
+- the name fix no longer touches real words;
+- the report shows the checklist and the logs only;
+- the place questions come from the new map;
+- smoke and A ran to the end.
+
+**No more test rounds before the UI.** Four bugs to fix **inside the UI work**, as code fixes only (no new gates):
+1. **The one-question filter can drop the answer itself.** At S1 T35 the memory answer was in the Egyptian line that ended with «؟» («أنت في إسكندرية…؟»), so it was dropped and Nour never said where he's from. On a memory question, keep the Egyptian line that holds the answer and drop the other question instead.
+2. **The close swallowed a question.** At S1 T37 the director chose `wrap`, and the learner's «إزاي أقول…» got the close line with no answer. The close only comes **after** the learner's last message is answered. A wrap decision applies to the next turn.
+3. **Cut or broken lines still slip through:** «Vais à pra no verão?», «A praia é.», «não-se gostas». Drop a line whose last Portuguese word isn't in the known-words list, and a line of 3 words or fewer that ends in «é.». Log only.
+4. **The S2 follow-up opening used the template** because the model's opening had no `<pt>` lines (pt 0). That's fine: the template is the fallback, so nothing to fix. Just note it.
+
+**Saved for later (from the logs, not blocking):**
+- `repeat_question` is high (15 in S1);
+- the director is 57–73% of product cost;
+- the simulator writes Arabic half the time (`learner_pt_share` 0.49). This is a test issue only.
+
 ## 5. Next
 
 - **Move to the UI phase now:** a text chat screen first, then cards with images, then voice.
