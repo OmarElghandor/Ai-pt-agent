@@ -144,6 +144,10 @@ describe('nour session follow-up N4', () => {
     assert.equal(second.follow_up, true);
     assert.equal(second.opening_diag?.path, 'followup_template');
     assert.match(second.messages[0]?.text ?? '', /Olá de novo/);
+    assert.match(
+      second.messages[0]?.text ?? '',
+      /Da última vez falámos sobre as estações do ano/,
+    );
   });
 
   it('writes weak points once per close', async () => {

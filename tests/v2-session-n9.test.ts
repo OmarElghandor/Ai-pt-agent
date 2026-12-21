@@ -223,8 +223,17 @@ describe('nour session N9', () => {
     assert.equal(second.follow_up, true);
     assert.equal(second.opening_diag?.path, 'followup_template');
     assert.match(second.messages[0]?.text ?? '', /Olá de novo, Omar!/);
-    assert.match(second.messages[0]?.text ?? '', /Ontem falámos de as estações do ano/);
+    assert.match(
+      second.messages[0]?.text ?? '',
+      /Da última vez falámos sobre as estações do ano/,
+    );
+    assert.match(
+      second.messages[0]?.text ?? '',
+      /أهلاً بيك تاني! المرة اللي فاتت وقفنا عند الفصول والشتا، يلا نكمّل من هنا\./,
+    );
     assert.doesNotMatch(second.messages[0]?.text ?? '', /Tudo bem/);
+    assert.doesNotMatch(second.messages[0]?.text ?? '', /وقفنا بعد ما قال/);
+    assert.doesNotMatch(second.messages[0]?.text ?? '', /Ontem falámos/);
   });
 
   it('regenerates a repeated first line once', async () => {
@@ -289,6 +298,22 @@ describe('nour session N9', () => {
       deps: deps(stubStream('<pt>No verão há sol.</pt>\n<pt>há ou tem?</pt>')),
     });
     assert.ok(result.session.drops.some((drop) => drop.reason === 'grammar_quiz'));
+    const choice = await startNourSession({ user: user('quiz-choice') });
+    const choiceTurn = await runNourTurn({
+      user: user('quiz-choice'),
+      sessionId: choice.id,
+      text: 'Gosto do verão',
+      deps: deps(
+        stubStream(
+          '<pt>Na praia está calor.</pt>\n<pt>Gostas de nadar ou de comer um gelado?</pt>',
+        ),
+      ),
+    });
+    assert.equal(
+      choiceTurn.session.drops.filter((drop) => drop.reason === 'grammar_quiz')
+        .length,
+      0,
+    );
   });
 
   it('corrects toward the last Build sentence', async () => {

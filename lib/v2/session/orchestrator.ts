@@ -240,6 +240,8 @@ export async function startNourSession(opts: {
       modelId: opts.chatModel,
       name,
       topicTl: map.title_tl,
+      topic,
+      address,
     });
     openingDiag = {
       notebook_found: true,
@@ -464,10 +466,10 @@ function grammarQuiz(text: string): boolean {
   return parsePtReply(text).some((line) => {
     const question = line.text.trim();
     if (!/[?؟]\s*$/.test(question)) return false;
+    if (/\bhá\s+ou\s+tem\b/i.test(question)) return true;
     return (
-      /[«"'`][^»"'`]+[»"'`]/.test(question) ||
-      /\b[A-Za-zÀ-ÿ]{1,16}\s+(ou|ولا)\s+[A-Za-zÀ-ÿ]{1,16}\b/.test(question)
-    ) && /\b(ou|ولا)\b/.test(question);
+      /[«"'`][^»"'`]+[»"'`]/.test(question) && /\b(ou|ولا)\b/.test(question)
+    );
   });
 }
 

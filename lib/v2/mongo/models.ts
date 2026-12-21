@@ -1675,6 +1675,7 @@ const v2NourNotebookSchema = new Schema(
     weak_points: { type: [String], required: true, default: [] },
     where_we_stopped: { type: String, required: true, default: '' },
     last_session_id: { type: String, required: true },
+    last_layer_id: { type: String, required: false, default: '' },
     learner_sentences: { type: [String], required: false, default: [] },
   },
   { timestamps: true, collection: 'v2_nour_notebooks' },

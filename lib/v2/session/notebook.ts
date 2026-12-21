@@ -2,6 +2,7 @@ import { connectMongo, mongoConfigured } from '@/lib/mongo';
 import { V2NourNotebookModel } from '@/lib/v2/mongo/models';
 import { useMemorySessionStore } from './store';
 import { coerceLearnerFacts } from './factSource';
+import { loadTopicMap } from './topicMap';
 import type { LearnerFact, NourSession, WordFact } from './types';
 
 export type NourNotebook = {
@@ -12,6 +13,7 @@ export type NourNotebook = {
   weak_points: string[];
   where_we_stopped: string;
   last_session_id: string;
+  last_layer_id?: string;
   learner_sentences?: string[];
 };
 
@@ -29,6 +31,8 @@ export function notebookFromSession(session: NourSession): NourNotebook {
     session.notebook.summary.trim() ||
     session.end_summary?.next_topic ||
     session.topic;
+  const map = loadTopicMap(session.topic);
+  const layer = map.layers[session.layer_index] ?? map.layers[0];
   return {
     user_id: session.user_id,
     topic: session.topic,
@@ -37,6 +41,7 @@ export function notebookFromSession(session: NourSession): NourNotebook {
     weak_points: weak,
     where_we_stopped: stopped,
     last_session_id: session.id,
+    last_layer_id: layer?.id,
     learner_sentences: session.messages
       .filter((message) => message.role === 'user')
       .map((message) => message.text.trim())
@@ -81,6 +86,8 @@ export async function getNourNotebook(
     weak_points: (doc.weak_points as string[]) ?? [],
     where_we_stopped: String(doc.where_we_stopped ?? ''),
     last_session_id: String(doc.last_session_id ?? ''),
+    last_layer_id:
+      typeof doc.last_layer_id === 'string' ? doc.last_layer_id : undefined,
     learner_sentences: Array.isArray(doc.learner_sentences)
       ? (doc.learner_sentences as string[])
       : [],

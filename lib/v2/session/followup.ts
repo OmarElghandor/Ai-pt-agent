@@ -4,8 +4,8 @@ import { parsePtReply } from '@/lib/v2/chat/parsePtSpans';
 import { filterSessionReply } from './filters';
 import { sessionChatModelId } from './env';
 import type { NourNotebook } from './notebook';
-import { normalizeTopicTl } from './topicMap';
-import type { LearnerFact, OpeningCheck } from './types';
+import { loadTopicMap, normalizeTopicTl } from './topicMap';
+import type { AddressForm, LearnerFact, OpeningCheck } from './types';
 
 export type OpeningCall = (opts: {
   prompt: string;
@@ -80,15 +80,28 @@ function openingMentionsFact(opening: string, notebookFacts: LearnerFact[]): boo
   );
 }
 
+export function lastLayerTitleEg(
+  topic: string,
+  lastLayerId?: string | null,
+): string {
+  const map = loadTopicMap(topic);
+  const hit = map.layers.find((layer) => layer.id === lastLayerId);
+  return (hit ?? map.layers[0])?.title_eg ?? map.title_eg;
+}
+
 export function followUpTemplate(opts: {
   name: string;
   topicTl: string;
-  whereWeStopped: string;
+  lastLayerTitleEg: string;
+  address: AddressForm;
 }): string {
-  const eg = opts.whereWeStopped.trim() || opts.topicTl;
+  const eg =
+    opts.address === 'female'
+      ? `أهلاً بيكي تاني! المرة اللي فاتت وقفنا عند ${opts.lastLayerTitleEg}، يلا نكمّل من هنا.`
+      : `أهلاً بيك تاني! المرة اللي فاتت وقفنا عند ${opts.lastLayerTitleEg}، يلا نكمّل من هنا.`;
   return [
     `<pt>Olá de novo, ${opts.name}!</pt>`,
-    `<pt>Ontem falámos de ${opts.topicTl}.</pt>`,
+    `<pt>Da última vez falámos sobre ${opts.topicTl}.</pt>`,
     eg,
   ].join('\n');
 }
@@ -211,6 +224,8 @@ export async function buildFollowUpOpeningDetailed(opts: {
   modelId?: string | null;
   name?: string;
   topicTl?: string;
+  topic?: string;
+  address?: AddressForm;
 }): Promise<FollowUpBuild & { path: 'followup_model' | 'followup_template' }> {
   const call = opts.call ?? defaultOpeningCall;
   const modelId = sessionChatModelId(opts.modelId);
@@ -241,7 +256,11 @@ export async function buildFollowUpOpeningDetailed(opts: {
   const template = followUpTemplate({
     name: opts.name?.trim() || 'Omar',
     topicTl: opts.topicTl?.trim() || 'as estações do ano',
-    whereWeStopped: opts.notebook.where_we_stopped,
+    lastLayerTitleEg: lastLayerTitleEg(
+      opts.topic?.trim() || opts.notebook.topic,
+      opts.notebook.last_layer_id,
+    ),
+    address: opts.address ?? 'male',
   });
   return {
     opening: template,
