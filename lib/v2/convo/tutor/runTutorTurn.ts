@@ -822,15 +822,7 @@ export async function runTutorTurn(
     >,
     level: number,
   ): Promise<{ session: ConvoSession; metrics: ConvoTurnMetrics }> => {
-    applyRouterLock(session, decision, { learnerLevel: level });
-    const lockedTopicEarly = freeTopicById(decision.topic_id);
-    const bank = await resolveTutorGoalBank({
-      topicId: decision.topic_id,
-      topicLabel:
-        lockedTopicEarly?.title_tl ?? decision.topic_id,
-      lessonDay: decision.topic_id === 'day-1' ? 1 : session.lesson_day,
-    });
-    if (!bank && decision.is_new) {
+    const emitClarifyUnknownTopic = () => {
       const frame = oneChatOpeningFrame(level);
       const replyTl = 'Boa ideia! Sobre o que queres falar exactamente?';
       emit({
@@ -856,6 +848,24 @@ export async function runTutorTurn(
       session.teaching_mode = false;
       session.pending_frame = frame;
       return finish(true);
+    };
+
+    if (decision.is_new && decision.topic_id === 'new') {
+      return emitClarifyUnknownTopic();
+    }
+
+    applyRouterLock(session, decision, { learnerLevel: level });
+    const lockedTopicEarly = freeTopicById(decision.topic_id);
+    const bank = await resolveTutorGoalBank({
+      topicId: decision.topic_id,
+      topicLabel:
+        lockedTopicEarly?.title_tl ??
+        decision.new_topic_title ??
+        decision.topic_id,
+      lessonDay: decision.topic_id === 'day-1' ? 1 : session.lesson_day,
+    });
+    if (!bank && decision.is_new) {
+      return emitClarifyUnknownTopic();
     }
     if (!bank) {
       return finish(false, `goal bank missing for ${decision.topic_id}`);
