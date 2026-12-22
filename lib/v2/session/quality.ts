@@ -432,6 +432,37 @@ function factBlob(facts: LearnerFact[]): string {
   return facts.map((fact) => fact.text).join(' \n ').toLowerCase();
 }
 
+/** Notebook facts plus what the learner actually said. */
+export function learnerPlaceBlob(session: NourSession): string {
+  return [
+    factBlob(session.notebook.learner_facts),
+    ...session.messages
+      .filter((message) => message.role === 'user')
+      .map((message) => message.text),
+  ]
+    .join('\n')
+    .toLowerCase();
+}
+
+const SELF_CITY_CLAIM =
+  /(?:eu\s+também\s+sou\s+de|também\s+sou\s+de|أنا\s+كمان\s+من|كمان\s+من)/i;
+
+/**
+ * Cities Nour must not name unless the learner did.
+ * Portugal and Egito stay teachable in weather/season sentences
+ * («No Egito está calor no verão»).
+ */
+const DROP_CITY_ROWS = CITY_MARKERS.filter(
+  (row) => !row.keys.includes('portugal') && !row.keys.includes('egito'),
+);
+
+const HABIT_ROWS = PLACE_HABIT.filter(
+  (row) =>
+    row.keys.includes('praia') ||
+    row.keys.includes('ginasio') ||
+    row.keys.includes('gym'),
+);
+
 export function memoryInvention(
   reply: string,
   facts: LearnerFact[],
@@ -455,6 +486,57 @@ export function dropInventedMemoryLine(reply: string, marker: string): string {
   return lines.length ? serializeChatReply(lines) : reply;
 }
 
+function markerAllowed(
+  row: { keys: string[]; markers: RegExp },
+  blob: string,
+): boolean {
+  return row.keys.some((key) => blob.includes(key.toLowerCase()));
+}
+
+/**
+ * Drop lines that invent places/habits or claim Nour shares the learner's city.
+ * No regeneration — log callers attach `invented_fact`.
+ */
+export function stripInventedPlaceClaims(
+  reply: string,
+  session: NourSession,
+  opts?: { memoryTurn?: boolean },
+): { text: string; markers: string[] } {
+  if (!reply.trim()) return { text: reply, markers: [] };
+  const blob = learnerPlaceBlob(session);
+  const markers: string[] = [];
+  const kept = parsePtReply(reply).filter((line) => {
+    const plain = line.text;
+    if (SELF_CITY_CLAIM.test(plain)) {
+      const hit = plain.match(SELF_CITY_CLAIM)?.[0] ?? 'self_city';
+      markers.push(hit);
+      return false;
+    }
+    for (const row of DROP_CITY_ROWS) {
+      if (!row.markers.test(plain)) continue;
+      if (markerAllowed(row, blob)) continue;
+      const hit = plain.match(row.markers)?.[0] ?? row.keys[0] ?? 'city';
+      markers.push(hit);
+      return false;
+    }
+    if (opts?.memoryTurn) {
+      for (const row of HABIT_ROWS) {
+        if (!row.markers.test(plain)) continue;
+        if (markerAllowed(row, blob)) continue;
+        const hit = plain.match(row.markers)?.[0] ?? row.keys[0] ?? 'habit';
+        markers.push(hit);
+        return false;
+      }
+    }
+    return true;
+  });
+  if (!markers.length) return { text: reply, markers: [] };
+  return {
+    text: kept.length ? serializeChatReply(kept) : '',
+    markers: [...new Set(markers)],
+  };
+}
+
 export function isMemoryTurn(text: string): boolean {
   const trimmed = text.trim();
   return (
@@ -466,6 +548,16 @@ export function isMemoryTurn(text: string): boolean {
 
 export function hasQuestion(text: string): boolean {
   return /[?؟]/.test(text);
+}
+
+/** True when Nour's bubble already does the Quase / Repete correction. */
+export function nourInlineCorrection(reply: string): boolean {
+  const plain = reply.replace(/<[^>]+>/g, ' ');
+  return (
+    /\bquase\b/i.test(plain) &&
+    /n[aã]o\s+é/i.test(plain) &&
+    /\brepete\b/i.test(plain)
+  );
 }
 
 export function nextLayerQuestion(

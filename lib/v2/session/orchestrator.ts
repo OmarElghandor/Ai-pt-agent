@@ -64,12 +64,13 @@ import {
   isStuck,
   knownSessionWords,
   masculineSelfForm,
-  memoryInvention,
   namedCityWithoutLearner,
   nextLayerQuestion,
+  nourInlineCorrection,
   nourQuestionText,
   repeatsRecentQuestion,
   replaceWrongName,
+  stripInventedPlaceClaims,
   trimEgyptianOpeners,
   wrongNameHits,
 } from './quality';
@@ -230,10 +231,12 @@ export async function startNourSession(opts: {
   user: V2User;
   topic?: string;
   chatModel?: string | null;
+  /** Skip follow-up opening; use the topic map opening even if a notebook exists. */
+  fresh?: boolean;
   deps?: SessionDeps;
 }): Promise<NourSession> {
   const topic = opts.topic?.trim() || 'seasons';
-  const map = loadTopicMap(topic);
+  const map = loadTopicMap(topic, { fresh: Boolean(opts.fresh) }); // reload map on fresh
   const address = addressOf(opts.user);
   const name = firstName(opts.user);
   const at = nowIso(opts.deps);
@@ -254,7 +257,7 @@ export async function startNourSession(opts: {
     checks: [],
     path: 'first_session',
   };
-  if (prior) {
+  if (prior && !opts.fresh) {
     const generated = await buildFollowUpOpeningDetailed({
       notebook: prior,
       learnerLine: learnerLine || 'Learner',
@@ -832,14 +835,20 @@ export async function runNourTurn(opts: {
       ],
     };
   }
-  if (isMemoryTurn(learnerText)) {
-    const invented = memoryInvention(
-      filtered.text,
-      session.notebook.learner_facts,
-    );
-    if (invented) {
-      filtered.drops.push({ reason: 'invented_fact', line: invented });
-    }
+  const inventedPlaces = stripInventedPlaceClaims(filtered.text, session, {
+    memoryTurn: isMemoryTurn(learnerText),
+  });
+  if (inventedPlaces.markers.length) {
+    filtered = {
+      text: inventedPlaces.text,
+      drops: [
+        ...filtered.drops,
+        ...inventedPlaces.markers.map((marker) => ({
+          reason: 'invented_fact',
+          line: marker,
+        })),
+      ],
+    };
   }
   if (
     (turnRoute === 'chat' || turnRoute === 'react_arabic') &&
@@ -959,6 +968,13 @@ export async function runNourTurn(opts: {
       });
       correction = null;
     }
+  }
+  if (correction && nourInlineCorrection(filtered.text)) {
+    session.drops.push({
+      reason: 'card_suppressed',
+      line: correction.corrected_tl,
+    });
+    correction = null;
   }
   if (correction) {
     session.corrections.push(correction);

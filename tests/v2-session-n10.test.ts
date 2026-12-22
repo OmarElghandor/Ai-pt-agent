@@ -274,7 +274,7 @@ describe('nour session N10', () => {
     );
   });
 
-  it('logs a memory answer with الشاطئ when it is not in the facts', async () => {
+  it('drops a memory answer with الشاطئ when it is not in the facts', async () => {
     const learner = user('memory');
     const session = await startNourSession({ user: learner });
     session.notebook.learner_facts = [
@@ -294,7 +294,8 @@ describe('nour session N10', () => {
       ),
     });
     assert.equal(calls, 1);
-    assert.match(result.reply, /الشاطئ/);
+    assert.doesNotMatch(result.reply, /الشاطئ/);
+    assert.match(result.reply, /ginásio/);
     assert.ok(result.session.drops.some((drop) => drop.reason === 'invented_fact'));
   });
 

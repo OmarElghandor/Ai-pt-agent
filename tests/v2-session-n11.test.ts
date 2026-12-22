@@ -15,7 +15,7 @@ import {
   runNourTurn,
   startNourSession,
 } from '../lib/v2/session/orchestrator';
-import { clearMemorySessions } from '../lib/v2/session/store';
+import { clearMemorySessions, saveNourSession } from '../lib/v2/session/store';
 import type { SessionStreamInput, SessionStreamResult } from '../lib/v2/session/stream';
 import type { NourSession } from '../lib/v2/session/types';
 import type { SessionConfig } from '../lib/v2/session/harness/configs';
@@ -171,7 +171,7 @@ describe('nour session N11', () => {
     assert.doesNotMatch(line, /Lisbon|Lisboa|lives in/);
   });
 
-  it('logs a Nour line that names Lisboa when the learner never did', async () => {
+  it('drops a Nour line that names Lisboa when the learner never did', async () => {
     const learner = user('city');
     const session = await startNourSession({ user: learner });
     const result = await runNourTurn({
@@ -187,11 +187,55 @@ describe('nour session N11', () => {
         ).stream,
       },
     });
-    assert.ok(result.session.drops.some((drop) => drop.reason === 'named_city'));
+    assert.doesNotMatch(result.reply, /Lisboa/);
+    assert.match(result.reply, /Gostas do inverno/);
+    assert.ok(result.session.drops.some((drop) => drop.reason === 'invented_fact'));
     assert.equal(
       namedCityWithoutLearner(result.reply, result.session),
-      'Lisboa',
+      null,
     );
+  });
+
+  it('drops eu também sou de Alexandria even when Alexandria is known', async () => {
+    const learner = user('self-city');
+    const session = await startNourSession({ user: learner });
+    session.notebook.learner_facts = [
+      { text: 'Lives in Alexandria', source_index: `${session.id}:1` },
+    ];
+    session.messages.push({
+      role: 'user',
+      text: 'أنا من إسكندرية',
+      at: 't',
+    });
+    await saveNourSession(session);
+    const result = await runNourTurn({
+      user: learner,
+      sessionId: session.id,
+      text: 'Sim',
+      deps: {
+        learnerLine: 'Learner: Omar',
+        imageLookup: noImage,
+        correct: async () => null,
+        stream: stubStream(
+          '<pt>Eu também sou de Alexandria.</pt>\n<pt>Gostas do verão?</pt>',
+        ).stream,
+      },
+    });
+    assert.doesNotMatch(result.reply, /também sou de Alexandria/i);
+    assert.match(result.reply, /Gostas do verão/);
+    assert.ok(result.session.drops.some((drop) => drop.reason === 'invented_fact'));
+  });
+
+  it('session prompt requires feminine self forms', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const prompt = readFileSync(
+      join(process.cwd(), 'content/v2/chat/nour.session.md'),
+      'utf8',
+    );
+    assert.match(prompt, /كنت عايزة/);
+    assert.match(prompt, /كنت عايز/);
+    assert.match(prompt, /eu também sou de/);
   });
 
   it('logs a masculine self-form', async () => {
