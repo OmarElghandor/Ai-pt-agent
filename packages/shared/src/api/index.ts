@@ -11,6 +11,7 @@ export * from './library';
 export * from './answers';
 export * from './reviewToday';
 export * from './chat';
+export * from './session';
 export * from './roleplay';
 export * from './convoReview';
 export * from './micro';

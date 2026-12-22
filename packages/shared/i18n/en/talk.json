@@ -103,5 +103,11 @@
   "sessionError": "Couldn’t continue the class.",
   "showTranslation": "Show translation",
   "hideTranslation": "Hide translation",
-  "sessionReset": "New class"
+  "sessionReset": "New class",
+  "tapToSpeak": "Tap to speak",
+  "preparingMic": "Starting mic…",
+  "recordingTapToSend": "Recording… tap to send",
+  "recordingArabicTapToSend": "Recording in Arabic… tap to send",
+  "cancelRecording": "Cancel",
+  "openSettings": "Open settings"
 }

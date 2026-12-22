@@ -103,5 +103,11 @@
   "sessionError": "مقدرناش نكمّل الحصة.",
   "showTranslation": "عرض الترجمة",
   "hideTranslation": "إخفاء الترجمة",
-  "sessionReset": "حصة جديدة"
+  "sessionReset": "حصة جديدة",
+  "tapToSpeak": "اضغط واتكلم",
+  "preparingMic": "بنجهّز المايك…",
+  "recordingTapToSend": "بيسجّل… اضغط تاني للإرسال",
+  "recordingArabicTapToSend": "بيسجّل بالعربي… اضغط تاني للإرسال",
+  "cancelRecording": "إلغاء",
+  "openSettings": "افتح الإعدادات"
 }
