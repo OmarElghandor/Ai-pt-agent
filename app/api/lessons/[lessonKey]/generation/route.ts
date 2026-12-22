@@ -13,7 +13,7 @@ import { mongoConfigured } from '@/lib/mongo';
 export const runtime = 'nodejs';
 
 /** Unique Portuguese strings from scenes[].words for client TTS prefetch. */
-export function sceneWordWarmPt(pack: LessonPack | null | undefined): string[] {
+function sceneWordWarmPt(pack: LessonPack | null | undefined): string[] {
   if (!pack) return [];
   const seen = new Set<string>();
   const out: string[] = [];
