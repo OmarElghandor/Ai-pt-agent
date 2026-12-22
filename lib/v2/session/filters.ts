@@ -9,7 +9,41 @@ import {
 } from '@/lib/v2/chat/parsePtSpans';
 import { stripArabicInsidePt } from '@/lib/v2/chat/lesson/stripMeta';
 import { findTopicBrazilian } from './topicMap';
+import { isArabicTranslationLine } from './translationLine';
 import type { SessionDrop } from './types';
+
+/** Flatten nested / mangled <pt> tags so the UI never shows raw markup. */
+export function sanitizeSessionPtTags(text: string): string {
+  if (!text.trim()) return text;
+  const cleaned = text
+    .replace(/<\/\s*<\s*\/?\s*pt\s*>\s*pt\s*(?:<\/\s*pt\s*>)?\s*>?/gi, '</pt>')
+    .replace(/<\/pt>>+/gi, '</pt>');
+  let out = '';
+  let depth = 0;
+  let i = 0;
+  while (i < cleaned.length) {
+    if (cleaned.slice(i, i + 4).toLowerCase() === '<pt>') {
+      if (depth === 0) {
+        out += '<pt>';
+        depth = 1;
+      }
+      i += 4;
+      continue;
+    }
+    if (cleaned.slice(i, i + 5).toLowerCase() === '</pt>') {
+      if (depth === 1) {
+        out += '</pt>';
+        depth = 0;
+      }
+      i += 5;
+      continue;
+    }
+    out += cleaned[i];
+    i += 1;
+  }
+  if (depth === 1) out += '</pt>';
+  return serializeChatReply(parsePtReply(out));
+}
 
 const QUESTION_END_RE = /[?؟]\s*$/;
 
@@ -24,6 +58,8 @@ export type FilterSessionOpts = {
   dropPureEg?: boolean;
   preferPortugueseQuestion?: boolean;
   keepMemoryAnswer?: boolean;
+  /** Keep the full Arabic translation line intact (including questions) when enforcing 1 PT question. */
+  preserveTranslationLine?: boolean;
 };
 
 function splitLines(text: string): string[] {
@@ -197,7 +233,7 @@ export function filterSessionReply(
   opts?: FilterSessionOpts,
 ): FilterResult {
   const drops: SessionDrop[] = [];
-  let text = stripArabicInsidePt(raw);
+  let text = sanitizeSessionPtTags(stripArabicInsidePt(raw));
   const beforeGarbage = text;
   text = dropGarbageLines(text);
   if (text !== beforeGarbage) {
@@ -217,23 +253,91 @@ export function filterSessionReply(
     const memoryKeep = opts.keepMemoryAnswer
       ? keepMemoryEgyptianLine(lines)
       : null;
-    let keptEg = false;
-    const kept = lines.filter((line) => {
-      // Recast lines like «بنقولها: <pt>…</pt>» are mix; keep the Portuguese.
-      if (line.kind === 'pt' || line.kind === 'mix') return true;
-      if (memoryKeep) {
-        if (line.text === memoryKeep.text) return true;
+    if (opts.preserveTranslationLine && !memoryKeep) {
+      // Only treat a trailing/interleaved Arabic line (after PT content) as a translation line.
+      // Leading Egyptian chat lines (e.g. `تمام، إنت من إسكندرية.\nبنقولها: <pt>…</pt>`) stay in place.
+      const hasAnyPt = lines.some((line) => line.kind === 'pt');
+      const isTrailingTranslation = (line: ChatLine, index: number) =>
+        line.kind === 'eg' ||
+        (hasAnyPt &&
+          index > 0 &&
+          line.kind === 'mix' &&
+          lines.slice(0, index).some((prev) => prev.kind === 'pt') &&
+          isArabicTranslationLine(serializeChatLine(line)));
+      const interleavedCount = lines.filter((line, index) => {
+        if (!isTrailingTranslation(line, index)) return false;
+        return index > 0 && lines.slice(0, index).some((prev) => prev.kind === 'pt');
+      }).length;
+      if (interleavedCount > 1) {
+        const ptLines: ChatLine[] = [];
+        const mergedEg: string[] = [];
+        let prevWasEg = false;
+        let sawPtBeforeCurrentEg = false;
+        for (let i = 0; i < lines.length; i += 1) {
+          const line = lines[i]!;
+          const isTr = isTrailingTranslation(line, i);
+          if (!isTr) {
+            ptLines.push(line);
+            prevWasEg = false;
+            sawPtBeforeCurrentEg = true;
+            continue;
+          }
+          if (prevWasEg) {
+            drops.push({ reason: 'extra_eg_dropped', line: line.text });
+            continue;
+          }
+          if (mergedEg.length === 0 || sawPtBeforeCurrentEg) {
+            mergedEg.push(line.text.trim());
+            prevWasEg = true;
+            sawPtBeforeCurrentEg = false;
+          } else {
+            drops.push({ reason: 'extra_eg_dropped', line: line.text });
+            prevWasEg = true;
+          }
+        }
+        const combined = mergedEg.length
+          ? [...ptLines, parsePtLine(mergedEg.join(' '))]
+          : ptLines;
+        filtered = combined.length ? serializeChatReply(combined) : '';
+      } else {
+        let keptEg = false;
+        const kept = lines.filter((line, index) => {
+          const isEg = line.kind === 'eg';
+          const isMixTr =
+            hasAnyPt &&
+            index > 0 &&
+            line.kind === 'mix' &&
+            lines.slice(0, index).some((prev) => prev.kind === 'pt') &&
+            isArabicTranslationLine(serializeChatLine(line));
+          if (!isEg && !isMixTr) return true;
+          if (!keptEg) {
+            keptEg = true;
+            return true;
+          }
+          drops.push({ reason: 'extra_eg_dropped', line: line.text });
+          return false;
+        });
+        filtered = kept.length ? serializeChatReply(kept) : '';
+      }
+    } else {
+      let keptEg = false;
+      const kept = lines.filter((line) => {
+        // Recast lines like «بنقولها: <pt>…</pt>» are mix; keep the Portuguese.
+        if (line.kind === 'pt' || line.kind === 'mix') return true;
+        if (memoryKeep) {
+          if (line.text === memoryKeep.text) return true;
+          drops.push({ reason: 'extra_eg_dropped', line: line.text });
+          return false;
+        }
+        if (!keptEg) {
+          keptEg = true;
+          return true;
+        }
         drops.push({ reason: 'extra_eg_dropped', line: line.text });
         return false;
-      }
-      if (!keptEg) {
-        keptEg = true;
-        return true;
-      }
-      drops.push({ reason: 'extra_eg_dropped', line: line.text });
-      return false;
-    });
-    filtered = kept.length ? serializeChatReply(kept) : '';
+      });
+      filtered = kept.length ? serializeChatReply(kept) : '';
+    }
   }
   if (!teach && filtered !== beforeNonTeach) {
     const kept = new Set(parsePtReply(filtered || '').map((line) => line.text));
@@ -249,14 +353,53 @@ export function filterSessionReply(
   drops.push(...brazilian.drops);
   text = brazilian.text;
 
+  // Keep the full Egyptian translation line intact (including `?`/`؟` clauses)
+  // while enforce-1-question runs only on the Portuguese body lines.
+  let savedTranslation: ChatLine | null = null;
+  let savedTranslationIndex: 'start' | 'end' = 'end';
+  let bodyForQuestions = text;
+  if (!teach && opts?.preserveTranslationLine && !opts?.keepMemoryAnswer) {
+    const parsed = parsePtReply(text);
+    const hasPt = parsed.some((line) => line.kind === 'pt');
+    const trIndex = [...parsed]
+      .map((line, index) => {
+        if (line.kind === 'eg') return index;
+        if (
+          hasPt &&
+          index > 0 &&
+          line.kind === 'mix' &&
+          parsed.slice(0, index).some((prev) => prev.kind === 'pt') &&
+          isArabicTranslationLine(serializeChatLine(line))
+        ) {
+          return index;
+        }
+        return -1;
+      })
+      .filter((index) => index >= 0)
+      .at(-1);
+    if (trIndex != null) {
+      savedTranslation = parsed[trIndex]!;
+      savedTranslationIndex = trIndex === 0 ? 'start' : 'end';
+      const bodyLines = parsed.filter((_, index) => index !== trIndex);
+      bodyForQuestions = serializeChatReply(bodyLines);
+    }
+  }
+
   const questions = keepFirstQuestion(
-    text,
+    bodyForQuestions,
     opts?.planQuestion,
     Boolean(opts?.preferPortugueseQuestion),
     Boolean(opts?.keepMemoryAnswer),
   );
   drops.push(...questions.drops);
-  text = questions.text;
+  text = savedTranslation
+    ? (savedTranslationIndex === 'start'
+        ? [serializeChatLine(savedTranslation), questions.text]
+        : [questions.text, serializeChatLine(savedTranslation)]
+      )
+        .filter((part) => part.trim())
+        .join('\n')
+    : questions.text;
 
   if (!teach && opts?.allowOneEgyptian) {
     const lines = parsePtReply(text);

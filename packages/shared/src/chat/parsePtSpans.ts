@@ -84,7 +84,8 @@ function promoteUntaggedLatin(spans: ChatSpan[]): ChatSpan[] {
       if (span.text) out.push(span);
       continue;
     }
-    const re = /[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ0-9'''\-]*/g;
+    const re =
+      /[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ0-9'''\-]*(?:[ \t]+[A-Za-zÀ-ÖØ-öø-ÿ0-9'''\-]+)*/g;
     let last = 0;
     let m: RegExpExecArray | null;
     while ((m = re.exec(span.text)) !== null) {

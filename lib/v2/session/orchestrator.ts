@@ -59,7 +59,9 @@ import {
   buildSessionLearnerLine,
   cutPortugueseLine,
   enforceOneEgyptianLine,
-  hasQuestion,
+  extractTranslationAr,
+  hasTeachingPrompt,
+  insertBeforeTranslationLine,
   isMemoryTurn,
   isStuck,
   knownSessionWords,
@@ -306,6 +308,7 @@ export async function startNourSession(opts: {
       {
         role: 'assistant',
         text: openingText,
+        translation_ar: extractTranslationAr(openingText),
         at,
       },
     ],
@@ -667,6 +670,7 @@ async function persistClose(opts: {
 export type TurnResult = {
   session: NourSession;
   reply: string;
+  translation_ar: string | null;
   metrics: SessionMetrics | null;
   closed: boolean;
 };
@@ -736,6 +740,7 @@ export async function runNourTurn(opts: {
     return {
       session: saved,
       reply: saved.messages.at(-1)?.text ?? '',
+      translation_ar: extractTranslationAr(saved.messages.at(-1)?.text ?? ''),
       metrics: null,
       closed: true,
     };
@@ -787,6 +792,7 @@ export async function runNourTurn(opts: {
     dropPureEg: turnRoute === 'chat',
     preferPortugueseQuestion: routeAllowsOneEgyptian(turnRoute),
     keepMemoryAnswer: isMemoryTurn(learnerText),
+    preserveTranslationLine: turnRoute === 'chat' || turnRoute === 'react_arabic',
   };
   const chatMax =
     (session.truncated_count ?? 0) > 1 && !teach ? 320 : undefined;
@@ -807,14 +813,21 @@ export async function runNourTurn(opts: {
   }
 
   const known = knownSessionWords(session, map);
+  const cutDrops: Array<{ reason: string; line: string }> = [];
   const cut = cutPortugueseLine(streamed.text, known);
   if (cut.dropped) {
     session.truncated_count = (session.truncated_count ?? 0) + 1;
-    session.drops.push({ reason: 'truncated_line', line: cut.dropped });
+    cutDrops.push({ reason: 'truncated_line', line: cut.dropped });
     streamed = { ...streamed, text: cut.text };
   }
 
   let filtered = filterSessionReply(streamed.text, teach, filterOpts);
+  if (cutDrops.length) {
+    filtered = {
+      ...filtered,
+      drops: [...cutDrops, ...filtered.drops],
+    };
+  }
   if (
     repeatsRecentQuestion(session, filtered.text) ||
     repeatedQuestion(session, filtered.text) ||
@@ -857,8 +870,8 @@ export async function runNourTurn(opts: {
     filtered.drops.push({ reason: 'thin_reply', line: filtered.text });
   }
   if (
-    (turnRoute === 'not_understood' || turnRoute === 'react_arabic') &&
-    !hasPortugueseQuestion(filtered.text)
+    (turnRoute === 'not_understood' && !hasPortugueseQuestion(filtered.text)) ||
+    (turnRoute === 'react_arabic' && !hasTeachingPrompt(filtered.text))
   ) {
     const last = lastPortugueseQuestion(session);
     const mapQuestion = map.layers[session.layer_index]?.questions[0] ?? '';
@@ -868,7 +881,7 @@ export async function runNourTurn(opts: {
         : last || mapQuestion;
     if (append) {
       filtered = {
-        text: `${filtered.text}\n<pt>${append}</pt>`.trim(),
+        text: insertBeforeTranslationLine(filtered.text, `<pt>${append}</pt>`),
         drops: [
           ...filtered.drops,
           { reason: 'nu_no_pt_question', line: append },
@@ -919,12 +932,12 @@ export async function runNourTurn(opts: {
   }
   if (
     (turnRoute === 'chat' || turnRoute === 'react_arabic') &&
-    !hasQuestion(filtered.text)
+    !hasTeachingPrompt(filtered.text)
   ) {
     const question = nextLayerQuestion(session, map);
     if (question) {
       filtered = {
-        text: `${filtered.text}\n<pt>${question}</pt>`.trim(),
+        text: insertBeforeTranslationLine(filtered.text, `<pt>${question}</pt>`),
         drops: [
           ...filtered.drops,
           { reason: 'added_question', line: question },
@@ -1008,9 +1021,11 @@ export async function runNourTurn(opts: {
   session.drops.push(...filtered.drops);
   session.metrics.push(streamed.metrics);
   session.nour_reply_count += 1;
+  const translationAr = teach ? null : extractTranslationAr(filtered.text);
   session.messages.push({
     role: 'assistant',
     text: filtered.text,
+    translation_ar: translationAr,
     at: nowIso(opts.deps),
     cards: carded.cards,
     metrics: streamed.metrics,
@@ -1083,6 +1098,7 @@ export async function runNourTurn(opts: {
     return {
       session: saved,
       reply: filtered.text,
+      translation_ar: translationAr,
       metrics: streamed.metrics,
       closed: true,
     };
@@ -1107,6 +1123,7 @@ export async function runNourTurn(opts: {
   return {
     session,
     reply: filtered.text,
+    translation_ar: translationAr,
     metrics: streamed.metrics,
     closed: false,
   };

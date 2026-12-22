@@ -100,5 +100,8 @@
   "sessionHint": "Nour leads the talk — the seasons",
   "sessionPlaceholder": "Type your reply…",
   "sessionClosed": "This class is finished",
-  "sessionError": "Couldn’t continue the class."
+  "sessionError": "Couldn’t continue the class.",
+  "showTranslation": "Show translation",
+  "hideTranslation": "Hide translation",
+  "sessionReset": "New class"
 }

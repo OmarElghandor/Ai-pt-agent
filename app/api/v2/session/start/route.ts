@@ -3,6 +3,7 @@ import { getCurrentV2User } from '@/lib/v2/auth/session';
 import { isV2Enabled } from '@/lib/v2/flags';
 import { mongoConfigured } from '@/lib/mongo';
 import { startNourSession } from '@/lib/v2/session/orchestrator';
+import { loadTopicMap } from '@/lib/v2/session/topicMap';
 
 export const runtime = 'nodejs';
 
@@ -20,19 +21,24 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as {
     topic?: string;
     chat_model?: string;
+    fresh?: boolean;
   } | null;
   try {
     const session = await startNourSession({
       user,
       topic: body?.topic?.trim() || 'seasons',
+      fresh: Boolean(body?.fresh),
       chatModel:
         process.env.NODE_ENV === 'production'
           ? null
           : body?.chat_model ?? null,
     });
+    const map = loadTopicMap(session.topic);
     return NextResponse.json({
       session_id: session.id,
       topic: session.topic,
+      topic_title_eg: map.title_eg,
+      topic_title_tl: map.title_tl,
       status: session.status,
       messages: session.messages,
     });

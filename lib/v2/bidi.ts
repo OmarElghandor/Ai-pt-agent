@@ -1,8 +1,12 @@
 import type { RtLang, RtSegment } from '@/lib/v2/rt';
 
-/** Latin letters/digits with attached hyphens or trailing punctuation: -ar, ESTAR., nós */
-export const LATIN_IN_ARABIC_RE =
-  /-?[A-Za-zÀ-ÖØ-öø-ÿ0-9]+(?:[-''][A-Za-zÀ-ÖØ-öø-ÿ0-9]+)*[.,!?…]?/g;
+/** Latin letters/digits (including multi-word phrases) with attached hyphens or trailing punctuation: -ar, ESTAR., nós, está frio */
+const LATIN_WORD_PATTERN =
+  "-?[A-Za-zÀ-ÖØ-öø-ÿ0-9]+(?:[-''][A-Za-zÀ-ÖØ-öø-ÿ0-9]+)*";
+export const LATIN_IN_ARABIC_RE = new RegExp(
+  `${LATIN_WORD_PATTERN}(?:[ \\t]+${LATIN_WORD_PATTERN})*[.,!?…]?`,
+  'g',
+);
 
 export type BidiPart = { text: string; latin: boolean };
 

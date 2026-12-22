@@ -70,7 +70,7 @@ describe('nour session topic map', () => {
       }
       return found;
     });
-    assert.equal(report.total, 24);
+    assert.equal(report.total, 25);
     assert.equal(report.with_image, 1);
     assert.ok(report.missing.some((row) => row.concept_en === 'spring'));
   });

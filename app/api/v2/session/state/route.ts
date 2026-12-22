@@ -3,6 +3,7 @@ import { getCurrentV2UserId } from '@/lib/v2/auth/session';
 import { isV2Enabled } from '@/lib/v2/flags';
 import { flushSessionDirector } from '@/lib/v2/session/orchestrator';
 import { getNourSession } from '@/lib/v2/session/store';
+import { loadTopicMap } from '@/lib/v2/session/topicMap';
 
 export const runtime = 'nodejs';
 
@@ -27,5 +28,18 @@ export async function GET(req: Request) {
   if (!session) {
     return NextResponse.json({ error: 'session not found' }, { status: 404 });
   }
-  return NextResponse.json({ session });
+  let topicTitleEg = session.topic;
+  let topicTitleTl = session.topic;
+  try {
+    const map = loadTopicMap(session.topic);
+    topicTitleEg = map.title_eg;
+    topicTitleTl = map.title_tl;
+  } catch {
+    /* keep slug fallback */
+  }
+  return NextResponse.json({
+    session,
+    topic_title_eg: topicTitleEg,
+    topic_title_tl: topicTitleTl,
+  });
 }

@@ -5,17 +5,17 @@
   "openings": {
     "male": {
       "tl": [
-        "Olá, {name}! Tudo bem?",
-        "Hoje vamos falar das estações do ano."
+        "Como está o tempo hoje?",
+        "Está calor ou frio?"
       ],
-      "eg": "النهارده هنتكلم عن فصول السنة. اسمع، ورد بأي كلمة تعرفها."
+      "eg": "الجو النهارده إزاي؟ حر ولا برد؟"
     },
     "female": {
       "tl": [
-        "Olá, {name}! Tudo bem?",
-        "Hoje vamos falar das estações do ano."
+        "Como está o tempo hoje?",
+        "Está calor ou frio?"
       ],
-      "eg": "اسمعي، وردّي بأي كلمة تعرفيها."
+      "eg": "الجو النهارده إزاي؟ حر ولا برد؟"
     }
   },
   "layers": [
@@ -24,27 +24,9 @@
       "title_eg": "الفصول والشتا",
       "words": [
         {
-          "tl": "as estações do ano",
-          "meaning_ar": "فصول السنة",
-          "concept_en": "seasons",
-          "kind": "chunk"
-        },
-        {
-          "tl": "a primavera",
-          "meaning_ar": "الربيع",
-          "concept_en": "spring",
-          "kind": "word"
-        },
-        {
           "tl": "o verão",
           "meaning_ar": "الصيف",
           "concept_en": "summer",
-          "kind": "word"
-        },
-        {
-          "tl": "o outono",
-          "meaning_ar": "الخريف",
-          "concept_en": "autumn",
           "kind": "word"
         },
         {
@@ -54,16 +36,34 @@
           "kind": "word"
         },
         {
+          "tl": "está calor",
+          "meaning_ar": "الجو حار",
+          "concept_en": "hot weather",
+          "kind": "chunk"
+        },
+        {
           "tl": "está frio",
           "meaning_ar": "الجو بارد",
           "concept_en": "cold weather",
           "kind": "chunk"
         },
         {
-          "tl": "a tua estação preferida",
-          "meaning_ar": "فصلك المفضّل",
-          "concept_en": "favourite season",
-          "kind": "chunk"
+          "tl": "a neve",
+          "meaning_ar": "الثلج",
+          "concept_en": "snow",
+          "kind": "word"
+        },
+        {
+          "tl": "a primavera",
+          "meaning_ar": "الربيع",
+          "concept_en": "spring",
+          "kind": "word"
+        },
+        {
+          "tl": "o outono",
+          "meaning_ar": "الخريف",
+          "concept_en": "autumn",
+          "kind": "word"
         }
       ],
       "questions": [
@@ -71,19 +71,13 @@
         "Gostas do inverno?",
         "Qual é a tua estação preferida?"
       ],
-      "default_plan": "Name the four seasons with the months, say it's winter now, and find out whether he likes the cold and which season he prefers.",
+      "default_plan": "Teach weather (hot/cold/snow) and the four seasons one concept at a time (verão, inverno, neve, primavera, outono). Finish Layer 1 with a short recap of all practiced words.",
       "recall": []
     },
     {
       "id": "L2",
       "title_eg": "الصيف",
       "words": [
-        {
-          "tl": "está calor",
-          "meaning_ar": "الجو حار",
-          "concept_en": "hot weather",
-          "kind": "chunk"
-        },
         {
           "tl": "há sol",
           "meaning_ar": "توجد شمس",
@@ -218,6 +212,18 @@
           "tl": "mais quente",
           "meaning_ar": "أكثر حرارة",
           "concept_en": "hotter",
+          "kind": "chunk"
+        },
+        {
+          "tl": "as estações do ano",
+          "meaning_ar": "فصول السنة",
+          "concept_en": "seasons",
+          "kind": "chunk"
+        },
+        {
+          "tl": "a tua estação preferida",
+          "meaning_ar": "فصلك المفضّل",
+          "concept_en": "favourite season",
           "kind": "chunk"
         }
       ],

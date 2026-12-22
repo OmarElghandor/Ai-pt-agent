@@ -47,7 +47,11 @@ export function routeUsesTeachModel(route: SessionTurnRoute): boolean {
 }
 
 export function routeAllowsOneEgyptian(route: SessionTurnRoute): boolean {
-  return route === 'react_arabic' || route === 'not_understood';
+  return (
+    route === 'react_arabic' ||
+    route === 'not_understood' ||
+    route === 'chat'
+  );
 }
 
 export function routeInstruction(route: SessionTurnRoute): string | null {
@@ -61,7 +65,29 @@ export function routeInstruction(route: SessionTurnRoute): string | null {
     return 'The learner did not understand. Write one Egyptian line saying what you asked, then the same question in simpler Portuguese. No lists. No Build format.';
   }
   if (route === 'react_arabic') {
-    return 'The learner wrote in Arabic. React to the meaning like a friend in one Egyptian line, then give one Portuguese line with what he said, then continue in Portuguese. Do not use the Build format. If he asked whether you remember a fact, answer from the facts list.';
+    return [
+      'The learner wrote in Arabic (or mostly Arabic).',
+      'Accept the meaning as valid for the current step — do not treat it as wrong.',
+      'Explicitly give the correct Portuguese equivalent in <pt> tags (one sentence or phrase per tag — never nest <pt>, and never put Arabic letters inside <pt>).',
+      'Ask him to repeat that Portuguese (e.g. <pt>Repete: está calor.</pt>).',
+      'Example shape: <pt>Sim, está calor.</pt> "حر" <pt>em português é "está calor".</pt> \\n <pt>Repete: está calor.</pt>',
+      'End with exactly one plain-text Egyptian Arabic line (NO <pt> tags anywhere on that line) that accurately translates ALL Portuguese sentences in this reply — including every question and the full Repete:/Diz: prompt — in the same tense. Keep the Portuguese phrase verbatim after كرر:/قول: and inside quotes (never translate words inside it, e.g. write كرر: está calor., NOT está حر.).',
+      'Do not move to a new concept until he repeats the Portuguese correctly.',
+      'Stay strictly on the current topic; do not ask for name, country, or personal info unless already in the notebook and relevant.',
+      'Do not use the Build format.',
+      'If he asked whether you remember a fact, answer from the facts list, then continue the accept → Portuguese → repeat flow when teaching a word.',
+    ].join(' ');
+  }
+  if (route === 'chat') {
+    return [
+      'If you asked him to repeat a word/phrase X and he got it wrong or close-but-wrong (including wrong letters or wrong/extra/missing accents like "invérno" vs "inverno" or "néve" vs "neve"): reply ONLY with <pt>Quase. Não é "«wrong»". É "«X»".</pt> \\n <pt>Repete: «X».</pt> plus one plain-text Egyptian Arabic translation line (NO <pt> tags on that line). Do not introduce a new word in that correction reply.',
+      'If you asked him to repeat X and he replied with a DIFFERENT valid topic word Y instead of X: briefly acknowledge Y and redirect back to X (<pt>Sim, «Y» é outra palavra do tema. Agora repete: «X».</pt>) plus the plain-text Egyptian translation line.',
+      'If the repetition is correct (or accepted): praise briefly (Muito bem, Perfeito, Isso!, Excelente), then teach exactly one next concept/word in the current layer and ask him to say it (Diz: … . / Repete: … .). If all core words in the current layer are done, give a short recap of the practiced words and ask <pt>Queres continuar?</pt>.',
+      'Keep replies short and strictly inside the current topic. Do not ask for name, country, or personal info unless already in the notebook and relevant. Never invent learner facts.',
+      'Always end with exactly one plain-text Egyptian Arabic line (NO <pt> tags anywhere on that line) that accurately translates ALL Portuguese sentences in this reply — including every question and the full Repete:/Diz: prompt — in the same tense (present stays present, e.g. «دلوقتي» not «كان»). Keep the Portuguese phrase verbatim after كرر:/قول: and inside quotes (never está حر.).',
+      'Never nest <pt> tags — one Portuguese sentence or phrase per <pt>…</pt> pair, and never put Arabic letters inside <pt>.',
+      'Country names like Egito are fine in teaching sentences (No Egito está calor no verão); never claim he lives there.',
+    ].join(' ');
   }
   return null;
 }

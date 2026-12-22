@@ -1,6 +1,8 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { isNourAvatarEnabled } from '@/components/v2/chat/nourAvatarFlag';
+import { attachNourClipAnalyser } from '@/components/v2/chat/nourClipAudio';
 
 type Props = {
   text: string;
@@ -20,6 +22,7 @@ export function ConvoLinePlay({
 }: Props) {
   const [busy, setBusy] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const detachNourRef = useRef<(() => void) | null>(null);
 
   async function play() {
     const trimmed = text.trim();
@@ -27,6 +30,8 @@ export function ConvoLinePlay({
     setBusy(true);
     try {
       audioRef.current?.pause();
+      detachNourRef.current?.();
+      detachNourRef.current = null;
       const res = await fetch('/api/tts', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -41,16 +46,20 @@ export function ConvoLinePlay({
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
       audioRef.current = audio;
+      detachNourRef.current =
+        isNourAvatarEnabled() && lang === 'ar'
+          ? attachNourClipAnalyser(audio)
+          : null;
       await new Promise<void>((resolve) => {
-        audio.onended = () => {
+        const done = () => {
+          detachNourRef.current?.();
+          detachNourRef.current = null;
           URL.revokeObjectURL(url);
           resolve();
         };
-        audio.onerror = () => {
-          URL.revokeObjectURL(url);
-          resolve();
-        };
-        void audio.play().catch(() => resolve());
+        audio.onended = done;
+        audio.onerror = done;
+        void audio.play().catch(done);
       });
     } finally {
       setBusy(false);

@@ -25,6 +25,12 @@ describe('splitLatinInArabic', () => {
     const latin = parts.filter((p) => p.latin).map((p) => p.text);
     assert.deepEqual(latin, ['ESTAR.', 'nós']);
   });
+
+  it('keeps multi-word Portuguese phrases as a single LTR isolate', () => {
+    const parts = splitLatinInArabic('كرر: está frio. ومش "o invérno" هي "o inverno".');
+    const latin = parts.filter((p) => p.latin).map((p) => p.text);
+    assert.deepEqual(latin, ['está frio.', 'o invérno', 'o inverno']);
+  });
 });
 
 describe('equals between Arabic and Portuguese', () => {

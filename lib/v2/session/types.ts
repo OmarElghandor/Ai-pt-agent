@@ -39,6 +39,7 @@ export type SessionMessage = {
   role: 'user' | 'assistant';
   text: string;
   at: string;
+  translation_ar?: string | null;
   cards?: SessionCard[];
   correction?: SessionCorrection | null;
   metrics?: SessionMetrics;

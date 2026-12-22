@@ -76,6 +76,7 @@ export async function POST(req: Request) {
         emit({
           type: 'done',
           reply: result.reply,
+          translation_ar: result.translation_ar,
           metrics: result.metrics,
           session_id: result.session.id,
           status: result.session.status,

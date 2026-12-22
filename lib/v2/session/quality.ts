@@ -130,7 +130,10 @@ const CITY_MARKERS: Array<{ keys: string[]; markers: RegExp }> = [
     keys: ['alexandria', 'إسكندرية', 'اسكندرية', 'الإسكندرية'],
     markers: /alexandria|[إا]سكندرية/i,
   },
-  { keys: ['portugal', 'البرتغال'], markers: /portugal|البرتغال/i },
+  {
+    keys: ['portugal', 'البرتغال'],
+    markers: /\bportugal\b|(?<![\u0621-\u064A])(?:[وبلف])?البرتغال(?![\u0621-\u064A])/i,
+  },
 ];
 
 export function namedCityWithoutLearner(
@@ -262,9 +265,15 @@ export function trimEgyptianOpeners(
     if (opener.one) used.add(opener.one);
     if (opener.two) used.add(opener.two);
   }
+  const parsed = parsePtReply(text);
+  const lastIndex = parsed.length - 1;
+  const hasPtBefore = (index: number) =>
+    parsed.slice(0, index).some((row) => row.kind === 'pt' || row.kind === 'mix');
   const trimmed: string[] = [];
-  const lines = parsePtReply(text).map((line) => {
+  const lines = parsed.map((line, index) => {
     if (line.kind !== 'eg') return line;
+    // Never trim the first word off a trailing translation line (e.g. «ممتاز! بتمطر كتير؟»).
+    if (index === lastIndex && hasPtBefore(index)) return line;
     const opener = openerOf(line.text);
     const dropTwo = opener.two && used.has(opener.two);
     const dropOne = opener.one && used.has(opener.one);
@@ -382,6 +391,26 @@ function tokenKnown(token: string, known: Set<string>): boolean {
   return known.has(key);
 }
 
+function isKnownOrInflection(token: string, known: Set<string>): boolean {
+  const key = normalizeTopicTl(token);
+  if (!key) return true;
+  if (known.has(key)) return true;
+  // Common Portuguese plural/gender inflections of known A1/topic words (e.g. bonita -> bonitas)
+  const stems: string[] = [];
+  if (key.length > 4 && key.endsWith('s')) stems.push(key.slice(0, -1));
+  if (key.length > 5 && key.endsWith('es')) stems.push(key.slice(0, -2));
+  if (key.length > 4 && key.endsWith('as')) {
+    stems.push(key.slice(0, -1), `${key.slice(0, -2)}o`, `${key.slice(0, -2)}a`);
+  }
+  if (key.length > 4 && key.endsWith('os')) {
+    stems.push(key.slice(0, -1), `${key.slice(0, -2)}a`, `${key.slice(0, -2)}o`);
+  }
+  if (key.length > 4 && (key.endsWith('a') || key.endsWith('o'))) {
+    stems.push(`${key.slice(0, -1)}o`, `${key.slice(0, -1)}a`);
+  }
+  return stems.some((stem) => known.has(stem));
+}
+
 function brokenPortugueseLine(plain: string, known: Set<string>): boolean {
   const tokens = portugueseTokens(plain);
   if (!tokens.length) return false;
@@ -389,7 +418,11 @@ function brokenPortugueseLine(plain: string, known: Set<string>): boolean {
   if (!latin.length) return false;
   const last = latin.at(-1) ?? '';
   const lastIsName = /^[A-ZÀ-Ö]/.test(last);
-  if (last && !lastIsName && !tokenKnown(last, known)) return true;
+  const completeSentence =
+    latin.length >= 4 && /[.!]$/.test(plain.trim()) && last.length >= 4;
+  if (last && !lastIsName && !completeSentence && !isKnownOrInflection(last, known)) {
+    return true;
+  }
   if (
     latin.some((token) => {
       const letters = token.replace(/[^\p{L}]/gu, '');
@@ -549,6 +582,22 @@ export function isMemoryTurn(text: string): boolean {
 export function hasQuestion(text: string): boolean {
   return /[?؟]/.test(text);
 }
+
+const TEACHING_PROMPT_RE =
+  /\b(?:repete|diz|diz-me|tenta|escreve|fala|completa|escuta)\s*:|\bdiz\s+os\s+dois\b|\brepete\s+(?:de\s+novo|outra\s+vez|comigo)\b/i;
+
+/** True when a reply already ends with a learner prompt (question or imperative repeat/say cue). */
+export function hasTeachingPrompt(text: string): boolean {
+  if (hasQuestion(text)) return true;
+  const plain = text.replace(/<\/?pt>/gi, ' ');
+  return TEACHING_PROMPT_RE.test(plain);
+}
+
+export {
+  extractTranslationAr,
+  insertBeforeTranslationLine,
+  isArabicTranslationLine as isArabicMajorityLine,
+} from './translationLine';
 
 /** True when Nour's bubble already does the Quase / Repete correction. */
 export function nourInlineCorrection(reply: string): boolean {

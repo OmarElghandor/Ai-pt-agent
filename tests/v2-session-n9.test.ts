@@ -124,7 +124,7 @@ describe('nour session N9', () => {
     assert.equal(sessionRoute('ليه do مش de؟'), 'teach:why');
   });
 
-  it('drops a pure Egyptian line on a chat reply', async () => {
+  it('drops a pure Egyptian line when dropPureEg is set; chat keeps one translation line', async () => {
     const filtered = filterSessionReply(
       `${twoPt}\nتمام كده.`,
       false,
@@ -139,7 +139,11 @@ describe('nour session N9', () => {
       text: 'Gosto do verão',
       deps: deps(stubStream(`${twoPt}\nتمام كده.`)),
     });
-    assert.doesNotMatch(result.reply, /[\u0600-\u06FF]/);
+    const eg = result.reply
+      .split('\n')
+      .filter((line) => /[\u0600-\u06FF]/.test(line) && !line.includes('<pt>'));
+    assert.equal(eg.length, 1);
+    assert.match(result.reply, /تمام كده/);
   });
 
   it('keeps the Portuguese question over an Egyptian one on not_understood', () => {

@@ -23,6 +23,8 @@ export const TTS_SEGMENT_TIMEOUT_MS = 2500;
 export type PlayingSegment = {
   lineIndex: number;
   spanIndex: number;
+  kind?: 'pt' | 'eg';
+  voiceId?: string;
 } | null;
 
 /** Cursor for progressive word/span reveal during TTS playback. */
@@ -496,6 +498,8 @@ export async function playLineScheduled(
       notifyPlaying({
         lineIndex: opts.lineIndex,
         spanIndex,
+        kind: seg.kind,
+        voiceId: seg.voiceId,
       });
       if (!spokeStart) {
         spokeStart = true;

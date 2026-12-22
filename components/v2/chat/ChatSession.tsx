@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -32,6 +33,14 @@ import {
   type ChatTtsMetricsSnapshot,
 } from './ttsMetrics';
 import { VoiceStage } from './VoiceStage';
+import { isNourAvatarEnabled } from './nourAvatarFlag';
+import { AiConsentCard } from './AiConsentCard';
+import { isAiConsentRequired } from './aiConsent';
+
+const NourAvatar = dynamic(
+  () => import('./NourAvatar').then((m) => m.NourAvatar),
+  { ssr: false },
+);
 
 /** Free talk only — no lesson prompts (§0). */
 const FREE_STARTERS = [
@@ -170,10 +179,16 @@ function fetchChatStart(opts: {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-  }).then(async (res) => {
-    const data = (await res.json()) as StartResult;
-    return { ...data, ok: res.ok, status: res.status };
-  });
+  })
+    .then(async (res) => {
+      const data = (await res.json()) as StartResult;
+      return { ...data, ok: res.ok, status: res.status };
+    })
+    .then((data) => {
+      // Failed starts must not stick across consent retry / remount.
+      if (!data.ok || !data.session_id) bootStartPromises.delete(key);
+      return data;
+    });
   bootStartPromises.set(key, p);
   return p;
 }
@@ -203,6 +218,7 @@ export function ChatSession({
   const [devFlagOn, setDevFlagOn] = useState(false);
   const [uiMode, setUiMode] = useState<ChatUiMode>('voice');
   const [bootError, setBootError] = useState<string | null>(null);
+  const [needsConsent, setNeedsConsent] = useState(false);
   const [metrics, setMetrics] = useState<ChatTurnMetrics | null>(null);
   const [ttsMetrics, setTtsMetrics] = useState<ChatTtsMetricsSnapshot | null>(
     null,
@@ -301,9 +317,16 @@ export function ChatSession({
           bankTopicId: bankTopicId || null,
         });
         if (!data.ok || !data.session_id) {
+          if (isAiConsentRequired(data.error, data.status)) {
+            setNeedsConsent(true);
+            setBootError(null);
+            return null;
+          }
+          setNeedsConsent(false);
           setBootError(data.error || 'مقدرناش نفتح المحادثة');
           return null;
         }
+        setNeedsConsent(false);
         setSessionId(data.session_id);
         const ui: UiMessage[] = (data.messages ?? []).map((m, i) =>
           m.role === 'user'
@@ -327,12 +350,8 @@ export function ChatSession({
     [mode, bankTopicId, initialTeachText, customMode],
   );
 
-  useEffect(() => {
-    if (starting.current) return;
-    starting.current = true;
-    void (async () => {
-      // كلام حر: always a new empty session on open (not resume).
-      const data = await loadSession(mode === 'free');
+  const applyBootResult = useCallback(
+    (data: StartResult | null) => {
       if (!data?.session_id || bootstrapped.current) return;
       bootstrapped.current = true;
       if (customMode && bankTopicId && data.lesson?.status === 'active') {
@@ -340,6 +359,17 @@ export function ChatSession({
       } else if (customMode && initialTeachText?.trim()) {
         setPendingBootstrap('teach');
       }
+    },
+    [customMode, bankTopicId, initialTeachText],
+  );
+
+  useEffect(() => {
+    if (starting.current) return;
+    starting.current = true;
+    void (async () => {
+      // كلام حر: always a new empty session on open (not resume).
+      const data = await loadSession(mode === 'free');
+      applyBootResult(data);
     })();
     return () => {
       if (mode !== 'free') return;
@@ -349,7 +379,14 @@ export function ChatSession({
         bootStartPromises.delete(key);
       }, 0);
     };
-  }, [loadSession, mode, customMode, bankTopicId, initialTeachText]);
+  }, [loadSession, applyBootResult, mode, customMode, bankTopicId, initialTeachText]);
+
+  const onConsentAgreed = useCallback(async () => {
+    setNeedsConsent(false);
+    bootStartPromises.delete(bootStartKey(mode, bankTopicId || null));
+    const data = await loadSession(mode === 'free');
+    applyBootResult(data);
+  }, [mode, bankTopicId, loadSession, applyBootResult]);
 
   useEffect(() => {
     if (uiMode === 'chat') scrollDown();
@@ -707,7 +744,12 @@ export function ChatSession({
   const thinking = busy || Boolean(latestAssistant?.streaming);
 
   return (
-    <div className="mx-auto flex h-[100dvh] w-full max-w-[390px] flex-col bg-[var(--ft-canvas,#f7faf8)]">
+    <div
+      className={[
+        'mx-auto flex h-[100dvh] w-full max-w-[390px] flex-col bg-[var(--ft-canvas,#f7faf8)]',
+        !customMode && isNourAvatarEnabled() ? 'overflow-hidden' : '',
+      ].join(' ')}
+    >
       <header className="relative flex items-center gap-2 border-b border-[var(--ft-border)] bg-white px-3 py-2">
         <Link
           href={backHref}
@@ -757,6 +799,8 @@ export function ChatSession({
         ) : null}
       </header>
 
+      {!customMode && isNourAvatarEnabled() ? <NourAvatar lipSync="all" /> : null}
+
       {customMode && (lessonActive || lessonPaused) ? (
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-2" dir="rtl">
           {lessonActive && lessonStage ? (
@@ -794,6 +838,8 @@ export function ChatSession({
       <div className="flex justify-center px-3 pt-2 pb-1">
         <ChatModePill mode={uiMode} onChange={setUiModePersist} />
       </div>
+
+      {needsConsent ? <AiConsentCard onAgreed={onConsentAgreed} /> : null}
 
       {bootError ? (
         <p

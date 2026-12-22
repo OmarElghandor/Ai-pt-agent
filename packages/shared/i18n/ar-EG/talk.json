@@ -100,5 +100,8 @@
   "sessionHint": "نور تقود الكلام — الفصول",
   "sessionPlaceholder": "اكتب ردك…",
   "sessionClosed": "الحصة خلصت",
-  "sessionError": "مقدرناش نكمّل الحصة."
+  "sessionError": "مقدرناش نكمّل الحصة.",
+  "showTranslation": "عرض الترجمة",
+  "hideTranslation": "إخفاء الترجمة",
+  "sessionReset": "حصة جديدة"
 }

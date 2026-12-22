@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AudioButton } from '@/components/v2/AudioButton';
@@ -8,9 +9,18 @@ import {
   type ChatUiMode,
 } from '@/components/v2/chat/ChatModePill';
 import { ChatVoiceBar } from '@/components/v2/chat/ChatVoiceBar';
+import { AiConsentCard } from '@/components/v2/chat/AiConsentCard';
+import {
+  fetchHasAiConsent,
+  isAiConsentRequired,
+} from '@/components/v2/chat/aiConsent';
 import type { ChatFixCardData } from '@/components/v2/chat/chatCards';
 import { stopChatTts } from '@/components/v2/chat/ttsPlayback';
 import { VoiceStage } from '@/components/v2/chat/VoiceStage';
+import {
+  fireNourAvatarHappy,
+  isNourAvatarEnabled,
+} from '@/components/v2/chat/nourAvatarFlag';
 import { CharacterBubble } from '@/components/v2/convo/CharacterBubble';
 import { LearnerBubble } from '@/components/v2/convo/LearnerBubble';
 import { CorrectFixedPanel } from '@/components/v2/speech/CorrectFixedPanel';
@@ -20,6 +30,12 @@ import { ConvoEndCard } from './ConvoEndCard';
 import { ConvoNourNote } from './ConvoNourNote';
 import { ConvoScenePill } from './ConvoScenePill';
 import { castDisplayName, castVoice } from './castUi';
+
+const NourAvatar = dynamic(
+  () =>
+    import('@/components/v2/chat/NourAvatar').then((m) => m.NourAvatar),
+  { ssr: false },
+);
 
 type StartReady = {
   status: 'ready';
@@ -221,6 +237,7 @@ export function ConvoReviewSession({
   const [phase, setPhase] = useState<
     'loading' | 'empty' | 'building' | 'flagged' | 'ready' | 'done' | 'error'
   >('loading');
+  const [needsConsent, setNeedsConsent] = useState(false);
   const [message, setMessage] = useState('بنجهّز المحادثة…');
   const [session, setSession] = useState<StartReady | null>(null);
   const [sceneTitle, setSceneTitle] = useState<string | null>(null);
@@ -315,6 +332,14 @@ export function ConvoReviewSession({
   const start = useCallback(async () => {
     setPhase('loading');
     setMessage('بنجهّز المحادثة…');
+    const hasConsent = await fetchHasAiConsent();
+    if (hasConsent === false) {
+      setNeedsConsent(true);
+      setPhase('error');
+      setMessage('');
+      return;
+    }
+    setNeedsConsent(false);
     const res = await fetch('/api/v2/convo-review/start', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -323,6 +348,15 @@ export function ConvoReviewSession({
       }),
     });
     if (!res.ok) {
+      const data = (await res.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+      if (isAiConsentRequired(data?.error, res.status)) {
+        setNeedsConsent(true);
+        setPhase('error');
+        setMessage('');
+        return;
+      }
       setPhase('error');
       setMessage('حصلت مشكلة — جرّب تاني');
       return;
@@ -474,6 +508,11 @@ export function ConvoReviewSession({
         }),
       });
       const data = await res.json();
+      if (!res.ok && isAiConsentRequired(data?.error, res.status)) {
+        setNeedsConsent(true);
+        setBusy(false);
+        return;
+      }
       const add: Bubble[] = [];
       const verdict = String(data.verdict ?? '');
       const passVerdict =
@@ -481,6 +520,10 @@ export function ConvoReviewSession({
         verdict === 'correct_form' ||
         verdict === 'correct_fixed' ||
         verdict === 'fits_context';
+
+      if (verdict === 'correct' || verdict === 'correct_fixed') {
+        fireNourAvatarHappy();
+      }
 
       if (passVerdict) {
         const attempts = beatId ? attemptByBeat.current[beatId] ?? 1 : 1;
@@ -743,6 +786,10 @@ export function ConvoReviewSession({
         </div>
       </header>
 
+      {isNourAvatarEnabled() ? (
+        <NourAvatar lipSync="nour-eg" />
+      ) : null}
+
       {phase === 'ready' || phase === 'done' ? (
         <div className="flex justify-center px-3 pt-2 pb-1">
           <ChatModePill mode={uiMode} onChange={setUiModePersist} />
@@ -761,7 +808,16 @@ export function ConvoReviewSession({
         </p>
       ) : null}
 
-      {phase === 'flagged' || phase === 'error' ? (
+      {needsConsent ? (
+        <AiConsentCard
+          onAgreed={() => {
+            setNeedsConsent(false);
+            void start();
+          }}
+        />
+      ) : null}
+
+      {!needsConsent && (phase === 'flagged' || phase === 'error') ? (
         <div className="mt-8 flex flex-col items-center gap-4 px-3">
           <p className="text-center font-[family-name:var(--font-ft-ar)] text-[var(--ft-ink)]">
             {phase === 'flagged' ? 'المحادثة مش جاهزة النهارده' : message}

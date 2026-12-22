@@ -6,16 +6,8 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { SESSION_CONFIGS } from '../../lib/v2/session/harness/configs';
-import {
-  averageSummary,
-  renderSessionMarkdown,
-  renderSummary,
-  summaryFromSession,
-  type SummaryRow,
-} from '../../lib/v2/session/harness/report';
-import { reviewSession } from '../../lib/v2/session/harness/reviewer';
-import { SCENARIOS, type ScenarioId } from '../../lib/v2/session/harness/scenarios';
+import type { SummaryRow } from '../../lib/v2/session/harness/report';
+import type { ScenarioId } from '../../lib/v2/session/harness/scenarios';
 import type { NourSession } from '../../lib/v2/session/types';
 import type { SessionReviewResult } from '../../lib/v2/session/harness/reviewer';
 
@@ -33,6 +25,15 @@ function loadEnvFile(name: string) {
 loadEnvFile('.env.local');
 loadEnvFile('.env');
 
+async function loadModules() {
+  const configs = await import('../../lib/v2/session/harness/configs');
+  const report = await import('../../lib/v2/session/harness/report');
+  const reviewer = await import('../../lib/v2/session/harness/reviewer');
+  const scenarios = await import('../../lib/v2/session/harness/scenarios');
+  const facts = await import('../../lib/v2/session/factSource');
+  return { configs, report, reviewer, scenarios, facts };
+}
+
 type RawRow = {
   config?: string;
   scenario?: string;
@@ -47,6 +48,7 @@ async function main() {
     console.error('usage: rereport-nour-session.ts <run-dir>');
     process.exit(1);
   }
+  const { configs, report, reviewer, scenarios, facts } = await loadModules();
   const rawPath = path.join(path.resolve(dir), 'raw.json');
   const rows = JSON.parse(readFileSync(rawPath, 'utf8')) as RawRow[];
   const sessions = rows.filter((row) => row.session);
@@ -61,9 +63,15 @@ async function main() {
 
   for (const row of sessions) {
     const session = row.session!;
+    session.notebook.learner_facts = facts.coerceLearnerFacts(
+      session.notebook.learner_facts,
+      session.id,
+    );
     const scenarioId = (row.scenario ?? 'S1') as ScenarioId;
-    const scenario = SCENARIOS[scenarioId] ?? SCENARIOS.S1;
-    const config = SESSION_CONFIGS[(row.config ?? 'A') as 'A'] ?? SESSION_CONFIGS.A;
+    const scenario = scenarios.SCENARIOS[scenarioId] ?? scenarios.SCENARIOS.S1;
+    const config =
+      configs.SESSION_CONFIGS[(row.config ?? 'A') as 'A'] ??
+      configs.SESSION_CONFIGS.A;
     const run = row.run ?? 1;
     if (!session.opening_diag && scenario.followUp) {
       session.opening_diag = {
@@ -75,11 +83,11 @@ async function main() {
         path: session.follow_up ? 'followup_model' : 'first_session',
       };
     }
-    const review = await reviewSession({ session, scenario: scenario.id });
+    const review = await reviewer.reviewSession({ session, scenario: scenario.id });
     const file = `${config.id}-${scenario.id}-run${run}.md`;
     writeFileSync(
       path.join(outDir, file),
-      renderSessionMarkdown({
+      report.renderSessionMarkdown({
         config,
         scenario,
         run,
@@ -95,7 +103,7 @@ async function main() {
     const key = `${config.id}:${scenario.id}`;
     const list = grouped.get(key) ?? [];
     list.push(
-      summaryFromSession({
+      report.summaryFromSession({
         config: config.id,
         session,
         review,
@@ -107,8 +115,8 @@ async function main() {
     console.log(file, review.failed ? review.error : `issues ${review.issues.length}`);
   }
 
-  const summary = [...grouped.values()].map((list) => averageSummary(list));
-  writeFileSync(path.join(outDir, 'summary.md'), renderSummary(summary));
+  const summary = [...grouped.values()].map((list) => report.averageSummary(list));
+  writeFileSync(path.join(outDir, 'summary.md'), report.renderSummary(summary));
   console.log(outDir);
 }
 

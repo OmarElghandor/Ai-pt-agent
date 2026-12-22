@@ -124,8 +124,9 @@ function promoteUntaggedLatin(spans: ChatSpan[]): ChatSpan[] {
       if (span.text) out.push(span);
       continue;
     }
-    // Split eg text on Latin word runs
-    const re = /[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ0-9'''\-]*/g;
+    // Split eg text on Latin phrases (keep consecutive Latin words together as one LTR span)
+    const re =
+      /[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ0-9'''\-]*(?:[ \t]+[A-Za-zÀ-ÖØ-öø-ÿ0-9'''\-]+)*/g;
     let last = 0;
     let m: RegExpExecArray | null;
     while ((m = re.exec(span.text)) !== null) {
