@@ -39,12 +39,14 @@ export async function awaitAndEmitCorrection(opts: {
   waitMs?: number;
 }): Promise<FreeTextCorrection> {
   const waitMs = opts.waitMs ?? 2_500;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const result = await Promise.race([
       opts.promise,
-      new Promise<FreeTextCorrection>((resolve) =>
-        setTimeout(() => resolve(noFreeTextCorrection()), waitMs),
-      ),
+      new Promise<FreeTextCorrection>((resolve) => {
+        timer = setTimeout(() => resolve(noFreeTextCorrection()), waitMs);
+        timer.unref?.();
+      }),
     ]);
     if (result.has_error && result.severity !== 'none') {
       opts.emit(
@@ -58,6 +60,8 @@ export async function awaitAndEmitCorrection(opts: {
     return result;
   } catch {
     return noFreeTextCorrection();
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 

@@ -142,19 +142,25 @@ async function generateCoachText(
   timeoutMs: number,
   retryReason?: string,
 ): Promise<string> {
-  const result = await Promise.race([
-    generateText({
-      model: getCoachModel(),
-      system: COACH_SIDE_SYSTEM,
-      prompt: buildUserPrompt(input, retryReason),
-      temperature: 0.3,
-      maxOutputTokens: 80,
-    }),
-    new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error('coach_timeout')), timeoutMs),
-    ),
-  ]);
-  return (result.text ?? '').trim();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const result = await Promise.race([
+      generateText({
+        model: getCoachModel(),
+        system: COACH_SIDE_SYSTEM,
+        prompt: buildUserPrompt(input, retryReason),
+        temperature: 0.3,
+        maxOutputTokens: 80,
+      }),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('coach_timeout')), timeoutMs);
+        timer.unref?.();
+      }),
+    ]);
+    return (result.text ?? '').trim();
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 /**

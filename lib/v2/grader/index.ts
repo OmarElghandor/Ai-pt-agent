@@ -170,6 +170,7 @@ export async function gradeAnswer(req: GradeRequest): Promise<GradeResponse> {
     return unclearGrade(req.skill);
   }
 
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const result = await Promise.race([
       generateText({
@@ -179,13 +180,16 @@ export async function gradeAnswer(req: GradeRequest): Promise<GradeResponse> {
         temperature: 0.2,
         maxOutputTokens: 600,
       }),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('grader_timeout')), TIMEOUT_MS),
-      ),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('grader_timeout')), TIMEOUT_MS);
+        timer.unref?.();
+      }),
     ]);
     return parseGradeModelOutput(result.text, req);
   } catch {
     return unclearGrade(req.skill);
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 

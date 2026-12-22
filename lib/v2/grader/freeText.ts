@@ -11,6 +11,7 @@ import {
   functionWordSets,
   normToken,
 } from '@/lib/v2/generation/lesson/functionWords';
+import { reportServerWarning } from '@/lib/v2/monitoring/sentryServer';
 import { z } from 'zod';
 
 /** 00 §8 taxonomy scopes used in free-text corrections. */
@@ -719,23 +720,29 @@ async function callFreeTextModelOnce(
   const prompt = retryReason
     ? `${buildFreeTextUserMessage(req)}\n\nPrevious JSON was invalid (${retryReason}). Return valid JSON only.`
     : buildFreeTextUserMessage(req);
-  const result = await Promise.race([
-    generateText({
-      model: resolveGraderModel(req),
-      system: FREE_TEXT_SYSTEM,
-      prompt,
-      temperature: 0.2,
-      maxOutputTokens: 500,
-    }),
-    new Promise<never>((_, reject) =>
-      setTimeout(
-        () => reject(new Error('free_text_timeout')),
-        FREE_TEXT_TIMEOUT_MS,
-      ),
-    ),
-  ]);
-  req.onUsage?.(result.usage);
-  return (result.text ?? '').trim();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const result = await Promise.race([
+      generateText({
+        model: resolveGraderModel(req),
+        system: FREE_TEXT_SYSTEM,
+        prompt,
+        temperature: 0.2,
+        maxOutputTokens: 500,
+      }),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error('free_text_timeout')),
+          FREE_TEXT_TIMEOUT_MS,
+        );
+        timer.unref?.();
+      }),
+    ]);
+    req.onUsage?.(result.usage);
+    return (result.text ?? '').trim();
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 /** One call; on timeout retry once. Returns text + timeout count for this attempt chain. */
@@ -818,6 +825,19 @@ export async function gradeFreeTextDetailed(
   const always = alwaysRaw
     ? preferChipExpansion(answer, alwaysRaw, req.frame_chips ?? [])
     : null;
+
+  if (!req.model && !process.env.DEEPINFRA_API_KEY?.trim()) {
+    reportServerWarning(
+      'v2_grader_missing_api_key',
+      'DEEPINFRA_API_KEY is missing; skipping live free-text grader call and using deterministic fallback.',
+      { has_always_fix: Boolean(always) },
+    );
+    return {
+      correction: always ?? noFreeTextCorrection(),
+      raw: '',
+      timeouts: 0,
+    };
+  }
 
   let timeouts = 0;
   let usage: unknown;
