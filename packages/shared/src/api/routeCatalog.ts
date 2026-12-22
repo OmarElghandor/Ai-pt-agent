@@ -154,11 +154,10 @@ export const LEARNER_SCREEN_ROUTES: readonly LearnerScreenRouteRow[] = [
     section3: 12,
     routes: [
       'GET /api/v2/entitlements',
-      'POST /api/v2/entitlements',
       'POST /api/v2/webhooks/revenuecat',
     ],
     status: 'ready',
     notes:
-      'MB12 — v2_entitlements; RevenueCat webhook; web grant via GRANT_SECRET',
+      'MB12 — v2_entitlements; RevenueCat webhook; manual/web grants via POST /api/v2/admin/entitlements/[userId]',
   },
 ] as const;

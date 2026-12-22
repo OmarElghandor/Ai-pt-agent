@@ -1,20 +1,13 @@
-import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { isV2Enabled } from '@/lib/v2/flags';
 import {
   entitlementPatchFromRevenueCat,
+  matchesAuthSecret,
   upsertEntitlementPatch,
   type RevenueCatWebhookEvent,
 } from '@/lib/v2/entitlements';
 
 export const runtime = 'nodejs';
-
-function constantTimeEquals(a: string, b: string): boolean {
-  const ab = Buffer.from(a, 'utf8');
-  const bb = Buffer.from(b, 'utf8');
-  if (ab.length !== bb.length) return false;
-  return timingSafeEqual(ab, bb);
-}
 
 /**
  * RevenueCat server webhook → v2_entitlements (20 §6 / B3 / 26-paywall §4).
@@ -26,13 +19,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'v2 disabled' }, { status: 403 });
   }
 
-  const secret = process.env.REVENUECAT_WEBHOOK_SECRET?.trim();
-  if (!secret) {
-    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-  }
-  const auth = req.headers.get('authorization') ?? '';
-  const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-  if (!constantTimeEquals(bearer, secret) && !constantTimeEquals(auth, secret)) {
+  if (
+    !matchesAuthSecret(
+      req.headers.get('authorization'),
+      process.env.REVENUECAT_WEBHOOK_SECRET,
+    )
+  ) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
 

@@ -14,6 +14,10 @@ export {
   resetPaywallUserCountCache,
 } from './paywallGate';
 export {
+  constantTimeEquals,
+  matchesAuthSecret,
+} from './secret';
+export {
   getEntitlementForUser,
   upsertEntitlementPatch,
   grantWebEntitlement,

@@ -15,6 +15,12 @@ import {
   STREAK_PROMO_MIN_DAYS,
   shouldGrantStreakPromoTrial,
 } from '../lib/v2/entitlements/store.ts';
+import {
+  constantTimeEquals,
+  matchesAuthSecret,
+} from '../lib/v2/entitlements/secret.ts';
+import * as learnerEntitlementsRoute from '../app/api/v2/entitlements/route.ts';
+import { POST as adminGrantEntitlement } from '../app/api/v2/admin/entitlements/[userId]/route.ts';
 import { POST as revenueCatWebhook } from '../app/api/v2/webhooks/revenuecat/route.ts';
 
 const root = process.cwd();
@@ -475,5 +481,90 @@ describe('store compliance static checks (26-paywall §2)', () => {
 
   it('keeps ar-EG and en translation keys in parity', () => {
     assert.deepEqual(missingTranslationKeys(), []);
+  });
+});
+
+describe('RF1 · manual entitlement grant moved to admin route', () => {
+  it('constantTimeEquals and matchesAuthSecret behave strictly', () => {
+    assert.equal(constantTimeEquals('abc', 'abc'), true);
+    assert.equal(constantTimeEquals('abc', 'abd'), false);
+    assert.equal(constantTimeEquals('abc', 'ab'), false);
+
+    assert.equal(matchesAuthSecret('Bearer my-secret', 'my-secret'), true);
+    assert.equal(matchesAuthSecret('my-secret', 'my-secret'), true);
+    assert.equal(matchesAuthSecret('Bearer wrong', 'my-secret'), false);
+    assert.equal(matchesAuthSecret('Bearer my-secret', ''), false);
+    assert.equal(matchesAuthSecret('', 'my-secret'), false);
+  });
+
+  it('learner /api/v2/entitlements exposes GET only (no POST)', () => {
+    assert.equal(typeof learnerEntitlementsRoute.GET, 'function');
+    assert.equal('POST' in learnerEntitlementsRoute, false);
+  });
+
+  it('admin grant route rejects bad/missing secret, validates expires_at, and accepts valid secret', async () => {
+    const prevEnabled = process.env.V2_ENABLED;
+    const prevSecret = process.env.V2_ENTITLEMENTS_GRANT_SECRET;
+    process.env.V2_ENABLED = 'true';
+    try {
+      delete process.env.V2_ENTITLEMENTS_GRANT_SECRET;
+      const missingEnv = await adminGrantEntitlement(
+        new Request('http://localhost/api/v2/admin/entitlements/u1', {
+          method: 'POST',
+          headers: { authorization: 'Bearer anything' },
+          body: JSON.stringify({ months: 3 }),
+        }),
+        { params: Promise.resolve({ userId: 'u1' }) },
+      );
+      assert.equal(missingEnv.status, 403);
+
+      process.env.V2_ENTITLEMENTS_GRANT_SECRET = 'admin-grant-secret';
+      const wrongSecret = await adminGrantEntitlement(
+        new Request('http://localhost/api/v2/admin/entitlements/u1', {
+          method: 'POST',
+          headers: { authorization: 'Bearer nope' },
+          body: JSON.stringify({ months: 3 }),
+        }),
+        { params: Promise.resolve({ userId: 'u1' }) },
+      );
+      assert.equal(wrongSecret.status, 403);
+
+      const blankUser = await adminGrantEntitlement(
+        new Request('http://localhost/api/v2/admin/entitlements/%20', {
+          method: 'POST',
+          headers: { authorization: 'Bearer admin-grant-secret' },
+          body: JSON.stringify({ months: 3 }),
+        }),
+        { params: Promise.resolve({ userId: '   ' }) },
+      );
+      assert.equal(blankUser.status, 400);
+
+      const badExpiry = await adminGrantEntitlement(
+        new Request('http://localhost/api/v2/admin/entitlements/u1', {
+          method: 'POST',
+          headers: { authorization: 'Bearer admin-grant-secret' },
+          body: JSON.stringify({ expires_at: 'not-a-date' }),
+        }),
+        { params: Promise.resolve({ userId: 'u1' }) },
+      );
+      assert.equal(badExpiry.status, 400);
+
+      const ok = await adminGrantEntitlement(
+        new Request('http://localhost/api/v2/admin/entitlements/u1', {
+          method: 'POST',
+          headers: { authorization: 'Bearer admin-grant-secret' },
+          body: JSON.stringify({ months: 3, source: 'promo', product_id: 'promo_test' }),
+        }),
+        { params: Promise.resolve({ userId: 'u1' }) },
+      );
+      assert.equal(ok.status, 200);
+      const json = (await ok.json()) as { status?: string };
+      assert.equal(typeof json.status, 'string');
+    } finally {
+      if (prevEnabled == null) delete process.env.V2_ENABLED;
+      else process.env.V2_ENABLED = prevEnabled;
+      if (prevSecret == null) delete process.env.V2_ENTITLEMENTS_GRANT_SECRET;
+      else process.env.V2_ENTITLEMENTS_GRANT_SECRET = prevSecret;
+    }
   });
 });
