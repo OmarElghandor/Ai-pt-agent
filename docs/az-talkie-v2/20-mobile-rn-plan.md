@@ -262,6 +262,7 @@ Inventory (2026-12-18, MB0): what already exists vs still to do.
 - **Web payments stay possible:** the 6-month InstaPay / Vodafone Cash package is sold on `aztalkie.com`; the entitlement sits on the account and the app shows the learner as subscribed. Apple allows this only when the same subscription is also available as an in-app purchase, so the app must still offer it.
 - Prices set per store in EGP with the store fee built in; the web package can be cheaper, but the app must not say so. `en-de` learners outside Egypt get store prices in their own currency.
 - One entitlement truth: the server's `v2_entitlements` decides access, never the app alone.
+- **Paywall spec & store rules (PW0–PW4):** see [`26-paywall.md`](./26-paywall.md) for config-driven RevenueCat offerings, per-plan trial eligibility, server launch flag, 10-day streak +14d promo, paywall layout, entry points, and Settings subscription card.
 
 ## 7. Stores: rules that affect the timeline
 
@@ -356,7 +357,7 @@ Copy this doc to `docs/az-talkie-v2/20-mobile-rn-plan.md`. One task per Cursor s
 
 **MB12 · Payments (screen 12, B3)**
 - Done when: a sandbox purchase on each store writes `v2_entitlements` through the webhook and unlocks the app; a web-paid account shows as subscribed on the phone.
-- **Done (core, 2026-12-18):** `v2_entitlements` model; `GET /api/v2/entitlements` (source of truth); RevenueCat webhook → upsert; web grant via `V2_ENTITLEMENTS_GRANT_SECRET`; mobile Me → `/paywall` with status + subscribe/restore; `react-native-purchases` + `EXPO_PUBLIC_REVENUECAT_API_KEY` (no-op until key + store products). Tests: `tests/shared/entitlements.test.ts`. **Omar still needs:** RevenueCat project + store products `talkie_premium_6m`, webhook secret, sandbox purchase on TestFlight/Play, web InstaPay → grant POST.
+- **Done (core, 2026-12-18):** `v2_entitlements` model; `GET /api/v2/entitlements` (source of truth); RevenueCat webhook → upsert; web grant via `V2_ENTITLEMENTS_GRANT_SECRET`; mobile Me → `/paywall` with status + subscribe/restore; `react-native-purchases` + `EXPO_PUBLIC_REVENUECAT_API_KEY` (no-op until key + store products). Tests: `tests/shared/entitlements.test.ts`. **Superseded/extended by `26-paywall.md` (PW0–PW4)** — config-driven offerings (`premium` entitlement, `default` offering) replace `talkie_premium_6m`. **Omar still needs:** store products + RevenueCat offering, webhook secret, sandbox purchase on TestFlight/Play.
 
 **MB13 · Beta and store (M6–M7)**
 - Done when: the closed test has run 14 days with ≥12 testers, listings and screenshots exist in both languages, and both stores accept the build.

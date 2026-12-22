@@ -20,13 +20,19 @@ export async function GET() {
   }
   if (!mongoConfigured()) {
     return NextResponse.json({
+      tier: 'subscriber',
       active: false,
       status: 'none',
+      period_type: null,
+      platform: 'unknown',
       product_id: null,
       expires_at: null,
+      will_renew: false,
+      billing_issue: false,
+      paywall_visible: false,
     });
   }
-  const view = await getEntitlementForUser(user.id);
+  const view = await getEntitlementForUser(user.id, { userEmail: user.email });
   return NextResponse.json(view);
 }
 

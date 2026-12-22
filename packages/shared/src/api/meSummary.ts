@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EntitlementsResponseSchema } from './entitlements';
 import { WeeksSummaryBlockSchema } from './weeksSummary';
 
 const StepRefSchema = z
@@ -98,6 +99,20 @@ export const MeSummarySchema = z
     last_conversation: z.unknown().nullable(),
     suggestion: MeSuggestionSchema.nullable(),
     weeks: WeeksSummaryBlockSchema.or(z.unknown()),
+    entitlement: EntitlementsResponseSchema.optional(),
+    usage: z
+      .object({
+        tier: z.enum(['free', 'subscriber']),
+        day: z.string(),
+        timezone: z.string(),
+        kinds: z.record(z.string(), z.unknown()),
+        limits: z.object({
+          free: z.record(z.string(), z.number()),
+          subscriber: z.record(z.string(), z.number()),
+        }),
+      })
+      .passthrough()
+      .optional(),
   })
   .passthrough();
 

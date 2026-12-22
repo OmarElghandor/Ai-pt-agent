@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { isV2Enabled } from '@/lib/v2/flags';
 import {
@@ -8,10 +9,17 @@ import {
 
 export const runtime = 'nodejs';
 
+function constantTimeEquals(a: string, b: string): boolean {
+  const ab = Buffer.from(a, 'utf8');
+  const bb = Buffer.from(b, 'utf8');
+  if (ab.length !== bb.length) return false;
+  return timingSafeEqual(ab, bb);
+}
+
 /**
- * RevenueCat server webhook → v2_entitlements (20 §6 / B3).
+ * RevenueCat server webhook → v2_entitlements (20 §6 / B3 / 26-paywall §4).
  * Configure Authorization header in RevenueCat dashboard to match
- * `REVENUECAT_WEBHOOK_SECRET` (Bearer token).
+ * `REVENUECAT_WEBHOOK_SECRET` (Bearer token or raw header value).
  */
 export async function POST(req: Request) {
   if (!isV2Enabled()) {
@@ -24,8 +32,7 @@ export async function POST(req: Request) {
   }
   const auth = req.headers.get('authorization') ?? '';
   const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-  // Also accept raw secret in Authorization for RC "authorization header" field.
-  if (bearer !== secret && auth !== secret) {
+  if (!constantTimeEquals(bearer, secret) && !constantTimeEquals(auth, secret)) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
 
@@ -37,6 +44,10 @@ export async function POST(req: Request) {
   const event = body?.event;
   if (!event || typeof event !== 'object') {
     return NextResponse.json({ error: 'event required' }, { status: 400 });
+  }
+
+  if (String(event.type ?? '').toUpperCase() === 'TEST') {
+    return NextResponse.json({ ok: true, skipped: 'test' });
   }
 
   const patch = entitlementPatchFromRevenueCat(event);

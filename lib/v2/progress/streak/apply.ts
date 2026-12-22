@@ -25,4 +25,16 @@ export async function onStreakActivity(opts: {
     timezone: opts.timezone,
   });
   await updateV2UserDoc(db, opts.userId, { streak: next });
+
+  if (next.current >= 10) {
+    try {
+      const { maybeGrantStreakPromoTrial } = await import('@/lib/v2/entitlements/store');
+      await maybeGrantStreakPromoTrial({
+        userId: opts.userId,
+        streakCurrent: next.current,
+      });
+    } catch {
+      /* promo trial grant must never fail streak persistence */
+    }
+  }
 }

@@ -24,7 +24,7 @@ Code scaffolding for store compliance landed with MB13 and the 20r store-readine
 - [ ] Apple Developer + Google Play (organization preferred)
 - [ ] Sign in with Apple enabled for iOS builds; Apple env + 6-month secret renewal on the calendar
 - [ ] Google / Apple OAuth redirect `aztalkie://`
-- [ ] RevenueCat + `talkie_premium_6m` + `REVENUECAT_WEBHOOK_SECRET`; EAS env `EXPO_PUBLIC_REVENUECAT_IOS_API_KEY` and `EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY`
+- [ ] RevenueCat `premium` entitlement + `default` offering + `REVENUECAT_WEBHOOK_SECRET`; EAS env `EXPO_PUBLIC_REVENUECAT_IOS_API_KEY` and `EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY` (see `docs/az-talkie-v2/26-paywall.md` PW4)
 - [ ] Sentry DSN + org/project; EAS env for `EXPO_PUBLIC_SENTRY_DSN` / `EXPO_PUBLIC_SENTRY_ENV`. Builds currently set `SENTRY_DISABLE_AUTO_UPLOAD=true` until org/project/auth token are real
 - [ ] `npm run build:preview` → TestFlight + Play internal/closed track
 - [ ] Recruit ≥12 Egyptian testers for Play closed test (14 continuous days)

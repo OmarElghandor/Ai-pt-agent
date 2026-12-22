@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireV2User } from '@/lib/v2/auth/session';
 import { connectMongo, mongoConfigured } from '@/lib/mongo';
 import { buildMeSummary } from '@/lib/v2/progress/summary';
+import { getEntitlementForUser } from '@/lib/v2/entitlements/store';
 import {
   buildUsageSummary,
   persistLearnerTimezone,
@@ -17,7 +18,10 @@ export async function GET(req: Request) {
   }
   await connectMongo();
   const user = await persistLearnerTimezone(auth.user, req);
-  const summary = await buildMeSummary(user);
-  const usage = await buildUsageSummary(user);
-  return NextResponse.json({ ...summary, usage });
+  const [summary, usage, entitlement] = await Promise.all([
+    buildMeSummary(user),
+    buildUsageSummary(user),
+    getEntitlementForUser(user.id, { userEmail: user.email }),
+  ]);
+  return NextResponse.json({ ...summary, usage, entitlement });
 }

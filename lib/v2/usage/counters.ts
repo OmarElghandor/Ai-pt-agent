@@ -76,9 +76,12 @@ export function nextLocalMidnightIso(now: Date, timezone: string): string {
   return new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
 }
 
-export async function resolveUsageTier(userId: string): Promise<UsageTier> {
-  const ent = await getEntitlementForUser(userId);
-  return ent.active ? 'subscriber' : 'free';
+export async function resolveUsageTier(
+  userId: string,
+  userEmail?: string | null,
+): Promise<UsageTier> {
+  const ent = await getEntitlementForUser(userId, { userEmail });
+  return ent.tier;
 }
 
 async function readUsed(
@@ -118,7 +121,7 @@ export async function checkUsageLimit(
 ): Promise<LimitReachedBody | null> {
   const tz = learnerTz(user);
   const day = usageDayKey(now, tz);
-  const tier = await resolveUsageTier(user.id);
+  const tier = await resolveUsageTier(user.id, user.email);
   const limit = limitFor(tier, kind);
   const used = await readUsed(user.id, day, kind);
   if (used < limit) return null;
@@ -159,7 +162,7 @@ export async function buildUsageSummary(
 ): Promise<UsageSummary> {
   const tz = learnerTz(user);
   const day = usageDayKey(now, tz);
-  const tier = await resolveUsageTier(user.id);
+  const tier = await resolveUsageTier(user.id, user.email);
   const resets_at = nextLocalMidnightIso(now, tz);
   const kinds = {} as Record<UsageKind, UsageKindSummary>;
   for (const kind of USAGE_KINDS) {

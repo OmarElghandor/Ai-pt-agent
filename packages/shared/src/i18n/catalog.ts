@@ -122,11 +122,15 @@ function flattenUsage(usage: {
 
 function prefixKeys(
   ns: string,
-  obj: Record<string, string>,
+  obj: Record<string, unknown>,
 ): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(obj)) {
-    out[`${ns}.${k}`] = v;
+    if (typeof v === 'string') {
+      out[`${ns}.${k}`] = v;
+    } else if (v && typeof v === 'object') {
+      Object.assign(out, prefixKeys(`${ns}.${k}`, v as Record<string, unknown>));
+    }
   }
   return out;
 }
