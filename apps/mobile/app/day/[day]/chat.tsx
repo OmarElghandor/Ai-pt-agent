@@ -23,7 +23,7 @@ export default function DayChatScreen() {
 
   const load = useCallback(async () => {
     if (!Number.isInteger(day) || day < 1) {
-      setError('invalid_day');
+      setError(t('lesson.loadError'));
       setLoading(false);
       return;
     }
@@ -32,9 +32,9 @@ export default function DayChatScreen() {
     try {
       const res = await apiFetch(`/api/v2/lessons/${day}/play`);
       if (!res.ok) {
-        throw new Error(
-          clientErrorMessage(`play_${res.status}`, { status: res.status }),
-        );
+        setError(clientErrorMessage(`play_${res.status}`, { status: res.status }));
+        setPayload(null);
+        return;
       }
       const raw = await res.json();
       const parsed = LessonPlayResponseSchema.safeParse(raw);
@@ -55,7 +55,7 @@ export default function DayChatScreen() {
     } finally {
       setLoading(false);
     }
-  }, [day]);
+  }, [day, t]);
 
   useEffect(() => {
     void load();

@@ -279,13 +279,13 @@ export function ReviewSession({
         setData(payload);
         if (payload.current_day) setCurrentDay(payload.current_day);
       } catch {
-        if (!cancelled) setError('failed');
+        if (!cancelled) setError(t('cards.loadError'));
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [customMode, reloadToday]);
+  }, [customMode, reloadToday, t]);
 
   useEffect(() => {
     if (!needsGate || !deckId) {
@@ -403,13 +403,13 @@ export function ReviewSession({
         setCustomDone(false);
         sessionLockedRef.current = true;
       } catch {
-        if (!cancelled) setError('failed');
+        if (!cancelled) setError(t('cards.loadError'));
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [customMode, deckId, loadDeckSession, gateReady, needsChoice, activeMode]);
+  }, [customMode, deckId, loadDeckSession, gateReady, needsChoice, activeMode, t]);
 
   useEffect(() => {
     if (customMode || !deckId) {

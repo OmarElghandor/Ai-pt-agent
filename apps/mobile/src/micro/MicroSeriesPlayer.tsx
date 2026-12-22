@@ -11,6 +11,7 @@ import {
   type MicroFinishedClip,
 } from '@a-z-talkie/shared';
 import { apiFetch } from '../lib/api';
+import { captureException } from '../lib/sentry';
 import { cardsReviewHref } from '../cards/href';
 import { ScreenLoading } from '../ui/ScreenLoading';
 import { uiFont } from '../ui/type';
@@ -66,7 +67,12 @@ export function MicroSeriesPlayer({ seriesSlug }: { seriesSlug: string }) {
         const json: unknown = await seriesRes.json();
         if (!seriesRes.ok) {
           const err = json as { error?: string };
-          if (!cancelled) setError(err.error ?? t('micro.loadError'));
+          captureException(new Error(err.error ?? `micro_series_${seriesRes.status}`), {
+            screen: 'micro-series',
+            status: seriesRes.status,
+            series: seriesSlug,
+          });
+          if (!cancelled) setError(t('micro.loadError'));
           return;
         }
         const parsed = MicroSeriesDetailSchema.safeParse(json);

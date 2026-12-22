@@ -4,5 +4,6 @@
   "reportReply": "بلّغ عن الرد ده",
   "reportSent": "وصلنا البلاغ. شكرًا.",
   "reportFailed": "البلاغ ما اتبعتش. جرّب تاني.",
-  "reportReason": "في مشكلة في الرد"
+  "reportReason": "في مشكلة في الرد",
+  "retry": "حاول تاني"
 }

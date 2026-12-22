@@ -9,6 +9,8 @@ import {
   nativeAuthCallbackURL,
 } from './config';
 import { clientErrorMessage } from './errors';
+import { i18n } from './i18n';
+import { captureException } from './sentry';
 
 const COOKIE_KEY = 'aztalkie_cookie';
 
@@ -18,7 +20,9 @@ const COOKIE_KEY = 'aztalkie_cookie';
  * match the Console redirect URI.
  */
 export async function signInWithGoogleAndroid(): Promise<
-  { ok: true } | { ok: false; error: string }
+  | { ok: true }
+  | { ok: false; cancelled: true }
+  | { ok: false; cancelled?: false; error: string }
 > {
   const callbackURL = await nativeAuthCallbackURL('/');
   const expoOrigin = Linking.createURL('');
@@ -66,7 +70,13 @@ export async function signInWithGoogleAndroid(): Promise<
   if (!res.ok || !data.url) {
     return {
       ok: false,
-      error: data.message || data.code || `Sign-in failed (${res.status})`,
+      error: clientErrorMessage(
+        new Error(data.message || data.code || `google_signin_${res.status}`),
+        {
+          status: res.status,
+          context: { screen: 'sign-in', provider: 'google' },
+        },
+      ),
     };
   }
 
@@ -83,21 +93,25 @@ export async function signInWithGoogleAndroid(): Promise<
   });
 
   if (result.type !== 'success') {
-    return { ok: false, error: 'Sign-in cancelled' };
+    return { ok: false, cancelled: true };
   }
 
   let cookieParam: string | null = null;
   try {
     cookieParam = new URL(result.url).searchParams.get('cookie');
   } catch {
-    return { ok: false, error: 'Bad redirect from auth' };
+    captureException(new Error('google_bad_redirect'), {
+      screen: 'sign-in',
+      provider: 'google',
+    });
+    return { ok: false, error: i18n.t('auth.signInFailed') };
   }
   if (!cookieParam) {
-    return {
-      ok: false,
-      error:
-        'No session cookie returned. Run: adb reverse tcp:3000 tcp:3000',
-    };
+    captureException(new Error('google_missing_session_cookie'), {
+      screen: 'sign-in',
+      provider: 'google',
+    });
+    return { ok: false, error: i18n.t('auth.signInFailed') };
   }
 
   const prev = (await SecureStore.getItemAsync(COOKIE_KEY)) ?? undefined;

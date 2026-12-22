@@ -11,6 +11,7 @@ import {
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import {
+  entitlementPlanKind,
   liveCourses,
   tokens,
   type UiLocale,
@@ -287,9 +288,11 @@ export default function SettingsScreen() {
       <View style={styles.subCard}>
         <Text style={styles.subTitle}>{t('settings.subscriptionTitle')}</Text>
         <Text style={styles.rowText}>{subStatusText}</Text>
-        {entitlement?.product_id ? (
+        {entitlement && (subActive || entitlement.product_id) ? (
           <Text style={styles.meta}>
-            {t('settings.subscriptionPlan', { plan: entitlement.product_id })}
+            {t('settings.subscriptionPlan', {
+              plan: t(`paywall.planName.${entitlementPlanKind(entitlement)}`),
+            })}
           </Text>
         ) : null}
         {subDateText ? <Text style={styles.meta}>{subDateText}</Text> : null}

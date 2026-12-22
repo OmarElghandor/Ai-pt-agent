@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { tokens } from '@a-z-talkie/shared';
 import { ScreenLoading } from '../../../src/ui/ScreenLoading';
 import { DayMap } from '../../../src/lesson/DayMap';
+import { clientErrorMessage } from '../../../src/lib/errors';
 import {
   asDaySteps,
   fetchLessonPlay,
@@ -24,7 +25,7 @@ export default function DayMapScreen() {
 
   const load = useCallback(async () => {
     if (!Number.isInteger(day) || day < 1) {
-      setError('invalid_day');
+      setError(t('lesson.loadError'));
       setLoading(false);
       return;
     }
@@ -39,11 +40,11 @@ export default function DayMapScreen() {
       setDoneIds(progress.doneIds);
       setNextStepId(progress.nextStepId);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'load_failed');
+      setError(clientErrorMessage(err));
     } finally {
       setLoading(false);
     }
-  }, [day]);
+  }, [day, t]);
 
   useEffect(() => {
     void load();

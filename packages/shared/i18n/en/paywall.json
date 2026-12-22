@@ -66,5 +66,15 @@
   "terms": "Terms of Use",
   "privacy": "Privacy Policy",
   "freeTier": "Free",
-  "paidTier": "Subscriber"
+  "paidTier": "Subscriber",
+  "planName": {
+    "month": "Monthly",
+    "three_months": "3 months",
+    "six_months": "6 months",
+    "year": "Yearly",
+    "week": "Weekly",
+    "promo_trial": "Bonus free trial",
+    "web": "Web package",
+    "other": "Subscription"
+  }
 }

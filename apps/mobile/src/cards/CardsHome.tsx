@@ -40,6 +40,7 @@ import {
   type VocabLevel,
 } from '@a-z-talkie/shared';
 import { apiFetch } from '../lib/api';
+import { clientErrorMessage } from '../lib/errors';
 import { formatCount } from '../lib/formatLocale';
 import { Icon } from '../ui/Icon';
 import { ScreenLoading } from '../ui/ScreenLoading';
@@ -157,7 +158,7 @@ export function CardsHome() {
         if (s.success) setSummary(s.data);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'load_failed');
+      setError(clientErrorMessage(err));
     } finally {
       setLoading(false);
     }

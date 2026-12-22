@@ -19,6 +19,7 @@ import {
   type UiLocale,
 } from '@a-z-talkie/shared';
 import { apiFetch } from '../src/lib/api';
+import { clientErrorMessage } from '../src/lib/errors';
 import { getUiLocale, setUiLocale } from '../src/lib/i18n';
 import { scheduleDailyStudyReminder } from '../src/cards/notifications';
 
@@ -110,7 +111,14 @@ export default function OnboardingScreen() {
           error?: string;
           code?: string;
         };
-        throw new Error(body.error ?? body.code ?? `HTTP ${res.status}`);
+        const rawCode = body.error ?? body.code ?? `onboarding_${res.status}`;
+        setError(
+          clientErrorMessage(new Error(rawCode), {
+            status: res.status,
+            context: { screen: 'onboarding', code: body.code },
+          }),
+        );
+        return;
       }
       try {
         const entRes = await apiFetch('/api/v2/entitlements');
@@ -130,7 +138,7 @@ export default function OnboardingScreen() {
       }
       router.replace('/(tabs)');
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(clientErrorMessage(e, { context: { screen: 'onboarding' } }));
     } finally {
       setBusy(false);
     }
@@ -253,7 +261,18 @@ export default function OnboardingScreen() {
         </View>
       ) : null}
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <View style={styles.errorBox}>
+          <Text style={styles.error}>{error}</Text>
+          <Pressable
+            style={styles.retryBtn}
+            disabled={busy}
+            onPress={() => void next()}
+          >
+            <Text style={styles.retryText}>{t('common.retry')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <Pressable
         style={[styles.cta, busy && { opacity: 0.6 }]}
@@ -311,5 +330,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   ctaText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  errorBox: { gap: 8, alignItems: 'flex-start' },
   error: { color: tokens.attention },
+  retryBtn: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: tokens.primary,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+  },
+  retryText: { color: tokens.primary, fontWeight: '600', fontSize: 14 },
 });

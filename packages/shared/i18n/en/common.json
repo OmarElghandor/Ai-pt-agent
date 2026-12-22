@@ -4,5 +4,6 @@
   "reportReply": "Report this reply",
   "reportSent": "Report received. Thank you.",
   "reportFailed": "Couldn’t send the report. Try again.",
-  "reportReason": "There’s a problem with this reply"
+  "reportReason": "There’s a problem with this reply",
+  "retry": "Try again"
 }

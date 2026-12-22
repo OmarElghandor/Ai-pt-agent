@@ -21,6 +21,7 @@ import {
 } from '@a-z-talkie/shared';
 import { apiFetch } from '../lib/api';
 import { formatCount } from '../lib/formatLocale';
+import { captureException } from '../lib/sentry';
 import { imageUri } from '../review/imageUri';
 import { Icon } from '../ui/Icon';
 import { ScreenLoading } from '../ui/ScreenLoading';
@@ -51,7 +52,11 @@ export function MicroTopicsHome() {
       const json: unknown = await res.json();
       if (!res.ok) {
         const err = json as { error?: string };
-        setError(err.error ?? t('micro.loadError'));
+        captureException(new Error(err.error ?? `micro_${res.status}`), {
+          screen: 'micro-topics',
+          status: res.status,
+        });
+        setError(t('micro.loadError'));
         return;
       }
       const parsed = MicroSeriesListSchema.safeParse(json);
@@ -93,15 +98,15 @@ export function MicroTopicsHome() {
     error?: string;
     clip_errors?: Array<{ slug: string; reason: string; message: string }>;
   }): string {
-    if (json.clip_errors?.length) {
-      const firstErr = json.clip_errors[0]!;
-      return t('micro.ensureFailedClip', {
-        error: json.error ?? firstErr.reason,
-        slug: firstErr.slug,
-        message: firstErr.message,
+    if (json.clip_errors?.length || json.error) {
+      const firstErr = json.clip_errors?.[0];
+      captureException(new Error(json.error ?? firstErr?.reason ?? 'micro_ensure_failed'), {
+        screen: 'micro-topics',
+        clip_slug: firstErr?.slug,
+        clip_reason: firstErr?.reason,
+        clip_message: firstErr?.message,
       });
     }
-    if (json.error) return t('micro.ensureFailedDetail', { error: json.error });
     return t('micro.ensureFailed');
   }
 

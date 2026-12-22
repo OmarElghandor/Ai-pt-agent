@@ -568,3 +568,62 @@ describe('RF1 · manual entitlement grant moved to admin route', () => {
     }
   });
 });
+
+describe('RF2 · no technical text on learner screens', () => {
+  it('settings never renders raw product_id', () => {
+    const src = readFileSync(
+      path.join(root, 'apps/mobile/app/settings.tsx'),
+      'utf8',
+    );
+    assert.equal(/plan:\s*entitlement\.product_id/.test(src), false);
+    assert.equal(/>\{[^}]*product_id[^}]*\}</.test(src), false);
+    assert.match(src, /entitlementPlanKind/);
+    assert.match(src, /paywall\.planName\./);
+  });
+
+  it('onboarding routes errors through clientErrorMessage with a retry button and no HTTP text', () => {
+    const src = readFileSync(
+      path.join(root, 'apps/mobile/app/onboarding.tsx'),
+      'utf8',
+    );
+    assert.equal(/`HTTP /.test(src), false);
+    assert.equal(/e instanceof Error \? e\.message/.test(src), false);
+    assert.match(src, /clientErrorMessage/);
+    assert.match(src, /common\.retry/);
+  });
+
+  it('sign-in, google-sign-in, day chat, and micro screens never expose raw errors or dev hints', () => {
+    const signIn = readFileSync(
+      path.join(root, 'apps/mobile/app/sign-in.tsx'),
+      'utf8',
+    );
+    assert.equal(/setError\(result\.error\.message/.test(signIn), false);
+
+    const google = readFileSync(
+      path.join(root, 'apps/mobile/src/lib/google-sign-in.ts'),
+      'utf8',
+    );
+    assert.equal(/Run: adb reverse/.test(google), false);
+    assert.equal(/Sign-in failed \(/.test(google), false);
+    assert.equal(/Bad redirect from auth/.test(google), false);
+
+    const chat = readFileSync(
+      path.join(root, 'apps/mobile/app/day/[day]/chat.tsx'),
+      'utf8',
+    );
+    assert.equal(/setError\('invalid_day'\)/.test(chat), false);
+
+    const microHome = readFileSync(
+      path.join(root, 'apps/mobile/src/micro/MicroTopicsHome.tsx'),
+      'utf8',
+    );
+    assert.equal(/setError\(err\.error \?\?/.test(microHome), false);
+    assert.equal(/slug:\s*firstErr\.slug/.test(microHome), false);
+
+    const microPlayer = readFileSync(
+      path.join(root, 'apps/mobile/src/micro/MicroSeriesPlayer.tsx'),
+      'utf8',
+    );
+    assert.equal(/setError\(err\.error \?\?/.test(microPlayer), false);
+  });
+});

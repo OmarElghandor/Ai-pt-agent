@@ -66,5 +66,15 @@
   "terms": "شروط الاستخدام",
   "privacy": "سياسة الخصوصية",
   "freeTier": "مجاني",
-  "paidTier": "مشترك"
+  "paidTier": "مشترك",
+  "planName": {
+    "month": "شهري",
+    "three_months": "٣ شهور",
+    "six_months": "٦ شهور",
+    "year": "سنوي",
+    "week": "أسبوعي",
+    "promo_trial": "تجربة مجانية هدية",
+    "web": "باقة الموقع",
+    "other": "اشتراك"
+  }
 }

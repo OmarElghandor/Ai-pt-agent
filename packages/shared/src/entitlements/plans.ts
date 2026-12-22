@@ -130,3 +130,44 @@ export function resolvePlanTrialDisplay(opts: {
   if (!firstChargeDate) return null;
   return { duration, firstChargeDate };
 }
+
+export type EntitlementPlanLabelKind =
+  | 'month'
+  | 'three_months'
+  | 'six_months'
+  | 'year'
+  | 'week'
+  | 'promo_trial'
+  | 'web'
+  | 'other';
+
+/** Map an entitlement record to a learner-facing translated plan kind (no raw IDs). */
+export function entitlementPlanKind(ent: {
+  product_id?: string | null;
+  source?: string | null;
+  platform?: string | null;
+  period_type?: string | null;
+}): EntitlementPlanLabelKind {
+  const pid = (ent.product_id ?? '').trim().toLowerCase();
+  if (
+    ent.source === 'promo' ||
+    ent.platform === 'promo' ||
+    ent.period_type === 'promo' ||
+    /promo|streak/.test(pid)
+  ) {
+    return 'promo_trial';
+  }
+  if (
+    ent.source === 'web' ||
+    ent.platform === 'web' ||
+    /web/.test(pid)
+  ) {
+    return 'web';
+  }
+  if (/year|annual|12m/.test(pid)) return 'year';
+  if (/6m|six_?month|6_?month/.test(pid)) return 'six_months';
+  if (/3m|three_?month|3_?month|quarter/.test(pid)) return 'three_months';
+  if (/month|1m/.test(pid)) return 'month';
+  if (/week|1w/.test(pid)) return 'week';
+  return 'other';
+}

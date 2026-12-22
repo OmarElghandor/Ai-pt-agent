@@ -18,6 +18,7 @@ import { apiFetch } from '../src/lib/api';
 import { nativeAuthCallbackURL } from '../src/lib/config';
 import { clientErrorMessage } from '../src/lib/errors';
 import { signInWithGoogleAndroid } from '../src/lib/google-sign-in';
+import { captureException } from '../src/lib/sentry';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -45,7 +46,7 @@ export default function SignInScreen() {
       if (Platform.OS === 'android') {
         const result = await signInWithGoogleAndroid();
         if (!result.ok) {
-          setError(result.error);
+          if (!result.cancelled) setError(result.error);
           return;
         }
         await afterSession();
@@ -59,7 +60,12 @@ export default function SignInScreen() {
         errorCallbackURL: await nativeAuthCallbackURL('/sign-in'),
       });
       if (result?.error) {
-        setError(result.error.message || t('auth.signInFailed'));
+        captureException(new Error(result.error.message ?? 'auth_failed'), {
+          screen: 'sign-in',
+          provider: 'google',
+          code: (result.error as { code?: string }).code,
+        });
+        setError(t('auth.signInFailed'));
         return;
       }
       await afterSession();
@@ -89,7 +95,12 @@ export default function SignInScreen() {
         idToken: { token: cred.identityToken },
       });
       if (result?.error) {
-        setError(result.error.message || t('auth.signInFailed'));
+        captureException(new Error(result.error.message ?? 'auth_failed'), {
+          screen: 'sign-in',
+          provider: 'apple',
+          code: (result.error as { code?: string }).code,
+        });
+        setError(t('auth.signInFailed'));
         return;
       }
       if (cred.authorizationCode) {
@@ -117,7 +128,12 @@ export default function SignInScreen() {
         password,
       });
       if (result?.error) {
-        setError(result.error.message || t('auth.signInFailed'));
+        captureException(new Error(result.error.message ?? 'auth_failed'), {
+          screen: 'sign-in',
+          provider: 'email',
+          code: (result.error as { code?: string }).code,
+        });
+        setError(t('auth.signInFailed'));
         return;
       }
       await afterSession();

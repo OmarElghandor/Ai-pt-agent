@@ -6,6 +6,8 @@ import {
   PREMIUM_ENTITLEMENT_ID,
   addIsoDuration,
   defaultSelectedPlanId,
+  entitlementPlanKind,
+  i18nResourcesFor,
   isEntitlementActive,
   parseIsoDuration,
   planPeriodFromPackage,
@@ -156,5 +158,36 @@ describe('EntitlementsResponseSchema', () => {
     assert.equal(parsed.data.tier, 'subscriber');
     assert.equal(parsed.data.period_type, 'trial');
     assert.equal(parsed.data.paywall_visible, true);
+  });
+});
+
+describe('RF2 · entitlementPlanKind labels', () => {
+  it('maps product ids, sources, and promo trials to translated plan names without raw ids', () => {
+    const cases: Array<[Parameters<typeof entitlementPlanKind>[0], string]> = [
+      [{ product_id: 'talkie_monthly', source: 'app_store' }, 'month'],
+      [{ product_id: 'talkie_3m', source: 'play_store' }, 'three_months'],
+      [{ product_id: 'talkie_six_month', source: 'app_store' }, 'six_months'],
+      [{ product_id: 'talkie_yearly', source: 'app_store' }, 'year'],
+      [{ product_id: 'talkie_weekly', source: 'app_store' }, 'week'],
+      [{ product_id: 'streak_10_promo', source: 'promo', period_type: 'trial' }, 'promo_trial'],
+      [{ product_id: 'talkie_web_premium', source: 'web' }, 'web'],
+      [{ product_id: 'custom_sku_xyz', source: 'app_store' }, 'other'],
+    ];
+    const ar = i18nResourcesFor('ar-EG');
+    const en = i18nResourcesFor('en');
+
+    for (const [ent, expectedKind] of cases) {
+      const kind = entitlementPlanKind(ent);
+      assert.equal(kind, expectedKind);
+      const key = `paywall.planName.${kind}`;
+      const arLabel = String(ar[key] ?? '');
+      const enLabel = String(en[key] ?? '');
+      assert.ok(arLabel.length > 0, `missing ar-EG ${key}`);
+      assert.ok(enLabel.length > 0, `missing en ${key}`);
+      if (ent.product_id) {
+        assert.equal(arLabel.includes(ent.product_id), false);
+        assert.equal(enLabel.includes(ent.product_id), false);
+      }
+    }
   });
 });

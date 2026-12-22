@@ -10,6 +10,7 @@ import {
 } from '@a-z-talkie/shared';
 import { ScreenLoading } from '../../../../src/ui/ScreenLoading';
 import { PagesShell } from '../../../../src/lesson/PagesShell';
+import { clientErrorMessage } from '../../../../src/lib/errors';
 import { StoryPlayer } from '../../../../src/lesson/StoryPlayer';
 import { PatternPage } from '../../../../src/lesson/PatternPage';
 import { VocabSlide, type VocabSlideData } from '../../../../src/lesson/VocabSlide';
@@ -37,7 +38,7 @@ export default function DayPageScreen() {
     try {
       setPayload(await fetchLessonPlay(day));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'load_failed');
+      setError(clientErrorMessage(err));
     } finally {
       setLoading(false);
     }
