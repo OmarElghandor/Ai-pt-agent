@@ -8,6 +8,7 @@ import { latinFont, uiFont } from '../ui/type';
 export function TalkHeader({
   title,
   subtitle,
+  subtitlePill,
   titleLtr,
   onBack,
   backLabel,
@@ -15,6 +16,7 @@ export function TalkHeader({
 }: {
   title: string;
   subtitle?: string | null;
+  subtitlePill?: boolean;
   titleLtr?: boolean;
   onBack: () => void;
   backLabel: string;
@@ -58,12 +60,35 @@ export function TalkHeader({
           {title}
         </Text>
         {subtitle ? (
-          <Text
-            numberOfLines={1}
-            style={[{ fontSize: 12, color: tokens.inkMuted }, uiFont()]}
-          >
-            {subtitle}
-          </Text>
+          subtitlePill ? (
+            <View
+              style={{
+                alignSelf: 'flex-start',
+                marginTop: 2,
+                borderRadius: 12,
+                backgroundColor: tokens.panel,
+                paddingHorizontal: 10,
+                paddingVertical: 2,
+              }}
+            >
+              <Text
+                numberOfLines={1}
+                style={[
+                  { fontSize: 11, color: tokens.ink },
+                  uiFont('semibold'),
+                ]}
+              >
+                {subtitle}
+              </Text>
+            </View>
+          ) : (
+            <Text
+              numberOfLines={1}
+              style={[{ fontSize: 12, color: tokens.inkMuted }, uiFont()]}
+            >
+              {subtitle}
+            </Text>
+          )
         ) : null}
       </View>
       {right}

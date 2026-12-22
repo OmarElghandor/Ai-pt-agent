@@ -25,6 +25,7 @@ import {
   type ChatLine,
   type ChatMode,
 } from '@a-z-talkie/shared';
+import type { MicPhase } from '../audio/useMobileMic';
 import { apiFetch } from '../lib/api';
 import { reportAiReply } from '../lib/reportAiReply';
 import { ScreenLoading } from '../ui/ScreenLoading';
@@ -99,6 +100,10 @@ export function FreeChatSession({
   const [bootError, setBootError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [uiMode, setUiMode] = useState<ChatUiMode>('voice');
+  const [voiceUiState, setVoiceUiState] = useState<{
+    phase: MicPhase;
+    level: number;
+  }>({ phase: 'idle', level: 0 });
   const [menuOpen, setMenuOpen] = useState(false);
   const [hint, setHint] = useState<{ tl: string; ar: string } | null>(null);
   const [hintBusy, setHintBusy] = useState(false);
@@ -618,6 +623,7 @@ export function FreeChatSession({
             setUiMode(next);
             void writeChatUiMode(next);
             stopTalkTts();
+            setVoiceUiState({ phase: 'idle', level: 0 });
           }}
         />
       </View>
@@ -644,6 +650,11 @@ export function FreeChatSession({
               ? latestAssistant.lines
               : []
           }
+          listening={voiceUiState.phase === 'recording'}
+          micPhase={voiceUiState.phase}
+          micLevel={voiceUiState.level}
+          listeningLabel={t('practice.recording')}
+          transcribingLabel={t('practice.transcribing')}
           translations={translations}
           openMeanings={openMeanings}
           onPressPt={(tl) => void onToggleMeaning(tl)}
@@ -990,7 +1001,9 @@ export function FreeChatSession({
         onFillConsumed={() => setFillText(null)}
         onSend={(text) => void send(text)}
         onHint={() => void onHint()}
-        sttLanguage={lessonActive ? 'pt-PT' : 'pt'}
+        onVoiceStateChange={setVoiceUiState}
+        autoDetectLanguage={!lessonActive}
+        sttLanguage={lessonActive ? 'pt-PT' : undefined}
       />
       <LimitSheet hit={limitHit} onLater={() => setLimitHit(null)} />
     </View>

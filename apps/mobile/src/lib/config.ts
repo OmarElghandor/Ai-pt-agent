@@ -83,7 +83,7 @@ function expoGoMetroHost(): string | null {
 function resolveApiBaseUrl(): string {
   const fromEnv = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, '');
   if (fromEnv) return fromEnv;
-  if (!__DEV__) return 'https://aztalkie.com';
+  if (!__DEV__) return 'https://www.aztalkie.com';
 
   if (Platform.OS === 'android') {
     return 'http://localhost:3000';

@@ -15,6 +15,7 @@ import {
   type ConvoReviewCurrent,
   type ConvoReviewStartResponse,
 } from '@a-z-talkie/shared';
+import type { MicPhase } from '../audio/useMobileMic';
 import { apiFetch } from '../lib/api';
 import { formatCount } from '../lib/formatLocale';
 import { ScreenLoading } from '../ui/ScreenLoading';
@@ -95,6 +96,10 @@ export function ConvoReviewSession() {
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
   const [busy, setBusy] = useState(false);
   const [uiMode, setUiMode] = useState<ChatUiMode>('voice');
+  const [voiceUiState, setVoiceUiState] = useState<{
+    phase: MicPhase;
+    level: number;
+  }>({ phase: 'idle', level: 0 });
   const [sceneTitle, setSceneTitle] = useState<string | null>(null);
   const [helpWords, setHelpWords] = useState<string | null>(null);
   const [fillText, setFillText] = useState<string | null>(null);
@@ -529,6 +534,7 @@ export function ConvoReviewSession() {
             setUiMode(next);
             void writeChatUiMode(next);
             stopTalkTts();
+            setVoiceUiState({ phase: 'idle', level: 0 });
           }}
         />
       </View>
@@ -545,6 +551,11 @@ export function ConvoReviewSession() {
       ) : uiMode === 'voice' && phase === 'ready' ? (
         <VoiceStage
           lines={voiceLines}
+          listening={voiceUiState.phase === 'recording'}
+          micPhase={voiceUiState.phase}
+          micLevel={voiceUiState.level}
+          listeningLabel={t('practice.recording')}
+          transcribingLabel={t('practice.transcribing')}
           onPressPt={(tl) =>
             setOpenMeanings((prev) => ({ ...prev, [tl]: !prev[tl] }))
           }
@@ -805,6 +816,7 @@ export function ConvoReviewSession() {
                 }
               : undefined
           }
+          onVoiceStateChange={setVoiceUiState}
           sttLanguage="pt-PT"
         />
       ) : null}

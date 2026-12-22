@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import {
   isOpenWriteType,
   isSpeakingType,
+  nextUnclearState,
   tokens,
   type Rt,
 } from '@a-z-talkie/shared';
@@ -133,6 +134,7 @@ export function DayQuestionCard({
   const [draft, setDraft] = useState('');
   const [order, setOrder] = useState<number[]>([]);
   const [preferType, setPreferType] = useState(false);
+  const [unclearCount, setUnclearCount] = useState(0);
   const itemMap = useMemo(() => items, [items]);
 
   const finish = (correct: boolean) => {
@@ -418,8 +420,17 @@ export function DayQuestionCard({
         <View style={{ gap: 8 }}>
           {!graded && !preferType ? (
             <MicBar
-              onTranscript={(text) => void submitOpen(text, true)}
-              onError={() => setPreferType(true)}
+              onTranscript={(text) => {
+                setUnclearCount(0);
+                void submitOpen(text, true);
+              }}
+              onError={(key) => {
+                if (key === 'practice.unclear' || key === 'practice.tooShort') {
+                  const next = nextUnclearState(unclearCount);
+                  setUnclearCount(next.count);
+                  if (next.preferType) setPreferType(true);
+                }
+              }}
               onPreferType={() => setPreferType(true)}
             />
           ) : null}

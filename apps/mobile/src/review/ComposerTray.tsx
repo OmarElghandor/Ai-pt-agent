@@ -248,7 +248,6 @@ export function ComposerTray({
         <MicBar
           language="pt-PT"
           onTranscript={onMicTranscript}
-          onError={() => undefined}
           onPreferType={onCantSpeak}
           preferTypeLabel={t('practice.cantSpeak')}
         />

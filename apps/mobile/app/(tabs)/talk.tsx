@@ -13,7 +13,12 @@ import {
 
 const MODES: Array<{
   id: TalkModeId;
-  href: '/talk/practice' | '/talk/chat' | '/talk/custom' | '/roleplay';
+  href:
+    | '/talk/practice'
+    | '/talk/chat'
+    | '/talk/session'
+    | '/talk/custom'
+    | '/roleplay';
   titleKey: string;
   hintKey: string;
 }> = [
@@ -28,6 +33,12 @@ const MODES: Array<{
     href: '/talk/chat',
     titleKey: 'talk.freeChat',
     hintKey: 'talk.freeChatHint',
+  },
+  {
+    id: 'session',
+    href: '/talk/session',
+    titleKey: 'talk.session',
+    hintKey: 'talk.sessionHint',
   },
   {
     id: 'custom',

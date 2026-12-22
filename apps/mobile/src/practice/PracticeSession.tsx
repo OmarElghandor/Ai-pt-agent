@@ -464,8 +464,10 @@ export function PracticeSession() {
                 ? question?.accepted?.join(', ')
                 : undefined
             }
-            onTranscript={(text) => void scoreSpokenOrTyped(text, 'spoken')}
-            onError={(key) => setMicError(key)}
+            onTranscript={(text) => {
+              setMicError(null);
+              void scoreSpokenOrTyped(text, 'spoken');
+            }}
             onPreferType={() => setPreferType(true)}
           />
         ) : null}

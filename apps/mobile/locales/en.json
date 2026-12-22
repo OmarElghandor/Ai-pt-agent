@@ -4,6 +4,6 @@
     "NSUserNotificationsUsageDescription": "A-Z Talkie can send a daily study reminder and an evening review notice."
   },
   "android": {
-    "recordAudioPermission": "A-Z Talkie needs the microphone so you can answer out loud in lessons and calls."
+    "app_name": "A-Z Talkie"
   }
 }

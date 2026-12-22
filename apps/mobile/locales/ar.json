@@ -4,6 +4,6 @@
     "NSUserNotificationsUsageDescription": "A-Z Talkie يقدر يبعت تذكير مذاكرة يومي وتنبيه مراجعة بالليل."
   },
   "android": {
-    "recordAudioPermission": "A-Z Talkie محتاج المايك عشان تجاوب بصوتك في الدروس والمكالمات."
+    "app_name": "A-Z Talkie"
   }
 }

@@ -158,6 +158,10 @@ function RootLayout() {
           options={{ title: 'Free chat', headerShown: false }}
         />
         <Stack.Screen
+          name="talk/session"
+          options={{ title: 'Session', headerShown: false }}
+        />
+        <Stack.Screen
           name="talk/custom/index"
           options={{ title: 'Custom', headerShown: false }}
         />
