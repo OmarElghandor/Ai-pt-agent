@@ -14,9 +14,9 @@ import {
 describe('week review · window', () => {
   it('covers only the week lesson days (no story days)', () => {
     const weeks = weeksFromPlan(
-      Array.from({ length: 21 }, (_, i) => ({
+      Array.from({ length: 23 }, (_, i) => ({
         day: i + 1,
-        is_story: [7, 14, 21].includes(i + 1),
+        is_story: [7, 16, 23].includes(i + 1),
       })),
     );
     const w3 = weeks[2]!;
@@ -25,36 +25,36 @@ describe('week review · window', () => {
       storyDays: PHASE1_STORY_DAYS,
     });
     const days = window.map((x) => x.day).sort((a, b) => a - b);
-    assert.deepEqual(days, [15, 16, 17, 18, 19, 20]);
-    assert.ok(!days.includes(21));
+    assert.deepEqual(days, [17, 18, 19, 20, 21, 22]);
+    assert.ok(!days.includes(23));
     assert.equal(WEEK_REVIEW_MINUTES, 15);
   });
 
   it('is not offered before the week last lesson day is completed', () => {
     const weeks = weeksFromPlan(
-      Array.from({ length: 21 }, (_, i) => ({
+      Array.from({ length: 23 }, (_, i) => ({
         day: i + 1,
-        is_story: [7, 14, 21].includes(i + 1),
+        is_story: [7, 16, 23].includes(i + 1),
       })),
     );
     const w3 = weeks[2]!;
-    assert.equal(lastLessonDayBeforeStory(w3), 20);
-    assert.equal(weekReviewOpensAfter(w3, [15, 16, 17, 18, 19]).open, false);
-    assert.equal(weekReviewOpensAfter(w3, [15, 16, 17, 18, 19, 20]).open, true);
+    assert.equal(lastLessonDayBeforeStory(w3), 22);
+    assert.equal(weekReviewOpensAfter(w3, [17, 18, 19, 20, 21]).open, false);
+    assert.equal(weekReviewOpensAfter(w3, [17, 18, 19, 20, 21, 22]).open, true);
   });
 
   it('never blocks the next day from opening (gate is independent)', () => {
-    // Unlock of Dia 21 is scheduleNextDay — weekly review only gates its own tile.
+    // Unlock of Dia 23 is scheduleNextDay — weekly review only gates its own tile.
     const weeks = weeksFromPlan(
-      Array.from({ length: 21 }, (_, i) => ({
+      Array.from({ length: 23 }, (_, i) => ({
         day: i + 1,
-        is_story: [7, 14, 21].includes(i + 1),
+        is_story: [7, 16, 23].includes(i + 1),
       })),
     );
     const w3 = weeks[2]!;
-    const gate = weekReviewOpensAfter(w3, [20]);
+    const gate = weekReviewOpensAfter(w3, [22]);
     assert.equal(gate.open, true);
-    // Story day 21 is still a normal curriculum day; review does not list it as locked.
-    assert.ok(w3.days.includes(21));
+    // Story day 23 is still a normal curriculum day; review does not list it as locked.
+    assert.ok(w3.days.includes(23));
   });
 });

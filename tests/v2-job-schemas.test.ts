@@ -17,6 +17,10 @@ function stripSayAndMeta(item: Record<string, unknown>) {
   const {
     say: _s,
     introduced_on_page: _i,
+    tag: _t,
+    category: _c,
+    has_card: _h,
+    real_world: _rw,
     ...rest
   } = item;
   return rest;
