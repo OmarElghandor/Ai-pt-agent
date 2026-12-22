@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { I18nextProvider } from 'react-i18next';
+import { I18nextProvider, useTranslation } from 'react-i18next';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { tokens } from '@a-z-talkie/shared';
@@ -72,6 +72,113 @@ function AccountLocaleBridge() {
   return null;
 }
 
+function RootStack() {
+  const { t } = useTranslation();
+  return (
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: tokens.paper },
+        headerTintColor: tokens.ink,
+        contentStyle: { backgroundColor: tokens.paper },
+      }}
+    >
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="sign-in" options={{ title: t('common.appName') }} />
+      <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="force-update" options={{ headerShown: false }} />
+      <Stack.Screen
+        name="consent"
+        options={{ title: t('onboarding.consentTitle'), headerShown: false }}
+      />
+      <Stack.Screen name="settings" options={{ title: t('settings.title') }} />
+      <Stack.Screen name="paywall" options={{ headerShown: false }} />
+      <Stack.Screen
+        name="day/[day]/index"
+        options={{ title: t('common.navDay'), headerShown: false }}
+      />
+      <Stack.Screen
+        name="day/[day]/chat"
+        options={{ title: t('common.navLesson'), headerShown: false }}
+      />
+      <Stack.Screen
+        name="day/[day]/page/[pageId]"
+        options={{ title: t('common.navLesson'), headerShown: false }}
+      />
+      <Stack.Screen
+        name="day/[day]/find-image"
+        options={{ title: t('common.navLesson'), headerShown: false }}
+      />
+      <Stack.Screen
+        name="day/[day]/questions"
+        options={{ title: t('common.navLesson'), headerShown: false }}
+      />
+      <Stack.Screen
+        name="cards/deck/[id]"
+        options={{ title: t('common.navDeck'), headerShown: false }}
+      />
+      <Stack.Screen
+        name="cards/review"
+        options={{ title: t('home.tabsReview'), headerShown: false }}
+      />
+      <Stack.Screen
+        name="cards/create"
+        options={{ title: t('cards.createDeck'), headerShown: false }}
+      />
+      <Stack.Screen
+        name="practice"
+        options={{ title: t('talk.practice'), headerShown: false }}
+      />
+      <Stack.Screen
+        name="talk/practice"
+        options={{ title: t('talk.practice'), headerShown: false }}
+      />
+      <Stack.Screen
+        name="talk/chat"
+        options={{ title: t('talk.freeChat'), headerShown: false }}
+      />
+      <Stack.Screen
+        name="talk/session"
+        options={{ title: t('talk.session'), headerShown: false }}
+      />
+      <Stack.Screen
+        name="talk/custom/index"
+        options={{ title: t('talk.customTitle'), headerShown: false }}
+      />
+      <Stack.Screen
+        name="talk/custom/chat"
+        options={{ title: t('talk.customTitle'), headerShown: false }}
+      />
+      <Stack.Screen
+        name="talk/custom/[id]"
+        options={{ title: t('talk.customTitle'), headerShown: false }}
+      />
+      <Stack.Screen
+        name="roleplay/index"
+        options={{ title: t('talk.roleplay'), headerShown: false }}
+      />
+      <Stack.Screen
+        name="roleplay/[id]"
+        options={{ title: t('talk.roleplay'), headerShown: false }}
+      />
+      <Stack.Screen name="library/[slug]" options={{ headerShown: false }} />
+      <Stack.Screen name="micro/index" options={{ title: t('micro.title') }} />
+      <Stack.Screen
+        name="micro/[series]/index"
+        options={{ title: t('common.navClip'), headerShown: false }}
+      />
+      <Stack.Screen
+        name="micro/[series]/[clip]"
+        options={{ title: t('common.navClip'), headerShown: false }}
+      />
+      <Stack.Screen
+        name="week-review"
+        options={{ title: t('practice.weekTitle'), headerShown: false }}
+      />
+    </Stack>
+  );
+}
+
 function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   const [localeReady, setLocaleReady] = useState(false);
@@ -95,107 +202,7 @@ function RootLayout() {
       <SentryUserBridge />
       <AccountLocaleBridge />
       <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          headerStyle: { backgroundColor: tokens.paper },
-          headerTintColor: tokens.ink,
-          contentStyle: { backgroundColor: tokens.paper },
-        }}
-      >
-        <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="sign-in" options={{ title: 'A-Z Talkie' }} />
-        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="force-update" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="consent"
-          options={{ title: i18n.t('onboarding.consentTitle'), headerShown: false }}
-        />
-        <Stack.Screen name="settings" options={{ title: i18n.t('settings.title') }} />
-        <Stack.Screen name="paywall" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="day/[day]/index"
-          options={{ title: 'Day', headerShown: false }}
-        />
-        <Stack.Screen
-          name="day/[day]/chat"
-          options={{ title: 'Lesson', headerShown: false }}
-        />
-        <Stack.Screen
-          name="day/[day]/page/[pageId]"
-          options={{ title: 'Lesson', headerShown: false }}
-        />
-        <Stack.Screen
-          name="day/[day]/find-image"
-          options={{ title: 'Lesson', headerShown: false }}
-        />
-        <Stack.Screen
-          name="day/[day]/questions"
-          options={{ title: 'Lesson', headerShown: false }}
-        />
-        <Stack.Screen
-          name="cards/deck/[id]"
-          options={{ title: 'Deck', headerShown: false }}
-        />
-        <Stack.Screen
-          name="cards/review"
-          options={{ title: 'Review', headerShown: false }}
-        />
-        <Stack.Screen
-          name="cards/create"
-          options={{ title: 'Create', headerShown: false }}
-        />
-        <Stack.Screen
-          name="practice"
-          options={{ title: 'Practice', headerShown: false }}
-        />
-        <Stack.Screen
-          name="talk/practice"
-          options={{ title: 'Practice', headerShown: false }}
-        />
-        <Stack.Screen
-          name="talk/chat"
-          options={{ title: 'Free chat', headerShown: false }}
-        />
-        <Stack.Screen
-          name="talk/session"
-          options={{ title: 'Session', headerShown: false }}
-        />
-        <Stack.Screen
-          name="talk/custom/index"
-          options={{ title: 'Custom', headerShown: false }}
-        />
-        <Stack.Screen
-          name="talk/custom/chat"
-          options={{ title: 'Custom', headerShown: false }}
-        />
-        <Stack.Screen
-          name="talk/custom/[id]"
-          options={{ title: 'Custom', headerShown: false }}
-        />
-        <Stack.Screen
-          name="roleplay/index"
-          options={{ title: 'Role-play', headerShown: false }}
-        />
-        <Stack.Screen
-          name="roleplay/[id]"
-          options={{ title: 'Role-play', headerShown: false }}
-        />
-        <Stack.Screen name="library/[slug]" options={{ headerShown: false }} />
-        <Stack.Screen name="micro/index" options={{ title: i18n.t('micro.title') }} />
-        <Stack.Screen
-          name="micro/[series]/index"
-          options={{ title: 'Clip', headerShown: false }}
-        />
-        <Stack.Screen
-          name="micro/[series]/[clip]"
-          options={{ title: 'Clip', headerShown: false }}
-        />
-        <Stack.Screen
-          name="week-review"
-          options={{ title: 'Week review', headerShown: false }}
-        />
-      </Stack>
+      <RootStack />
     </I18nextProvider>
   );
 }

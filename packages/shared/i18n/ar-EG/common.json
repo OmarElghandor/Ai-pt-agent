@@ -5,5 +5,9 @@
   "reportSent": "وصلنا البلاغ. شكرًا.",
   "reportFailed": "البلاغ ما اتبعتش. جرّب تاني.",
   "reportReason": "في مشكلة في الرد",
-  "retry": "حاول تاني"
+  "retry": "حاول تاني",
+  "navDay": "اليوم",
+  "navLesson": "الدرس",
+  "navDeck": "مجموعة كروت",
+  "navClip": "لقطة"
 }

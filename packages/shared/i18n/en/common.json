@@ -5,5 +5,9 @@
   "reportSent": "Report received. Thank you.",
   "reportFailed": "Couldn’t send the report. Try again.",
   "reportReason": "There’s a problem with this reply",
-  "retry": "Try again"
+  "retry": "Try again",
+  "navDay": "Day",
+  "navLesson": "Lesson",
+  "navDeck": "Deck",
+  "navClip": "Clip"
 }

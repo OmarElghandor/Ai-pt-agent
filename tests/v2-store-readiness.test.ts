@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, it } from 'node:test';
 import {
   COURSE_REGISTRY,
@@ -135,5 +137,14 @@ describe('usage limits config', () => {
 describe('shared translations', () => {
   it('keeps ar-EG and en keys in sync', () => {
     assert.deepEqual(missingTranslationKeys(), []);
+  });
+
+  it('RF3 · mobile root layout has no literal string screen titles', () => {
+    const src = readFileSync(
+      path.join(process.cwd(), 'apps/mobile/app/_layout.tsx'),
+      'utf8',
+    );
+    assert.equal(/title:\s*['"`]/.test(src), false);
+    assert.match(src, /useTranslation/);
   });
 });
