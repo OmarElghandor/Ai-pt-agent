@@ -12,6 +12,8 @@ import { useTranslation } from 'react-i18next';
 import * as Notifications from 'expo-notifications';
 import {
   COURSE_REGISTRY,
+  EntitlementsResponseSchema,
+  isEntitlementActive,
   tokens,
   type CourseId,
   type UiLocale,
@@ -109,6 +111,22 @@ export default function OnboardingScreen() {
           code?: string;
         };
         throw new Error(body.error ?? body.code ?? `HTTP ${res.status}`);
+      }
+      try {
+        const entRes = await apiFetch('/api/v2/entitlements');
+        if (entRes.ok) {
+          const parsed = EntitlementsResponseSchema.safeParse(await entRes.json());
+          if (
+            parsed.success &&
+            parsed.data.paywall_visible &&
+            !isEntitlementActive(parsed.data)
+          ) {
+            router.replace('/paywall?from=onboarding');
+            return;
+          }
+        }
+      } catch {
+        /* continue to home if entitlement lookup fails */
       }
       router.replace('/(tabs)');
     } catch (e) {

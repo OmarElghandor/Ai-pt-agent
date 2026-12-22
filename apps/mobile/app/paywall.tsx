@@ -1,13 +1,7 @@
-import { Stack } from 'expo-router';
-import { useTranslation } from 'react-i18next';
+import { useLocalSearchParams } from 'expo-router';
 import { PaywallScreen } from '../src/paywall/PaywallScreen';
 
 export default function PaywallRoute() {
-  const { t } = useTranslation();
-  return (
-    <>
-      <Stack.Screen options={{ title: t('paywall.title') }} />
-      <PaywallScreen />
-    </>
-  );
+  const params = useLocalSearchParams<{ from?: string }>();
+  return <PaywallScreen from={typeof params.from === 'string' ? params.from : undefined} />;
 }

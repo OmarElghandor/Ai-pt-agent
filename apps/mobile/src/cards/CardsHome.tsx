@@ -24,6 +24,7 @@ import {
   PublicDecksListingSchema,
   WeekSessionCountsSchema,
   chunkLevelsDecks,
+  isEntitlementActive,
   tokens,
   type CardsHomeContinue,
   type CardsToday,
@@ -44,6 +45,7 @@ import { Icon } from '../ui/Icon';
 import { ScreenLoading } from '../ui/ScreenLoading';
 import { latinFont, uiFont } from '../ui/type';
 import { WeekProgressBar } from '../home/WeekProgressBar';
+import { UpgradeButton } from '../paywall/UpgradeButton';
 import { cardsDeckHref, cardsReviewHref } from './href';
 import { tzHeaders } from './tz';
 import { WorkDeckTab } from './WorkDeckTab';
@@ -351,13 +353,19 @@ export function CardsHome() {
     <View style={{ gap: 12 }}>
       <View style={styles.titleRow}>
         <Text style={[styles.title, uiFont('semibold')]}>{t('cards.title')}</Text>
-        <View style={styles.pill}>
-          <View style={styles.pillDot} />
-          <Text style={[styles.pillText, uiFont('semibold')]}>
-            {duePillCount > 0
-              ? t('cards.dueToday', { count: formatCount(duePillCount) })
-              : t('cards.dueNone')}
-          </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          {summary?.entitlement?.paywall_visible &&
+          !isEntitlementActive(summary.entitlement) ? (
+            <UpgradeButton />
+          ) : null}
+          <View style={styles.pill}>
+            <View style={styles.pillDot} />
+            <Text style={[styles.pillText, uiFont('semibold')]}>
+              {duePillCount > 0
+                ? t('cards.dueToday', { count: formatCount(duePillCount) })
+                : t('cards.dueNone')}
+            </Text>
+          </View>
         </View>
       </View>
 

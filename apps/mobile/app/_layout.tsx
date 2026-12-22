@@ -112,7 +112,7 @@ function RootLayout() {
           options={{ title: i18n.t('onboarding.consentTitle'), headerShown: false }}
         />
         <Stack.Screen name="settings" options={{ title: i18n.t('settings.title') }} />
-        <Stack.Screen name="paywall" options={{ title: i18n.t('paywall.title') }} />
+        <Stack.Screen name="paywall" options={{ headerShown: false }} />
         <Stack.Screen
           name="day/[day]/index"
           options={{ title: 'Day', headerShown: false }}

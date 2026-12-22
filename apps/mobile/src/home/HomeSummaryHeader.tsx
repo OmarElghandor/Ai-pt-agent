@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tokens } from '@a-z-talkie/shared';
 import { formatCount } from '../lib/formatLocale';
+import { UpgradeButton } from '../paywall/UpgradeButton';
 import { uiFont } from '../ui/type';
 
 function firstName(name: string): string {
@@ -22,11 +23,13 @@ export function HomeSummaryHeader({
   image,
   streak,
   graceLine,
+  showUpgradeButton,
 }: {
   name: string;
   image: string | null;
   streak: number;
   graceLine: string | null;
+  showUpgradeButton?: boolean;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -67,11 +70,14 @@ export function HomeSummaryHeader({
         </View>
       </Pressable>
       <View style={styles.streakCol}>
-        <View style={styles.streakPill}>
-          <Text style={styles.flame}>🔥</Text>
-          <Text style={[styles.streakText, uiFont('bold')]}>
-            {t('home.streak', { count: formatCount(streak) })}
-          </Text>
+        <View style={styles.endActions}>
+          {showUpgradeButton ? <UpgradeButton /> : null}
+          <View style={styles.streakPill}>
+            <Text style={styles.flame}>🔥</Text>
+            <Text style={[styles.streakText, uiFont('bold')]}>
+              {t('home.streak', { count: formatCount(streak) })}
+            </Text>
+          </View>
         </View>
         {graceLine ? (
           <Text style={[styles.grace, uiFont()]} numberOfLines={2}>
@@ -124,7 +130,12 @@ const styles = StyleSheet.create({
   names: { flex: 1, minWidth: 0 },
   greeting: { fontSize: 16, color: tokens.ink },
   sub: { fontSize: 12, color: tokens.inkMuted, marginTop: 2 },
-  streakCol: { alignItems: 'flex-end', gap: 2, maxWidth: 144 },
+  streakCol: { alignItems: 'flex-end', gap: 2 },
+  endActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   streakPill: {
     flexDirection: 'row',
     alignItems: 'center',

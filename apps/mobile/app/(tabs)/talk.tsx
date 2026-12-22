@@ -4,6 +4,8 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { tokens } from '@a-z-talkie/shared';
+import { UpgradeButton } from '../../src/paywall/UpgradeButton';
+import { usePaywallState } from '../../src/paywall/usePaywallState';
 import { uiFont } from '../../src/ui/type';
 import {
   readLastTalkMode,
@@ -58,6 +60,7 @@ export default function TalkTab() {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { showUpgradeButton } = usePaywallState();
   const [last, setLast] = useState<TalkModeId | null>(null);
 
   useFocusEffect(
@@ -77,13 +80,23 @@ export default function TalkTab() {
         flexGrow: 1,
       }}
     >
-      <View>
-        <Text style={[{ fontSize: 24, color: tokens.primary }, uiFont('bold')]}>
-          {t('talk.title')}
-        </Text>
-        <Text style={[{ fontSize: 14, color: tokens.inkMuted }, uiFont()]}>
-          {t('talk.subtitle')}
-        </Text>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+        }}
+      >
+        <View style={{ flex: 1 }}>
+          <Text style={[{ fontSize: 24, color: tokens.primary }, uiFont('bold')]}>
+            {t('talk.title')}
+          </Text>
+          <Text style={[{ fontSize: 14, color: tokens.inkMuted }, uiFont()]}>
+            {t('talk.subtitle')}
+          </Text>
+        </View>
+        {showUpgradeButton ? <UpgradeButton /> : null}
       </View>
       <View style={{ gap: 12 }}>
         {MODES.map((mode) => {

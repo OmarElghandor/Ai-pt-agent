@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import {
   Pressable,
   RefreshControl,
@@ -6,8 +7,15 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { tokens } from '@a-z-talkie/shared';
+import { isEntitlementActive, tokens } from '@a-z-talkie/shared';
+import { useSession } from '../../src/lib/auth-client';
+import { BillingIssueBanner } from '../../src/paywall/BillingIssueBanner';
+import {
+  markTrialEndedPromptSeen,
+  shouldPromptTrialEnded,
+} from '../../src/paywall/usePaywallState';
 import { DailyReviewCard } from '../../src/home/DailyReviewCard';
 import { HomeSummaryHeader } from '../../src/home/HomeSummaryHeader';
 import { PathRoadmap } from '../../src/home/PathRoadmap';
@@ -30,7 +38,31 @@ function resolveWeek(
 
 export default function HomeTab() {
   const { t } = useTranslation();
+  const router = useRouter();
+  const { data: session } = useSession();
+  const userId = (session?.user as { id?: string } | undefined)?.id;
   const { data, error, loading, reload } = useHomeData();
+  const promptedRef = useRef(false);
+
+  const ent = data?.summary.entitlement ?? null;
+  const showUpgradeButton = Boolean(
+    ent?.paywall_visible && !isEntitlementActive(ent),
+  );
+
+  useEffect(() => {
+    if (!ent || promptedRef.current) return;
+    let cancelled = false;
+    void (async () => {
+      const should = await shouldPromptTrialEnded(userId, ent);
+      if (cancelled || !should || !userId || !ent.expires_at) return;
+      promptedRef.current = true;
+      await markTrialEndedPromptSeen(userId, ent.expires_at);
+      router.push('/paywall');
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [ent, userId, router]);
 
   if (loading && !data) {
     return <ScreenLoading />;
@@ -71,6 +103,7 @@ export default function HomeTab() {
         image={me.image}
         streak={summary.streak.current}
         graceLine={summary.streak.grace_line}
+        showUpgradeButton={showUpgradeButton}
       />
       <ScrollView
         style={styles.scroll}
@@ -83,6 +116,7 @@ export default function HomeTab() {
           />
         }
       >
+        {ent?.billing_issue ? <BillingIssueBanner /> : null}
         {daily ? <DailyReviewCard home={daily} softLock={softLock} /> : null}
 
         {weeks ? (

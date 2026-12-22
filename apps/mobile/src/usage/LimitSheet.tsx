@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { tokens } from '@a-z-talkie/shared';
 import type { LimitReachedPayload } from '../lib/errors';
+import { usePaywallState } from '../paywall/usePaywallState';
 
 export function LimitSheet({
   hit,
@@ -13,6 +14,7 @@ export function LimitSheet({
 }) {
   const { t } = useTranslation();
   const router = useRouter();
+  const { paywallVisible } = usePaywallState();
   if (!hit) return null;
   const kindKey = `usage.kind.${hit.kind}`;
   return (
@@ -23,15 +25,17 @@ export function LimitSheet({
           <Text style={styles.body}>
             {t('usage.limitBody', { kind: t(kindKey) })}
           </Text>
-          <Pressable
-            style={styles.primary}
-            onPress={() => {
-              onLater();
-              router.push('/paywall');
-            }}
-          >
-            <Text style={styles.primaryText}>{t('usage.subscribe')}</Text>
-          </Pressable>
+          {paywallVisible ? (
+            <Pressable
+              style={styles.primary}
+              onPress={() => {
+                onLater();
+                router.push('/paywall');
+              }}
+            >
+              <Text style={styles.primaryText}>{t('usage.subscribe')}</Text>
+            </Pressable>
+          ) : null}
           <Pressable style={styles.secondary} onPress={onLater}>
             <Text style={styles.secondaryText}>{t('usage.later')}</Text>
           </Pressable>
