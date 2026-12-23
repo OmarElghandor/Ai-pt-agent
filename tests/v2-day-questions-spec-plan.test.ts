@@ -266,4 +266,86 @@ describe('planQuestionSlots day specs 8 / 9 / 39', () => {
       }
     });
   }
+
+  it('validatePlannedGrammarCoverage allows set number_feminine alongside 2 .ex pattern slots and still rejects bare pattern slots', () => {
+    const items: Item[] = [
+      {
+        type: 'phrase',
+        id: 'pattern.sao_x_euros.ex.1',
+        tl: 'São dois euros.',
+        ar: 'اتنين يورو.',
+        introduced_day: 8,
+      } as Item,
+      {
+        type: 'phrase',
+        id: 'pattern.sao_x_euros.ex.2',
+        tl: 'São cinco euros.',
+        ar: 'خمسة يورو.',
+        introduced_day: 8,
+      } as Item,
+    ];
+    const ok = validatePlannedGrammarCoverage(
+      [
+        {
+          slot_id: 's2',
+          type: 'number_feminine',
+          skill: 'grammar',
+          tests: 'numbers.1_10',
+          page_index: 1,
+          page_id: 'p2',
+          use: 'both',
+        },
+        {
+          slot_id: 's3',
+          type: 'build_sentence',
+          skill: 'grammar',
+          tests: 'pattern.sao_x_euros.ex.1',
+          page_index: 2,
+          page_id: 'p3',
+          use: 'both',
+        },
+        {
+          slot_id: 's4',
+          type: 'build_sentence',
+          skill: 'grammar',
+          tests: 'pattern.sao_x_euros.ex.2',
+          page_index: 2,
+          page_id: 'p3',
+          use: 'both',
+        },
+      ],
+      ['pattern.sao_x_euros'],
+      { items },
+    );
+    assert.deepEqual(ok, []);
+
+    const bad = validatePlannedGrammarCoverage(
+      [
+        {
+          slot_id: 's3',
+          type: 'build_sentence',
+          skill: 'grammar',
+          tests: 'pattern.sao_x_euros',
+          page_index: 2,
+          page_id: 'p3',
+          use: 'both',
+        },
+        {
+          slot_id: 's4',
+          type: 'build_sentence',
+          skill: 'grammar',
+          tests: 'pattern.sao_x_euros.ex.2',
+          page_index: 2,
+          page_id: 'p3',
+          use: 'both',
+        },
+      ],
+      ['pattern.sao_x_euros'],
+      { items },
+    );
+    assert.ok(
+      bad.some((m) => m.includes('bare/non-ex pattern.sao_x_euros')),
+      `expected bare pattern fatal, got ${JSON.stringify(bad)}`,
+    );
+  });
 });

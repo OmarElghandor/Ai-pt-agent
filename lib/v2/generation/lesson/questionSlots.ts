@@ -4,7 +4,13 @@ import { findImageTargetIds } from '@/lib/v2/findImage/buildRounds';
 import type { CoreItem } from './coreItems';
 import { resolveGrammarFocusPatternIds } from './grammarFocus';
 import type { OutlinePagePlan, OutlineResult } from './stages/types';
-import { parseNumberValueRef, planTypesForSet, setQuestionBudget, type SetBankItem } from './setQuestions';
+import {
+  isSetQuestionType,
+  parseNumberValueRef,
+  planTypesForSet,
+  setQuestionBudget,
+  type SetBankItem,
+} from './setQuestions';
 import {
   IMAGE_QUESTION_TYPES,
   imageFallbackType,
@@ -1119,13 +1125,14 @@ export function validatePlannedGrammarCoverage(
   if (!todayPatternIds.length) return fatals;
   const bank = opts?.items ?? [];
   const grammar = slots.filter((s) => s.skill === 'grammar');
-  for (const s of grammar) {
+  const patternGrammar = grammar.filter((s) => !isSetQuestionType(s.type));
+  for (const s of patternGrammar) {
     if (!isDerivedEx(s.tests)) {
       fatals.push(`grammar slot ${s.slot_id} tests bare/non-ex ${s.tests}`);
     }
   }
   for (const pid of todayPatternIds) {
-    const forPattern = grammar.filter(
+    const forPattern = patternGrammar.filter(
       (s) =>
         s.tests === pid ||
         s.tests.startsWith(`${pid}.`) ||
@@ -1156,8 +1163,8 @@ export function validatePlannedGrammarCoverage(
       );
     }
   }
-  if (grammar.length < 2) {
-    fatals.push(`grammar ${grammar.length} < 2`);
+  if (patternGrammar.length < 2) {
+    fatals.push(`grammar ${patternGrammar.length} < 2`);
   }
   return fatals;
 }
