@@ -5,8 +5,8 @@ import { isV2Enabled } from '@/lib/v2/flags';
 import {
   freeTextSoftDropReason,
   gradeFreeTextDetailed,
+  shouldFireFreeTextCorrection,
 } from '@/lib/v2/grader';
-import { shouldFireFreeTextCorrection } from '@/lib/v2/convo/correction/shouldFire';
 import { learnerCurrentDay } from '@/lib/v2/progress/learnerDay';
 import {
   extractPtOnly,

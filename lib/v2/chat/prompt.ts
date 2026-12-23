@@ -1,8 +1,10 @@
 import type { V2User } from '@/lib/v2/auth/types';
 import { learnerGenderFromUser } from '@/lib/v2/auth/session';
-import { capitalizeLearnerName } from '@/lib/v2/convo/free/opening';
+import {
+  capitalizeLearnerName,
+  loadSuggestedSurfacesForUser,
+} from '@/lib/v2/chat/learnerContext';
 import { learnerCurrentDay } from '@/lib/v2/progress/learnerDay';
-import { loadSuggestedSurfacesForUser } from '@/lib/v2/convo/session/suggestedWords';
 
 export {
   buildChatTrailerMessage,

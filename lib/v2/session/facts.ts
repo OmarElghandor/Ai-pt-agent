@@ -1,6 +1,6 @@
 import { extractPtOnly } from '@/lib/v2/chat/parsePtSpans';
 import { isMostlyArabicScript } from '@/lib/v2/chat/teachRequest';
-import { normalizeAr } from '@/lib/v2/convo/sideChannel/normalizeAr';
+import { normalizeAr } from '@/lib/v2/text/normalizeAr';
 import { normalizeTopicTl, type TopicMap } from './topicMap';
 import type {
   BlockPlan,

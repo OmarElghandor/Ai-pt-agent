@@ -1,4 +1,4 @@
-import { findBrazilianLeak } from '@/lib/v2/convo/output/checks';
+import { findBrazilianLeak } from '@/lib/v2/text/portugueseGuards';
 import type { MicroLayout } from '@/lib/v2/micro/outline';
 import type { Person } from '@/lib/v2/content/items';
 import {

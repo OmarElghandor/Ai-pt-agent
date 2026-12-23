@@ -1,6 +1,6 @@
 import type { LearnerGenderLabel } from '../genderAddress';
 import { isMostlyArabicScript } from '../teachRequest';
-import { normalizeAr } from '@/lib/v2/convo/sideChannel/normalizeAr';
+import { normalizeAr } from '@/lib/v2/text/normalizeAr';
 import {
   scoreAnswer,
   typedAccentOnlyMatch,

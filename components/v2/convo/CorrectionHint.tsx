@@ -1,6 +1,6 @@
 'use client';
 
-import { isolatePtInText } from '@/lib/v2/convo/ui/isolatePt';
+import { isolatePtInText } from '@/components/v2/ui/isolatePt';
 
 export type CorrectionHintData = {
   severity: 'accent' | 'error';

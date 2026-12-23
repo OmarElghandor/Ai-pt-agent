@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { isolatePtInText } from '@/lib/v2/convo/ui/isolatePt';
+import { isolatePtInText } from '@/components/v2/ui/isolatePt';
 
 export type CoachCardSegment =
   | { type: 'eg'; text: string }

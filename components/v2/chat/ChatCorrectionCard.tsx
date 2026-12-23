@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { isolatePtInText } from '@/lib/v2/convo/ui/isolatePt';
+import { isolatePtInText } from '@/components/v2/ui/isolatePt';
 import { playChatTts } from './fetchChatTts';
 
 export type ChatCorrectionData = {

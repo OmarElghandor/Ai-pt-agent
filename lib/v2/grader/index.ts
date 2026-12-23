@@ -215,6 +215,13 @@ export {
   type FreeTextValidation,
 } from './freeText';
 
+export {
+  countContentTokens,
+  isMostlyArabic,
+  matchesAcceptedForm,
+  shouldFireFreeTextCorrection,
+} from './shouldFire';
+
 export function parseGradeModelOutput(
   text: string,
   req: GradeRequest,

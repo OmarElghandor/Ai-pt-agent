@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { findBrazilianLeak } from '@/lib/v2/convo/output/checks';
+import { findBrazilianLeak } from '@/lib/v2/text/portugueseGuards';
 
 const ARABIC_RE =
   /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;

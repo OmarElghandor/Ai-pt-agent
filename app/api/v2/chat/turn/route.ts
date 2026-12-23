@@ -4,7 +4,7 @@ import { mongoConfigured } from '@/lib/mongo';
 import {
   brazilianRegenNote,
   findBrazilianLeak,
-} from '@/lib/v2/convo/output/checks';
+} from '@/lib/v2/text/portugueseGuards';
 import {
   acceptedStringsForGender,
   advanceLesson,

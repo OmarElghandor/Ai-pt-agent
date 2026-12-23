@@ -1,8 +1,10 @@
-import { gradeFreeTextDetailed } from '@/lib/v2/grader';
+import {
+  gradeFreeTextDetailed,
+  shouldFireFreeTextCorrection,
+} from '@/lib/v2/grader';
 import { getV2ChatModel } from '@/lib/model';
 import { extractUsageTokenCounts } from '@/lib/v2/chat/usageTokens';
 import { sessionCostDetails } from './prices';
-import { shouldFireFreeTextCorrection } from '@/lib/v2/convo/correction/shouldFire';
 import { parsePtReply } from '@/lib/v2/chat/parsePtSpans';
 import {
   routeAllowsOneEgyptian,

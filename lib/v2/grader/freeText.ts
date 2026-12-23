@@ -1,11 +1,11 @@
 import { generateText, type LanguageModel } from 'ai';
 import { extractJson } from '@/lib/generation/claudeClient';
 import { getClassifierModel } from '@/lib/model';
-import { findBrazilianLeak } from '@/lib/v2/convo/output/checks';
 import {
   checkPtScript,
+  findBrazilianLeak,
   findForbiddenScript,
-} from '@/lib/v2/convo/output/scriptGuard';
+} from '@/lib/v2/text/portugueseGuards';
 import { findBadEgyptianHelperText } from '@/lib/v2/chat/dialectGuard';
 import {
   functionWordSets,

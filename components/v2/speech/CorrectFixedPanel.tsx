@@ -2,7 +2,7 @@
 
 import { AudioButton } from '@/components/v2/AudioButton';
 import { diffWordsForHighlight } from '@/lib/v2/chat/lesson/diffWords';
-import { isolatePtInText } from '@/lib/v2/convo/ui/isolatePt';
+import { isolatePtInText } from '@/components/v2/ui/isolatePt';
 
 export type CorrectFixedPanelProps = {
   /** Learner transcript / typed answer. */

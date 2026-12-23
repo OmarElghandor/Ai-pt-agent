@@ -1,5 +1,5 @@
 import { isMostlyArabicScript } from '@/lib/v2/chat/teachRequest';
-import { normalizeAr } from '@/lib/v2/convo/sideChannel/normalizeAr';
+import { normalizeAr } from '@/lib/v2/text/normalizeAr';
 
 export type SessionTurnRoute =
   | 'teach:howto'

@@ -25,7 +25,7 @@ import { CharacterBubble } from '@/components/v2/convo/CharacterBubble';
 import { LearnerBubble } from '@/components/v2/convo/LearnerBubble';
 import { CorrectFixedPanel } from '@/components/v2/speech/CorrectFixedPanel';
 import type { ChatLine } from '@/lib/v2/chat/parsePtSpans';
-import { isolatePtInText } from '@/lib/v2/convo/ui/isolatePt';
+import { isolatePtInText } from '@/components/v2/ui/isolatePt';
 import { ConvoEndCard } from './ConvoEndCard';
 import { ConvoNourNote } from './ConvoNourNote';
 import { ConvoScenePill } from './ConvoScenePill';

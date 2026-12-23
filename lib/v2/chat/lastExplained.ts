@@ -1,4 +1,4 @@
-import { normalizeAr } from '@/lib/v2/convo/sideChannel/normalizeAr';
+import { normalizeAr } from '@/lib/v2/text/normalizeAr';
 import type { ChatLastExplained } from './types';
 
 const ARABIC_RE =

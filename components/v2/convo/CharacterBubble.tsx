@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AudioButton } from '@/components/v2/AudioButton';
 import { ExplainCard } from '@/components/v2/convo/ExplainCard';
-import { isolatePtInText } from '@/lib/v2/convo/ui/isolatePt';
+import { isolatePtInText } from '@/components/v2/ui/isolatePt';
 import type { ExplainCardData } from '@/lib/v2/convo/explain/types';
 
 /** @deprecated Warm Editorial removed — Calm Kit is global. Kept for call-site compat. */

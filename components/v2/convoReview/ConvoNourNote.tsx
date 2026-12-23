@@ -1,7 +1,7 @@
 'use client';
 
 import { ConvoLinePlay } from './ConvoLinePlay';
-import { isolatePtInText } from '@/lib/v2/convo/ui/isolatePt';
+import { isolatePtInText } from '@/components/v2/ui/isolatePt';
 
 /** Free-talk NoteBlock look for Nour Egyptian lines (no AZ avatar). */
 export function ConvoNourNote({

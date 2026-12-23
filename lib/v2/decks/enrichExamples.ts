@@ -5,7 +5,7 @@ import {
 } from '@/lib/generation/claudeClient';
 import { isFlashcardItem } from '@/lib/v2/content/flashcards';
 import type { Item } from '@/lib/v2/content/items';
-import { findBrazilianLeak } from '@/lib/v2/convo/output/checks';
+import { findBrazilianLeak } from '@/lib/v2/text/portugueseGuards';
 import { normaliseLemma } from './keys';
 import { itemTargetText } from '@/lib/v2/render/speechTarget';
 

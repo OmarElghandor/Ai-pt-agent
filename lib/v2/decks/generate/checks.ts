@@ -1,4 +1,4 @@
-import { findBrazilianLeak } from '@/lib/v2/convo/output/checks';
+import { findBrazilianLeak } from '@/lib/v2/text/portugueseGuards';
 import { leadingArticle, normaliseLemma } from '../keys';
 import type { GeneratedWord } from './schema';
 
