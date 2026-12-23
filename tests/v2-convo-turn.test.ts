@@ -35,8 +35,20 @@ function eventTypes(events: ConvoTurnStreamEvent[]): string[] {
   return events.map((e) => e.type);
 }
 
+async function withModelReactions<T>(fn: () => Promise<T>): Promise<T> {
+  const prev = process.env.V2_LEARN_MODEL_REACTIONS;
+  process.env.V2_LEARN_MODEL_REACTIONS = 'true';
+  try {
+    return await fn();
+  } finally {
+    if (prev == null) delete process.env.V2_LEARN_MODEL_REACTIONS;
+    else process.env.V2_LEARN_MODEL_REACTIONS = prev;
+  }
+}
+
 describe('v2 convo turn · streaming orchestration', () => {
-  it('bootstrap turn emits question then done, and advances pending', async () => {
+  it('bootstrap turn emits question then done, and advances pending', () =>
+    withModelReactions(async () => {
     const store = new MemoryConvoSessionStore();
     const { session } = await startConvoSession({
       userId: 'u-turn',
@@ -74,9 +86,10 @@ describe('v2 convo turn · streaming orchestration', () => {
     const qIdx = types.indexOf('question');
     const rIdx = types.indexOf('reaction_delta');
     assert.ok(rIdx >= 0 && rIdx < qIdx);
-  });
+    }));
 
-  it('handles a tag split across stream chunks', async () => {
+  it('handles a tag split across stream chunks', () =>
+    withModelReactions(async () => {
     const store = new MemoryConvoSessionStore();
     const session = createConvoSessionDoc({
       id: 'sess-tag',
@@ -115,9 +128,10 @@ describe('v2 convo turn · streaming orchestration', () => {
     const q = events.find((e) => e.type === 'question');
     assert.ok(q && q.type === 'question');
     assert.ok(eventTypes(events).includes('reaction_delta'));
-  });
+    }));
 
-  it('scripted 10 turns: streams stay ordered and session advances', async () => {
+  it('scripted 10 turns: streams stay ordered and session advances', () =>
+    withModelReactions(async () => {
     const store = new MemoryConvoSessionStore();
     const started = await startConvoSession({
       userId: 'u-10',
@@ -191,9 +205,10 @@ describe('v2 convo turn · streaming orchestration', () => {
       `expected rung progress, got ${JSON.stringify(session.rungs)}`,
     );
     assert.ok(model.calls >= 10);
-  });
+    }));
 
-  it('emits metrics before done on every turn', async () => {
+  it('emits metrics before done on every turn', () =>
+    withModelReactions(async () => {
     const store = new MemoryConvoSessionStore();
     const { session } = await startConvoSession({
       userId: 'u-metrics',
@@ -222,9 +237,10 @@ describe('v2 convo turn · streaming orchestration', () => {
     assert.ok(m.input_tokens > 0);
     assert.ok(typeof m.ttft_ms === 'number');
     assert.ok(m.total_ms >= 0);
-  });
+    }));
 
-  it('unclear answers still call the model (event path, not grader)', async () => {
+  it('unclear answers still call the model (event path, not grader)', () =>
+    withModelReactions(async () => {
     const store = new MemoryConvoSessionStore();
     const session = createConvoSessionDoc({
       id: 'sess-unclear',
@@ -259,5 +275,5 @@ describe('v2 convo turn · streaming orchestration', () => {
     // Unclear does not move the rung
     assert.equal(out.session.rungs[g1], 'taught');
     assert.ok(events.some((e) => e.type === 'coach'));
-  });
+    }));
 });

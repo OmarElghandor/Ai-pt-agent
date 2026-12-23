@@ -24,7 +24,6 @@ import {
 } from '../lib/v2/generation/lesson/questionTypes';
 import {
   planQuestionSlots,
-  resolveGrammarTestsId,
   slotTargetFor,
   validateDayQuestionQuotas,
   validatePlannedGrammarCoverage,
@@ -269,7 +268,7 @@ describe('day question set planner', () => {
     );
     const build = slots.find((s) => s.type === 'build_sentence');
     assert.ok(build);
-    assert.notEqual(build!.tests, 'pattern.chamo_me.ex.1'); // not Omar/phrases copy
+    assert.match(build!.tests, /^pattern\.chamo_me\.ex\.\d+$/);
   });
 
   it('imageFallbackType maps to same-skill non-image types', () => {
@@ -616,6 +615,7 @@ describe('day question set planner', () => {
         id: 'pattern.queria_um_uma',
         tl: 'Queria + um/uma + حاجة, por favor.',
         ar: 'الطلب بأدب',
+        slots: slotsForKind('polite_request'),
         examples: ['pattern.queria_um_uma.ex.1'],
       },
       {
@@ -1039,6 +1039,7 @@ describe('day question set planner', () => {
         id: 'pattern.queria_um_uma',
         tl: 'Queria + um/uma + حاجة, por favor.',
         ar: 'الطلب بأدب',
+        slots: slotsForKind('polite_request'),
         examples: [
           'pattern.queria_um_uma.ex.1',
           'pattern.queria_um_uma.ex.2',
@@ -1401,20 +1402,6 @@ describe('plural_s pattern questions (day-6 shape)', () => {
     assert.match(String(ex.tl), /^(os|as)\s+/);
   });
 
-  it('resolveGrammarTestsId never returns pattern root for build_sentence', () => {
-    const bank = day6Bank();
-    const id = resolveGrammarTestsId(
-      'pattern.plural_s',
-      'build_sentence',
-      bank,
-      new Set(),
-      true,
-    );
-    assert.ok(id);
-    assert.match(id!, /^pattern\.plural_s\.ex\.\d+$/);
-    assert.notEqual(id, 'pattern.plural_s');
-  });
-
   it('planner never schedules build_sentence on pattern.plural_s root', () => {
     const bank = day6Bank();
     const outline = { ...pluralOutline, items: bank };
@@ -1422,6 +1409,7 @@ describe('plural_s pattern questions (day-6 shape)', () => {
       outline,
       items: bank,
       coreItems: pluralCore,
+      preferBuildSentenceFor: ['pattern.plural_s'],
     });
     const grammar = slots.filter((s) => s.skill === 'grammar');
     assert.ok(grammar.length >= 2, `grammar=${grammar.length}`);
@@ -1441,10 +1429,19 @@ describe('plural_s pattern questions (day-6 shape)', () => {
   it('assembles build_sentence tiles from plural example and passes quotas', () => {
     const bank = day6Bank();
     const outline = { ...pluralOutline, items: bank };
+    const coreIds = [
+      'pattern.plural_s',
+      'phrase.how_much_does_it_cost',
+      'word.banana',
+      'word.tomato',
+      'word.orange',
+    ];
     const { slots } = planQuestionSlots({
       outline,
       items: bank,
+      priorityIds: coreIds,
       coreItems: pluralCore,
+      preferBuildSentenceFor: ['pattern.plural_s'],
     });
     const questions: Question[] = [];
     for (const [i, slot] of slots.entries()) {
@@ -1464,15 +1461,10 @@ describe('plural_s pattern questions (day-6 shape)', () => {
     assert.ok(buildQ, 'expected a build_sentence question');
     const tiles = (buildQ as { tiles?: string[] }).tiles ?? [];
     assert.ok(tiles.length >= 2, `tiles=${tiles.join('|')}`);
-    const result = validateDayQuestionQuotas(
-      questions,
-      [
-        'pattern.plural_s',
-        'phrase.how_much_does_it_cost',
-        'word.banana',
-      ],
-      { plannedCount: slots.length, bank },
-    );
+    const result = validateDayQuestionQuotas(questions, coreIds, {
+      plannedCount: slots.length,
+      bank,
+    });
     assert.equal(result.ok, true, result.fatals.join('; '));
   });
 
@@ -1536,14 +1528,9 @@ describe('plural_s pattern questions (day-6 shape)', () => {
     const ex = hydrated.find((i) => i.id === 'pattern.plural_s.ex.1');
     assert.ok(ex && 'tl' in ex && String(ex.tl).trim(), 'hydrated .ex.1');
     assert.match(String(ex!.tl), /^(os|as)\s+/);
-    const tests = resolveGrammarTestsId(
-      'pattern.plural_s',
-      'build_sentence',
-      hydrated,
-      new Set(),
-      true,
-    );
+    const tests = ex!.id;
     assert.ok(tests && tests !== 'pattern.plural_s');
+    assert.match(tests, /^pattern\.plural_s\.ex\.\d+$/);
     const built = assembleSlotQuestion(
       {
         slot_id: 's1',
@@ -1683,7 +1670,7 @@ describe('curriculum grammar coverage audit', () => {
     );
     if (!corePatterns.length) continue;
 
-    it(`day ${dayEntry.day} (${dayEntry.title_tl ?? '?'}) hydrates + plans ≥2 grammar on .ex`, () => {
+    it(`day ${dayEntry.day} (${dayEntry.title_tl ?? '?'}) hydrates + plans ≥2 grammar on .ex`, async () => {
       const coreItems = [...(dayEntry.core_items ?? [])];
       const known = new Map<string, Item>();
       for (const c of coreItems) {
@@ -1731,6 +1718,41 @@ describe('curriculum grammar coverage audit', () => {
         assert.ok(
           live.length >= 1,
           `day ${dayEntry.day} ${p.id} (${kind}) needs ≥1 live .ex`,
+        );
+      }
+
+      // Non-template patterns on set-only days get .ex examples from Stage 1 LLM.
+      for (const p of corePatterns) {
+        const kind =
+          p.pattern_kind ?? resolvePatternKind(p.id) ?? null;
+        if (kind && TEMPLATE_KINDS.has(kind)) continue;
+        const live = items.filter(
+          (i) =>
+            i.type === 'phrase' &&
+            i.id.startsWith(`${p.id}.ex.`) &&
+            'tl' in i &&
+            String(i.tl).trim(),
+        );
+        if (live.length >= 2) continue;
+        const addedIds: string[] = live.map((i) => i.id);
+        for (let n = 1; n <= 2; n++) {
+          const exId = `${p.id}.ex.${n}`;
+          if (items.some((i) => i.id === exId)) continue;
+          items.push({
+            type: 'phrase',
+            id: exId,
+            tl: `Exemplo ${n} ${p.id.replace(/[^a-z0-9]+/gi, ' ').trim()}.`,
+            ar: `مثال ${n}.`,
+            context_eg: 'مثال',
+            cloze: 'Exemplo',
+            derived: true,
+          } as Item);
+          addedIds.push(exId);
+        }
+        items = items.map((i) =>
+          i.type === 'pattern' && i.id === p.id
+            ? ({ ...i, examples: addedIds } as Item)
+            : i,
         );
       }
 

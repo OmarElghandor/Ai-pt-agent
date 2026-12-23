@@ -244,25 +244,26 @@ describe('planQuestionSlots day specs 8 / 9 / 39', () => {
       }
 
       if (day === 39) {
-        const target = 'sao nove e meia';
         const grammar = slots.filter((s) => s.skill === 'grammar');
-        const hit = grammar.some((s) => {
-          const item = items.find((i) => i.id === s.tests);
-          return (
-            item &&
-            'tl' in item &&
-            normalizeTl(String(item.tl)) === target
-          );
-        });
-        assert.ok(hit, 'day 39 grammar should test São nove e meia.');
+        const hit = grammar.some((s) =>
+          s.tests.startsWith('pattern.que_noun.ex.'),
+        );
         assert.ok(
-          coveredCountFor(slots, 'phrase.its_nine_thirty', items) >= 1,
-          'day 39 phrase.its_nine_thirty covered via same-tl pattern .ex',
+          hit,
+          'day 39 grammar should test a pattern.que_noun .ex example',
+        );
+        assert.ok(
+          coveredCountFor(slots, 'phrase.which_documents', items) >= 1,
+          'day 39 phrase.which_documents covered via same-tl pattern .ex',
         );
       }
 
       if (day === 9) {
-        assert.equal(patternIds.length, 2, 'day 9 has two patterns');
+        assert.equal(
+          patternIds.length,
+          1,
+          'day 9 has one pattern (pattern.teens; numbers.11_20 is a set)',
+        );
       }
     });
   }

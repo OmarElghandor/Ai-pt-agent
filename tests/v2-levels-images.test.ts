@@ -274,8 +274,13 @@ describe('L5 · levels images', () => {
       path.join(process.cwd(), 'app/api/v2/admin/levels/images/route.ts'),
       'utf8',
     );
-    assert.match(route, /enqueueLevelsSceneImages\(level, \{ force \}/);
-    assert.match(route, /startLevelImageBatch\(level, \{ force \}/);
+    assert.match(route, /runLevelImageBatchHandoff\(level, \{ force \}\)/);
+    assert.match(route, /startLevelImageBatch\(level, \{ force \}\)/);
+    const batch = readFileSync(
+      path.join(process.cwd(), 'lib/v2/decks/levelsImageBatch.ts'),
+      'utf8',
+    );
+    assert.match(batch, /enqueueLevelsSceneImages\(level, \{ force \}\)/);
   });
 
   it('levels-images does not auto-load or poll the image library', () => {

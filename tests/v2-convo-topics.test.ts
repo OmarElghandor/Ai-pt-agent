@@ -12,15 +12,14 @@ import {
 import { createItemState, type ItemState } from '@/lib/v2/progress';
 
 const DAY33_ITEMS = [
-  'word.station',
-  'word.street',
-  'word.pharmacy',
-  'word.left',
-  'word.right',
-  'phrase.where_is_station',
-  'phrase.is_it_near',
-  'phrase.its_far',
-  'pattern.onde_fica',
+  'word.centre',
+  'word.metro',
+  'word.bus',
+  'word.train',
+  'word.ticket',
+  'phrase.go_to_centre',
+  'phrase.on_foot',
+  'pattern.contractions',
 ];
 
 function solidState(itemId: string, now: Date): ItemState {
@@ -81,7 +80,7 @@ describe('v2 convo topics · status', () => {
   it('returns needs_review when any item is due', () => {
     const map = new Map<string, ItemState>();
     for (const id of DAY33_ITEMS) map.set(id, solidState(id, now));
-    map.set('word.left', dueState('word.left', now));
+    map.set('word.metro', dueState('word.metro', now));
     assert.equal(topicStatus(DAY33_ITEMS, map, new Set(), now), 'needs_review');
     assert.equal(statusGlyph('needs_review'), '🟡');
   });
@@ -90,7 +89,7 @@ describe('v2 convo topics · status', () => {
     const map = new Map<string, ItemState>();
     for (const id of DAY33_ITEMS) map.set(id, solidState(id, now));
     assert.equal(
-      topicStatus(DAY33_ITEMS, map, new Set(['word.station']), now),
+      topicStatus(DAY33_ITEMS, map, new Set(['word.centre']), now),
       'needs_review',
     );
   });
@@ -132,7 +131,7 @@ describe('v2 convo topics · list for a test user', () => {
   it('learn list is empty after role-play v1 (no day-33 suggestion)', () => {
     const map = new Map<string, ItemState>();
     for (const id of DAY33_ITEMS) map.set(id, solidState(id, now));
-    map.set('word.right', dueState('word.right', now));
+    map.set('word.bus', dueState('word.bus', now));
 
     const listing = buildTopicsList({
       file,
