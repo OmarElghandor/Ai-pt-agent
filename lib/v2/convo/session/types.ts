@@ -3,10 +3,10 @@ import type {
   ConvoGoalState,
   ConvoScene,
 } from '@/lib/v2/convo/goals';
-import type { TutorThread } from '@/lib/v2/convo/tutor/threadTypes';
 
 export type { FreeThreadStep };
-export type { TutorThread };
+/** @deprecated Legacy v5 tutor thread payload kept optional for stored docs. */
+export type TutorThread = Record<string, unknown>;
 
 /** Item ladder rungs (09 §3). */
 export type ConvoRung =

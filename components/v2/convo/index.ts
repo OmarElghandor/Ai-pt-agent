@@ -9,7 +9,6 @@ export { SceneCardVisual } from './SceneCardVisual';
 export { ConvoResultCard } from './ConvoResultCard';
 export { TopicsScreen } from './TopicsScreen';
 export { TopicsReviewCard } from './TopicsReviewCard';
-export { FreeTopicsScreen } from './FreeTopicsScreen';
 export { FreeTalkSession } from './FreeTalkSession';
 export { TalkModeScreen } from './TalkModeScreen';
 export type { TalkMode } from './TalkModeScreen';

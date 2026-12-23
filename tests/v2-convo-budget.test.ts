@@ -8,13 +8,11 @@ import { setConvoPromptBudgetTestExtra } from '@/lib/v2/convo/prompt';
 import {
   MemoryConvoSessionStore,
   startConvoSession,
-  startFreeConvoSession,
   type ConvoSession,
 } from '@/lib/v2/convo/session';
 import {
   createStubConvoStreamModel,
   runConvoTurn,
-  runFreeConvoTurn,
   type ConvoTurnStreamEvent,
 } from '@/lib/v2/convo/turn';
 import {
@@ -226,130 +224,6 @@ describe('v2 convo · 40-turn budget (T2.2)', () => {
       setConvoPromptBudgetTestExtra(null);
       if (prevFlag == null) delete process.env.V2_LEARN_MODEL_REACTIONS;
       else process.env.V2_LEARN_MODEL_REACTIONS = prevFlag;
-    }
-  });
-});
-
-describe('v2 convo · 30-turn free-chat budget (T7.2)', () => {
-  async function playFreeBudgetTurns(n: number): Promise<number[]> {
-    const inputTokens: number[] = [];
-    const store = new MemoryConvoSessionStore();
-    const started = await startFreeConvoSession({
-      userId: 'budget-free',
-      topicId: 'comida',
-      store,
-      newId: () => 'budget-free-sess',
-    });
-    let session = started.session;
-    const model = createStubConvoStreamModel({
-      byCandidate: () => 'Bom! E tu?',
-    });
-    const freeTextGrader = createStubFreeTextGrader(noFreeTextCorrection());
-    for (let i = 0; i < n; i++) {
-      const events: ConvoTurnStreamEvent[] = [];
-      const out = await runFreeConvoTurn({
-        session,
-        learnerText: i === 0 ? '' : 'Sim.',
-        store,
-        model,
-        freeTextGrader,
-        emit: (e) => events.push(e),
-      });
-      session = out.session;
-      const m = events.find((e) => e.type === 'metrics');
-      if (m && m.type === 'metrics' && m.input_tokens > 0) {
-        inputTokens.push(m.input_tokens);
-      }
-    }
-    return inputTokens;
-  }
-
-  it('turn 30 input tokens stay within 10% of turn 3', async () => {
-    setConvoPromptBudgetTestExtra(null);
-    try {
-      const tokens = await playFreeBudgetTurns(30);
-      assert.equal(tokens.length, 30);
-      assert.ok(budgetOk(tokens[2]!, tokens[29]!));
-    } finally {
-      setConvoPromptBudgetTestExtra(null);
-    }
-  });
-
-  it('push + pop side thread keeps free-talk tokens flat', async () => {
-    const {
-      createTutorThread,
-      goalsFromIds,
-      pushOrReplaceSideThread,
-      popSideThread,
-      setThreadPendingPoint,
-    } = await import('@/lib/v2/convo/tutor/threadStack');
-    setConvoPromptBudgetTestExtra(null);
-    try {
-      const store = new MemoryConvoSessionStore();
-      const started = await startFreeConvoSession({
-        userId: 'budget-side',
-        topicId: 'comida',
-        store,
-        newId: () => 'budget-side-sess',
-      });
-      let session = started.session;
-      session.threads = [
-        createTutorThread({
-          type: 'topic',
-          topic_slug: 'comida',
-          title: 'Comida',
-          goals: goalsFromIds(['g1', 'g2'], 'talk'),
-        }),
-      ];
-      session.active_thread = 0;
-      setThreadPendingPoint(session, {
-        tl: 'O que queres comer?',
-        eg: 'عايز تاكل إيه؟',
-        goal_id: 'g1',
-      });
-      pushOrReplaceSideThread(
-        session,
-        createTutorThread({
-          type: 'howto',
-          topic_slug: 'estar',
-          title: 'estar',
-          goals: goalsFromIds(['h1'], 'teach'),
-        }),
-      );
-      const model = createStubConvoStreamModel({
-        byCandidate: () =>
-          '<eg>تمام</eg><tl>Ok!</tl>',
-      });
-      const tokens: number[] = [];
-      const freeTextGrader = createStubFreeTextGrader(noFreeTextCorrection());
-      for (let i = 0; i < 12; i++) {
-        if (i === 6) {
-          popSideThread(session);
-        }
-        const events: ConvoTurnStreamEvent[] = [];
-        const out = await runFreeConvoTurn({
-          session,
-          learnerText: i === 0 ? '' : 'Sim.',
-          store,
-          model,
-          freeTextGrader,
-          emit: (e) => events.push(e),
-        });
-        session = out.session;
-        const m = events.find((e) => e.type === 'metrics');
-        if (m && m.type === 'metrics' && m.input_tokens > 0) {
-          tokens.push(m.input_tokens);
-        }
-      }
-      assert.ok(tokens.length >= 8);
-      const early = tokens[2]!;
-      const late = tokens[tokens.length - 1]!;
-      assert.ok(
-        budgetOk(early, late),
-        `side push/pop blew budget: early=${early} late=${late}`,
-      );
-    } finally {
-      setConvoPromptBudgetTestExtra(null);
     }
   });
 });

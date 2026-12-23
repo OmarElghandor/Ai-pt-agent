@@ -1,6 +1,5 @@
-import { contentTokens } from '@/lib/v2/convo/free/offTopic';
-import { matchesAcceptedForm } from '@/lib/v2/convo/correction/shouldFire';
-import { GOAL_KEYWORD_STOP } from './keywords';
+import { matchesAcceptedForm } from '@/lib/v2/grader/shouldFire';
+import { GOAL_KEYWORD_STOP, contentTokens } from './keywords';
 import type { ConvoGoal } from './types';
 
 function normalizeTl(s: string): string {

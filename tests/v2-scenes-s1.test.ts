@@ -10,7 +10,7 @@ import {
   loadSceneIndex,
   validateSceneBank,
 } from '@/lib/v2/convo/scenes';
-import { listTopicCatalog } from '@/lib/v2/convo/topics/allowed';
+import { loadFreeTopicsFile } from '@/lib/v2/convo/topics';
 
 describe('scenes S1 · loader (batch-rp-4 path)', () => {
   it('path index lists all 15 scenes in order', () => {
@@ -86,7 +86,7 @@ describe('scenes S1 · loader (batch-rp-4 path)', () => {
   });
 
   it('scenes are not in the free-talk topic catalog', () => {
-    const ids = new Set(listTopicCatalog().map((t) => t.id));
+    const ids = new Set(loadFreeTopicsFile().topics.map((t) => t.id));
     assert.equal(ids.has('cena-cafe'), false);
   });
 });

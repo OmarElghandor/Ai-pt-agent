@@ -4,7 +4,6 @@ import type {
   ConvoPendingQuestion,
   ConvoSession,
 } from '@/lib/v2/convo/session';
-import type { ExplainCardData } from '@/lib/v2/convo/explain/types';
 
 /** NDJSON stream events for one turn (09 §4.2 / §10). */
 export type ConvoTurnStreamEvent =
@@ -37,14 +36,6 @@ export type ConvoTurnStreamEvent =
       tl: string;
       eg: string;
       chips: string[];
-    }
-  /** v4: router locked a topic — client updates header/chip titles. */
-  | {
-      type: 'topic_lock';
-      topic_id: string;
-      title_tl: string;
-      title_ar: string;
-      teaching_mode: boolean;
     }
   | {
       type: 'reaction_delta';
@@ -85,13 +76,6 @@ export type ConvoTurnStreamEvent =
       suggest?: string[];
       /** Format 3: 💡 words for the current goal (client toggles locally). */
       hint_words?: string;
-      /** v5 explain card nested in the persona bubble. */
-      explain?: ExplainCardData;
-    }
-  /** v5: explain card as a dedicated stream event (also nested on bubble_ar). */
-  | {
-      type: 'explain_card';
-      card: ExplainCardData;
     }
   | {
       type: 'visual';

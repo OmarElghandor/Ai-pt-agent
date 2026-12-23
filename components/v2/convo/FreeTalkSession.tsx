@@ -23,7 +23,6 @@ import { readConvoNdjson } from './readNdjson';
 import { TalkDevPanel, type TalkTurnMetrics } from './TalkDevPanel';
 import { reduceFreeTalkStream } from './freeTalkStreamReduce';
 import { usePacedBubbles } from './usePacedBubbles';
-import { freeTalkTopicHeaderLine } from '@/lib/v2/convo/ui/topicHeader';
 import {
   SceneMissionStrip,
   type SceneMissionGoal,
@@ -242,12 +241,6 @@ export function FreeTalkSession({
           eg: event.eg,
           chips: event.chips,
         });
-        return;
-      }
-      if (event.type === 'topic_lock') {
-        setTitleTl(event.title_tl);
-        setTitleAr(event.title_ar);
-        setOpenMode(false);
         return;
       }
       if (event.type === 'session') {
@@ -556,13 +549,12 @@ export function FreeTalkSession({
     titleTl && titleAr
       ? `${titleTl} · ${titleAr}`
       : titleTl || titleAr || '';
-  const topicLine = freeTalkTopicHeaderLine({
-    lessonDay,
-    openMode,
-    topicId,
-    titleTl,
-    titleAr,
-  });
+  const topicLine =
+    lessonDay != null && lessonDay > 0
+      ? titleAr || titleTl || `يوم ${lessonDay}`
+      : openMode || topicId === 'open'
+        ? 'كلام حر'
+        : titleAr || titleTl || '';
   const scenePartner = castLabel(characterId);
   const headerTitle = sceneMode
     ? titleTl || scenePartner
@@ -752,16 +744,6 @@ export function FreeTalkSession({
                       : undefined
                   }
                   hintDisabled={busy}
-                  explain={sceneMode ? undefined : b.explain}
-                  onExplainTry={
-                    sceneMode || !b.explain
-                      ? undefined
-                      : () => {
-                          setComposeFill(
-                            b.explain?.try_eg?.trim() || 'نجرّبها',
-                          );
-                        }
-                  }
                   autoPlay={
                     !b.typing &&
                     !b.streaming &&

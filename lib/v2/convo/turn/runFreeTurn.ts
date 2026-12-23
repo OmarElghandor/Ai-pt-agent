@@ -7,9 +7,7 @@ import {
   loadSceneBank,
 } from '@/lib/v2/convo/scenes';
 import type { ConvoCoachCaller } from '@/lib/v2/convo/sideChannel/coachCall';
-import type {
-  FreeTextGrader,
-} from '@/lib/v2/grader';
+import type { FreeTextGrader } from '@/lib/v2/grader';
 import type {
   ConvoStreamModel,
   ConvoTurnMetrics,
@@ -26,7 +24,7 @@ export type RunFreeConvoTurnInput = {
   /** When true, learner used ساعدني أرد chips this turn. */
   assisted?: boolean;
   coachCaller?: ConvoCoachCaller;
-  /** @deprecated v5: free talk always uses Nour; ignored for non-scene. */
+  /** @deprecated free talk uses /api/v2/chat; ignored for role-play scenes. */
   characterId?: string;
   /** Client learner bubble id — echoed on correction events (K2). */
   learnerTurnId?: string;
@@ -98,77 +96,62 @@ export type SceneTurnModelLog = {
 };
 
 /**
- * One free-chat turn: scenes → runSceneTurn; otherwise → runTutorTurn (v5).
+ * Role-play scene turn runner. The retired v3–v5 free-talk / tutor engine
+ * has been replaced by lib/v2/chat (/api/v2/chat/*).
  */
 export async function runFreeConvoTurn(
   input: RunFreeConvoTurnInput,
 ): Promise<{ session: ConvoSession; metrics: ConvoTurnMetrics }> {
-  let session = structuredClone(input.session);
+  const session = structuredClone(input.session);
   const topicId = session.topic_id;
   if (!topicId) throw new Error('free session missing topic_id');
 
   const topic = input.topic ?? freeTopicById(topicId);
   if (!topic) throw new Error(`Unknown free topic: ${topicId}`);
 
-  const emit = input.emit;
+  const sceneBank =
+    resolveFreeGoalBank({
+      topic,
+      lessonDay: session.lesson_day,
+      timeOfDay: session.scene?.time_of_day,
+    }) ??
+    (topic.id.startsWith('cena-')
+      ? (() => {
+          try {
+            return loadSceneBank(topic.id);
+          } catch {
+            return null;
+          }
+        })()
+      : null);
 
-  // —— Scenes: FINAL SPEC turn (A–E) — dedicated path ——
-  {
-    const sceneBank =
-      resolveFreeGoalBank({
-        topic,
-        lessonDay: session.lesson_day,
-        timeOfDay: session.scene?.time_of_day,
-      }) ??
-      (topic.id.startsWith('cena-')
-        ? (() => {
-            try {
-              return loadSceneBank(topic.id);
-            } catch {
-              return null;
-            }
-          })()
-        : null);
-    if (sceneBank && isSceneBank(sceneBank)) {
-      const { runSceneTurn } = await import('@/lib/v2/convo/scenes/runSceneTurn');
-      const learnerName = await getLangifyUserFirstName(session.user_id).catch(
-        () => null,
-      );
-      return runSceneTurn({
-        session,
-        bank: sceneBank,
-        learnerText: input.learnerText,
-        store: input.store,
-        model: input.model,
-        emit,
-        learnerGender: input.learnerGender,
-        learnerName,
-        assisted: input.assisted,
-        learnerTurnId: input.learnerTurnId,
-        coachCaller: input.coachCaller,
-        stubReaction: input.stubSceneReaction,
-        stubQwen: input.stubSceneQwen,
-        stubLangHelp: input.stubSceneLangHelp,
-        onSceneQwen: input.onSceneQwen,
-        writeMistake: input.writeMistake,
-        learnerDay: input.learnerDay,
-      });
-    }
+  if (sceneBank && isSceneBank(sceneBank)) {
+    const { runSceneTurn } = await import('@/lib/v2/convo/scenes/runSceneTurn');
+    const learnerName = await getLangifyUserFirstName(session.user_id).catch(
+      () => null,
+    );
+    return runSceneTurn({
+      session,
+      bank: sceneBank,
+      learnerText: input.learnerText,
+      store: input.store,
+      model: input.model,
+      emit: input.emit,
+      learnerGender: input.learnerGender,
+      learnerName,
+      assisted: input.assisted,
+      learnerTurnId: input.learnerTurnId,
+      coachCaller: input.coachCaller,
+      stubReaction: input.stubSceneReaction,
+      stubQwen: input.stubSceneQwen,
+      stubLangHelp: input.stubSceneLangHelp,
+      onSceneQwen: input.onSceneQwen,
+      writeMistake: input.writeMistake,
+      learnerDay: input.learnerDay,
+    });
   }
 
-  // —— Conversations v5: tutor path for free talk ——
-  const { runTutorTurn } = await import('@/lib/v2/convo/tutor/runTutorTurn');
-  return runTutorTurn({
-    session,
-    learnerText: input.learnerText,
-    store: input.store,
-    model: input.model,
-    emit,
-    topic,
-    assisted: input.assisted,
-    coachCaller: input.coachCaller,
-    learnerTurnId: input.learnerTurnId,
-    freeTextGrader: input.freeTextGrader,
-    learnerGender: input.learnerGender,
-  });
+  throw new Error(
+    `Retired free-talk topic "${topicId}": use /api/v2/chat instead of /api/v2/convo.`,
+  );
 }

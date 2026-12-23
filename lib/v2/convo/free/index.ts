@@ -1,21 +1,4 @@
 export {
-  contentTokens,
-  isOffTopic,
-  isShortOnTopicAnswer,
-  isLearnerQuestionToCharacter,
-  isNonLearningRequest,
-  NON_LEARNING_COACH_EG,
-  nearestFreeTopic,
-  offTopicGist,
-} from './offTopic';
-
-export {
-  FREE_FACTS_MAX,
-  extractFreeFact,
-  pushFreeFact,
-} from './facts';
-
-export {
   advanceAfterAnswer,
   bridgeLine,
   currentNextLine,
@@ -39,8 +22,6 @@ export {
 
 export { authoredLinesForWarm } from './warmAudio';
 
-export { fitFrameFromArabic } from './frameFit';
-
 export {
   coachPhrasesEqual,
   consumeCoachPhraseOnLearnerTurn,
@@ -49,16 +30,3 @@ export {
   setCoachPhrase,
   type CoachPhraseState,
 } from './coachPhrase';
-
-export {
-  FREE_COACH_TIMEOUT_MS,
-  handleFreeArabicSide,
-  type FreeSideKind,
-} from './sideChannel';
-
-export {
-  clearOpenFallbackCache,
-  loadOpenFallback,
-  pickOpenFallback,
-  type OpenFallbackQuestion,
-} from './openFallback';

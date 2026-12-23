@@ -1,4 +1,11 @@
-import { contentTokens } from '@/lib/v2/convo/free/offTopic';
+/** Cheap content-word tokenizer (lowercase, accent-stripped Latin tokens). */
+export function contentTokens(text: string): string[] {
+  const raw = text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '');
+  return (raw.match(/[a-z0-9]+/g) ?? []).filter((w) => w.length > 2);
+}
 
 /** Stopwords that never count as goal keywords. */
 export const GOAL_KEYWORD_STOP = new Set([

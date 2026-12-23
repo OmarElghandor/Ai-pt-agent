@@ -7,10 +7,7 @@ import {
   type FreeTopic,
 } from '@/lib/v2/convo/topics';
 import { currentNextLine } from '@/lib/v2/convo/free/nextLine';
-import {
-  ensureLessonDayGoalBank,
-  healSceneSessionAgainstBank,
-} from '@/lib/v2/convo/goals';
+import { healSceneSessionAgainstBank } from '@/lib/v2/convo/goals';
 import { pickGoalAskLines } from '@/lib/v2/convo/prompt';
 import { isSceneBank } from '@/lib/v2/convo/scenes';
 import {
@@ -34,13 +31,9 @@ export type StartFreeConvoSessionOpts = {
   now?: Date;
   topic?: FreeTopic;
   suggestedWords?: string[];
-  /** Lesson day → load that day's goals (v3). */
   lessonDay?: number | null;
-  /** Curriculum level for opening chips / gating (v4). */
   learnerLevel?: number | null;
-  /** Injected for tests; otherwise loaded from Langify users.name. */
   learnerName?: string | null;
-  /** Learner gender for tl / tl_f; default m. */
   learnerGender?: LearnerGender;
 };
 
@@ -77,7 +70,6 @@ async function resumeFree(
       learnerGender,
       bank: sceneBank,
     });
-    // «كمّل المكالمة» replays the last character bubble.
     const lastCharTl = [...session.last_exchanges]
       .reverse()
       .find((e) => e.role === 'character')
@@ -94,7 +86,6 @@ async function resumeFree(
         ar: ask?.ar?.trim() || opening.character.ar,
       };
     } else if (opening.character.tl?.trim()) {
-      // Resumed with no history — seed opening so the first turn has context.
       session.last_exchanges = [
         { role: 'character', tl: opening.character.tl.trim() },
       ];
@@ -139,8 +130,8 @@ async function resumeFree(
 }
 
 /**
- * Create or resume a Module C free-chat session (Batch 9).
- * No model call. Opening: coach intro_eg + one bubble (opening+share+ask).
+ * Create or resume a Role-Play scene session (or legacy thread topic).
+ * Retired v3–v5 free-talk/tutor engine has been replaced by lib/v2/chat.
  */
 export async function startFreeConvoSession(
   opts: StartFreeConvoSessionOpts,
@@ -166,8 +157,6 @@ export async function startFreeConvoSession(
     return stored === requestedDay;
   };
 
-  // Roleplay scenes always start fresh — no mid-call resume.
-  // Old-format scene sessions must never resume (batch-rp-3 G11).
   const isScene = topic.id.startsWith('cena-');
   if (isScene) {
     await opts.store.deleteOpen?.(opts.userId, packId);
@@ -181,45 +170,8 @@ export async function startFreeConvoSession(
         existing.topic_id === topic.id &&
         lessonDayMatches(existing)
       ) {
-        const bank = resolveFreeGoalBank({
-          topic,
-          lessonDay: requestedDay,
-        });
-        if (
-          isSceneBank(bank) &&
-          existing.scene_format != null &&
-          bank.format != null &&
-          existing.scene_format !== bank.format
-        ) {
-          await opts.store.deleteOpen?.(opts.userId, packId);
-        } else {
-          return resumeFree(
-            existing,
-            topic,
-            opts.store,
-            learnerName,
-            opts.learnerGender ?? 'm',
-          );
-        }
-      }
-    }
-
-    const open = await opts.store.findOpen(opts.userId, packId);
-    if (open && open.module === 'free' && lessonDayMatches(open)) {
-      const bank = resolveFreeGoalBank({
-        topic,
-        lessonDay: requestedDay,
-      });
-      if (
-        isSceneBank(bank) &&
-        open.scene_format != null &&
-        bank.format != null &&
-        open.scene_format !== bank.format
-      ) {
-        await opts.store.deleteOpen?.(opts.userId, packId);
-      } else {
         return resumeFree(
-          open,
+          existing,
           topic,
           opts.store,
           learnerName,
@@ -227,28 +179,16 @@ export async function startFreeConvoSession(
         );
       }
     }
-  }
 
-  // F5: hydrate generated lesson-day bank into memory/Mongo before create.
-  if (requestedDay != null) {
-    await ensureLessonDayGoalBank({ day: requestedDay });
-  }
-
-  // Scene-script authored banks → planner for tutor (not Inês cast).
-  let tutorBank: import('@/lib/v2/convo/goals').ConvoGoalBank | null | undefined;
-  if (!isScene && !requestedDay) {
-    const { loadAuthoredTopicBank } = await import(
-      '@/lib/v2/convo/goals/loadTopicBank'
-    );
-    const { isSceneScriptBank, resolveTutorGoalBank } = await import(
-      '@/lib/v2/convo/tutor/bankForTutor'
-    );
-    const authored = loadAuthoredTopicBank(topic.id);
-    if (authored && isSceneScriptBank(authored)) {
-      tutorBank = await resolveTutorGoalBank({
-        topicId: topic.id,
-        topicLabel: topic.title_tl,
-      });
+    const open = await opts.store.findOpen(opts.userId, packId);
+    if (open && open.module === 'free' && lessonDayMatches(open)) {
+      return resumeFree(
+        open,
+        topic,
+        opts.store,
+        learnerName,
+        opts.learnerGender ?? 'm',
+      );
     }
   }
 
@@ -269,14 +209,12 @@ export async function startFreeConvoSession(
     lessonDay: opts.lessonDay,
     learnerLevel: opts.learnerLevel,
     ...(suggestedWords ? { suggestedWords } : {}),
-    ...(tutorBank !== undefined ? { goalBank: tutorBank } : {}),
   });
   const opening = buildFreeOpeningBubbles(topic, {
     learnerName,
     lessonDay: opts.lessonDay,
     learnerGender: opts.learnerGender ?? 'm',
   });
-  // Scenes: seed last character exchange so the first learner turn has context.
   if (
     created.topic_id?.startsWith('cena-') &&
     opening.character.tl?.trim()
@@ -284,12 +222,10 @@ export async function startFreeConvoSession(
     created.last_exchanges = [
       { role: 'character', tl: opening.character.tl.trim() },
     ];
-    if (opening.character.tl.trim()) {
-      created.scene_variant_counters = {
-        ...(created.scene_variant_counters ?? {}),
-        opening: 1,
-      };
-    }
+    created.scene_variant_counters = {
+      ...(created.scene_variant_counters ?? {}),
+      opening: 1,
+    };
   }
   const session = await opts.store.create(created);
   return {
